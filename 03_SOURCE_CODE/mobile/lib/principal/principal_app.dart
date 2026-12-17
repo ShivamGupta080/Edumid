@@ -103,7 +103,32 @@ class _PrincipalAppState extends State<PrincipalApp> {
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
 
+  /// Remembers the student a card was opened for, so the `student` route can
+  /// deep-link to the same PR8 popup (prototype `?student=<id>`,
+  /// `tracker_mobile.html:1877`). Also the `student.edit` gate on the card.
+  void _rememberStudent(Map<String, dynamic> s) {
+    _student = s;
+  }
+
   void _go(String id) {
+    // PR8: `student` is a DEEP-LINK ENTRY, not a page — it opens the same
+    // detail popup over the current screen (the old full page is deleted).
+    if (id == 'student') {
+      final s = _student;
+      if (s != null) {
+        StudentDetailPopup.show(
+          context,
+          api: widget.api,
+          student: s,
+          canEdit: true,
+          refreshStudent: (sid) => fetchStudentRow(widget.api, sid),
+        );
+        return;
+      }
+      // Nothing selected yet → the tracker is the entry point (prototype
+      // `?student=` without an id lands on the list).
+      id = 'data';
+    }
     if (id == _route) return;
     setState(() {
       _stack.add(_route);
@@ -170,10 +195,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'studio' => const StudioScreen(),
         'datahome' => DataHomeScreen(api: widget.api, onOpen: _go),
         'data' => IdCardTrackerScreen(api: widget.api,
-            onOpenStudent: (s) {
-              _student = s;
-              _go('student');
-            }),
+            // Card tap → PR8 detail POPUP (opened by the tracker itself).
+            // `onEditStudent` is the `student.edit` gate: the school-authority
+            // principal carries it, so Edit Profile is offered.
+            onEditStudent: _rememberStudent),
         'classes' => ClassesScreen(
             api: widget.api,
             onAddClass: () => _go('addclass'),
@@ -188,19 +213,12 @@ class _PrincipalAppState extends State<PrincipalApp> {
             api: widget.api,
             classFilter: _classFilter,
             className: _className,
-            onOpenStudent: (s) {
-              _student = s;
-              _go('student');
-            }),
+            onEditStudent: _rememberStudent),
         'addclass' => AddClassScreen(api: widget.api),
         'attalerts' => AttendanceAlertsScreen(api: widget.api),
         'qrcode' => QrCodeScreen(api: widget.api),
         'assignct' => AssignClassTeacherScreen(api: widget.api),
         'sharelink' => ShareWebAppLinkScreen(api: widget.api),
-        'student' => StudentDetailScreen(
-            api: widget.api,
-            onBack: _back,
-            student: _student ?? const <String, dynamic>{}),
         'attendance' => AttendanceScreen(api: widget.api),
         'attdetail' => AttDetailScreen(onBack: _back),
         'proofs' => ProofsScreen(api: widget.api),

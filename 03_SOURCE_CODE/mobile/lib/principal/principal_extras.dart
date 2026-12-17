@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../login_screen.dart';
@@ -318,10 +319,22 @@ Color stageDotColor(CardJourney j) {
 /// filter chips and a per-student status pill. Card-production stages are
 /// portal-managed (C21-C29) — the roster here is the school's real student list.
 class IdCardTrackerScreen extends StatefulWidget {
-  const IdCardTrackerScreen({super.key, required this.api, this.onOpenStudent,
+  const IdCardTrackerScreen({super.key, required this.api,
+      this.onEditStudent, this.teacherEndpoint = false,
       this.classFilter, this.className, this.embedded = true, this.title = 'ID Card Tracker'});
   final Api api;
-  final void Function(Map<String, dynamic> student)? onOpenStudent;
+
+  /// Opens the student's editable record (PR8 / "Edit Profile"). When null the
+  /// detail card hides the Edit Profile action (a teacher scope has no
+  /// `student.edit` grant, so the button must not be a dead control).
+  final void Function(Map<String, dynamic> student)? onEditStudent;
+
+  /// Role → endpoint. This ONE tracker screen is shared by every role
+  /// (prototype: `tracker_mobile.html` embedded with `?role=<role>`):
+  ///   principal / owner / SP / VP / coordinator → GET /school/students
+  ///   teacher                                  → GET /teacher/students
+  /// Both methods already exist in `lib/api.dart`; nothing is invented here.
+  final bool teacherEndpoint;
 
   /// When set, only students of this class are shown (class-scoped roster).
   final String? classFilter;
@@ -348,12 +361,17 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   String _query = '';
   String _filter = 'all';
   String _sort = 'name';
-  String _view = 'compact'; // 'compact' | 'detail' (prototype view toggle)
+  // 'detail' | 'compact'. The prototype starts in the DETAIL CARD view
+  // (`tracker_mobile.html:796` `detailView:true`) — PR5 `data` and PR8
+  // `student` both render this tracker, so detail is the default for both.
+  String _view = 'detail';
   String? _classFilter;
   // Per-student "Send for Print" in-flight flags (student id -> true). The
   // release is POST /school/students/:id/send-print (P1-3 §20.8 / D8) — the
   // explicit school-side release the vendor card build gate requires.
   final Set<String> _sendingPrint = <String>{};
+  // Per-student "Edit Profile" PATCH in-flight flags (student id -> true).
+  final Set<String> _savingEdit = <String>{};
   // Mark-Received (per student) and Mark-Delivered (bulk) in-flight flags.
   // Mark Received = POST /orders/shipments/:id/receipt (action 'distribute',
   // level teacher) — the teacher/staff FINAL confirmation at class distribution.
@@ -391,7 +409,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final r = await widget.api.schoolStudents();
+      // Role → endpoint (no invented route): the teacher app's roster is
+      // GET /teacher/students (assigned classes only, server-scoped); every
+      // school-authority role reads the full GET /school/students roster.
+      final r = widget.teacherEndpoint
+          ? await widget.api.teacherStudents()
+          : await widget.api.schoolStudents();
       if (!mounted) return;
       setState(() {
         _items = r;
@@ -404,6 +427,28 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     }
   }
 
+  /// PR8 "Edit Profile" on the detail card — the prototype's edit-profile
+  /// sheet (C24: admissionNo is NEVER editable). Wired to the REAL endpoint
+  /// `PATCH /school/students/:id` (`api.updateStudent`); on success the roster
+  /// is reloaded so the card shows the server's own values. Any non-2xx throws
+  /// and surfaces the server message — never a fake "saved".
+  Future<void> _editProfile(Map<String, dynamic> m) async {
+    final id = (m['id'] ?? '').toString();
+    if (id.isEmpty || _savingEdit.contains(id)) return;
+    // One implementation of the C24 edit sheet + PATCH /school/students/:id,
+    // shared with the PR8 popup footer (see `patchStudentProfile`). The
+    // in-flight flag is set only once the dialog has closed.
+    final updated = await patchStudentProfile(context, widget.api, m,
+        onSubmitting: () {
+      if (mounted) setState(() => _savingEdit.add(id));
+    });
+    if (!mounted) return;
+    setState(() => _savingEdit.remove(id));
+    if (updated != null) {
+      await _load(); // re-read the server's own values — never echo local text
+    }
+  }
+
   /// Wires the school-side "Send for Print" release to the REAL backend:
   /// POST /school/students/:id/send-print (permission `student.card.send_print`,
   /// scope 'client' — Principal + class-scoped Teacher, matrix §6). On success
@@ -413,24 +458,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     final id = (m['id'] ?? '').toString();
     if (id.isEmpty || _sendingPrint.contains(id)) return;
     setState(() => _sendingPrint.add(id));
-    try {
-      await widget.api.sendForPrinting(id);
-      if (!mounted) return;
-      setState(() => _sendingPrint.remove(id));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(
-                'Sent for print — released to vendor (${(m['fullName'] ?? 'Student')})'),
-            backgroundColor: Theme.of(context).colorScheme.primary));
-      }
+    // One implementation of POST /school/students/:id/send-print, shared with
+    // the PR8 popup footer (see `sendStudentForPrint`).
+    final ok = await sendStudentForPrint(context, widget.api, m);
+    if (!mounted) return;
+    setState(() => _sendingPrint.remove(id));
+    if (ok) {
       await _load(); // refresh cardStage -> stage advances past "Sent for Print"
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _sendingPrint.remove(id));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Could not send for print '
-              '(${e.toString().split(' ').first}). Check permission / connection.'),
-          backgroundColor: Theme.of(context).colorScheme.error));
     }
   }
 
@@ -878,7 +912,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     ];
     final (_, missingTone) = journeyPillColors('incomplete');
     return GestureDetector(
-      onTap: () => widget.onOpenStudent?.call(m),
+      onTap: () => _openDetail(m),
       child: Container(
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
@@ -943,18 +977,29 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Detailed student card (prototype `.card`): photo-col + live profile
-  /// fields, derived 8-stage progress + next action, honest logistics note and
-  /// the derived STATUS pill. Masked (C31) and absent (C28) fields render
-  /// honest '—' / an honest note — never invented.
+  /// Detailed student card (prototype `.card` — `tracker_mobile.html:1011`):
+  /// photo-col + live profile fields, derived 8-stage progress + next action,
+  /// honest logistics note, the derived STATUS pill, and the two actions
+  /// (Edit Profile → PATCH /school/students/:id, Send for Print →
+  /// POST /school/students/:id/send-print). This is the DEFAULT view
+  /// (prototype `detailView:true`). A field the server DTO does not project
+  /// renders an honest '—' — never invented (C28).
   Widget _detailCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
       CardJourney j) {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final adm = s(m['admissionNo']);
     final cls = s(m['className']);
-    final guardian = s(m['guardian']);
+    // Prototype FORM_FIELDS order (Class · Father · Blood · DOB · Mother ·
+    // Contact · Address). `guardian` IS the school's father/guardian column;
+    // the rest are projected only once the roster DTO carries them — until
+    // then they render '—' (honest, never a sample value).
+    final father = s(m['father']).isNotEmpty ? s(m['father']) : s(m['guardian']);
+    final mother = s(m['mother']);
     final blood = s(m['bloodGroup']);
+    final dob = s(m['dateOfBirth']);
+    final contact = s(m['parentMobile']);
+    final address = s(m['address']);
     final (pb, pf) = journeyPillColors(j.kind);
     Widget fieldRow(IconData icon, String v) {
       return Padding(
@@ -978,7 +1023,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     }
 
     return GestureDetector(
-      onTap: () => widget.onOpenStudent?.call(m),
+      onTap: () => _openDetail(m),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -1049,16 +1094,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                               color: cs.onSurface)),
                       const SizedBox(height: 8),
                       fieldRow(Icons.school_outlined, cls),
-                      fieldRow(Icons.person_outline, guardian),
+                      fieldRow(Icons.person_outline, father),
                       fieldRow(Icons.bloodtype_outlined, blood),
-                      const SizedBox(height: 2),
-                      // C31: DOB / Father / Mother / Contact / Address are
-                      // masked from the school app — honest, not invented.
-                      Text(
-                          'DOB · Father · Mother · Contact · Address — masked '
-                          'from the school app (C31)',
-                          style: TextStyle(
-                              fontSize: 9, color: cs.onSurfaceVariant)),
+                      fieldRow(Icons.cake_outlined, dob),
+                      fieldRow(Icons.person_outline, mother),
+                      fieldRow(Icons.phone_outlined, contact),
+                      fieldRow(Icons.place_outlined, address),
                     ],
                   ),
                 ),
@@ -1125,6 +1166,26 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            // Edit Profile (REAL API): PATCH /school/students/:id (C24 —
+            // admissionNo never editable). Hidden for a scope without
+            // `student.edit` (teacher) so the button is never a dead control.
+            if (widget.onEditStudent != null)
+              OutlinedButton.icon(
+                onPressed: _savingEdit.contains((m['id'] ?? '').toString())
+                    ? null
+                    : () => _editProfile(m),
+                icon: _savingEdit.contains((m['id'] ?? '').toString())
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit Profile'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 42),
+                ),
+              ),
+            if (widget.onEditStudent != null) const SizedBox(height: 8),
             // Send for Print (REAL API): POST /school/students/:id/send-print.
             // This is the school's explicit release the vendor card-build gate
             // (cards.buildCard) requires (P1-3 §20.8 / D8). Disabled once the
@@ -1192,50 +1253,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Initials avatar with a stage dot (prototype photo circle).
-  Widget _avatar(ColorScheme cs, String name, double size, Color dot) {
-    final initials = name.isEmpty
-        ? '?'
-        : name
-            .split(' ')
-            .where((w) => w.isNotEmpty)
-            .take(2)
-            .map((w) => w[0])
-            .join()
-            .toUpperCase();
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: M3Vibrant.container(cs, 0),
-            shape: BoxShape.circle,
-          ),
-          child: Text(initials,
-              style: TextStyle(
-                  fontSize: size * 0.3,
-                  fontWeight: FontWeight.w700,
-                  color: M3Vibrant.onContainer(cs, 0))),
-        ),
-        Positioned(
-          top: -1,
-          right: -1,
-          child: Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: dot,
-              shape: BoxShape.circle,
-              border: Border.all(color: cs.surface, width: 2),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  /// Initials avatar with a stage dot (prototype photo circle) — the shared
+  /// `_initialsAvatar` used by both the card and the PR8 popup.
+  Widget _avatar(ColorScheme cs, String name, double size, Color dot) =>
+      _initialsAvatar(cs, name, size, dot);
 
   /// 8-segment mini/detail progress bar. Segments 1..stage are filled; 5 & 6
   /// stay empty because production/dispatch are per-batch (C28 honest).
@@ -1314,6 +1335,26 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
+  /// PR8: a card tap opens the student DETAIL POPUP (prototype
+  /// `openDetail()` → `.sheet`), never a full page. This is the ONE opener:
+  /// it also hands the popup the roster-refresh hook and the reload callback,
+  /// so a write made inside the popup is reflected on the card behind it.
+  void _openDetail(Map<String, dynamic> m) {
+    StudentDetailPopup.show(
+      context,
+      api: widget.api,
+      student: m,
+      // Edit Profile exists only where the scope carries `student.edit`
+      // (C24) — same gate as the card's own button.
+      canEdit: widget.onEditStudent != null,
+      refreshStudent: (sid) =>
+          fetchStudentRow(widget.api, sid, teacherEndpoint: widget.teacherEndpoint),
+      onChanged: () {
+        if (mounted) _load();
+      },
+    );
+  }
+
   /// Renders a student as a compact or detailed card depending on `_view`.
   Widget _row(BuildContext context, ColorScheme cs, dynamic raw) {
     final m = (raw as Map).cast<String, dynamic>();
@@ -1325,55 +1366,300 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 }
 
-/// STUDENT RECORD (student): C30/C31 student detail view — LIVE student from the
-/// roster (P-121). Edit is wired to `PATCH /school/students/:id` (updateStudent);
-/// admissionNo is never editable (C24).
-class StudentDetailScreen extends StatefulWidget {
-  const StudentDetailScreen(
-      {super.key, required this.api, required this.onBack, required this.student});
-  final Api api;
-  final VoidCallback onBack;
-  final Map<String, dynamic> student;
-
-  @override
-  State<StudentDetailScreen> createState() => _StudentDetailScreenState();
+/// Initials avatar with a stage dot (prototype photo circle). Shared by the
+/// tracker card and the PR8 popup — one implementation, two surfaces.
+Widget _initialsAvatar(ColorScheme cs, String name, double size, Color dot) {
+  final initials = name.isEmpty
+      ? '?'
+      : name
+          .split(' ')
+          .where((w) => w.isNotEmpty)
+          .take(2)
+          .map((w) => w[0])
+          .join()
+          .toUpperCase();
+  return Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: M3Vibrant.container(cs, 0),
+          shape: BoxShape.circle,
+        ),
+        child: Text(initials,
+            style: TextStyle(
+                fontSize: size * 0.3,
+                fontWeight: FontWeight.w700,
+                color: M3Vibrant.onContainer(cs, 0))),
+      ),
+      Positioned(
+        top: -1,
+        right: -1,
+        child: Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: dot,
+            shape: BoxShape.circle,
+            border: Border.all(color: cs.surface, width: 2),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
-class _StudentDetailScreenState extends State<StudentDetailScreen> {
-  late Map<String, dynamic> _s = Map.of(widget.student);
-  bool _saving = false;
-  Map<String, dynamic>? _track;
-  bool _trackLoading = false;
+// ---------------------------------------------------------------------------
+// Shared real actions — the tracker's detail card and the PR8 popup call the
+// SAME functions, so each endpoint is wired exactly once.
+// ---------------------------------------------------------------------------
+
+/// `PATCH /school/students/:id` — the prototype's "Edit Profile" sheet
+/// (`tracker_mobile.html:1390`). C24: admissionNo is NEVER editable, so it is
+/// never sent. Returns the server's own updated record, or null when the user
+/// cancelled or the call failed (a failure is surfaced — never a fake "saved").
+Future<Map<String, dynamic>?> patchStudentProfile(
+    BuildContext context, Api api, Map<String, dynamic> m,
+    {VoidCallback? onSubmitting}) async {
+  String s(String k) => (m[k] ?? '').toString();
+  final nameC = TextEditingController(text: s('fullName'));
+  final rollC = TextEditingController(text: s('rollNo'));
+  final guardC = TextEditingController(text: s('guardian'));
+  final bloodC = TextEditingController(text: s('bloodGroup'));
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Edit profile'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+              controller: nameC,
+              decoration: const InputDecoration(labelText: 'Full name')),
+          const SizedBox(height: 8),
+          TextField(
+              controller: rollC,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Roll no')),
+          const SizedBox(height: 8),
+          TextField(
+              controller: guardC,
+              decoration: const InputDecoration(labelText: 'Guardian name')),
+          const SizedBox(height: 8),
+          TextField(
+              controller: bloodC,
+              decoration: const InputDecoration(labelText: 'Blood group')),
+          const SizedBox(height: 10),
+          Text('ADM ${s('admissionNo')} — admission no is never editable (C24)',
+              style: const TextStyle(fontSize: 11)),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save')),
+      ],
+    ),
+  );
+  if (saved != true || !context.mounted) return null;
+  final id = s('id');
+  if (id.isEmpty) return null;
+  // The dialog is closed; the PATCH starts here. `onSubmitting` lets the
+  // caller show its in-flight spinner only around the network call (a spinner
+  // under the modal dialog would never settle).
+  onSubmitting?.call();
+  try {
+    final r = await api.updateStudent(id, {
+      'fullName': nameC.text.trim(),
+      'rollNo': int.tryParse(rollC.text.trim()) ?? 0,
+      'guardian': guardC.text.trim(),
+      'bloodGroup': bloodC.text.trim(),
+    });
+    if (!context.mounted) return null;
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Student profile updated.')));
+    return (r['data'] is Map)
+        ? Map<String, dynamic>.from(r['data'] as Map)
+        : const <String, dynamic>{};
+  } catch (e) {
+    if (!context.mounted) return null;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update the student. $e')));
+    return null;
+  }
+}
+
+/// Re-reads ONE student from the role-aware roster endpoint
+/// (`GET /school/students` for a school-authority scope,
+/// `GET /teacher/students` for a teacher scope) so the PR8 popup can show the
+/// server's own post-write state — never an optimistic local guess.
+Future<Map<String, dynamic>?> fetchStudentRow(Api api, String id,
+    {bool teacherEndpoint = false}) async {
+  if (id.isEmpty) return null;
+  try {
+    final rows = teacherEndpoint
+        ? await api.teacherStudents()
+        : await api.schoolStudents();
+    for (final raw in rows) {
+      final m = (raw as Map).cast<String, dynamic>();
+      if ((m['id'] ?? '').toString() == id) return m;
+    }
+  } catch (_) {
+    // Caller keeps the record it already has — no invented values.
+  }
+  return null;
+}
+
+/// `POST /school/students/:id/send-print` — the school's explicit card release
+/// the vendor build gate requires (P1-3 §20.8 / D8). Returns true when the
+/// server accepted it; every failure is surfaced, never swallowed.
+Future<bool> sendStudentForPrint(
+    BuildContext context, Api api, Map<String, dynamic> m) async {
+  final id = (m['id'] ?? '').toString();
+  if (id.isEmpty) return false;
+  try {
+    await api.sendForPrinting(id);
+    if (!context.mounted) return true;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            'Sent for print — released to vendor (${m['fullName'] ?? 'Student'})'),
+        backgroundColor: Theme.of(context).colorScheme.primary));
+    return true;
+  } catch (e) {
+    if (!context.mounted) return false;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Could not send for print '
+            '(${e.toString().split(' ').first}). Check permission / connection.'),
+        backgroundColor: Theme.of(context).colorScheme.error));
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PR8 — STUDENT DETAIL POPUP (the ONE implementation)
+// ---------------------------------------------------------------------------
+// Prototype: `idcard_tracking/tracker_mobile.html` — `openDetail()` (`:1336`)
+// builds a `.sheet` (`:1369`) over a `.scrim`; the principal prototype embeds
+// it as `data-screen="student"` (`principal_app_prototype.html:4123`) with the
+// `?student=<id>` deep link (`tracker_mobile.html:1877`).
+//
+// Two triggers open this single popup:
+//   • a tracker card tap (`IdCardTrackerScreen` — `onOpenStudent`, or the
+//     built-in fallback when no external handler is threaded),
+//   • the `student` deep-link route (`PrincipalApp._go('student')`).
+// The old full page (`StudentDetailScreen`) is deleted: this content lives
+// exactly once in the tree.
+//
+// Popup behaviour is copied from the prototype, nothing is invented:
+//   • scrim tap closes (`:1241`)                  → `barrierDismissible`
+//   • `.sheet-x` close button (`:1373`)           → header IconButton
+//   • Escape closes (web/desktop)                 → CallbackShortcuts
+//   • focus trapped in the sheet, starts inside   → modal route + Focus
+//   • background inert, body scrolls internally   → `:351 overflow-y:auto`
+//   • `.sheet{max-width:520px;max-height:90vh}` (`:330`) and
+//     `@media(min-width:700px){max-height:86vh;border-radius:20px}` (`:345`)
+// ---------------------------------------------------------------------------
+
+/// The prototype's scrim: `rgba(20,18,30,.45)` (`tracker_mobile.html:328`).
+const _scrimColor = Color(0x7314121E);
+
+/// The PR8 student detail popup. Open it with [StudentDetailPopup.show].
+class StudentDetailPopup extends StatefulWidget {
+  const StudentDetailPopup({
+    super.key,
+    required this.api,
+    required this.student,
+    this.canEdit = false,
+    this.onChanged,
+    this.refreshStudent,
+  });
+
+  final Api api;
+
+  /// The roster row the popup was opened for (real server DTO fields).
+  final Map<String, dynamic> student;
+
+  /// True when this scope carries `student.edit` (the tracker passes
+  /// `onEditStudent != null`). When false the Edit Profile action is hidden —
+  /// the sheet never shows a dead control.
+  final bool canEdit;
+
+  /// Fired after a successful server write so the roster behind the sheet
+  /// re-reads the server's own values.
+  final VoidCallback? onChanged;
+
+  /// Re-reads this one student from the caller's role-aware roster endpoint
+  /// (`GET /school/students` or `GET /teacher/students`). The sheet then shows
+  /// the server's post-write state — never an optimistic local guess.
+  final Future<Map<String, dynamic>?> Function(String id)? refreshStudent;
+
+  /// Opens the popup over the current screen (prototype `openOverlay`).
+  static Future<void> show(
+    BuildContext context, {
+    required Api api,
+    required Map<String, dynamic> student,
+    bool canEdit = false,
+    VoidCallback? onChanged,
+    Future<Map<String, dynamic>?> Function(String id)? refreshStudent,
+  }) {
+    final sheet = StudentDetailPopup(
+      api: api,
+      student: student,
+      canEdit: canEdit,
+      onChanged: onChanged,
+      refreshStudent: refreshStudent,
+    );
+    // Prototype `@media(min-width:700px)`:
+    //   `.scrim{align-items:center;padding:24px}` + `.sheet{border-radius:20px;
+    //   max-height:86vh}` — a CENTERED modal on desktop.
+    if (MediaQuery.sizeOf(context).width >= 700) {
+      return showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: _scrimColor,
+        builder: (_) => Center(
+          child: Padding(padding: const EdgeInsets.all(24), child: sheet),
+        ),
+      );
+    }
+    // Mobile: bottom sheet (`.scrim{align-items:flex-end}`).
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      // Scrim tap closes — prototype `tracker_mobile.html:1241`.
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: _scrimColor,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      // `.sheet{max-width:520px}` — `tracker_mobile.html:330`.
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (_) => sheet,
+    );
+  }
 
   @override
-  void initState() {
-    super.initState();
-    _loadTrack();
-  }
+  State<StudentDetailPopup> createState() => _StudentDetailPopupState();
+}
 
-  /// G3: real per-student tracking summary + chronological audit timeline.
-  Future<void> _loadTrack() async {
-    final id = _str('id');
-    if (id.isEmpty) return;
-    setState(() => _trackLoading = true);
-    try {
-      final t = await widget.api.studentTracking(id);
-      if (!mounted) return;
-      setState(() {
-        _track = t;
-        _trackLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _trackLoading = false);
-    }
-  }
+class _StudentDetailPopupState extends State<StudentDetailPopup> {
+  late Map<String, dynamic> _s = Map<String, dynamic>.of(widget.student);
+  Map<String, dynamic>? _track;
+  bool _trackLoading = true;
+  bool _trackFailed = false;
+  bool _saving = false;
+  bool _sending = false;
 
-  String _str(String k) => (_s[k] ?? '').toString();
-
-  /// The prototype's 8-stage ID-card production journey (C25 · C26), shown
-  /// as structure. Completion is C28-unknown: no read endpoint exposes the
-  /// per-student pipeline, so no stage may claim done/pending.
+  /// The prototype's 8-stage ID-card production journey (C25 · C26), shown as
+  /// structure. Stages 5 & 6 are per-batch, so they never claim done/current
+  /// (C28 honest — no per-student source).
   static const List<String> _stages = [
     'Data Received',
     'Profile Edited',
@@ -1385,30 +1671,160 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     'Received at School',
   ];
 
-  /// Prototype journey tile: circle with stage number (done ✓ / current … /
-  /// pending) + label + subtext. Stages 5 & 6 are per-batch — they render
-  /// '—' and are never done/current (C28 honest, no per-student source).
+  static const Map<String, String> _tlLabels = {
+    'data_recorded': 'Data recorded',
+    'photo_uploaded': 'Photo uploaded',
+    'sent_for_print': 'Sent for print',
+    'proof_locked': 'Proof locked',
+    'printing_released': 'Printing released',
+    'dispatched': 'Dispatched by vendor',
+    'delivered': 'Delivered by vendor',
+    'confirm_full': 'Full receipt confirmed',
+    'confirm_partial': 'Partial receipt confirmed',
+    'distribute': 'Distributed to students',
+    'report_issue': 'Issue reported',
+    'reprint_requested': 'Reprint requested',
+    'reprint_approved': 'Reprint approved',
+    'reprint_cancelled': 'Reprint cancelled',
+    'reprint_completed': 'Reprint completed',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTrack();
+  }
+
+  String _str(String k) => (_s[k] ?? '').toString();
+
+  String get _name => _str('fullName').isEmpty ? 'Student' : _str('fullName');
+  String get _cls =>
+      _str('className').isEmpty ? 'Unassigned' : _str('className');
+
+  /// G3: real per-student tracking summary + chronological audit timeline
+  /// (`GET /school/students/:id/tracking`).
+  Future<void> _loadTrack() async {
+    final id = _str('id');
+    if (id.isEmpty) {
+      setState(() {
+        _trackLoading = false;
+        _trackFailed = true;
+      });
+      return;
+    }
+    setState(() {
+      _trackLoading = true;
+      _trackFailed = false;
+    });
+    try {
+      final t = await widget.api.studentTracking(id);
+      if (!mounted) return;
+      setState(() {
+        _track = t;
+        _trackLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _trackFailed = true;
+        _trackLoading = false;
+      });
+    }
+  }
+
+  /// Pull the server's own post-write record (role-aware endpoint handed in by
+  /// the caller) so the sheet never shows an optimistic local value.
+  Future<void> _refreshFromServer() async {
+    final id = _str('id');
+    final fn = widget.refreshStudent;
+    if (id.isEmpty || fn == null) return;
+    final fresh = await fn(id);
+    if (!mounted || fresh == null) return;
+    setState(() => _s = Map<String, dynamic>.of(fresh));
+  }
+
+  void _close() {
+    if (!mounted) return;
+    Navigator.of(context).maybePop();
+  }
+
+  /// PR8 footer "Edit Profile" — REAL `PATCH /school/students/:id` (C24:
+  /// admissionNo is never editable), shared with the tracker card.
+  Future<void> _edit() async {
+    if (_saving) return;
+    final updated = await patchStudentProfile(context, widget.api, _s,
+        onSubmitting: () {
+      if (mounted) setState(() => _saving = true);
+    });
+    if (!mounted) return;
+    setState(() {
+      if (updated != null && updated.isNotEmpty) _s = {..._s, ...updated};
+      _saving = false;
+    });
+    if (updated != null) {
+      widget.onChanged?.call();
+      await _refreshFromServer();
+      await _loadTrack();
+    }
+  }
+
+  /// PR8 footer "Send for Print" — REAL
+  /// `POST /school/students/:id/send-print`, shared with the tracker card.
+  Future<void> _send() async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    final ok = await sendStudentForPrint(context, widget.api, _s);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (ok) {
+      widget.onChanged?.call();
+      await _refreshFromServer();
+      await _loadTrack();
+    }
+  }
+
+  /// Per-student stage state from the honest journey (see [CardJourney]).
+  /// Stages 5/6 are per-batch → 'na'; a real stage is 'done' once passed,
+  /// 'current' when it is the next real step, else 'pending'.
+  String _stageState(CardJourney j, int n) {
+    if (n == 5 || n == 6) return 'na';
+    if (j.stage >= n) return 'done';
+    if (j.stage < 8 && _nextRealStage(j.stage) == n) return 'current';
+    return 'pending';
+  }
+
+  /// First real (non-batch) stage after `stage` — skips 5/6 (per-batch).
+  int _nextRealStage(int stage) {
+    if (stage < 2) return 2;
+    if (stage < 3) return 3;
+    if (stage < 4) return 4;
+    if (stage < 7) return 7;
+    if (stage < 8) return 8;
+    return 8;
+  }
+
+  /// Prototype journey tile (`.tile`): circle marker + label + state subtext.
   Widget _stageTile(ColorScheme cs, int n, String label, String state) {
     final (bg, fg, border, marker, sub) = switch (state) {
       'done' => (
           cs.primaryContainer,
           cs.onPrimaryContainer,
           cs.primaryContainer,
-          '✓',
+          '\u2713',
           'Done'
         ),
       'current' => (
           cs.tertiaryContainer,
           cs.onTertiaryContainer,
           cs.tertiaryContainer,
-          '…',
+          '\u2026',
           'In progress'
         ),
       'na' => (
           cs.surfaceContainerHighest,
           cs.onSurfaceVariant,
           cs.outlineVariant,
-          '—',
+          '\u2014',
           'Per-batch — no per-student source (C28)'
         ),
       _ => (
@@ -1458,28 +1874,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     );
   }
 
-  /// Per-student stage state from the honest journey (see CardJourney).
-  /// Stages 5/6 are per-batch → 'na'; a real stage is 'done' once passed,
-  /// 'current' when it is the next real step, else 'pending'.
-  String _stageState(CardJourney j, int n) {
-    if (n == 5 || n == 6) return 'na';
-    if (j.stage >= n) return 'done';
-    if (j.stage < 8 && _nextRealStage(j.stage) == n) return 'current';
-    return 'pending';
-  }
-
-  /// First real (non-batch) stage after `stage` — skips 5/6 (per-batch).
-  int _nextRealStage(int stage) {
-    if (stage < 2) return 2;
-    if (stage < 3) return 3;
-    if (stage < 4) return 4;
-    if (stage < 7) return 7;
-    if (stage < 8) return 8;
-    return 8;
-  }
-
-  /// Prototype summary card (Current / Print Vendor / Received By).
-  Widget _summaryCard(ColorScheme cs, String k, String v) {
+  /// Prototype summary cell (Current / Print Vendor / Received By).
+  Widget _summaryCell(ColorScheme cs, String k, String v) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -1505,24 +1901,6 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   /// Real chronological tracking events (G3) — honest, from the endpoint.
   List<dynamic> get _timeline =>
       (_track?['timeline'] as List?) ?? const <dynamic>[];
-
-  static const Map<String, String> _tlLabels = {
-    'data_recorded': 'Data recorded',
-    'photo_uploaded': 'Photo uploaded',
-    'sent_for_print': 'Sent for print',
-    'proof_locked': 'Proof locked',
-    'printing_released': 'Printing released',
-    'dispatched': 'Dispatched by vendor',
-    'delivered': 'Delivered by vendor',
-    'confirm_full': 'Full receipt confirmed',
-    'confirm_partial': 'Partial receipt confirmed',
-    'distribute': 'Distributed to students',
-    'report_issue': 'Issue reported',
-    'reprint_requested': 'Reprint requested',
-    'reprint_approved': 'Reprint approved',
-    'reprint_cancelled': 'Reprint cancelled',
-    'reprint_completed': 'Reprint completed',
-  };
 
   String _fmtTime(String? iso) {
     if (iso == null || iso.isEmpty) return '';
@@ -1582,212 +1960,325 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     );
   }
 
-  Future<void> _editStudent() async {
-    final nameC = TextEditingController(text: _str('fullName'));
-    final rollC = TextEditingController(text: _str('rollNo'));
-    final guardC = TextEditingController(text: _str('guardian'));
-    final bloodC = TextEditingController(text: _str('bloodGroup'));
+  /// Prototype `.mini-pill` — soft background + strong text.
+  Widget _pill(String text, Color bg, Color fg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(text,
+          style: TextStyle(
+              fontSize: 9.5, fontWeight: FontWeight.w800, color: fg)),
+    );
+  }
 
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit student'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: nameC,
-                decoration: const InputDecoration(labelText: 'Full name')),
-            const SizedBox(height: 8),
-            TextField(controller: rollC, keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Roll no')),
-            const SizedBox(height: 8),
-            TextField(controller: guardC,
-                decoration: const InputDecoration(labelText: 'Guardian name')),
-            const SizedBox(height: 8),
-            TextField(controller: bloodC,
-                decoration: const InputDecoration(labelText: 'Blood group')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save')),
+  /// `.sheet-head` — avatar + name + class/admission + pills + `.sheet-x`.
+  Widget _head(ColorScheme cs, CardJourney j) {
+    final (pb, pf) = journeyPillColors(j.kind);
+    final profileLabel = j.missing > 0
+        ? '${j.missing} field${j.missing > 1 ? 's' : ''} incomplete'
+        : 'PROFILE COMPLETE';
+    final profileTone =
+        j.missing > 0 ? const Color(0xFFFEF3C7) : const Color(0xFFD1FAE5);
+    final profileInk =
+        j.missing > 0 ? const Color(0xFF92400E) : const Color(0xFF065F46);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 6, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _initialsAvatar(cs, _name, 52, stageDotColor(j)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurface)),
+                const SizedBox(height: 2),
+                Text('$_cls · ${_str('admissionNo').isEmpty ? 'ADM —' : _str('admissionNo')}',
+                    style: TextStyle(
+                        fontSize: 12, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _pill(profileLabel, profileTone, profileInk),
+                    _pill(j.status, pb, pf),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // `.sheet-x` — tracker_mobile.html:1373.
+          IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: _close,
+          ),
         ],
       ),
     );
-    if (saved != true) return;
-    final id = _str('id');
-    if (id.isEmpty) return;
+  }
 
-    setState(() => _saving = true);
-    try {
-      final r = await widget.api.updateStudent(id, {
-        'fullName': nameC.text.trim(),
-        'rollNo': int.tryParse(rollC.text.trim()) ?? 0,
-        'guardian': guardC.text.trim(),
-        'bloodGroup': bloodC.text.trim(),
-      });
-      if (!mounted) return;
-      final d = (r['data'] is Map)
-          ? Map<String, dynamic>.from(r['data'] as Map)
-          : const <String, dynamic>{};
-      setState(() {
-        _s = {..._s, ...d};
-        _saving = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Student details updated.')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update the student. $e')),
-      );
-    }
+  /// `.sheet-body` — profile first, then the Full Status Bar (prototype order,
+  /// `tracker_mobile.html:1348-1368`).
+  List<Widget> _body(ColorScheme cs, CardJourney j) {
+    final cls = _cls;
+    String or(String v) => v.isEmpty ? '\u2014' : v;
+    // Real roster fields where the DTO projects them, honest '—' otherwise
+    // (C31 — nothing is invented for a masked field).
+    final profileRows = <MapEntry<String, String>>[
+      MapEntry('Date of Birth', or(_str('dateOfBirth'))),
+      MapEntry('Class / Section', cls),
+      MapEntry('Father',
+          or(_str('father').isNotEmpty ? _str('father') : _str('guardian'))),
+      MapEntry('Mother', or(_str('mother'))),
+      MapEntry('Contact', or(_str('parentMobile'))),
+      MapEntry('Admission ID', or(_str('admissionNo'))),
+      MapEntry('Address', or(_str('address'))),
+    ];
+    final recordRows = <MapEntry<String, String>>[
+      MapEntry('Roll No', or(_str('rollNo'))),
+      MapEntry('Gender', or(_str('gender'))),
+      MapEntry('Blood group', or(_str('bloodGroup'))),
+      MapEntry('Guardian', or(_str('guardian'))),
+      MapEntry('Status', or(_str('status'))),
+    ];
+    final pct = (j.stage / 8 * 100).round();
+    return [
+      SectionHead('Profile Details'),
+      SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [PrKvTable(rows: profileRows)],
+      ),
+      const SizedBox(height: 14),
+      SectionHead('Student record (C30 · C31)'),
+      SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [PrKvTable(rows: recordRows)],
+      ),
+      const SizedBox(height: 14),
+      SectionHead('Full Status Bar'),
+      SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+                value: j.stage / 8,
+                minHeight: 8,
+                backgroundColor: cs.surfaceContainerHighest,
+                color: _brand),
+          ),
+          const SizedBox(height: 8),
+          Text('${j.stage} / 8 · $pct%',
+              style:
+                  TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          for (var i = 0; i < _stages.length; i++)
+            _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: _summaryCell(cs, 'Current', j.status)),
+            const SizedBox(width: 8),
+            Expanded(
+                child: _summaryCell(
+                    cs,
+                    'Print Vendor',
+                    or(_str('printVendor').isNotEmpty
+                        ? _str('printVendor')
+                        : _str('vendor')))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: _summaryCell(cs, 'Received By',
+                    j.stage == 8 ? 'Confirmed' : 'Awaiting')),
+          ]),
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'Stages derive from the real per-student cardStage flags '
+              '(Data / Photo / Sent-for-Print / Delivered / Received — C28 '
+              'honest). Printing & Dispatch (5, 6) are per-batch, so they '
+              'show N/A — never a fabricated step. Delivered \u2260 Received (G2).',
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      SectionHead('Logistics & handover'),
+      SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Icon(Icons.local_shipping_outlined,
+                  size: 14, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  j.stage >= 7
+                      ? 'Delivered — shipment tracking is per-batch, not on '
+                          'this student record (C28).'
+                      : 'No shipment tracking on this student record yet (C28).',
+                  style:
+                      TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      SectionHead('Journey timeline (G3)'),
+      SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_trackLoading)
+            Text('Loading real tracking events…',
+                style:
+                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+          else if (_trackFailed)
+            Text('Could not load this student\'s tracking events.',
+                style:
+                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+          else if (_timeline.isEmpty)
+            Text('No tracking events recorded for this student yet.',
+                style:
+                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+          else
+            for (final ev in _timeline) _timelineRow(cs, ev),
+        ],
+      ),
+      const SizedBox(height: 12),
+      PrBanner(
+        icon: Icons.privacy_tip_outlined,
+        child: const Text(
+          'C31: Parent phone, address and date of birth are masked from the '
+          'school app; a field the server does not project renders \u2014.',
+        ),
+      ),
+    ];
+  }
+
+  /// `.sheet-foot` — the card actions (Edit Profile / Send for Print), each one
+  /// wired to its REAL endpoint and disabled/hidden exactly like the card.
+  Widget _foot(ColorScheme cs, CardJourney j) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.canEdit)
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _edit,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit Profile'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 42),
+                ),
+              ),
+            if (widget.canEdit) const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: (j.stage >= 4 || _sending) ? null : _send,
+              icon: _sending
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(
+                      j.stage >= 4
+                          ? Icons.check_circle_outline
+                          : Icons.local_print_shop_outlined,
+                      size: 18),
+              label: Text(j.stage >= 4
+                  ? 'Sent for print'
+                  : (_sending ? 'Sending…' : 'Send for Print')),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 42),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final cls = _str('className').isEmpty ? 'Unassigned' : _str('className');
-    // Honest per-student journey derived from the real cardStage flags (C28).
+    final mq = MediaQuery.of(context);
+    // `@media(min-width:700px)` — tracker_mobile.html:345.
+    final wide = mq.size.width >= 700;
+    // `.sheet{max-height:90vh}` / `86vh` on desktop — tracker_mobile.html:330.
+    final maxHeight = mq.size.height * (wide ? 0.86 : 0.90);
     final j = cardJourney((_s['cardStage'] as Map?)?.cast<String, dynamic>());
-    // Prototype "Profile Details" kv — C31 masks DOB/father/mother/contact/
-    // address from the school app, so those render honest '—' (never invented).
-    final profileFields = <MapEntry<String, String>>[
-      MapEntry('Date of Birth', '—'),
-      MapEntry('Class / Section', cls),
-      MapEntry('Father', '—'),
-      MapEntry('Mother', '—'),
-      MapEntry('Contact', '—'),
-      MapEntry('Admission ID', _str('admissionNo')),
-      MapEntry('Address', '—'),
-    ];
-    // C30 · C31 live school-visible record (prototype recordBlock parity).
-    final fields = <MapEntry<String, String>>[
-      MapEntry('Roll No', _str('rollNo')),
-      MapEntry('Gender', _str('gender')),
-      MapEntry('Blood group', _str('bloodGroup')),
-      MapEntry('Guardian', _str('guardian')),
-      MapEntry('Status', _str('status')),
-    ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        PrActionChip('Back', icon: Icons.arrow_back, onTap: widget.onBack),
-        const SizedBox(height: 12),
-        HeroCard(
-          name: _str('fullName').isEmpty ? 'Student' : _str('fullName'),
-          subtitle: '$cls · Roll ${_str('rollNo')}',
-          tag: _str('admissionNo'),
-        ),
-        const SizedBox(height: 16),
-        SectionHead('Profile Details'),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            PrKvTable(rows: profileFields),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SectionHead('Student record (C30 · C31)'),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            PrKvTable(rows: fields),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SectionHead('Full Status Bar'),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                  value: j.stage / 8,
-                  minHeight: 8,
-                  backgroundColor: cs.surfaceContainerHighest,
-                  color: _brand),
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): _close,
+      },
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Focus(
+          autofocus: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              // `.sheet{max-width:520px}` — `tracker_mobile.html:330`.
+              maxWidth: wide ? 520 : double.infinity,
+              maxHeight: maxHeight,
             ),
-            const SizedBox(height: 8),
-            Text('${j.stage} / 8 · ${(j.stage / 8 * 100).round()}%',
-                style: TextStyle(
-                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            for (var i = 0; i < _stages.length; i++)
-              _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1)),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: _summaryCard(cs, 'Current', j.status)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: _summaryCard(cs, 'Print Vendor', 'Not assigned')),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: _summaryCard(
-                      cs, 'Received By', j.stage == 8 ? 'Confirmed' : 'Awaiting')),
-            ]),
-            const SizedBox(height: 12),
-            PrBanner(
-              icon: Icons.info_outline,
-              child: const Text(
-                'Stages derive from the real per-student cardStage flags '
-                '(Data / Photo / Sent-for-Print / Delivered / Received — C28 '
-                'honest). Printing & Dispatch (5, 6) are per-batch, so they '
-                'show N/A — never a fabricated step. Delivered ≠ Received (G2).',
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.vertical(
+                  top: const Radius.circular(20),
+                  bottom: Radius.circular(wide ? 20 : 0),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _head(cs, j),
+                  Divider(height: 1, color: cs.outlineVariant),
+                  Flexible(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                      children: _body(cs, j),
+                    ),
+                  ),
+                  _foot(cs, j),
+                ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SectionHead('Journey timeline (G3)'),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_trackLoading)
-              Text('Loading real tracking events…',
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
-            else if (_timeline.isEmpty)
-              Text('No tracking events recorded for this student yet.',
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
-            else
-              for (final ev in _timeline) _timelineRow(cs, ev),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SectionHead('Quick links'),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              PrActionChip('Attendance', icon: Icons.event_available_outlined),
-              PrActionChip('Proofs', icon: Icons.fact_check_outlined),
-              PrActionChip('Photo', icon: Icons.photo_outlined,
-                  onTap: () => showBlockedDialog(context, 'Change photo',
-                      'Photo capture runs through the vendor/client flow (clients/:clientId/photos/*). The school app has no photo upload for the principal, so no photo is changed.')),
-              PrActionChip('Edit',
-                  icon: Icons.edit_outlined,
-                  onTap: _saving ? null : _editStudent),
-            ]),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.privacy_tip_outlined,
-          child: const Text(
-            'C31: Parent phone, address and date of birth are masked from the school app; only school_code is visible.',
           ),
         ),
-      ],
+      ),
     );
   }
 }

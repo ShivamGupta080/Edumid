@@ -2,28 +2,55 @@
 //
 //   • The prototype's STUDENT connected detail (`data-screen="student"`, T5)
 //     is the per-student ID-card workflow: hero + ID-card journey rail (8
-//     stages, C25/C26) + record + C24 edit. The app routes 'student' to
-//     StudentDetailScreen; this suite pins that it IS the complete T5:
-//     the journey section renders, HONESTLY (C28 — the ID-card production
-//     pipeline is not exposed by any read endpoint yet, so no stage may show
-//     a fabricated done/progress), and the record + Edit stay intact.
+//     stages, C25/C26) + record + C24 edit. PR8 replaced the old full page
+//     (`StudentDetailScreen`) with the ONE popup `StudentDetailPopup`
+//     (`lib/principal/principal_extras.dart`), opened by `StudentDetailPopup
+//     .show` from a tracker card tap or the `student` deep link. This suite
+//     pins that the POPUP is still the complete T5: the journey section
+//     renders, HONESTLY (C28 — stages 5/6 are per-batch, so no fabricated
+//     done/progress), and the record + the real Edit PATCH stay intact.
 //
 //   • C28 honesty: the journey must NOT invent progress. Stage completion is
-//     unknown (backend exposes no per-student stage data) → an honest note
-//     naming the gap and NO check/done markers, never a hardcoded "i < 3".
+//     unknown for stages 5/6 (backend exposes no per-batch-per-student data)
+//     → an honest N/A note naming the gap and NO check/done markers, never a
+//     hardcoded "i < 3".
 //
 //   • Regression: the C30/C31 record (Admission No, Class, Roll, Guardian)
-//     and the live Edit chip (PATCH /school/students/:id) are preserved.
+//     and the live Edit action (PATCH /school/students/:id) are preserved.
+//
+// Harness note: the popup is pumped directly (its own widget, same student
+// fixture) on a tall surface so every section is laid out — the prototype
+// sheet body is one scroller, and on a 1080x2400 phone the whole sheet fits.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/principal/principal_extras.dart';
-import 'package:edumid_app/principal/principal_widgets.dart';
 
 class _StubApi implements Api {
   int updateCalls = 0;
+  String? updatedId;
+  Map<String, dynamic>? updatedBody;
+  String? trackingId;
+
+  @override
+  Future<Map<String, dynamic>> studentTracking(String studentId) async {
+    trackingId = studentId;
+    return <String, dynamic>{'id': studentId, 'timeline': const <dynamic>[]};
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateStudent(
+      String id, Map<String, dynamic> body) async {
+    updateCalls++;
+    updatedId = id;
+    updatedBody = body;
+    return <String, dynamic>{
+      'data': <String, dynamic>{..._student(), ...body}
+    };
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => Future<Map<String, dynamic>>.value({});
 }
@@ -54,22 +81,35 @@ const List<String> _stages = [
 ];
 
 void main() {
-  Future<void> pumpDetail(WidgetTester tester, {Api? api}) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+  /// Pumps the PR8 student detail POPUP with the T5 fixture. `canEdit: true`
+  /// mirrors the tracker (scope carries `student.edit`, C24), so the popup's
+  /// footer shows the real Edit Profile action.
+  Future<_StubApi> pumpDetail(WidgetTester tester, {_StubApi? api}) async {
+    final a = api ?? _StubApi();
+    // Tall surface: the sheet body is one scroller; this keeps every section
+    // laid out so the prototype ORDER can be asserted on real geometry.
+    tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: StudentDetailScreen(
-          api: api ?? _StubApi(),
-          onBack: () {},
-          student: _student(),
+        body: Center(
+          child: SizedBox(
+            // Prototype `.sheet{max-width:520px}` — tracker_mobile.html:330.
+            width: 520,
+            height: 3400,
+            child: StudentDetailPopup(
+              api: a,
+              student: _student(),
+              canEdit: true,
+            ),
+          ),
         ),
       ),
     ));
     await tester.pump();
     while (tester.takeException() != null) {}
+    return a;
   }
 
   testWidgets('T5 renders the prototype sections in order (prototype parity)',
@@ -79,7 +119,6 @@ void main() {
     final profile = find.text('Profile Details');
     final record = find.text('Student record (C30 · C31)');
     final statusBar = find.text('Full Status Bar');
-    final quickLinks = find.text('Quick links');
 
     expect(profile, findsOneWidget,
         reason: 'prototype openDetail opens with Profile Details');
@@ -87,8 +126,17 @@ void main() {
         reason: 'the role record (recordBlock) sits after Profile Details');
     expect(statusBar, findsOneWidget,
         reason: 'the Full Status Bar (trackBlock) is the tracking core of T5');
-    expect(quickLinks, findsOneWidget,
-        reason: 'the C24 Edit action surface is preserved');
+
+    // The old page's "Quick links" list is gone with the page: in the popup
+    // the C24 Edit action lives in `.sheet-foot` (Edit Profile) next to the
+    // real Send for Print release — the same action surface, one level down.
+    // NB: the footer actions are `OutlinedButton.icon` / `FilledButton.icon`,
+    // whose runtime types are private subclasses — `find.byType(OutlinedButton)`
+    // matches exact types only, so assert on the labels instead.
+    expect(find.text('Edit Profile'), findsOneWidget,
+        reason: 'the C24 Edit action surface is preserved (sheet footer)');
+    expect(find.text('Send for Print'), findsOneWidget,
+        reason: 'the real POST /send-print release sits next to Edit');
 
     // Section order must match the prototype: Profile → record → Status Bar.
     final yProfile = tester.getTopLeft(profile).dy;
@@ -102,7 +150,7 @@ void main() {
 
   testWidgets('T5 Full Status Bar renders the 8-stage rail + derived count',
       (tester) async {
-    await pumpDetail(tester);
+    final api = await pumpDetail(tester);
 
     for (final s in _stages) {
       expect(find.text(s), findsOneWidget,
@@ -113,16 +161,25 @@ void main() {
         reason: 'stage count derives from the real cardStage flags (C28), '
             'never a demo "3 of 8"');
     expect(find.text('Current'), findsOneWidget);
-    expect(find.text('INCOMPLETE'), findsOneWidget,
+    // Head status pill + the Current summary cell both carry the derived
+    // status — two honest renderings of the same real state.
+    expect(find.text('INCOMPLETE'), findsNWidgets(2),
         reason: 'Current summary is the derived status, never a fabricated one');
     expect(find.text('Print Vendor'), findsOneWidget);
     expect(find.text('Received By'), findsOneWidget);
-    expect(find.text('Not assigned'), findsOneWidget,
+    // The popup renders the neutral C28 dash for an unassigned vendor (the
+    // deleted page's "Not assigned" wording is gone with it) — never a name.
+    expect(find.text('Not assigned'), findsNothing,
+        reason: 'popup keeps the C28-neutral vendor cell, not old page copy');
+    expect(find.text('—'), findsWidgets,
         reason: 'Print Vendor summary is neutral-honest (no per-student source)');
     expect(find.text('Awaiting'), findsOneWidget,
         reason: 'Received By summary is neutral-honest (not yet received)');
     expect(find.text('Journey timeline (G3)'), findsOneWidget,
         reason: 'the G3 real tracking timeline section renders');
+    // G3: the real per-student tracking endpoint is read for THIS student.
+    expect(api.trackingId, 'stu-1',
+        reason: 'the popup reads GET /school/students/:id/tracking for stu-1');
   });
 
   testWidgets('T5 journey is C28-honest — derived, no fabricated stage progress',
@@ -160,16 +217,33 @@ void main() {
         reason: 'Class/Section comes from the live roster row');
   });
 
-  testWidgets('T5 keeps the C30/C31 record + live Edit chip (no regression)',
+  testWidgets('T5 keeps the C30/C31 record + live Edit PATCH (no regression)',
       (tester) async {
-    await pumpDetail(tester);
+    final api = await pumpDetail(tester);
 
     expect(find.text('Student record (C30 · C31)'), findsOneWidget);
     expect(find.text('ADM-2024-0871'), findsWidgets,
-        reason: 'the live admission no. from the roster row renders (hero + record)');
+        reason: 'the live admission no. from the roster row renders (record)');
     expect(find.text('Rakesh Sharma'), findsWidgets,
         reason: 'the guardian field renders');
-    expect(find.widgetWithText(PrActionChip, 'Edit'), findsOneWidget,
+    final edit = find.text('Edit Profile');
+    expect(edit, findsOneWidget,
         reason: 'the C24 edit action stays wired (PATCH /school/students/:id)');
+
+    // The action is REAL: the footer button opens the prototype edit sheet and
+    // Save issues the PATCH for THIS student (admissionNo never sent — C24).
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit profile'), findsOneWidget,
+        reason: 'the prototype Edit sheet opens from the popup footer');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    expect(api.updateCalls, 1);
+    expect(api.updatedId, 'stu-1');
+    expect(api.updatedBody?['fullName'], 'Aarav Sharma');
+    expect(api.updatedBody?['admissionNo'], isNull,
+        reason: 'C24: admission no is never editable, so it is never sent');
   });
 }
