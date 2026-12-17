@@ -20,7 +20,7 @@ describe('SettlementService', () => {
       }
       return { rows: [], rowCount: 0 };
     });
-    return { query, calls };
+    return { query, calls, connect: jest.fn(async () => ({ query, release: jest.fn() })) };
   }
 
   const superAdmin = { sub: 'user-sa', role: 'super_admin', vendor: null, client: null };
@@ -244,6 +244,33 @@ describe('SettlementService', () => {
       svc.createExpense(mainVendor, { category: 'entertainment' as any, amount: 100, exp_date: '2026-11-15' }),
     ).rejects.toThrow(BadRequestException);
     expect(pool.calls.some((c) => c.sql.includes('INTO vendor_expenses'))).toBe(false);
+    // A validation failure (400) must write NO audit row either.
+    expect(pool.calls.some((c) => c.sql.includes('INTO audit_events'))).toBe(false);
+  });
+
+  it('appends exactly ONE audit event when an expense is created (C83 audited)', async () => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM vendors') ? { rows: [{ kind: 'main_vendor', parent_vendor_id: null }] } : undefined),
+      (sql: string) => (sql.includes('INTO vendor_expenses')
+        ? { rows: [{ id: 'e-9', vendor_id: 'vendor-1', category: 'material', amount: '10.50', exp_date: '2026-12-17' }] }
+        : undefined),
+    ] as Handler[]);
+    const svc = new SettlementService(pool as any);
+    await svc.createExpense(mainVendor, { category: 'material', amount: 10.5, exp_date: '2026-12-17', description: 'E2E' });
+
+    const audits = pool.calls.filter((c) => c.sql.includes('INTO audit_events'));
+    expect(audits).toHaveLength(1);
+    expect(audits[0].params[0]).toBe('user-v1'); // actor = authenticated user
+    expect(audits[0].params[1]).toBe('finance.expense_recorded');
+    expect(audits[0].params[2]).toBe('vendor_expense:e-9'); // target = the row
+    expect(audits[0].params[3]).toBe('vendor:vendor-1');
+    const meta = JSON.parse(audits[0].params[4]);
+    expect(meta.vendor_id).toBe('vendor-1');
+    expect(meta).toEqual({ vendor_id: 'vendor-1', category: 'material', amount: 10.5, exp_date: '2026-12-17' });
+    // Audit is committed in the SAME transaction as the expense insert.
+    const order = pool.calls.map((c) => c.sql);
+    expect(order.indexOf('BEGIN') < order.indexOf(audits[0].sql)).toBe(true);
+    expect(order.indexOf(audits[0].sql) < order.indexOf('COMMIT')).toBe(true);
   });
 
   // ── C85 period closing scope ──

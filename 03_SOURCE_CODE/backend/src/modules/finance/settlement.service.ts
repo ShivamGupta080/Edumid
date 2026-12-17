@@ -386,13 +386,39 @@ export class SettlementService {
     const vendor = await this.resolveVendor(vendorId);
     const mainVendorId = vendor.kind === 'sub_vendor' ? vendor.parent_vendor_id : null;
 
-    const res = await this.pool.query(
-      `INSERT INTO vendor_expenses (vendor_id, main_vendor_id, category, amount, exp_date, description, document_url, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING id, vendor_id, main_vendor_id, category, amount, exp_date, description, document_url, created_by, created_at`,
-      [vendorId, mainVendorId, dto.category, dto.amount, dto.exp_date, dto.description ?? null, dto.document_url ?? null, user.sub],
-    );
-    return { data: res.rows[0] };
+    // One transaction: the expense row and its audit_events row commit together
+    // (or not at all). audit_events is append-only by construction (C6 trigger,
+    // AuditService contract) — same columns as AuditService.write().
+    const conn = await this.pool.connect();
+    try {
+      await conn.query('BEGIN');
+      const res = await conn.query(
+        `INSERT INTO vendor_expenses (vendor_id, main_vendor_id, category, amount, exp_date, description, document_url, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id, vendor_id, main_vendor_id, category, amount, exp_date, description, document_url, created_by, created_at`,
+        [vendorId, mainVendorId, dto.category, dto.amount, dto.exp_date, dto.description ?? null, dto.document_url ?? null, user.sub],
+      );
+      const expense = res.rows[0];
+      // Non-sensitive payload only: no description free text, no document URL.
+      await conn.query(
+        `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [
+          user.sub,
+          'finance.expense_recorded',
+          `vendor_expense:${expense.id}`,
+          `vendor:${vendorId}`,
+          JSON.stringify({ vendor_id: vendorId, category: dto.category, amount: dto.amount, exp_date: dto.exp_date }),
+        ],
+      );
+      await conn.query('COMMIT');
+      return { data: expense };
+    } catch (e) {
+      try { await conn.query('ROLLBACK'); } catch (_) { /* already rolled back */ }
+      throw e;
+    } finally {
+      conn.release();
+    }
   }
 
   /**
