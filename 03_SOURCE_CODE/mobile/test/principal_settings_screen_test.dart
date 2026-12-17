@@ -86,7 +86,8 @@ void main() {
     expect(nav, ['formset']);
   });
 
-  testWidgets('Settings: Manage delegates navigates to access', (tester) async {
+  testWidgets('Settings: Manage delegates opens the live delegation sheet',
+      (tester) async {
     final nav = <String>[];
     await tester.pumpWidget(_wrap(_FakeApi(), onNavigate: nav.add, onSignOut: () {}));
     await tester.pumpAndSettle();
@@ -94,7 +95,11 @@ void main() {
     await _scrollTo(tester, 'Manage delegates');
     await tester.tap(find.text('Manage delegates'));
     await tester.pumpAndSettle();
-    expect(nav, ['access']);
+    // Wave-4a: this used to navigate to the `access` screen (a stub). It now
+    // opens the real R-2 delegation sheet backed by GET/POST /school/delegations.
+    expect(nav, isEmpty);
+    expect(find.text('Delegations (C36)'), findsOneWidget);
+    expect(find.text('Grant'), findsOneWidget);
   });
 
   testWidgets('Settings: Sign out fires onSignOut', (tester) async {

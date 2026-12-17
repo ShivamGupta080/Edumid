@@ -561,6 +561,37 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
   }
 
+  // ─── R-2 approval delegation ledger (C36/C88) ──────────────────────────────
+
+  /// GET /school/delegations — the R-2 delegation ledger for the caller's
+  /// campus (school-proof.controller.ts, `@RequireScope('client')` + the
+  /// service's grantor-role gate D-97). Rows:
+  /// {id, principal_id, delegate_id, authority, client_id, is_active,
+  ///  granted_at, revoked_at, expires_at, delegate_name, principal_name}.
+  Future<List<dynamic>> schoolDelegations() => _schoolList('/school/delegations');
+
+  /// POST /school/delegations — grant one delegable C88 authority
+  /// (proof.approve | attendance.override | complaint.close |
+  /// delivery.coordinate) to a VP/Coordinator of the caller's own campus.
+  /// GrantDelegationDto {delegate_id, authority, client_id?, expires_at?}.
+  Future<Map<String, dynamic>> grantSchoolDelegation({
+    required String delegateId,
+    required String authority,
+    String? clientId,
+    String? expiresAt,
+  }) =>
+      _schoolPost('/school/delegations', {
+        'delegate_id': delegateId,
+        'authority': authority,
+        if (clientId != null && clientId.isNotEmpty) 'client_id': clientId,
+        if (expiresAt != null && expiresAt.isNotEmpty) 'expires_at': expiresAt,
+      });
+
+  /// POST /school/delegations/:id/revoke — revoke a delegation (the next
+  /// request from the delegate is denied; audited `delegation.revoked`).
+  Future<Map<String, dynamic>> revokeSchoolDelegation(String id) =>
+      _schoolPost('/school/delegations/$id/revoke', {});
+
   /// Notices of the caller's own school. GET /school/notices -> [{id,title,body,createdAt}].
   Future<List<dynamic>> schoolNotices() => _schoolList('/school/notices');
 

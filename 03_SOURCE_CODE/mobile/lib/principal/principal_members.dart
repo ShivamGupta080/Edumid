@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import 'principal_data.dart';
 import 'principal_widgets.dart';
 import 'principal_transport_flows.dart';
 import 'principal_live_tracking.dart';
@@ -23,6 +22,128 @@ Future<void> _showBlocked(BuildContext context, String title, String reason) {
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
       ],
     ),
+  );
+}
+
+/// Real member detail sheet (prototype teacher/staff `View` chip): renders the
+/// live directory row — `GET /school/teachers` | `/school/staff` project
+/// designation / memberId / department / qualification / specialization /
+/// experience / dateOfJoining / employmentType / workLocation / shift /
+/// subjects / assignedClasses / bloodGroup / address / emergency contact.
+/// A field the server does not return renders `—` (C28), never a sample value.
+/// There is no per-member detail route in the backend, so the sheet is built
+/// from the row the list already received — no invented second endpoint.
+Future<void> _showMemberDetail(
+    BuildContext context, Map<String, dynamic> m, String roleLabel) {
+  String or(dynamic v) {
+    final s = (v == null) ? '' : '$v'.trim();
+    return s.isEmpty ? '—' : s;
+  }
+
+  List<String> list(dynamic v) {
+    if (v is List) {
+      final out = v.map((e) => '$e').where((e) => e.trim().isNotEmpty).toList();
+      if (out.isNotEmpty) return out;
+    }
+    final s = (v == null) ? '' : '$v'.trim();
+    return s.isEmpty ? const [] : [s];
+  }
+
+  final name = or(m['fullName'] == null ? '' : m['fullName']);
+  final status = or(m['status'] == null ? '' : m['status']);
+  final subjects = list(m['subjects']);
+  final classes = list(m['assignedClasses']);
+  final roleKey = (m['role'] == null) ? '' : '${m['role']}'.trim();
+  final rows = <MapEntry<String, String>>[
+    MapEntry('Role', roleKey.isEmpty ? roleLabel : '$roleLabel · $roleKey'),
+    MapEntry('Designation', or(m['designation'])),
+    MapEntry('Member ID', or(m['memberId'])),
+    MapEntry('Department', or(m['department'])),
+    MapEntry('Email', or(m['email'])),
+    MapEntry('Mobile', or(m['phone'])),
+    MapEntry('Qualification', or(m['qualification'])),
+    MapEntry('Specialization', or(m['specialization'])),
+    MapEntry('Experience', or(m['experience'])),
+    MapEntry('Date of joining', or(m['dateOfJoining'])),
+    MapEntry('Employment type', or(m['employmentType'])),
+    MapEntry('Work location', or(m['workLocation'])),
+    MapEntry('Shift', or(m['shift'])),
+    MapEntry('Subjects', subjects.isEmpty ? '—' : subjects.join(', ')),
+    MapEntry('Assigned classes', classes.isEmpty ? '—' : classes.join(', ')),
+    MapEntry('Blood group', or(m['bloodGroup'])),
+    MapEntry('Address', or(m['address'])),
+    MapEntry('Emergency contact',
+        '${or(m['emergencyContactName'])} · ${or(m['emergencyContactPhone'])}'),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      final cs = Theme.of(ctx).colorScheme;
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (ctx, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: M3Vibrant.container(cs, 0),
+                  ),
+                  child: Text(m3Initials(name == '—' ? '' : name),
+                      style: TextStyle(
+                          fontSize: M3Type.rosterName,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 0))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface)),
+                      Text('$roleLabel · $status',
+                          style: TextStyle(
+                              fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              flat: false,
+              padding: const EdgeInsets.all(16),
+              children: [PrKvTable(rows: rows)],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Live fields from the school staff directory. Anything the directory does not '
+              'return renders — (C28).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -229,7 +350,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   runSpacing: 6,
                   children: [
                     StatusChip(status, dot: true),
-                    PrActionChip('View', icon: Icons.visibility_outlined),
+                    PrActionChip('View', icon: Icons.visibility_outlined,
+                        onTap: () => _showMemberDetail(context, m, 'Teacher')),
                     PrActionChip('Assign class', icon: Icons.school_outlined,
                         onTap: () => _assignClass(m)),
                     PrActionChip('Assign subject', icon: Icons.menu_book_outlined,
@@ -276,6 +398,47 @@ class _StaffScreenState extends State<StaffScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load staff.'; _loading = false; });
+    }
+  }
+
+  /// Real access governance (prototype staff `Deactivate`): POST
+  /// /school/access/:id/deactivate | /activate — server-gated to the campus
+  /// Principal (C66 refuses a Principal target), audited, and it revokes the
+  /// target's sessions (C61). A refusal is surfaced, never claimed as success.
+  Future<void> _toggleActive(Map<String, dynamic> m) async {
+    final id = '${m['id']}';
+    final name = '${m['fullName'] ?? 'Staff'}';
+    final isActive = '${m['status'] ?? 'active'}'.toLowerCase() == 'active';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isActive ? 'Deactivate $name?' : 'Activate $name?'),
+        content: Text(isActive
+            ? 'This sets the account to deactivated and revokes all active sessions immediately (C61). It is audited.'
+            : 'This restores the account to active and is audited.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isActive ? 'Deactivate' : 'Activate')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      if (isActive) {
+        await widget.api.deactivateUser(id, null);
+      } else {
+        await widget.api.activateUser(id, null);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${isActive ? 'Deactivated' : 'Activated'} $name — server-confirmed.')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not ${isActive ? 'deactivate' : 'activate'} $name — the server refused (C66/C22).')));
     }
   }
 
@@ -370,7 +533,16 @@ class _StaffScreenState extends State<StaffScreen> {
                 const SizedBox(height: 4),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   StatusChip(status, dot: true),
-                  PrActionChip('View', icon: Icons.visibility_outlined),
+                  PrActionChip('View', icon: Icons.visibility_outlined,
+                      onTap: () => _showMemberDetail(context, m, 'Staff')),
+                  PrActionChip(
+                      '${m['status'] ?? 'active'}'.toLowerCase() == 'active'
+                          ? 'Deactivate'
+                          : 'Activate',
+                      icon: '${m['status'] ?? 'active'}'.toLowerCase() == 'active'
+                          ? Icons.block_outlined
+                          : Icons.check_circle_outline,
+                      onTap: () => _toggleActive(m)),
                   PrActionChip('Assign role', icon: Icons.supervisor_account_outlined,
                       onTap: () => _showBlocked(context, 'Assign role',
                           'Role assignment is pending the C73 channel-access rule (owner decision). No role is changed.')),
@@ -937,7 +1109,9 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   Map<String, dynamic>? _reports;
+  List<dynamic> _roster = const [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -946,14 +1120,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; });
+    setState(() { _loading = true; _error = null; });
     try {
       final r = await widget.api.schoolReports();
+      // The ID-card group is empty on the server (`idcard: []` — the production
+      // pipeline is not exposed there), so the ID-card KPI + drill read the real
+      // per-student cardStage flags of GET /school/students instead.
+      List<dynamic> roster = const [];
+      try {
+        roster = await widget.api.schoolStudents();
+      } catch (_) {
+        roster = const [];
+      }
       if (!mounted) return;
-      setState(() { _reports = r; _loading = false; });
+      setState(() { _reports = r; _roster = roster; _loading = false; });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _loading = false; });
+      setState(() {
+        _error = 'Could not load the school reports (GET /school/reports).';
+        _loading = false;
+      });
     }
   }
 
@@ -963,46 +1149,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
   int _studentTotal() => _group('student')
       .fold(0, (a, r) => a + (((r as Map)['count'] as num?)?.toInt() ?? 0));
   int _teacherTotal() => _group('teacher').length;
+
+  /// Today's school-wide attendance % from the live attendance group; `—` when
+  /// nothing is marked today (never a sample percentage).
   String _attPct() {
     final a = _group('attendance');
-    if (a.isEmpty) return '${PrData.schoolPct}%';
+    if (a.isEmpty) return '—';
     final total = a.fold<int>(
         0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
     final present = a.fold<int>(
         0, (s, r) => s + (((r as Map)['present'] as num?)?.toInt() ?? 0));
-    return total == 0 ? '0%' : '${(present / total * 100).round()}%';
+    return total == 0 ? '—' : '${(present / total * 100).round()}%';
   }
 
   /// REAL export (C28): pull the live CSV, write it to a temp file, and open
   /// the Android share sheet so the user can save/send the file.
-  Future<void> _export() async {
-    try {
-      final csv = await widget.api.exportSchoolReportsCsv();
-      final f = File('${Directory.systemTemp.path}/school-reports-'
-          '${DateTime.now().millisecondsSinceEpoch}.csv');
-      await f.writeAsString(csv);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Report exported — opening share sheet…')),
-      );
-      await Share.shareXFiles([XFile(f.path)], text: 'School reports CSV');
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $e')),
-      );
-    }
-  }
+  Future<void> _export() => _exportReportsCsv(context, widget.api);
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final live = _reports != null;
     final groups = [
-      ('student', 'Student reports', 'Enrolment, data & photo completion', live ? '${_studentTotal()}' : '${PrData.schoolTotal}', Icons.groups_outlined),
-      ('teacher', 'Teacher reports', 'Assignments & teacher attendance', live ? '${_teacherTotal()}' : '${PrData.seedTeachers.length}', Icons.supervisor_account_outlined),
-      ('attendance', 'Attendance reports', 'Daily, class, student & monthly', live ? _attPct() : '${PrData.schoolPct}%', Icons.calendar_month_outlined),
-      ('idcard', 'ID card reports', 'Production, dispatch & delivery', '${PrData.projects.fold<int>(0, (a, p) => a + (p['qty'] as int))}', Icons.badge_outlined),
+      ('student', 'Student reports', 'Enrolment, data & photo completion',
+          live ? '${_studentTotal()}' : '—', Icons.groups_outlined),
+      ('teacher', 'Teacher reports', 'Assignments & teacher attendance',
+          live ? '${_teacherTotal()}' : '—', Icons.supervisor_account_outlined),
+      ('attendance', 'Attendance reports', 'Today · class-wise marks',
+          live ? _attPct() : '—', Icons.calendar_month_outlined),
+      ('idcard', 'ID card reports', 'Production, dispatch & delivery',
+          _roster.isEmpty ? '—' : '${_roster.length}', Icons.badge_outlined),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -1010,13 +1186,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
         SectionHead('School reports',
             trailing: PrActionChip('Export', icon: Icons.download_outlined,
                 onTap: _export)),
-        Text('All reports are scoped to your authorized school (K).',
+        Text('All reports are scoped to your authorized school (K). '
+            'Student / teacher / attendance come from GET /school/reports; the ID-card '
+            'counts come from the live per-student card stages (GET /school/students).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator()),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: PrBanner(icon: Icons.error_outline, child: Text(_error!)),
           ),
         for (var i = 0; i < groups.length; i++) ...[
           SectionCard(
@@ -1027,7 +1210,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => ReportDrillScreen(
-                        group: groups[i].$1, reports: _reports))),
+                        group: groups[i].$1,
+                        api: widget.api,
+                        reports: _reports,
+                        roster: _roster))),
                 child: Row(
                   children: [
                     Container(
@@ -1078,16 +1264,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 }
 
-/// REPORT DRILL (K): `screenReportDrill` — tap a report group on Reports to
-/// see the class / teacher / attendance / production breakdown table.
-/// Sample data (PrData) mirrors the prototype's mock collections.
-class ReportDrillScreen extends StatelessWidget {
-  const ReportDrillScreen({super.key, required this.group, this.reports});
+/// REPORT DRILL (K): `screenReportDrill()` — the prototype's per-group table.
+/// Every row is LIVE (no `PrData`, no sample class list):
+///  • student    — GET /school/reports `student` group (class · students),
+///                 joined with the same response's `attendance` group.
+///  • teacher    — GET /school/teachers (name · designation · assigned classes);
+///                 the reports `teacher` group is the fallback when that fails.
+///  • attendance — GET /school/reports `attendance` group — TODAY's marks only
+///                 (the route takes no class/date filter).
+///  • idcard     — GET /school/students `cardStage` flags, aggregated per class.
+/// Absent field → `—`; empty group → honest "No rows" state.
+class ReportDrillScreen extends StatefulWidget {
+  const ReportDrillScreen({
+    super.key,
+    required this.group,
+    required this.api,
+    this.reports,
+    this.roster = const [],
+  });
   final String group;
+  final Api api;
   final Map<String, dynamic>? reports;
+  final List<dynamic> roster;
 
-  List<dynamic> _live(String id) =>
-      ((reports?['groups'] as Map?)?[id] as List?) ?? [];
+  @override
+  State<ReportDrillScreen> createState() => _ReportDrillScreenState();
+}
+
+class _ReportDrillScreenState extends State<ReportDrillScreen> {
+  List<dynamic> _teachers = const [];
+  bool _loadingTeachers = false;
 
   static const _titles = {
     'student': 'Student reports',
@@ -1097,70 +1303,109 @@ class ReportDrillScreen extends StatelessWidget {
   };
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.group == 'teacher') _loadTeachers();
+  }
+
+  /// Designation is not in the reports `teacher` group but IS in the live staff
+  /// directory — read it so the prototype's "Designation" column is real.
+  Future<void> _loadTeachers() async {
+    setState(() => _loadingTeachers = true);
+    try {
+      final t = await widget.api.schoolTeachers();
+      if (!mounted) return;
+      setState(() { _teachers = t; _loadingTeachers = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingTeachers = false);
+    }
+  }
+
+  List<dynamic> _live(String id) =>
+      ((widget.reports?['groups'] as Map?)?[id] as List?) ?? [];
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final title = _titles[group] ?? 'Report';
-    final rows = _rows(group);
-    final header = _header(group);
-    final showTotal = group == 'student' || group == 'attendance';
+    final title = _titles[widget.group] ?? 'Report';
+    final rows = _rows();
+    final header = _header();
+    final showTotal = widget.group == 'student' || widget.group == 'attendance';
 
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.download_outlined)),
+          IconButton(
+            tooltip: 'Export CSV (GET /school/reports/export)',
+            onPressed: () => _exportReportsCsv(context, widget.api),
+            icon: const Icon(Icons.download_outlined),
+          ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text('All reports are scoped to your authorized school (K).',
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          Text(
+            widget.group == 'attendance'
+                ? 'Today\'s marks, school-wide (K). GET /school/reports takes no class or date filter, so a date picker is not offered — the daily/monthly split is not exposed by the backend.'
+                : 'All reports are scoped to your authorized school (K).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
           const SizedBox(height: 12),
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(12),
-            children: [
-              Table(
-                border: TableBorder(horizontalInside: BorderSide(color: cs.outlineVariant)),
-                columnWidths: const {
-                  0: FlexColumnWidth(1.6),
-                },
-                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                children: [
-                  TableRow(
-                    decoration: BoxDecoration(color: cs.surfaceContainerHighest),
-                    children: [
-                      for (final h in header)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                          child: Text(h,
-                              style: TextStyle(
-                                  fontSize: M3Type.small,
-                                  fontWeight: FontWeight.w700,
-                                  color: cs.onSurfaceVariant)),
-                        ),
-                    ],
-                  ),
-                  for (final r in rows)
+          if (rows.isEmpty)
+            PrBanner(
+              icon: Icons.info_outline,
+              child: Text(_loadingTeachers
+                  ? 'Loading the live rows…'
+                  : 'No rows returned for this report yet. Nothing is sampled here — the table stays empty until the school has data.'),
+            )
+          else
+            SectionCard(
+              flat: false,
+              padding: const EdgeInsets.all(12),
+              children: [
+                Table(
+                  border: TableBorder(horizontalInside: BorderSide(color: cs.outlineVariant)),
+                  columnWidths: const {
+                    0: FlexColumnWidth(1.6),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: [
                     TableRow(
+                      decoration: BoxDecoration(color: cs.surfaceContainerHighest),
                       children: [
-                        for (var i = 0; i < r.length; i++)
+                        for (final h in header)
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
-                            child: Text(r[i],
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                            child: Text(h,
                                 style: TextStyle(
                                     fontSize: M3Type.small,
-                                    fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-                                    color: i == 0 ? cs.onSurface : cs.onSurfaceVariant)),
+                                    fontWeight: FontWeight.w700,
+                                    color: cs.onSurfaceVariant)),
                           ),
                       ],
                     ),
-                ],
-              ),
-            ],
-          ),
-          if (showTotal) ...[
+                    for (final r in rows)
+                      TableRow(
+                        children: [
+                          for (var i = 0; i < r.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+                              child: Text(r[i],
+                                  style: TextStyle(
+                                      fontSize: M3Type.small,
+                                      fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                                      color: i == 0 ? cs.onSurface : cs.onSurfaceVariant)),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          if (showTotal && rows.isNotEmpty) ...[
             const SizedBox(height: 10),
             SectionCard(
               flat: false,
@@ -1183,8 +1428,10 @@ class ReportDrillScreen extends StatelessWidget {
           const SizedBox(height: 12),
           PrBanner(
             icon: Icons.info_outline,
-            child: const Text(
-              'K · Reporting: deleted-student and attendance-correction reports are restricted; proof and ID-card statuses reflect the live production pipeline.',
+            child: Text(
+              widget.group == 'idcard'
+                  ? 'K · ID-card report: per-class counts of the live per-student card stages (Data / Photo / Sent-for-print / Delivered / Received). Production-stage quantities are per-batch and are not exposed per student (C28).'
+                  : 'K · Reporting: deleted-student and attendance-correction reports are restricted; proof and ID-card statuses reflect the live production pipeline.',
             ),
           ),
         ],
@@ -1192,8 +1439,8 @@ class ReportDrillScreen extends StatelessWidget {
     );
   }
 
-  List<String> _header(String g) {
-    switch (g) {
+  List<String> _header() {
+    switch (widget.group) {
       case 'student':
         return ['Class', 'Students', 'Present', '%'];
       case 'teacher':
@@ -1201,126 +1448,153 @@ class ReportDrillScreen extends StatelessWidget {
       case 'attendance':
         return ['Class', 'Total', 'Present', 'Absent', '%'];
       default:
-        return ['Project', 'Qty', 'In production', 'Dispatched', 'Delivered'];
+        return ['Class', 'Cards', 'Photo', 'Sent', 'Delivered'];
     }
   }
 
-  List<List<String>> _rows(String g) {
-    final pct = (int p, int t) => t == 0 ? '0%' : '${(p / t * 100).round()}%';
-    if (g == 'idcard') return _idcardRows();
-    final live = _live(g);
-    if (live.isNotEmpty) {
-      switch (g) {
-        case 'student':
-          final att = {
-            for (final r in _live('attendance'))
-              ((r as Map)['className'] as String): ((r['present'] as num?)?.toInt() ?? 0),
-          };
-          return [
-            for (final r in live)
-              _row([
-                (r as Map)['className'] as String,
-                '${r['count'] ?? 0}',
-                att[(r['className'] as String)] == null
-                    ? '—'
-                    : '${att[(r['className'] as String)]}',
-                _pctP((r['count'] as num?)?.toInt() ?? 0,
-                    att[(r['className'] as String)]),
-              ]),
-          ];
-        case 'teacher':
-          return [
-            for (final r in live)
-              _row([
-                (r as Map)['name'] as String,
-                (r['roleName'] as String?) ?? 'Teacher',
-                ((r['classes'] as List?)?.join(', ') ?? '—'),
-                '—',
-              ]),
-          ];
-        default: // attendance
-          return [
-            for (final r in live)
-              _row([
-                (r as Map)['className'] as String,
-                '${r['total'] ?? 0}',
-                '${r['present'] ?? 0}',
-                '${r['absent'] ?? 0}',
-                pct((r['present'] as num?)?.toInt() ?? 0,
-                    (r['total'] as num?)?.toInt() ?? 0),
-              ]),
-          ];
+  String _or(dynamic v) {
+    final s = (v == null) ? '' : '$v'.trim();
+    return s.isEmpty ? '—' : s;
+  }
+
+  List<List<String>> _rows() {
+    final pct = (int p, int t) => t == 0 ? '—' : '${(p / t * 100).round()}%';
+    if (widget.group == 'idcard') return _idcardRows();
+    if (widget.group == 'teacher') {
+      // Preferred: the live staff directory (has designation).
+      if (_teachers.isNotEmpty) {
+        return [
+          for (final t in _teachers)
+            _row([
+              _or((t as Map)['fullName']),
+              _or(t['designation']),
+              ((t['assignedClasses'] as List?)?.join(', ') ?? '—'),
+              '—', // no class-teacher flag is stored server-side
+            ]),
+        ];
       }
+      // Fallback: the reports group itself (name · role · classes).
+      return [
+        for (final r in _live('teacher'))
+          _row([
+            _or((r as Map)['name']),
+            _or(r['roleName']),
+            ((r['classes'] as List?)?.join(', ') ?? '—'),
+            '—',
+          ]),
+      ];
     }
-    switch (g) {
-      case 'student':
-        return [
-          for (final c in PrData.classes)
-            _row([c['id'] as String, '${c['total']}', '${c['present']}',
-              pct(c['present'] as int, c['total'] as int)]),
-        ];
-      case 'teacher':
-        return [
-          for (final t in PrData.seedTeachers)
-            _row([
-              t['name'] as String,
-              t['designation'] as String,
-              ((t['classes'] as List?)?.join(', ') ?? '—'),
-              (t['classTeacher'] == true) ? 'Yes' : 'No',
-            ]),
-        ];
-      case 'attendance':
-        return [
-          for (final c in PrData.classes)
-            _row([
-              c['id'] as String,
-              '${c['total']}',
-              '${c['present']}',
-              '${(c['total'] as int) - (c['present'] as int)}',
-              pct(c['present'] as int, c['total'] as int),
-            ]),
-        ];
-      default:
-        return _idcardRows();
+    final live = _live(widget.group);
+    if (widget.group == 'student') {
+      final att = {
+        for (final r in _live('attendance'))
+          '${(r as Map)['className']}': ((r['present'] as num?)?.toInt() ?? 0),
+      };
+      return [
+        for (final r in live)
+          _row([
+            _or((r as Map)['className']),
+            _or(r['count']),
+            att['${(r as Map)['className']}'] == null
+                ? '—'
+                : '${att[(r as Map)['className']]}',
+            _pctP((r['count'] as num?)?.toInt() ?? 0,
+                att[(r as Map)['className']]),
+          ]),
+      ];
     }
+    // attendance
+    return [
+      for (final r in live)
+        _row([
+          _or((r as Map)['className']),
+          _or(r['total']),
+          _or(r['present']),
+          _or(r['absent']),
+          pct((r['present'] as num?)?.toInt() ?? 0,
+              (r['total'] as num?)?.toInt() ?? 0),
+        ]),
+    ];
   }
 
   List<String> _row(List<String> v) => v;
 
   String _totalText() {
-    final att = _live('attendance');
-    if (att.isNotEmpty) {
-      final total = att.fold<int>(
-          0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
+    if (widget.group == 'student') {
+      final stu = _live('student');
+      final total = stu.fold<int>(
+          0, (s, r) => s + (((r as Map)['count'] as num?)?.toInt() ?? 0));
+      final att = _live('attendance');
       final present = att.fold<int>(
           0, (s, r) => s + (((r as Map)['present'] as num?)?.toInt() ?? 0));
-      return total == 0
-          ? '${PrData.schoolPresent}/${PrData.schoolTotal} · ${PrData.schoolPct}%'
-          : '$present/$total · ${(present / total * 100).round()}%';
+      final marked = att.fold<int>(
+          0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
+      return marked == 0
+          ? '$total students · attendance —'
+          : '$total students · $present/$marked present · ${(present / marked * 100).round()}%';
     }
-    return '${PrData.schoolPresent}/${PrData.schoolTotal} · ${PrData.schoolPct}%';
+    final att = _live('attendance');
+    final total = att.fold<int>(
+        0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
+    final present = att.fold<int>(
+        0, (s, r) => s + (((r as Map)['present'] as num?)?.toInt() ?? 0));
+    return total == 0
+        ? '—'
+        : '$present/$total · ${(present / total * 100).round()}%';
   }
 
   String _pctP(int present, int? total) =>
       total == null || total == 0 ? '—' : '${(present / total * 100).round()}%';
 
-  List<List<String>> _idcardRows() => [
-        for (final p in PrData.projects)
-          _row([
-            p['name'] as String,
-            '${p['qty']}',
-            _inProduction(p),
-            '${_stage(p, 'Dispatched')}',
-            '${_stage(p, 'Delivered')}',
-          ]),
-      ];
+  /// Per-class aggregation of the live per-student card stages.
+  List<List<String>> _idcardRows() {
+    final order = <String>[];
+    final cards = <String, int>{};
+    final photo = <String, int>{};
+    final sent = <String, int>{};
+    final delivered = <String, int>{};
+    for (final s in widget.roster) {
+      final m = (s as Map);
+      final cls = _or(m['className']);
+      if (!cards.containsKey(cls)) order.add(cls);
+      cards[cls] = (cards[cls] ?? 0) + 1;
+      final stage = (m['cardStage'] as Map?) ?? const {};
+      if (stage['photoUploaded'] == true) photo[cls] = (photo[cls] ?? 0) + 1;
+      if (stage['sentForPrinting'] == true) sent[cls] = (sent[cls] ?? 0) + 1;
+      if (stage['deliveredToSchool'] == true) delivered[cls] = (delivered[cls] ?? 0) + 1;
+    }
+    return [
+      for (final cls in order)
+        _row([
+          cls,
+          '${cards[cls] ?? 0}',
+          '${photo[cls] ?? 0}',
+          '${sent[cls] ?? 0}',
+          '${delivered[cls] ?? 0}',
+        ]),
+    ];
+  }
+}
 
-  int _stage(Map<String, dynamic> p, String k) =>
-      ((p['stages'] as Map?)?[k] as num?)?.toInt() ?? 0;
-
-  String _inProduction(Map<String, dynamic> p) {
-    final s = (p['stages'] as Map?)?.cast<String, dynamic>() ?? {};
-    final n = (s['Printing'] ?? 0) + (s['Finishing'] ?? 0) + (s['Queued'] ?? 0);
-    return '${n as num}';
+/// REAL report export (C28) shared by the Reports list and every drill: pull
+/// the live CSV from `GET /school/reports/export?format=csv`, write it to a temp
+/// file and open the platform share sheet. A failure is surfaced — never a
+/// fake "exported" snackbar.
+Future<void> _exportReportsCsv(BuildContext context, Api api) async {
+  try {
+    final csv = await api.exportSchoolReportsCsv();
+    final f = File('${Directory.systemTemp.path}/school-reports-'
+        '${DateTime.now().millisecondsSinceEpoch}.csv');
+    await f.writeAsString(csv);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Report exported — opening share sheet…')),
+    );
+    await Share.shareXFiles([XFile(f.path)], text: 'School reports CSV');
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Export failed: $e')),
+    );
   }
 }

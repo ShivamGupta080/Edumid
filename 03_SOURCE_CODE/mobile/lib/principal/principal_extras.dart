@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
+import '../app_theme_store.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
@@ -2321,6 +2323,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Real "Share app link": the school's public share URL comes from the live
+  /// `GET /school/share-link` (`{url, expiryDays, expiryEnabled, expiresAt}`),
+  /// then the platform share sheet opens. No invented link, no fake success.
+  Future<void> _shareApp() async {
+    String url = '';
+    try {
+      final l = await widget.api.schoolShareLink();
+      url = '${l['url'] ?? ''}'.trim();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not read the school share link (GET /school/share-link).')));
+      return;
+    }
+    if (url.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The school has no share link yet — set it from School Profile & V-Card.')));
+      return;
+    }
+    if (!mounted) return;
+    try {
+      await Share.share(url, subject: 'EdumID app link');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open the share sheet. Link: $url')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -2404,6 +2436,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        // ── Security & password (prototype `screenProfile()` block) ──
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Security & password',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            const SizedBox(height: 12),
+            PrKvTable(rows: [
+              const MapEntry('Password', '••••••••'),
+            ]),
+            const SizedBox(height: 6),
+            Text('Your registered email is shown under Personal details.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => ChangePasswordDialog(api: widget.api),
+              ),
+              icon: const Icon(Icons.lock_reset, size: 18),
+              label: const Text('Change password'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // ── Signatures printed on ID cards ──
+        // The prototype renders the Principal's authorised signature + the
+        // Manager's signature here (upload + remove). No signature read/write
+        // route exists in the backend (no `principal_signature` column, no
+        // upload endpoint), so both render `—` with an honest note — never a
+        // placeholder image that looks uploaded.
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Signatures printed on ID cards',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            const SizedBox(height: 8),
+            const PrKvTable(rows: [
+              MapEntry('Principal\'s signature', '—'),
+              MapEntry('Manager\'s signature', '—'),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+              'Signature upload is not available on mobile yet — the backend exposes no signature '
+              'read/write route (backend ask: GET/PUT /school/signatures). Nothing is printed from here.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
@@ -2413,11 +2499,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              PrActionChip('Change password', icon: Icons.lock_outline,
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => ChangePasswordDialog(api: widget.api),
-                  )),
+              PrActionChip('Share app link', icon: Icons.ios_share,
+                  onTap: _shareApp),
               PrActionChip('Notification settings', icon: Icons.notifications_outlined,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => NotificationPrefsScreen(api: widget.api),
@@ -2429,7 +2512,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         PrBanner(
           icon: Icons.verified_user_outlined,
           child: const Text(
-            'C5: Only the Super Admin can transfer a school. Your role, permissions and school_code are shown here.',
+            'C5: Only the Super Admin can transfer a school. Your role, permissions and school_code are shown here. '
+            'B · Profile: personal details save to your account; the prototype\'s device-local profile lock / '
+            'correction-request flow is not tracked on mobile.',
           ),
         ),
       ],
@@ -2461,23 +2546,40 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  /// Notification channels — LIVE keys of `GET/PUT /settings/client`. The first
+  /// three labels are the prototype's own rows (Correction request alerts /
+  /// Delivery alerts / Complaint SLA); the remaining three are the live server
+  /// keys the school already stores (C25/C70/notices). Defaults = the C59
+  /// on-by-default set; a key the server has not stored keeps its default.
   static const _prefs = [
-    ('notify.new_proofs', 'New proofs (C36)', true),
-    ('notify.complaints', 'Complaints (C37)', true),
-    ('notify.notices', 'Notices', true),
-    ('notify.order_updates', 'Order updates (C70)', true),
-    ('notify.delivery_receipts', 'Delivery receipts (C26)', false),
-    ('notify.reprint_requests', 'Reprint requests (C25)', true),
+    ('notify.new_proofs', 'Correction request alerts', 'C36 · approval reminders', true),
+    ('notify.delivery_receipts', 'Delivery alerts', 'C26 · receipt confirmations', false),
+    ('notify.complaints', 'Complaint SLA', 'C44 · deadline reminders', true),
+    ('notify.notices', 'Notices', 'School announcements', true),
+    ('notify.order_updates', 'Order updates', 'C70 · production & dispatch', true),
+    ('notify.reprint_requests', 'Reprint requests', 'C25 · approval needed', true),
   ];
   final Map<String, bool> _values = {};
+  bool _notifyError = false;
+
+  /// R-2 delegation ledger (GET /school/delegations) — null until loaded.
+  List<dynamic>? _delegations;
+  String? _delegError;
+
+  /// School V-card profile (GET /school/vcard-profile) — the fee/payment block
+  /// the prototype renders inline in Settings (`VCF_settingsCard()`).
+  Map<String, dynamic>? _vcard;
+  String? _vcardError;
 
   @override
   void initState() {
     super.initState();
     for (final p in _prefs) {
-      _values[p.$1] = p.$3;
+      _values[p.$1] = p.$4;
     }
     _load();
+    _loadDelegations();
+    _loadVcard();
   }
 
   Future<void> _load() async {
@@ -2485,6 +2587,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final rows = await widget.api.settingsGet('client');
       if (!mounted) return;
       setState(() {
+        _notifyError = false;
         for (final r in rows) {
           if (r is Map && r['key'] is String) {
             _values[r['key']] = r['value'] is bool ? r['value'] as bool : _values[r['key']] ?? false;
@@ -2492,7 +2595,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _notifyError = true);
     }
   }
 
@@ -2503,6 +2606,206 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       if (mounted) setState(() => _values[key] = !v);
     }
+  }
+
+  Future<void> _loadDelegations() async {
+    try {
+      final rows = await widget.api.schoolDelegations();
+      if (!mounted) return;
+      setState(() {
+        _delegations = rows.whereType<Map>().toList(growable: false);
+        _delegError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _delegError = 'Could not read the delegation ledger (GET /school/delegations).');
+    }
+  }
+
+  Future<void> _loadVcard() async {
+    try {
+      final p = await widget.api.schoolVcardProfile();
+      if (!mounted) return;
+      setState(() {
+        _vcard = p;
+        _vcardError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _vcardError = 'Could not read the school V-card profile.');
+    }
+  }
+
+  /// Active delegations only (is_active AND not expired) — the prototype's
+  /// "Default final approver" line is the current delegation state.
+  List<Map> get _activeDelegations {
+    final now = DateTime.now();
+    return (_delegations ?? const [])
+        .whereType<Map>()
+        .where((d) {
+          if (d['is_active'] != true) return false;
+          final exp = d['expires_at'];
+          if (exp is String && exp.isNotEmpty) {
+            final dt = DateTime.tryParse(exp);
+            if (dt != null && dt.isBefore(now)) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
+  }
+
+  /// Real R-2 delegation sheet (prototype `PR_openDelegations()`): the live
+  /// ledger + Revoke, and a Grant form (campus VP/Coordinator picker from
+  /// `GET /school/access`, one of the four delegable C88 authorities).
+  Future<void> _openDelegations() async {
+    List<dynamic> users;
+    try {
+      users = await widget.api.listAccess();
+    } catch (_) {
+      users = const [];
+    }
+    if (!mounted) return;
+    final candidates = users
+        .whereType<Map>()
+        .where((u) {
+          final r = '${u['role_key'] ?? ''}';
+          return r == 'vice_principal' || r == 'school_coordinator';
+        })
+        .toList(growable: false);
+    const authorities = [
+      ('proof.approve', 'proof.approve · final sign-off'),
+      ('attendance.override', 'attendance.override'),
+      ('complaint.close', 'complaint.close'),
+      ('delivery.coordinate', 'delivery.coordinate'),
+    ];
+    String? delegateId = candidates.isEmpty ? null : '${candidates.first['user_id']}';
+    String authority = authorities.first.$1;
+    String? busyError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final cs = Theme.of(ctx).colorScheme;
+          final rows = (_delegations ?? const []).whereType<Map>().toList();
+          return AlertDialog(
+            title: const Text('Delegations (C36)'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Grant proof.approve / attendance.override to a Vice Principal or Coordinator of your own campus. Every grant and revoke is audited.',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 10),
+                    if (rows.isEmpty)
+                      Text(
+                        'No delegation granted — the Principal remains the native final approver (C36).',
+                        style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                      )
+                    else
+                      for (final d in rows)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${d['delegate_name'] ?? '—'} · ${d['authority'] ?? '—'}'
+                                  '${d['is_active'] == true ? '' : ' · revoked'}',
+                                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurface),
+                                ),
+                              ),
+                              if (d['is_active'] == true)
+                                TextButton(
+                                  onPressed: () async {
+                                    try {
+                                      await widget.api.revokeSchoolDelegation('${d['id']}');
+                                      await _loadDelegations();
+                                      if (ctx.mounted) setDlg(() {});
+                                    } catch (_) {
+                                      setDlg(() => busyError = 'Revoke failed (server refused).');
+                                    }
+                                  },
+                                  child: const Text('Revoke'),
+                                ),
+                            ],
+                          ),
+                        ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: delegateId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Vice Principal / Coordinator (own campus)'),
+                      items: [
+                        for (final u in candidates)
+                          DropdownMenuItem(
+                            value: '${u['user_id']}',
+                            child: Text('${u['full_name'] ?? '—'} · ${u['role_key'] ?? '—'}',
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: (v) => setDlg(() => delegateId = v),
+                    ),
+                    if (candidates.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'No Vice Principal or Coordinator on this campus yet — invite one from User Access first.',
+                          style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: authority,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Authority'),
+                      items: [
+                        for (final a in authorities)
+                          DropdownMenuItem(value: a.$1, child: Text(a.$2)),
+                      ],
+                      onChanged: (v) => setDlg(() => authority = v ?? authority),
+                    ),
+                    if (busyError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(busyError!, style: TextStyle(color: cs.error, fontSize: M3Type.small)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              FilledButton(
+                onPressed: delegateId == null
+                    ? null
+                    : () async {
+                        try {
+                          await widget.api.grantSchoolDelegation(
+                              delegateId: delegateId!, authority: authority);
+                          await _loadDelegations();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Delegated $authority — audited (delegation.granted).')));
+                          }
+                        } catch (_) {
+                          setDlg(() => busyError =
+                              'Grant refused by the server (C22 campus scope / C88 authority / non-native delegate).');
+                        }
+                      },
+                child: const Text('Grant'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
 
@@ -2557,6 +2860,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// One live V-card fee/payment value, `—` when the school has not set it
+  /// (C28: an absent field is never invented).
+  String _vcardText(String key) {
+    final v = _vcard?[key];
+    final s = (v == null) ? '' : '$v'.trim();
+    return s.isEmpty ? '—' : s;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -2564,31 +2875,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         const SectionHead('Settings', trailing: StatusChip('C59', dot: true)),
-        Text('Theme, biometric and notification channels persist on device; '
-            'channels + language sync through your profile (PRS §15.1).',
+        Text('Theme persists on this device; notification channels are school settings '
+            'stored through GET/PUT /settings/client (PRS §15.1).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
 
-        // ── Preferences ──
+        // ── Preferences (device-local — prototype `state.theme`, PRS §15.1) ──
         _card(context, 'Preferences', [
-          _row(context, 'Dark theme', 'Light and dark mode (app is light-only today)',
-              trailing: Switch(
-                value: false,
-                onChanged: null,
-                activeColor: cs.primary,
+          _row(context, 'Dark theme',
+              'Saved on this device and applied by the app (light is the approved default)',
+              trailing: ValueListenableBuilder<ThemeMode>(
+                valueListenable: AppThemeStore.mode,
+                builder: (_, mode, __) => Switch(
+                  value: mode == ThemeMode.dark,
+                  onChanged: (v) => AppThemeStore.setDark(v),
+                  activeColor: cs.primary,
+                ),
               )),
-          _row(context, 'Biometric unlock', 'Sign in with fingerprint / face',
-              trailing: Switch(
-                value: false,
-                onChanged: null,
-                activeColor: cs.primary,
-              )),
-          _row(context, 'Default language', 'Syncs via your profile (PRS §15.1)',
+          _row(context, 'Biometric unlock',
+              'Not available in this build — no biometric package is bundled (device-local)',
+              trailing: Text('—',
+                  style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+          _row(context, 'Default language',
+              'App ships English-only; language sync through the profile is not exposed on mobile',
               trailing: _pill(context, 'English')),
         ]),
         const SizedBox(height: 12),
 
-        // ── Notifications (live, C59) ──
+        // ── Notifications (live, C59 — GET/PUT /settings/client) ──
         _card(context, 'Notifications', [
           for (final p in _prefs)
             Padding(
@@ -2596,18 +2910,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(p.$2,
-                        style: TextStyle(
-                            fontSize: M3Type.listSub, color: cs.onSurface)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.$2,
+                            style: TextStyle(
+                                fontSize: M3Type.listSub, color: cs.onSurface)),
+                        Text(p.$3,
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
                   ),
                   Switch(
-                    value: _values[p.$1] ?? p.$3,
+                    value: _values[p.$1] ?? p.$4,
                     onChanged: (v) => _toggle(p.$1, v),
                     activeColor: cs.primary,
                   ),
                 ],
               ),
             ),
+          if (_notifyError)
+            Text('Could not read the school notification settings (GET /settings/client) — the switches show the C59 defaults until the read succeeds.',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.error)),
         ]),
         const PrBanner(
           icon: Icons.notifications_none_outlined,
@@ -2617,13 +2942,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
 
-        // ── Approval delegation (C36) ──
+        // ── Approval delegation (C36) — live R-2 ledger ──
         _card(context, 'Approval delegation (C36)', [
-          _row(context, 'Default final approver',
-              'Delegation lifecycle is live server-side (grant/revoke/list). The mobile grant picker is pending wiring; this stays read-only.'),
+          _row(
+            context,
+            'Default final approver',
+            _delegError ??
+                (_delegations == null
+                    ? 'Loading the delegation ledger…'
+                    : _activeDelegations.isEmpty
+                        ? 'You (Principal) — no active delegation'
+                        : _activeDelegations
+                            .map((d) => '${d['delegate_name'] ?? '—'} · ${d['authority'] ?? '—'}')
+                            .join('\n')),
+          ),
           const SizedBox(height: 6),
           OutlinedButton.icon(
-            onPressed: () => widget.onNavigate('access'),
+            onPressed: _openDelegations,
             icon: const Icon(Icons.person_add_outlined, size: 18),
             label: const Text('Manage delegates'),
           ),
@@ -2638,6 +2973,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Fields shown & mandatory · admission number mode',
             onTap: () => widget.onNavigate('formset'),
             trailing: const Icon(Icons.chevron_right, size: 20),
+          ),
+        ]),
+        const SizedBox(height: 12),
+
+        // ── V-card Fee / Payment (prototype `VCF_settingsCard()`) ──
+        _card(context, 'V-card Fee / Payment', [
+          if (_vcardError != null)
+            Text(_vcardError!,
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.error))
+          else if (_vcard == null)
+            Text('Loading the school V-card profile…',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant))
+          else ...[
+            _row(context, 'UPI ID', 'Fee QR is generated from this ID on the student V-card',
+                trailing: Text(_vcardText('upiId'),
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+            _row(context, 'Fee amount (₹)', 'Shown on the V-card payment block',
+                trailing: Text(_vcardText('feeAmount'),
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+            _row(context, 'Payment link', 'Pay Online button on the V-card',
+                trailing: Text(_vcardText('paymentLink'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+            _row(context, 'YouTube channel', 'Linked from the V-card',
+                trailing: Text(_vcardText('youtube'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+          ],
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: () => widget.onNavigate('vcard'),
+            icon: const Icon(Icons.payments_outlined, size: 18),
+            label: const Text('Edit V-card fee & payment'),
           ),
         ]),
         const SizedBox(height: 16),

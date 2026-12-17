@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme_store.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
 import 'login_screen.dart';
 import 'role_router.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Device-local appearance choice (Settings → Preferences → Dark theme).
+  await AppThemeStore.load();
   // On web, file_picker's singleton is not auto-registered (see
   // file_picker_web_register.dart) — must happen before any picker use.
   registerFilePickerWeb();
@@ -79,16 +83,30 @@ class _EdumIdAppState extends State<EdumIdApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'EdumID',
-      theme: ThemeData(
-        // EdumID-App-Prototype.html active seed (#4F5BFF) — the Material You
-        // scheme the client signed off on. ColorScheme.fromSeed reproduces the
-        // prototype's `--md-*` tokens 1:1 (same tonal-spot algorithm).
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4F5BFF)),
-        useMaterial3: true,
+    // EdumID-App-Prototype.html active seed (#4F5BFF) — the Material You
+    // scheme the client signed off on. ColorScheme.fromSeed reproduces the
+    // prototype's `--md-*` tokens 1:1 (same tonal-spot algorithm).
+    const seed = Color(0xFF4F5BFF);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppThemeStore.mode,
+      builder: (context, themeMode, _) => MaterialApp(
+        title: 'EdumID',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: seed),
+          useMaterial3: true,
+        ),
+        // Settings → Preferences → Dark theme is a REAL device-local toggle
+        // (AppThemeStore): the prototype persists it on the device, not on the
+        // school account. Default is light, so an untouched device renders the
+        // approved light token set exactly as before.
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+              seedColor: seed, brightness: Brightness.dark),
+          useMaterial3: true,
+        ),
+        themeMode: themeMode,
+        home: _restoring ? const _Splash() : (_home ?? LoginScreen(api: _api)),
       ),
-      home: _restoring ? const _Splash() : (_home ?? LoginScreen(api: _api)),
     );
   }
 }
