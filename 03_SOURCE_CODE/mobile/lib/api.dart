@@ -1142,6 +1142,9 @@ class Api {
   /// the app previously showed a fabricated "Request sent" with no API call).
   /// Success is returned ONLY on a real 2xx; any other status throws with the
   /// server's own message so the UI never shows a false success.
+  /// `items` is the order builder's line payload (`[{product_id, qty}]`, the
+  /// shape prototype `PR_screenNewRequest` collects); the flat product/qty pair
+  /// is kept for the single-item callers.
   /// NOTE: the /client/requests endpoint does not exist yet — this method makes
   /// a real round-trip and surfaces the server's honest response (404) until an
   /// owner-approved endpoint is implemented.
@@ -1149,11 +1152,13 @@ class Api {
     required String product,
     required String qty,
     String note = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     final r = await _post('/client/requests', {
       'product': product,
       'qty': qty,
       'note': note,
+      if (items != null && items.isNotEmpty) 'items': items,
     });
     final body = jsonDecode(r.body);
     if (r.statusCode == 200 || r.statusCode == 201) {

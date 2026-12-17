@@ -660,10 +660,12 @@ class _ProofsScreenState extends State<ProofsScreen> {
 }
 
 /// ORDERS: order progress for the school's print orders, live from
-/// `GET /client/orders`. The prototype's stage funnel and card counts come from
-/// vendor-side production data that this client read does not return, so those
-/// cells render the honest marker `—` (C28) — never sample numbers. The
-/// timeline is built from the real order timestamps the endpoint does return.
+/// `GET /client/orders`. The order's OWN stage + progress bar are REAL — derived
+/// from `print_orders.status` (draft|confirmed|released|printing|completed|
+/// ready_for_dispatch|delivered|closed) mapped onto the prototype funnel. The
+/// per-stage CARD COUNTS and the due date come from vendor-side production data
+/// this client read does not return, so those cells render `—` (C28) — never
+/// sample numbers. The timeline is built from the real order timestamps.
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, required this.api});
   final Api api;
@@ -719,6 +721,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final s = '${iso ?? ''}';
     if (s.isEmpty || s == 'null') return '—';
     return s.split('T').first;
+  }
+
+  /// Real `print_orders.status` → the prototype funnel's 6 stages
+  /// (screenOrders: Queued → Printing → Finishing → QC → Dispatched → Delivered).
+  /// `Finishing` has no distinct status in this read, so it is never the current
+  /// stage — the funnel marks only what the server actually reported.
+  static int _stageOf(Object? status) {
+    switch ('${status ?? ''}'.toLowerCase()) {
+      case 'draft':
+      case 'confirmed':
+        return 0;
+      case 'released':
+      case 'printing':
+        return 1;
+      case 'completed':
+        return 3;
+      case 'ready_for_dispatch':
+      case 'shipped':
+        return 4;
+      case 'delivered':
+      case 'closed':
+        return 5;
+    }
+    return -1;
   }
 
   @override
@@ -782,8 +808,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Widget _orderCard(BuildContext context, Map<String, dynamic> o) {
     final cs = Theme.of(context).colorScheme;
-    // Only the fields GET /client/orders actually returns are rendered; card
-    // counts, stage progress and due date are not in the payload → `—` (C28).
+    // The order's OWN stage comes from the real `status`; card counts, through-QC
+    // totals and the due date are not in the payload → `—` (C28).
+    final idx = _stageOf(o['status']);
+    final pct = idx < 0
+        ? null
+        : (idx >= _stages.length - 1
+            ? 100
+            : (idx / (_stages.length - 1) * 100).round());
     final events = <MapEntry<String, String>>[
       if (_fmt(o['createdAt']) != '—')
         MapEntry('Order created', _fmt(o['createdAt'])),
@@ -829,41 +861,52 @@ class _OrdersScreenState extends State<OrdersScreen> {
             Row(
               children: [
                 _meta(context, '—', 'Cards'),
-                _meta(context, '—', 'Progress'),
+                _meta(context, pct == null ? '—' : '$pct%', 'Progress'),
                 _meta(context, '—', 'Through QC'),
                 _meta(context, '—', 'Due'),
               ],
             ),
             const SizedBox(height: 14),
-            for (final s in _stages)
+            if (pct != null) ...[
+              PrProgress(value: pct.toDouble()),
+              const SizedBox(height: 12),
+            ],
+            for (var i = 0; i < _stages.length; i++)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
                   children: [
-                    SizedBox(
-                        width: 90,
-                        child: Text(s,
-                            style: TextStyle(
-                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant))),
+                    Icon(
+                        idx < 0
+                            ? Icons.radio_button_unchecked
+                            : (i < idx || idx == _stages.length - 1
+                                ? Icons.check_circle
+                                : (i == idx
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_unchecked)),
+                        size: 15,
+                        color: idx >= 0 && i <= idx
+                            ? cs.primary
+                            : cs.onSurfaceVariant),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Row(
-                        children: [
-                          const Expanded(child: PrProgress(value: 0)),
-                          SizedBox(
-                            width: 44,
-                            child: Text('—',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                          ),
-                        ],
-                      ),
+                      child: Text(_stages[i],
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              fontWeight: i == idx ? FontWeight.w700 : FontWeight.w400,
+                              color: i == idx ? cs.onSurface : cs.onSurfaceVariant)),
                     ),
+                    if (i == idx)
+                      Text('current',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
                   ],
                 ),
               ),
             const SizedBox(height: 8),
-            Text('Stage-wise counts are not returned by GET /client/orders — shown as — (C28).',
+            Text(
+                'The funnel marks this order\'s own stage from its real `status`. '
+                'Per-stage card counts are not returned by GET /client/orders → — (C28).',
                 style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
           ],
         ),

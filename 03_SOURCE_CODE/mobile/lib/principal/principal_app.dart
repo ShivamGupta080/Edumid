@@ -251,7 +251,11 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
-        'purchase' => PurchaseScreen(api: widget.api),
+        'purchase' => PurchaseScreen(
+            api: widget.api,
+            onRaise: () => _go('products'),
+            onInvoices: () => _go('invoices'),
+            onQuotes: () => _go('quotes')),
         'invoices' => InvoicesScreen(api: widget.api, onOpen: (no) {
             _invoiceNo = no;
             _go('invoice');
@@ -259,7 +263,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'invoice' =>
             InvoiceScreen(api: widget.api, invoiceNo: _invoiceNo, onBack: _back),
         'requests' => RequestsScreen(onNew: () => _go('newrequest')),
-        'newrequest' => NewRequestScreen(api: widget.api),
+        'newrequest' =>
+            NewRequestScreen(api: widget.api, onBrowse: () => _go('products')),
         'newstudent' => NewStudentScreen(
             api: widget.api,
             onDone: _back,
