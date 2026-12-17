@@ -168,7 +168,6 @@ class _StatusFilterScreenState extends State<StatusFilterScreen> {
             title: 'ID Card Tracking',
             classFilter: widget.classFilter,
             className: widget.className,
-            onOpenStudent: widget.onOpenItem,
             onEditStudent: widget.onOpenItem,
           ),
         ));

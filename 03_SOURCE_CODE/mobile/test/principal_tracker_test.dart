@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
@@ -21,6 +22,8 @@ class _FakeApi extends Api {
   bool teacherCalled = false;
   String? updatedId;
   Map<String, dynamic>? updatedBody;
+  final List<String> trackingCalledFor = <String>[];
+  final List<String> sentForPrint = <String>[];
 
   @override
   Future<List<dynamic>> schoolStudents({bool unassigned = false}) async {
@@ -43,10 +46,19 @@ class _FakeApi extends Api {
   }
 
   @override
-  Future<Map<String, dynamic>> studentTracking(String id) async => {
-        'id': id,
-        'timeline': <dynamic>[],
-      };
+  Future<Map<String, dynamic>> studentTracking(String id) async {
+    trackingCalledFor.add(id);
+    return {
+      'id': id,
+      'timeline': <dynamic>[],
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> sendForPrinting(String id) async {
+    sentForPrint.add(id);
+    return {'ok': true};
+  }
 }
 
 void main() {
@@ -56,6 +68,34 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
+  /// PR8 phone surface — `< 700px` → the prototype's bottom sheet.
+  void setPhone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  }
+
+  /// PR8 desktop surface — `>= 700px` → the prototype's centered modal.
+  void setDesktop(WidgetTester tester) {
+    tester.view.physicalSize = const Size(900, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  }
+
+  /// Scrolls the POPUP's own body until [f] is built/visible
+  /// (the sheet body is the only scroller: `overflow-y:auto`).
+  Future<void> revealInPopup(WidgetTester tester, Finder f) async {
+    await tester.scrollUntilVisible(
+      f,
+      180,
+      scrollable: find
+          .descendant(
+              of: find.byType(StudentDetailPopup),
+              matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.pumpAndSettle();
+  }
   Widget screen(_FakeApi api, {String? classFilter, String? className}) {
     return MaterialApp(
       home: Scaffold(
@@ -307,5 +347,138 @@ void main() {
     expect(find.text('Priya Sharma'), findsOneWidget);
     expect(find.text('Amit Verma'), findsOneWidget);
     expect(find.text('Rahul Gupta'), findsNothing);
+  });
+
+  // -----------------------------------------------------------------------
+  // PR8 — the student DETAIL POPUP (prototype `tracker_mobile.html:1369`
+  // `.sheet`, `openDetail()`; principal prototype `data-screen="student"` with
+  // the `?student=<id>` deep link). ONE reusable component
+  // (`StudentDetailPopup`) is opened by the card tap AND is the deep-link
+  // entry — there is no full-page student record anymore.
+  // -----------------------------------------------------------------------
+  testWidgets('PR8: card tap opens the detail POPUP for that student',
+      (tester) async {
+    setPhone(tester);
+    final api = _FakeApi(roster());
+    await tester.pumpWidget(screen(api));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // Nothing popup-only is on screen before the tap.
+    expect(find.text('Profile Details'), findsNothing);
+    expect(find.text('Full Status Bar'), findsNothing);
+
+    await tester.tap(find.text('Amit Verma'));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // The prototype sheet renders for THAT student (top of the sheet).
+    expect(find.text('Profile Details'), findsOneWidget);
+    expect(find.text('Student record (C30 · C31)'), findsOneWidget);
+    // The lower sections sit in the sheet's own scroller.
+    await revealInPopup(tester, find.text('Full Status Bar'));
+    await revealInPopup(tester, find.text('Journey timeline (G3)'));
+    // G3: the real per-student tracking endpoint is read for this student only.
+    expect(api.trackingCalledFor, ['s2']);
+    // It is a POPUP, not a page: the tracker is still mounted underneath
+    // (prototype `openOverlay` renders `.scrim`+`.sheet` over the list).
+    expect(find.byType(IdCardTrackerScreen), findsOneWidget);
+    expect(find.byType(StudentDetailPopup), findsOneWidget);
+  });
+
+  testWidgets('PR8: the popup closes via .sheet-x, Escape and the scrim',
+      (tester) async {
+    setPhone(tester);
+    final api = _FakeApi(roster());
+    await tester.pumpWidget(screen(api));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // 1. `.sheet-x` close button (`tracker_mobile.html:1373`).
+    await tester.tap(find.text('Amit Verma'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsNothing);
+
+    // 2. Escape key (web / desktop).
+    await tester.tap(find.text('Amit Verma'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsNothing);
+
+    // 3. Scrim / backdrop tap (`tracker_mobile.html:1241`).
+    await tester.tap(find.text('Amit Verma'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsOneWidget);
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile Details'), findsNothing);
+  });
+
+  testWidgets('PR8: popup Edit Profile calls PATCH /school/students/:id (C24)',
+      (tester) async {
+    setPhone(tester);
+    final api = _FakeApi(roster());
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: IdCardTrackerScreen(
+          api: api,
+          embedded: true,
+          onEditStudent: (s) {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    await tester.tap(find.text('Amit Verma'));
+    await tester.pumpAndSettle();
+    final inPopup = find.descendant(
+        of: find.byType(StudentDetailPopup),
+        matching: find.text('Edit Profile'));
+    expect(inPopup, findsOneWidget);
+    await tester.tap(inPopup);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit profile'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // REAL call with the edited fields; admissionNo is never sent (C24).
+    expect(api.updatedId, 's2');
+    expect(api.updatedBody?['fullName'], 'Amit Verma');
+    expect(api.updatedBody?['admissionNo'], isNull);
+  });
+
+  testWidgets('PR8: StudentDetailPopup.show is the deep-link entry (student route)',
+      (tester) async {
+    setDesktop(tester);
+    final api = _FakeApi(roster());
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (c) {
+          ctx = c;
+          return const SizedBox.shrink();
+        }),
+      ),
+    ));
+    // `PrincipalApp._go('student')` opens exactly this component.
+    StudentDetailPopup.show(
+      ctx,
+      api: api,
+      student: (roster()[1] as Map).cast<String, dynamic>(),
+      canEdit: true,
+    );
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    expect(find.text('Amit Verma'), findsOneWidget);
+    await revealInPopup(tester, find.text('Full Status Bar'));
+    expect(api.trackingCalledFor, ['s2']);
   });
 }
