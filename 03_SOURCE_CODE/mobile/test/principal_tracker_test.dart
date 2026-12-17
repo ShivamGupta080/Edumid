@@ -48,9 +48,15 @@ class _FakeApi extends Api {
   @override
   Future<Map<String, dynamic>> studentTracking(String id) async {
     trackingCalledFor.add(id);
+    // REAL shape of GET /school/students/:id/tracking (verified against
+    // :3100 / edumid_pr8): data{ ...cardStage, timeline:[{type,at}] }.
     return {
       'id': id,
-      'timeline': <dynamic>[],
+      'timeline': [
+        {'type': 'data_recorded', 'at': '2026-12-17T07:00:30.449Z'},
+        {'type': 'photo_uploaded', 'at': '2026-12-17T07:00:31.000Z'},
+        {'type': 'sent_for_print', 'at': '2026-12-17T07:00:32.470Z'},
+      ],
     };
   }
 
@@ -378,6 +384,11 @@ void main() {
     // The lower sections sit in the sheet's own scroller.
     await revealInPopup(tester, find.text('Full Status Bar'));
     await revealInPopup(tester, find.text('Journey timeline (G3)'));
+    // Real events, mapped through the prototype label table (G3).
+    expect(find.text('Data recorded'), findsOneWidget);
+    expect(find.text('Photo uploaded'), findsOneWidget);
+    expect(find.text('No tracking events recorded for this student yet.'),
+        findsNothing);
     // G3: the real per-student tracking endpoint is read for this student only.
     expect(api.trackingCalledFor, ['s2']);
     // It is a POPUP, not a page: the tracker is still mounted underneath
