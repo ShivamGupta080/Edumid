@@ -605,4 +605,67 @@ export class TransportService {
     );
     return { data: r.rows };
   }
+
+  /**
+   * GET /transport/routes — BW2: the school's route list (matrix row 23, the
+   * "route-list field-level limitation"). There is no `routes` table in the
+   * schema, so this read DERIVES the list from the two real sources that carry
+   * a route label — the driver registry (`transport_drivers.route/vehicle`) and
+   * the parent bus read's assignments (`student_transport_assignments.route`).
+   * Same role gate as the registry read (school authority only). Read-only;
+   * nothing is invented: a school with no route label gets an honest empty.
+   */
+  async routes(user: AuthedUser, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    this.assertTransportReader(user);
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await db.query(
+      `WITH labels AS (
+         SELECT route AS name FROM transport_drivers
+          WHERE client_id = $1 AND route IS NOT NULL AND btrim(route) <> ''
+         UNION
+         SELECT route AS name FROM student_transport_assignments
+          WHERE client_id = $1 AND active = TRUE AND route IS NOT NULL AND btrim(route) <> ''
+       )
+       SELECT l.name,
+              (SELECT jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name,
+                                                  'driverCode', d.driver_code,
+                                                  'mobile', d.mobile, 'vehicle', d.vehicle,
+                                                  'status', d.status, 'gpsEnabled', d.gps_enabled)
+                                ORDER BY d.name)
+                 FROM transport_drivers d
+                WHERE d.client_id = $1 AND d.route = l.name) AS drivers,
+              (SELECT array_agg(DISTINCT d.vehicle) FROM transport_drivers d
+                WHERE d.client_id = $1 AND d.route = l.name
+                  AND d.vehicle IS NOT NULL AND btrim(d.vehicle) <> '') AS vehicles,
+              (SELECT COUNT(*)::int FROM student_transport_assignments a
+                WHERE a.client_id = $1 AND a.route = l.name AND a.active = TRUE) AS student_count
+         FROM labels l
+        ORDER BY l.name`,
+      [clientId],
+    );
+    if (!r.rows.length) {
+      return {
+        data: [],
+        meta: {
+          available: true,
+          count: 0,
+          reason: 'no_routes',
+          note: "No route label is recorded on this school's drivers or student transport assignments yet.",
+        },
+      };
+    }
+    return {
+      data: r.rows.map((x: any) => ({
+        name: x.name,
+        // No separate route CODE column exists — the name is the identity.
+        code: null,
+        vehicles: x.vehicles ?? [],
+        drivers: x.drivers ?? [],
+        studentCount: x.student_count ?? 0,
+      })),
+      meta: { available: true, count: r.rows.length, source: 'transport_drivers.route OR student_transport_assignments.route' },
+    };
+  }
 }

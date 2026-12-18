@@ -460,6 +460,16 @@ export class SchoolDataService {
               COALESCE(s.profile->>'gender', '')        AS gender,
               COALESCE(s.profile->>'guardian', '')      AS guardian,
               COALESCE(s.profile->>'bloodGroup', '')    AS blood_group,
+              -- BW2: the New Student form's identity fields, projected on the
+              -- roster (the tracker/roster cards show them). Parent contacts,
+              -- address and Aadhaar stay on the per-student detail read only —
+              -- a school-wide list never needs a whole campus's phone numbers.
+              NULLIF(s.profile->>'religion', '')  AS religion,
+              NULLIF(s.profile->>'caste', '')     AS caste,
+              NULLIF(s.profile->>'subcaste', '')  AS subcaste,
+              NULLIF(s.profile->>'boarding', '')  AS boarding,
+              NULLIF(s.profile->>'house', '')     AS house,
+              COALESCE(s.custom_fields, '{}'::jsonb) AS custom_fields,
               EXISTS(SELECT 1 FROM photo_assets pa
                       WHERE pa.client_id = s.client_id
                         AND pa.match_key = s.id::text
@@ -510,6 +520,13 @@ export class SchoolDataService {
         gender: s.gender,
         guardian: s.guardian,
         bloodGroup: s.blood_group,
+        // BW2 — New Student form identity fields (null when never captured).
+        religion: s.religion ?? null,
+        caste: s.caste ?? null,
+        subcaste: s.subcaste ?? null,
+        boarding: s.boarding ?? null,
+        house: s.house ?? null,
+        customFields: s.custom_fields ?? {},
         status: s.status,
         classId: s.class_id,
         className: s.class_name ?? null,
@@ -749,6 +766,17 @@ export class SchoolDataService {
     }
 
     const profile = this.profileFromDto(dto);
+    // BW2: school-defined custom fields (Form Settings → Students → Additional
+    // Details) land in `students.custom_fields` (jsonb, exists since 0002).
+    // Blank values are dropped so the object stays clean.
+    const customFields: Record<string, unknown> = {};
+    if (dto.customFields && typeof dto.customFields === 'object' && !Array.isArray(dto.customFields)) {
+      for (const [k, v] of Object.entries(dto.customFields)) {
+        if (v === undefined || v === null) continue;
+        if (typeof v === 'string' && v.trim().length === 0) continue;
+        customFields[k] = typeof v === 'string' ? v.trim() : v;
+      }
+    }
     // §D-021: admission is manual OR auto-generated (ADM-<maxNumeric+1>, unique per client).
     const admissionNo = dto.admissionNo && dto.admissionNo.trim()
       ? dto.admissionNo.trim()
@@ -770,10 +798,11 @@ export class SchoolDataService {
     }
     try {
       const r = await this.pool.query(
-        `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile, class_id)
-         VALUES ($1,$2,$3,$4,$5,$6)
-         RETURNING id, admission_no, full_name, roll_no, status, class_id`,
-        [clientId, admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile), classId],
+        `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile, class_id, custom_fields)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         RETURNING id, admission_no, full_name, roll_no, status, class_id, profile, custom_fields`,
+        [clientId, admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile), classId,
+         JSON.stringify(customFields)],
       );
       const row = r.rows[0];
       // §D-021: provision the login account (id = students.id, password = DDMMYYYY).
@@ -788,7 +817,15 @@ export class SchoolDataService {
         createdBy: user.sub,
       });
       const className = classId ? await this._className(clientId, classId) : null;
-      return { data: { ...this.projectStudent(row, profile), classId: row.class_id ?? null, className } };
+      return {
+        data: {
+          ...this.projectStudent(row, profile),
+          ...this.projectStudentExtras(profile),
+          customFields: row.custom_fields ?? customFields,
+          classId: row.class_id ?? null,
+          className,
+        },
+      };
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException({ code: 'ADMISSION_TAKEN', message: 'admissionNo already exists for this school' });
@@ -850,20 +887,82 @@ export class SchoolDataService {
       values.push(dto.classId === '' ? null : dto.classId);
     }
 
-    // Merge profile fields (gender/guardian/bloodGroup) into the existing jsonb.
+    // Merge profile fields (gender/guardian/bloodGroup + the BW2 form fields)
+    // into the existing jsonb.
     const profile = { ...(row.profile ?? {}), ...this.profileFromDto(dto) };
     sets.push(`profile = $${values.length + 1}`);
     values.push(JSON.stringify(profile));
+
+    // BW2: school-defined custom fields — merge, so a PATCH of one extra field
+    // never wipes the others the form saved earlier.
+    if (dto.customFields && typeof dto.customFields === 'object' && !Array.isArray(dto.customFields)) {
+      const clean: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(dto.customFields)) {
+        if (v === undefined || v === null) continue;
+        if (typeof v === 'string' && v.trim().length === 0) continue;
+        clean[k] = typeof v === 'string' ? v.trim() : v;
+      }
+      sets.push(`custom_fields = custom_fields || $${values.length + 1}::jsonb`);
+      values.push(JSON.stringify(clean));
+    }
 
     values.push(studentId, allowed);
     const r = await this.pool.query(
       `UPDATE students SET ${sets.join(', ')}, updated_at = now()
         WHERE id = $${values.length - 1} AND client_id = ANY($${values.length}::uuid[]) AND deleted_at IS NULL
-        RETURNING id, admission_no, full_name, roll_no, status`,
+        RETURNING id, admission_no, full_name, roll_no, status, class_id, profile, custom_fields`,
       values,
     );
     return {
-      data: { ...this.projectStudent(r.rows[0], profile), classId: dto.classId === undefined ? (row.class_id ?? null) : (dto.classId === '' ? null : dto.classId), className },
+      data: {
+        ...this.projectStudent(r.rows[0], profile),
+        ...this.projectStudentExtras(profile),
+        customFields: r.rows[0].custom_fields ?? {},
+        classId: dto.classId === undefined ? (row.class_id ?? null) : (dto.classId === '' ? null : dto.classId),
+        className,
+      },
+    };
+  }
+
+  /**
+   * GET /school/students/:id — BW2 per-student detail read. The New Student
+   * form collects ~19 fields; the roster projection deliberately keeps the
+   * parent contacts / address / Aadhaar off a campus-wide list, so this
+   * single-record read is where the app re-reads them (matrix row 36).
+   * Same role gate as the roster; empty-not-leak on a foreign/soft-deleted id.
+   */
+  async getStudent(user: AuthedUser, studentId: string) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the student roster may read it (D-105b)',
+    );
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status, s.class_id,
+              s.profile, s.custom_fields, s.print_release_status, s.created_at,
+              c.name AS class_name
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, allowed],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const p = (row.profile ?? {}) as Record<string, unknown>;
+    return {
+      data: {
+        ...this.projectStudent(row, p),
+        ...this.projectStudentExtras(p),
+        customFields: row.custom_fields ?? {},
+        classId: row.class_id ?? null,
+        className: row.class_name ?? null,
+        sentForPrinting: row.print_release_status === 'sent',
+        createdAt: row.created_at ?? null,
+      },
     };
   }
 
@@ -1025,7 +1124,7 @@ export class SchoolDataService {
     );
     return {
       data: r.rows.map((u) => {
-        const p = u.profile ?? {};
+        const p = (u.profile ?? {}) as Record<string, any>;
         return {
           id: u.id,
           fullName: u.full_name,
@@ -1039,6 +1138,8 @@ export class SchoolDataService {
           emergencyContactName: p.emergencyContactName,
           emergencyContactPhone: p.emergencyContactPhone, subjects: p.subjects,
           employmentType: p.employmentType, workLocation: p.workLocation, shift: p.shift,
+          // BW2: Form Settings custom fields (customTeacher / customStaff).
+          customFields: p.customFields ?? {},
           assignedClasses: u.assigned_classes ?? [],
         };
       }),
@@ -1249,7 +1350,7 @@ export class SchoolDataService {
     const passwordHash = await argon2.hash(dto.password);
     // Profile fields (teacher/staff) → `users.profile` jsonb. Blank values are
     // omitted entirely so the stored object stays clean (never empty strings).
-    const profile: Record<string, string | number> = {};
+    const profile: Record<string, string | number | Record<string, unknown>> = {};
     const profFields: (keyof CreateUserDto)[] = [
       'memberId', 'designation', 'role', 'department', 'qualification',
       'specialization', 'experience', 'dateOfJoining', 'bloodGroup', 'address',
@@ -1257,9 +1358,21 @@ export class SchoolDataService {
       'employmentType', 'workLocation', 'shift',
     ];
     for (const k of profFields) {
-      const v = dto[k];
-      if (typeof v === 'string' && v.trim().length > 0) profile[k] = v.trim();
-      else if (typeof v === 'number' && !Number.isNaN(v)) profile[k] = v;
+      const v = dto[k] as unknown;
+      if (typeof v === 'string' && v.trim().length > 0) profile[k as string] = v.trim();
+      else if (typeof v === 'number' && !Number.isNaN(v)) profile[k as string] = v;
+    }
+    // BW2: Form Settings custom fields (customTeacher / customStaff) — a nested
+    // object under `profile.customFields`, blanks dropped. Never a top-level
+    // profile key, so a school-defined field cannot shadow `designation` etc.
+    if (dto.customFields && typeof dto.customFields === 'object' && !Array.isArray(dto.customFields)) {
+      const clean: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(dto.customFields)) {
+        if (v === undefined || v === null) continue;
+        if (typeof v === 'string' && v.trim().length === 0) continue;
+        clean[k] = typeof v === 'string' ? v.trim() : v;
+      }
+      if (Object.keys(clean).length) profile.customFields = clean;
     }
     const profileJson = Object.keys(profile).length ? profile : null;
 
@@ -1311,7 +1424,7 @@ export class SchoolDataService {
         }
       }
       await client.query('COMMIT');
-      const p = u.profile ?? {};
+      const p = (u.profile ?? {}) as Record<string, any>;
       return {
         data: {
           id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, status: u.status,
@@ -1322,6 +1435,8 @@ export class SchoolDataService {
           emergencyContactName: p.emergencyContactName,
           emergencyContactPhone: p.emergencyContactPhone, subjects: p.subjects,
           employmentType: p.employmentType, workLocation: p.workLocation, shift: p.shift,
+          // BW2: the Form Settings custom fields, read back verbatim.
+          customFields: p.customFields ?? {},
         },
       };
     } catch (err) {
@@ -1730,7 +1845,283 @@ export class SchoolDataService {
     };
   }
 
-  /** GET /school/attendance-trend — day-by-day present/absent/late for the school. */
+  /**
+   * GET /school/projects/:id/stages — BW2 studio read (matrix row 3).
+   *
+   * Honest by construction: only the prototype's 9 studio steps that have a REAL
+   * source are filled. `:id` accepts either a print project (`projects.id`) or a
+   * design template (`templates.id`, which is what GET /school/projects returns —
+   * the mobile studio selects a template). Everything is campus-scoped; a foreign
+   * id is 404 (empty-not-leak).
+   *
+   * Sources:
+   *   project        projects (name/status/product_kind/created_at)
+   *   templates      templates + template_versions (version count / latest)
+   *   designs        template_versions rows (approved_at)
+   *   instances      project_design_instances (+ status)
+   *   rules          project_field_mappings (mapped|missing|type_mismatch)
+   *   validation     proof_checksums (Render Core hashes) + mapping status
+   *   proofs         proofs + proof_reviews (draft/sent/approved/changes)
+   *   orders         print_orders + production_jobs + production_stage_events
+   *   history        every timestamp above, chronological
+   * Stages with no school-visible source (allocation) say so explicitly —
+   * `status:'not_available'` + reason, never a fabricated count.
+   */
+  async projectStages(user: AuthedUser, projectId: string) {
+    this.assertAdminOrCoordinator(user);
+    this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
+    // The project query binds the id as $1, so the campus array takes $2.
+    const scope = cf.clause.replace('client_id =', 'p.client_id =').replace('$1', '$2');
+
+    // 1. A print project (projects.id) of the caller's own campuses?
+    const proj = await this.pool.query(
+      `SELECT p.id, p.name, p.product_kind, p.status, p.created_at, p.updated_at
+         FROM projects p
+        WHERE p.id = $1${scope} AND p.deleted_at IS NULL
+        LIMIT 1`,
+      [projectId, ...cf.params],
+    );
+    // 2. Else a design template (templates.id) — a global template is visible to
+    //    every campus (GET /school/projects already shows it).
+    const tpl = proj.rows.length ? { rows: [] as any[] } : await this.pool.query(
+      `SELECT t.id, t.name, t.product_kind, t.client_id,
+              COUNT(tv.id)::int AS version_count, MAX(tv.version) AS latest_version,
+              MAX(tv.created_at) AS updated_at
+         FROM templates t
+         LEFT JOIN template_versions tv ON tv.template_id = t.id
+        WHERE t.id = $2 AND (t.client_id = ANY($1::uuid[]) OR t.client_id IS NULL OR $3::boolean)
+        GROUP BY t.id, t.name, t.product_kind, t.client_id`,
+      [campuses, projectId, this.isSuperAdmin(user)],
+    );
+    if (!proj.rows.length && !tpl.rows.length) {
+      throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    }
+
+    const isProject = proj.rows.length > 0;
+    const head = isProject
+      ? {
+          kind: 'project',
+          id: proj.rows[0].id,
+          name: proj.rows[0].name,
+          productKind: proj.rows[0].product_kind,
+          status: proj.rows[0].status,
+          createdAt: proj.rows[0].created_at,
+          updatedAt: proj.rows[0].updated_at,
+        }
+      : {
+          kind: 'template',
+          id: tpl.rows[0].id,
+          name: tpl.rows[0].name,
+          productKind: tpl.rows[0].product_kind,
+          status: 'template',
+          isGlobal: tpl.rows[0].client_id === null,
+          versionCount: tpl.rows[0].version_count,
+          latestVersion: tpl.rows[0].latest_version,
+          createdAt: null,
+          updatedAt: tpl.rows[0].updated_at,
+        };
+
+    // 3. Real pipeline rows for this id.
+    const [versions, instances, mappings, proofs, orders] = await Promise.all([
+      isProject
+        ? this.pool.query(
+            `SELECT tv.id, tv.version, tv.approved_at, tv.created_at, t.name AS template_name
+               FROM project_design_instances pdi
+               JOIN template_versions tv ON tv.id = pdi.template_version_id
+               JOIN templates t ON t.id = tv.template_id
+              WHERE pdi.project_id = $1
+              ORDER BY tv.version DESC`,
+            [projectId],
+          )
+        : this.pool.query(
+            `SELECT tv.id, tv.version, tv.approved_at, tv.created_at, t.name AS template_name
+               FROM template_versions tv JOIN templates t ON t.id = tv.template_id
+              WHERE tv.template_id = $1
+              ORDER BY tv.version DESC`,
+            [projectId],
+          ),
+      isProject
+        ? this.pool.query(
+            `SELECT id, status, source_revision, instance_revision, created_at, updated_at
+               FROM project_design_instances WHERE project_id = $1 ORDER BY instance_revision`,
+            [projectId],
+          )
+        : this.pool.query(
+            `SELECT pdi.id, pdi.status, pdi.source_revision, pdi.instance_revision,
+                    pdi.created_at, pdi.updated_at
+               FROM project_design_instances pdi
+               JOIN template_versions tv ON tv.id = pdi.template_version_id
+              WHERE tv.template_id = $1 ORDER BY pdi.created_at`,
+            [projectId],
+          ),
+      isProject
+        ? this.pool.query(
+            `SELECT pfm.status, COUNT(*)::int AS n
+               FROM project_field_mappings pfm
+               JOIN project_design_instances pdi ON pdi.id = pfm.instance_id
+              WHERE pdi.project_id = $1
+              GROUP BY pfm.status`,
+            [projectId],
+          )
+        : this.pool.query(
+            `SELECT pfm.status, COUNT(*)::int AS n
+               FROM project_field_mappings pfm
+               JOIN project_design_instances pdi ON pdi.id = pfm.instance_id
+               JOIN template_versions tv ON tv.id = pdi.template_version_id
+              WHERE tv.template_id = $1
+              GROUP BY pfm.status`,
+            [projectId],
+          ),
+      isProject
+        ? this.pool.query(
+            `SELECT pr.id, pr.version, pr.status, pr.created_at, pr.updated_at,
+                    COUNT(pc.proof_id)::int AS checksum_count
+               FROM proofs pr
+               LEFT JOIN proof_checksums pc ON pc.proof_id = pr.id
+              WHERE pr.project_id = $1
+              GROUP BY pr.id ORDER BY pr.version DESC`,
+            [projectId],
+          )
+        : this.pool.query(
+            `SELECT pr.id, pr.version, pr.status, pr.created_at, pr.updated_at,
+                    COUNT(pc.proof_id)::int AS checksum_count
+               FROM proofs pr
+               LEFT JOIN proof_checksums pc ON pc.proof_id = pr.id
+               JOIN project_design_instances pdi ON pdi.project_id = pr.project_id
+               JOIN template_versions tv ON tv.id = pdi.template_version_id
+              WHERE tv.template_id = $1
+              GROUP BY pr.id ORDER BY pr.version DESC`,
+            [projectId],
+          ),
+      isProject
+        ? this.pool.query(
+            `SELECT po.id, po.order_no, po.status, po.version, po.created_at,
+                    po.confirmed_at, po.released_at, pj.id AS job_id, pj.status AS job_status
+               FROM print_orders po
+               LEFT JOIN production_jobs pj ON pj.print_order_id = po.id
+              WHERE po.project_id = $1 ORDER BY po.created_at DESC`,
+            [projectId],
+          )
+        : tpl.rows[0]
+          ? this.pool.query(
+              `SELECT po.id, po.order_no, po.status, po.version, po.created_at,
+                      po.confirmed_at, po.released_at, pj.id AS job_id, pj.status AS job_status
+                 FROM print_orders po
+                 LEFT JOIN production_jobs pj ON pj.print_order_id = po.id
+                 JOIN projects p ON p.id = po.project_id
+                WHERE p.name = $2 AND p.client_id = ANY($1::uuid[])`,
+              [campuses, tpl.rows[0].name],
+            )
+          : Promise.resolve({ rows: [] as any[] }),
+    ]);
+
+    // 4. Production stage events for those jobs (dispatch proof).
+    const jobIds = orders.rows.map((o) => o.job_id).filter(Boolean);
+    const stageEvents = jobIds.length
+      ? await this.pool.query(
+          `SELECT stage, status, created_at FROM production_stage_events
+            WHERE job_id = ANY($1::uuid[]) ORDER BY created_at`,
+          [jobIds],
+        )
+      : { rows: [] as any[] };
+
+    const mapCount = (s: string) => mappings.rows.find((m: any) => m.status === s)?.n ?? 0;
+    const mapped = mapCount('mapped');
+    const mismatched = mapCount('missing') + mapCount('type_mismatch');
+
+    const stage = (key: string, label: string, status: string, extra: Record<string, unknown> = {}) =>
+      ({ key, label, status, ...extra });
+
+    const stages = [
+      stage('designs', 'Designs', versions.rows.length ? 'done' : 'pending', {
+        count: versions.rows.length,
+        latest: versions.rows[0]?.version ?? null,
+        templateName: versions.rows[0]?.template_name ?? head.name,
+        approvedAt: versions.rows[0]?.approved_at ?? null,
+      }),
+      stage('instances', 'Instances', instances.rows.length ? 'done' : 'pending', {
+        count: instances.rows.length,
+        statuses: instances.rows.reduce((acc: Record<string, number>, i: any) => {
+          acc[i.status] = (acc[i.status] ?? 0) + 1;
+          return acc;
+        }, {}),
+        latestAt: instances.rows.length ? instances.rows[instances.rows.length - 1].updated_at : null,
+      }),
+      stage('rules', 'Field rules', mapped + mismatched ? 'done' : 'pending', {
+        mapped,
+        missing: mismatched,
+        detail: mapped + mismatched ? undefined : 'No field mapping recorded yet',
+      }),
+      stage('allocation', 'Allocation', 'not_available', {
+        reason: 'Per-class / per-record allocation is stored on the design instance applicability JSON and has no school-scoped read yet',
+      }),
+      stage('validation', 'Validation', proofs.rows.length ? 'done' : 'pending', {
+        checksums: proofs.rows.reduce((n: number, p: any) => n + p.checksum_count, 0),
+        mismatchedFields: mismatched,
+      }),
+      stage('proofs', 'Proofs', proofs.rows.length ? 'done' : 'pending', {
+        count: proofs.rows.length,
+        byStatus: proofs.rows.reduce((acc: Record<string, number>, p: any) => {
+          acc[p.status] = (acc[p.status] ?? 0) + 1;
+          return acc;
+        }, {}),
+      }),
+      stage('orders', 'Orders', orders.rows.length ? 'done' : 'pending', {
+        count: orders.rows.length,
+        orders: orders.rows.map((o: any) => ({
+          id: o.id, orderNo: o.order_no, status: o.status, version: o.version,
+          createdAt: o.created_at, confirmedAt: o.confirmed_at, releasedAt: o.released_at,
+          jobStatus: o.job_status ?? null,
+        })),
+      }),
+      stage('production', 'Production', stageEvents.rows.length ? 'done' : 'pending', {
+        events: stageEvents.rows.length,
+        lastStage: stageEvents.rows.length ? stageEvents.rows[stageEvents.rows.length - 1].stage : null,
+        stages: [...new Set(stageEvents.rows.map((e: any) => e.stage))],
+      }),
+      stage('changes', 'Version history', 'done', {
+        templateVersions: versions.rows.length,
+        instances: instances.rows.length,
+        proofs: proofs.rows.length,
+        orders: orders.rows.length,
+      }),
+    ];
+
+    // 5. Chronological history from real timestamps only.
+    const history: any[] = [];
+    const push = (at: any, event: string, detail: string) => {
+      if (at) history.push({ at, event, detail });
+    };
+    if (isProject) push(head.createdAt, 'project_created', `Project "${head.name}" created`);
+    for (const v of versions.rows) {
+      push(v.created_at, 'template_version', `Design version v${v.version} (${v.template_name})`);
+      if (v.approved_at) push(v.approved_at, 'design_approved', `Design version v${v.version} approved`);
+    }
+    for (const i of instances.rows) push(i.created_at, 'instance_created', `Design instance #${i.instance_revision} (${i.status})`);
+    for (const p of proofs.rows) push(p.created_at, 'proof_created', `Proof v${p.version} (${p.status})`);
+    for (const o of orders.rows) {
+      push(o.created_at, 'order_created', `Order ${o.order_no} (${o.status})`);
+      push(o.confirmed_at, 'order_confirmed', `Order ${o.order_no} confirmed`);
+      push(o.released_at, 'order_released', `Order ${o.order_no} released to production`);
+    }
+    for (const e of stageEvents.rows) push(e.created_at, `production_${e.stage}`, `Production ${e.stage} ${e.status}`);
+    history.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+
+    return {
+      data: { ...head, stages, history },
+      meta: {
+        available: true,
+        // Honest count of what a school can actually see on this pipeline.
+        stagesAvailable: stages.filter((s) => s.status !== 'not_available').length,
+        stagesTotal: stages.length,
+        note: 'Allocation is the only prototype step with no school-scoped source; every other step is derived from design / proof / order / production rows.',
+      },
+    };
+  }
+
+
   async attendanceTrend(user: AuthedUser, days: number) {
     // D-82 (security, D-75 class): this is a SCHOOL-WIDE aggregate. The route is
     // `@RequireScope('client')`-only, and every client-scoped role (student,
@@ -2143,6 +2534,22 @@ export class SchoolDataService {
     if (dto.gender !== undefined) profile.gender = dto.gender;
     if (dto.guardian !== undefined) profile.guardian = dto.guardian;
     if (dto.bloodGroup !== undefined) profile.bloodGroup = dto.bloodGroup;
+    // BW2: the rest of the prototype's New Student form (Personal / Parent /
+    // Contact & ID / School Details groups). Stored in `students.profile` jsonb
+    // — no migration needed (the column exists since 0002). Only defined values
+    // are written, so a PATCH merges without clobbering untouched keys.
+    const extra: (keyof CreateStudentDto)[] = [
+      'religion', 'caste', 'subcaste',
+      'fatherName', 'fatherWhatsapp', 'motherName', 'motherMobile', 'motherWhatsapp',
+      'email', 'address', 'aadhaar', 'session', 'rfid', 'boarding', 'transport',
+      'house', 'busRoute', 'busNo', 'photo',
+    ];
+    const cd = dto as CreateStudentDto;
+    for (const k of extra) {
+      const v = cd[k];
+      if (v === undefined) continue;
+      profile[k] = typeof v === 'string' ? v.trim() : v;
+    }
     // §D-021: DOB + registered mobile are stored in `profile` (jsonb) only —
     // they feed the login password / alternate password. projectStudent never
     // exposes them (C28/§15.4). Updates never change DOB/mobile (they are the
@@ -2168,6 +2575,25 @@ export class SchoolDataService {
   }
 
   /**
+   * BW2: the extended New Student form fields. The CREATE response echoes them
+   * (the school just typed them), and the per-student detail read
+   * (GET /school/students/:id) returns them. `dob` and `parentMobile` are the
+   * login-password basis (§D-021) and are never projected.
+   */
+  private static readonly STUDENT_EXTRA_KEYS = [
+    'religion', 'caste', 'subcaste',
+    'fatherName', 'fatherWhatsapp', 'motherName', 'motherMobile', 'motherWhatsapp',
+    'email', 'address', 'aadhaar', 'session', 'rfid', 'boarding', 'transport',
+    'house', 'busRoute', 'busNo', 'photo',
+  ] as const;
+
+  private projectStudentExtras(profile: Record<string, unknown>): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const k of SchoolDataService.STUDENT_EXTRA_KEYS) out[k] = profile?.[k] ?? null;
+    return out;
+  }
+
+  /**
    * Indian academic year (April–March), e.g. Dec 2026 → "2026-27".
    */
   private static currentAcademicYear(): string {
@@ -2178,7 +2604,46 @@ export class SchoolDataService {
   }
 }
 
-export interface CreateStudentDto {
+/**
+ * BW2 — the extended New Student form fields (prototype `PR_screenNewStudent`
+ * groups Personal / Parent / Contact & ID / School Details). Stored in
+ * `students.profile` jsonb; `customFields` goes to `students.custom_fields`.
+ * Every key optional: a field the Form Settings screen turns off is simply
+ * absent. Nothing here is a login credential.
+ */
+export interface StudentFormFields {
+  religion?: string;
+  caste?: string;
+  subcaste?: string;
+  fatherName?: string;
+  /** Father WhatsApp number (the prototype's 10-digit WhatsApp field). */
+  fatherWhatsapp?: string;
+  motherName?: string;
+  motherMobile?: string;
+  motherWhatsapp?: string;
+  email?: string;
+  address?: string;
+  /** 12-digit Aadhaar. Stored as text (never derived from). */
+  aadhaar?: string;
+  /** Academic session label, e.g. "2026-27". */
+  session?: string;
+  /** RFID tag (optional). */
+  rfid?: string;
+  /** 'Day Scholar' | 'Hostel'. */
+  boarding?: string;
+  /** 'School Bus' | 'Van' | 'Private' | 'Walking'. */
+  transport?: string;
+  /** School house, e.g. Blue / Green / Red / Yellow. */
+  house?: string;
+  busRoute?: string;
+  busNo?: string;
+  /** Profile photo reference (asset id / URL); binary upload stays on the photo route. */
+  photo?: string;
+  /** Form Settings → Students → Additional Details (customStudent) values. */
+  customFields?: Record<string, unknown>;
+}
+
+export interface CreateStudentDto extends StudentFormFields {
   admissionNo?: string;
   fullName?: string;
   rollNo?: number;
@@ -2193,7 +2658,7 @@ export interface CreateStudentDto {
   parentMobile?: string;
 }
 
-export interface UpdateStudentDto {
+export interface UpdateStudentDto extends StudentFormFields {
   fullName?: string;
   rollNo?: number;
   gender?: string;
@@ -2232,6 +2697,13 @@ export interface CreateUserDto {
   workLocation?: string;
   shift?: string;
   classIds?: string[];
+  /**
+   * BW2 — Form Settings → Teachers/Staff → Additional Details
+   * (customTeacher / customStaff). Stored in `users.profile.customFields`
+   * (jsonb; `users.profile` exists since 0001) and returned by
+   * GET /school/teachers|staff.
+   */
+  customFields?: Record<string, unknown>;
 }
 
 export interface CreateClassDto {

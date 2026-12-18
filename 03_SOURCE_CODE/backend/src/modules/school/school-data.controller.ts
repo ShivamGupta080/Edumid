@@ -100,6 +100,18 @@ export class SchoolDataController {
   }
 
   /**
+   * GET /school/students/:id — BW2 per-student detail read (the New Student
+   * form's ~19 fields re-read; the campus-wide list stays PII-light). Same
+   * role gate as the roster; a foreign/soft-deleted id is 404.
+   */
+  @Get('students/:id')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async student(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.getStudent(req.user as AuthedUser, id);
+  }
+
+  /**
    * GET /school/students/:id/tracking — G3 (spec §5/§9#2): one student's
    * tracking summary + chronological audit timeline, aggregated from REAL
    * sources (proof lock, print send, production job, shipment events, delivery
@@ -308,6 +320,18 @@ export class SchoolDataController {
   @RequireScope('client')
   async projects(@Req() req: any) {
     return this.schoolData.projects(req.user as AuthedUser);
+  }
+
+  /**
+   * GET /school/projects/:id/stages — BW2 studio read (matrix row 3): the
+   * prototype's studio steps + a real event history for ONE project (or design
+   * template) of the caller's own school. Steps with no school-scoped source
+   * answer `status:'not_available'` with a reason — never a fake count.
+   */
+  @Get('projects/:id/stages')
+  @RequireScope('client')
+  async projectStages(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.projectStages(req.user as AuthedUser, id);
   }
 
   /** GET /school/attendance-trend?days=14 — day-by-day present/absent/late for the school. */

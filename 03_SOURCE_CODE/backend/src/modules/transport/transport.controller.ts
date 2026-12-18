@@ -41,6 +41,17 @@ export class TransportController {
   }
 
   /**
+   * GET /transport/routes — BW2 route list (matrix row 23). Derived from the
+   * driver registry + student transport assignments; school authority only,
+   * read-only, honest empty when no route label exists.
+   */
+  @Get('routes')
+  @RequireScope('client')
+  async routes(@Req() req: any) {
+    return this.transport.routes(req.user as AuthedUser, req.dbClient);
+  }
+
+  /**
    * GET /transport/driver/me — the signed-in DRIVER's OWN registry row
    * (route/vehicle/status + its latest fix), server-resolved via the user_id
    * link (migration 0031). Requires `transport.driver.view_own` (driver role

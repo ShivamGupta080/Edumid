@@ -253,8 +253,10 @@ describe('FinanceService — listForClient (client-scoped school read)', () => {
     const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
     const res = await svc.listForClient(clientUser);
 
-    expect(res.data).toEqual(INVOICE_ROWS);
-    expect(res.meta).toBeUndefined();
+    // BW2: the ledger row is enriched with the honest `dueDate:null` (no
+    // due_date column on invoices) + the linked print order number.
+    expect(res.data).toEqual([{ ...INVOICE_ROWS[0], dueDate: null, orderNo: null }]);
+    expect(res.meta).toEqual({ dueDateAvailable: false });
 
     const q = pool.calls[0];
     expect(q.sql).toContain('FROM invoices');

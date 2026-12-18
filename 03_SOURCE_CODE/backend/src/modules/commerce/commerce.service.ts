@@ -50,12 +50,25 @@ export class CommerceService {
     this.assertCommerceRole(user, COMMERCE_READ_ROLES, 'read the school orders');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    // BW2 KPI enrichment — only values the schema really carries:
+    //   totalAmount  print_orders.quote_id → quotes.total_amount (the agreed
+    //                price of the order). A draft checkout that has no quote yet
+    //                reports null, never 0-as-fact.
+    //   units        Σ quote_items.qty of that same quote (real line quantities).
+    //   eta          NOT in the schema (no promised/delivery date on an order) →
+    //                always null; the client renders `—`.
     const r = await this.pool.query(
       `SELECT po.id, po.order_no, po.version, po.status, po.confirmed_at,
               po.released_at, po.created_at, p.name AS project_name,
-              p.product_kind
+              p.product_kind,
+              q.total_amount, q.currency,
+              -- NULL when the order has no quote / the quote has no lines — an
+              -- honest "unknown", never a 0 that reads as "zero units ordered".
+              (SELECT SUM(qi.qty)::int FROM quote_items qi
+                WHERE qi.quote_id = po.quote_id) AS units
          FROM print_orders po
          JOIN projects p ON p.id = po.project_id
+         LEFT JOIN quotes q ON q.id = po.quote_id
         WHERE p.client_id = $1
         ORDER BY po.created_at DESC`,
       [clientId],
@@ -71,7 +84,13 @@ export class CommerceService {
         confirmedAt: o.confirmed_at,
         releasedAt: o.released_at,
         createdAt: o.created_at,
+        // BW2 KPI fields (honest nulls where the schema has no source).
+        totalAmount: o.total_amount ?? null,
+        currency: o.currency ?? null,
+        units: o.units ?? null,
+        eta: null,
       })),
+      meta: { unitsSource: 'quote_items.qty', etaAvailable: false },
     };
   }
 
@@ -81,12 +100,26 @@ export class CommerceService {
     this.assertCommerceRole(user, COMMERCE_PRINCIPAL_ROLES, 'read the school quotes');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    // BW2 KPI enrichment (schema-only):
+    //   supplierName  the vendor that services the school (clients.servicing_vendor_id,
+    //                 falling back to owner_vendor_id — the two real supplier
+    //                 relations on a campus). quotes has no vendor column.
+    //   units         Σ quote_items.qty for the quote.
+    //   validTill     NOT in the schema (quotes has no validity/expiry column) →
+    //                 null; the client renders `—` rather than inventing a date.
     const r = await this.pool.query(
       `SELECT q.id, q.version, q.status, q.total_amount, q.currency,
               q.accepted_at, q.created_at, p.name AS project_name,
-              p.product_kind
+              p.product_kind,
+              COALESCE(sv.name, ov.name) AS supplier_name,
+              COALESCE(sv.vendor_code, ov.vendor_code) AS supplier_code,
+              (SELECT SUM(qi.qty)::int FROM quote_items qi
+                WHERE qi.quote_id = q.id) AS units
          FROM quotes q
          JOIN projects p ON p.id = q.project_id
+         JOIN clients c ON c.id = p.client_id
+         LEFT JOIN vendors sv ON sv.id = c.servicing_vendor_id
+         LEFT JOIN vendors ov ON ov.id = c.owner_vendor_id
         WHERE p.client_id = $1
         ORDER BY q.created_at DESC`,
       [clientId],
@@ -102,7 +135,13 @@ export class CommerceService {
         productKind: q.product_kind,
         acceptedAt: q.accepted_at,
         createdAt: q.created_at,
+        // BW2 KPI fields.
+        supplierName: q.supplier_name ?? null,
+        supplierCode: q.supplier_code ?? null,
+        units: q.units ?? null,
+        validTill: null,
       })),
+      meta: { unitsSource: 'quote_items.qty', validTillAvailable: false },
     };
   }
 

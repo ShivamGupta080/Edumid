@@ -378,9 +378,17 @@ export class FinanceService {
     }
     const res = await this.pool.query(
       `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at,
+              project_id,
               COALESCE((SELECT SUM(p.amount) FROM payments p
                         WHERE p.invoice_id = invoices.id
-                          AND p.status = 'successful'), 0) AS paid_amount
+                          AND p.status = 'successful'), 0) AS paid_amount,
+              -- BW2: the linked print order (invoices → project → latest order).
+              -- A campus usually has ONE active project, so the latest order on
+              -- that project is the order this invoice bills. Null when the
+              -- invoice has no project or no order exists yet.
+              (SELECT po.order_no FROM print_orders po
+                WHERE po.project_id = invoices.project_id
+                ORDER BY po.created_at DESC LIMIT 1) AS order_no
          FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [user.client],
     );
@@ -389,7 +397,16 @@ export class FinanceService {
     if (res.rows.length === 0) {
       return { data: [], meta: { reason: 'no_invoices' } };
     }
-    return { data: res.rows };
+    // `due_date` does not exist on `invoices` (0005) — it is returned as an
+    // explicit null so the client renders `—`, never an invented date.
+    return {
+      data: res.rows.map((r: any) => ({
+        ...r,
+        dueDate: null,
+        orderNo: r.order_no ?? null,
+      })),
+      meta: { dueDateAvailable: false },
+    };
   }
 
   /**
