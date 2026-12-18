@@ -46,7 +46,10 @@ async function request<T>(
 }
 
 export const api = {
-  signUpVendor: (body: { name: string; email: string; phone: string; password: string }) =>
+  /** §5.4: `vendor_code` (optional) routes the application to that Main Vendor;
+   *  absent → the Default Vendor queue. The signup form collects it, so it must
+   *  travel with the payload (backend VendorSignUpDto.vendor_code). */
+  signUpVendor: (body: { name: string; email: string; phone: string; password: string; vendor_code?: string }) =>
     request<{
       userId: string;
       status: string;
@@ -90,27 +93,34 @@ export const api = {
    * httpOnly cookie). Authorization is always re-checked server-side.
    */
   /**
-   * Login (spec §4). The backend resolves the role/context; we only display
-   * it. `identifier` is the Mobile/User-ID/email field from §4.1 — TODAY the
-   * contract only accepts `email`, so a plain email identifier maps straight
-   * through. Mobile/User-ID login needs the backend identifier lookup (§4.2)
-   * which is not built yet; until then non-email identifiers are rejected
-   * client-side with a clear message rather than silently mis-sent.
-   * `schoolCode` narrows the lookup server-side (§4.1) — sent only when present.
+   * Login (spec §4.1/§4.2, §D-021). The backend resolves the role/context; we
+   * only display it. `identifier` is the Mobile/User-ID/email field from §4.1 —
+   * the backend's §4.2 lookup resolves it (mobile → phone, else user_id, else
+   * email), and that identifier path is the ONLY one that enforces the §D-021
+   * authenticators: `schoolCode` (campus), `admissionNo` (student) and
+   * `vendorCode` (vendor scope). The legacy email-only path ignores them, so we
+   * always send `identifier` and add each authenticator only when present.
    */
   login: (body: {
     email?: string;
     identifier?: string;
     password: string;
     schoolCode?: string;
+    admissionNo?: string;
+    vendorCode?: string;
     persistentLogin?: boolean;
   }) =>
     request<LoginResponse>('/auth/login', {
       method: 'POST',
       json: {
-        // Backend DTO today: { email, password, persistentLogin? }
-        email: body.email ?? body.identifier,
+        // Backend LoginDto: { email?, identifier?, password, persistentLogin?,
+        //                     schoolCode?, admissionNo?, vendorCode? }
+        identifier: body.identifier ?? body.email,
         password: body.password,
+        // §D-021 authenticators — campus/student/vendor scope, sent only when present.
+        ...(body.schoolCode?.trim() ? { schoolCode: body.schoolCode.trim().toUpperCase() } : {}),
+        ...(body.admissionNo?.trim() ? { admissionNo: body.admissionNo.trim() } : {}),
+        ...(body.vendorCode?.trim() ? { vendorCode: body.vendorCode.trim().toUpperCase() } : {}),
         ...(body.persistentLogin ? { persistentLogin: true } : {}),
       },
     }),

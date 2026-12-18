@@ -278,6 +278,12 @@ export default function VendorSignUpPage() {
         email: f.email.trim() || mobile + '@example.local', // backend requires an email today
         phone: '+91' + mobile,
         password: f.password,
+        // §5.4: the optional referral code routes the application to that Main
+        // Vendor. An unknown/unusable code falls back to the default queue
+        // server-side, so sending it is never worse than omitting it.
+        ...(f.vendorCode.trim()
+          ? { vendor_code: f.vendorCode.trim().toUpperCase().replace(/\s+/g, '') }
+          : {}),
       });
       setRestrictedToken(res.accessToken);
       setSubmitResult({ userId: res.userId, status: res.status, nextStep: res.nextStep });
