@@ -4,12 +4,31 @@ import '../m3/m3_theme.dart' show M3Type;
 import '../principal/principal_widgets.dart';
 import 'designer_data.dart';
 
-/// The designer-scoped READ endpoints the shell loads on launch (all
-/// `@RequireScope('vendor')` since backend 4d8e031):
-///   designs        -> GET /api/designs          (design.list)
-///   changeRequests -> GET /api/change-requests  (design.change.list)
-///   batches        -> GET /api/batches          (design.batch.list)
-enum DsSource { designs, changeRequests, batches }
+/// The designer-scoped READ endpoints the shell loads on launch.
+///
+/// The `designer` role is VENDOR-scoped (migration 0032), so the live reads are
+/// the vendor-scoped routes (`@RequireScope('vendor')`, no permission key):
+///   profile        -> GET /vendor/profile
+///   overview       -> GET /vendor/overview        (aggregate counts)
+///   projects       -> GET /vendor/projects        (C53 owner OR servicing)
+///   proofs         -> GET /vendor/proofs          (C53)
+///   tickets        -> GET /vendor/tickets
+///   printJobs      -> GET /vendor/print-jobs      (production queue)
+/// plus the design module's vendor-scoped keys (migrations 0032/0033):
+///   designs        -> GET /api/designs            (design.list)
+///   changeRequests -> GET /api/change-requests    (design.change.list)
+///   batches        -> GET /api/batches            (design.batch.list)
+enum DsSource {
+  profile,
+  overview,
+  projects,
+  proofs,
+  tickets,
+  printJobs,
+  designs,
+  changeRequests,
+  batches,
+}
 
 /// Async read-state for ONE [DsSource], driven by the shell. Mirrors the
 /// vendor READ wiring: `loading` shows a spinner, `error` shows PrError +
