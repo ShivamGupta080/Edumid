@@ -103,5 +103,13 @@ Token system lives in the shared CSS above (`console.css` web, `_studio_css.css`
 
 Per screen: capture prototype at a defined viewport → run production at the same viewport → compare layout/sizing/spacing/typography/color/alignment → correct significant differences → document remaining. Desktop/tablet/mobile. Playwright if available; else existing browser/screenshot tools (e.g. `design-artifact-export`, browser screenshots). No pixel-perfect claim without an actual comparison.
 
+## 6. Backend waves behind the Principal app (2026-12-18)
+
+Section 2 tracks prototype→production **screen** status; this note records the backend work those screens depend on, so a `partial` row is never mistaken for a missing API.
+
+- **BW1** (migration `0067_principal_bw1.sql`): `GET/PUT /school/attendance-alerts` + `GET /school/attendance-alerts/log`, `GET/PUT /school/forms/:id`, `GET /school/recognition` (honest-empty), `GET /school/activity`, `GET/POST /client/requests`, `POST /client/orders`.
+- **BW2** (migration `0068_principal_bw2.sql`, index-only): New Student field persistence + read projection (`students.profile` / `students.custom_fields` — no schema change), `customFields` on `POST /school/teachers|staff` + the lists, `GET /transport/routes` (derived route list), KPI enrichment on `GET /client/orders` (`totalAmount`·`currency`·`units`), `/client/quotes` (`supplierName`·`supplierCode`·`units`), `/client/invoices` (`orderNo`), and `GET /school/projects/:id/stages` (9-step studio doc, allocation honestly `not_available`). Absent columns are returned as explicit `null` + a `meta.*Available:false` flag — never invented.
+- Evidence and per-row detail live in `PROTOTYPE_PARITY_MATRIX.md` §9. **UNVERIFIED at this level:** no mobile wiring for BW2 yet, and the backend e2e suite was not re-run for these waves (unit suite 788/788 green).
+
 ## Non-finality
 This matrix is the mandatory §23 deliverable. It is live: every screen's status updates as it is implemented + verified. A role is not UI-complete until its rows are all `verified`.
