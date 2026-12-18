@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_theme.dart';
+import 'principal_widgets.dart';
 import 'webcam_capture_factory.dart';
 
 /// Form Settings — mirrors the prototype's `edumid.formsettings.v1` (localStorage)
@@ -971,5 +975,1048 @@ class _FsDateFieldState extends State<FsDateField> {
         ),
       ),
     );
+  }
+}
+
+/// ── Form Settings screen — prototype `PR_screenFormset` ──────────────────────
+///
+/// UI TRUTH: `02_DESIGN/Mobile_Design/principal_app_prototype.html` —
+/// `PR_screenFormset` (5554), `PR_renderFieldDialog` / "Add custom field"
+/// (5577) and `PR_nsBulkCard` / "Bulk upload" (5730). Every label, chip, pill
+/// and toggle below is the prototype's own copy.
+///
+/// API (lib/api.dart + the backend principal/commerce controllers — never the
+/// prototype's api.js):
+///   GET  /forms              → the school's OWN form_settings rows (id +
+///                              settings). The document id comes from here:
+///                              `GET /school/forms/:id` is keyed on a UUID
+///                              (`assertUuidId`), there is no
+///                              `/school/forms/student` alias.
+///   GET  /school/forms/:id   → the saved document
+///   PUT  /school/forms/:id   → save it (PRS 14.3)
+///   POST /forms              → create the row on the first save (real id back)
+///
+/// STORAGE: the device copy (`FormSettingsStore`, the prototype's
+/// `edumid.formsettings.v1` key) is written on every change and is what the Add
+/// Student / Add Teacher / Add Staff forms read; the server document is the
+/// campus-wide truth. A failed server call is NAMED in a banner — the screen
+/// never claims "saved to the server" when it was not.
+
+/// Prototype `PR_isChoice`: types that carry an option list.
+bool isFsChoice(String type) =>
+    const ['Dropdown', 'Checkbox', 'Radio', 'Multi-select'].contains(type);
+
+/// Prototype `PR-fstype` chip badges — the little pill in front of each type.
+const Map<String, String> kCustomTypeBadge = {
+  'Text': 'Tt',
+  'Number': '#',
+  'Email': '@',
+  'Phone': 'Tel',
+  'Date': 'Cal',
+  'Dropdown': '▾',
+  'Checkbox': '[v]',
+  'Radio': '( )',
+  'Multi-select': '||',
+  'Text area': '¶',
+  'Image': 'Img',
+};
+
+/// Outcome of one server round-trip (`load` / `save`).
+class FsSyncResult {
+  const FsSyncResult({this.id, this.settings, this.error, this.created = false});
+
+  /// The campus form-settings row id (null when the school has no row yet).
+  final String? id;
+
+  /// The document as the server holds it (null when the call failed).
+  final Map<String, dynamic>? settings;
+
+  /// The server's honest error, when the call failed.
+  final String? error;
+
+  /// True when this save created the row via `POST /forms`.
+  final bool created;
+}
+
+/// The server half of Form Settings — id resolution + load + save, with the
+/// failure surfaced instead of swallowed.
+class FormSettingsSync {
+  FormSettingsSync(this.api);
+  final Api api;
+
+  static String _clean(Object e) {
+    final s = '$e';
+    return s.startsWith('Exception: ') ? s.substring(11) : s;
+  }
+
+  /// LOAD: `GET /forms` → the school's row (id + settings), then
+  /// `GET /school/forms/:id` → the saved document. The id is whatever the
+  /// backend returns; nothing is invented when the school has no row.
+  Future<FsSyncResult> load() async {
+    try {
+      final rows = await api.forms();
+      String? id;
+      var settings = <String, dynamic>{};
+      for (final r in rows) {
+        if (r is! Map) continue;
+        final row = Map<String, dynamic>.from(r);
+        final rid = '${row['id'] ?? ''}'.trim();
+        if (rid.isEmpty) continue;
+        id = rid;
+        final s = row['settings'];
+        if (s is Map) settings = Map<String, dynamic>.from(s);
+        break;
+      }
+      if (id == null) return const FsSyncResult(id: null, settings: null);
+      try {
+        final doc = await api.schoolFormSettings(id);
+        final s = doc['settings'];
+        if (s is Map) settings = Map<String, dynamic>.from(s);
+      } catch (_) {
+        // The row from `GET /forms` already carried the document.
+      }
+      return FsSyncResult(id: id, settings: settings);
+    } catch (e) {
+      return FsSyncResult(error: _clean(e));
+    }
+  }
+
+  /// SAVE: `PUT /school/forms/:id`; when the school has no row yet the first
+  /// save creates it with `POST /forms` (upsert, returns the real id).
+  Future<FsSyncResult> save(String? id, Map<String, dynamic> doc) async {
+    try {
+      if (id == null) {
+        final created = await api.createSchoolForms(doc);
+        final raw = created['data'];
+        final data = raw is Map ? Map<String, dynamic>.from(raw) : created;
+        final newId = '${data['id'] ?? ''}'.trim();
+        if (newId.isEmpty) throw Exception('POST /forms returned no id');
+        return FsSyncResult(id: newId, settings: doc, created: true);
+      }
+      await api.saveSchoolFormSettings(id, doc);
+      return FsSyncResult(id: id, settings: doc);
+    } catch (e) {
+      return FsSyncResult(id: id, error: _clean(e));
+    }
+  }
+}
+
+/// FORM SETTINGS (row 19, C3 · F.1) — prototype `PR_screenFormset`.
+///
+/// Tabs Students / Teachers / Staff over ONE field engine: per-field
+/// Show + Required, the C24 key fields locked ("Always shown" / "Always
+/// required"), the Admission Number auto/manual switch, the principal's own
+/// custom fields (type + options + order) and the Bulk upload entry into the
+/// shared BulkUploadScreen. Every toggle drives the real Add Student /
+/// Add Teacher / Add Staff forms through [FormSettingsStore].
+class FormsetScreen extends StatefulWidget {
+  const FormsetScreen({super.key, required this.api, this.onBulk});
+
+  final Api api;
+
+  /// Opens the shared Bulk Upload wizard for 'student' | 'teacher' | 'staff'
+  /// (the prototype's `PR_nsBulkCard` entry). Null hides the entry.
+  final void Function(String section)? onBulk;
+
+  @override
+  State<FormsetScreen> createState() => _FormsetScreenState();
+}
+
+class _FormsetScreenState extends State<FormsetScreen> {
+  static const _tabKeys = ['student', 'teacher', 'staff'];
+  static const _tabs = ['Students', 'Teachers', 'Staff'];
+
+  int _tab = 0;
+  FormSettings _fs = FormSettings.defaults();
+  bool _loading = true;
+  bool _saving = false;
+
+  /// The campus form-settings row id (`GET /forms`). Null until the school has
+  /// one — the first Save creates it (`POST /forms`).
+  String? _formId;
+  bool _serverLoaded = false;
+  String? _syncError;
+
+  late final FormSettingsSync _sync = FormSettingsSync(widget.api);
+
+  /// Controllers owned by the label / custom-field dialogs. A dialog route is
+  /// still animating out when `showDialog` resolves, so they cannot be
+  /// disposed at that moment — they are released here.
+  final List<TextEditingController> _dialogCtrls = [];
+
+  @override
+  void dispose() {
+    for (final c in _dialogCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LOAD: the device copy renders first (that is what the Add forms read),
+  /// then the server document replaces it when it exists.
+  Future<void> _load() async {
+    final device = await FormSettingsStore.load();
+    if (!mounted) return;
+    setState(() {
+      _fs = device;
+      _loading = false;
+    });
+    final res = await _sync.load();
+    if (!mounted) return;
+    if (res.error != null) {
+      setState(() {
+        _serverLoaded = false;
+        _syncError = 'Server settings unavailable — showing this device’s copy. '
+            '(${res.error})';
+      });
+      return;
+    }
+    final doc = res.settings;
+    if (doc == null || doc.isEmpty) {
+      setState(() => _formId = res.id);
+      return;
+    }
+    final server = FormSettings.fromJson(doc);
+    await FormSettingsStore.save(server); // keep the device copy in step
+    if (!mounted) return;
+    setState(() {
+      _formId = res.id;
+      _fs = server;
+      _serverLoaded = true;
+      _syncError = null;
+    });
+  }
+
+  String get _roleKey => _tabKeys[_tab];
+  List<FsField> get _fields => _fs.forRole(_roleKey);
+  List<FsCustom> get _customs => _fs.customForRole(_roleKey);
+
+  void _setCustoms(List<FsCustom> v) => setState(() {
+        switch (_tab) {
+          case 0:
+            _fs.customStudent = v;
+          case 1:
+            _fs.customTeacher = v;
+          default:
+            _fs.customStaff = v;
+        }
+      });
+
+  /// SAVE (prototype `fs-save`): the device copy first, then the campus
+  /// document (`PUT /school/forms/:id`, or `POST /forms` on the first save).
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    await FormSettingsStore.save(_fs);
+    final res = await _sync.save(_formId, _fs.toJson());
+    if (!mounted) return;
+    if (res.error != null) {
+      setState(() {
+        _saving = false;
+        _syncError = 'Server save failed — this change is on this device only. '
+            '(${res.error})';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Saved on this device only. Server said: ${res.error}'),
+      ));
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _formId = res.id;
+      _serverLoaded = true;
+      _syncError = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Form settings saved to the school (PUT /school/forms/:id) — '
+          'every Principal of this campus reads the same document, and the Add '
+          'Student / Add Teacher / Add Staff forms use these toggles.'),
+    ));
+  }
+
+  /// Every toggle persists immediately (the prototype publishes its config on
+  /// each change): device copy first, then the campus document.
+  Future<void> _persist() async {
+    await FormSettingsStore.save(_fs);
+    final id = _formId;
+    if (id == null) return; // no row yet — Save creates it
+    final res = await _sync.save(id, _fs.toJson());
+    if (!mounted) return;
+    if (res.error != null) {
+      setState(() => _syncError =
+          'Server sync failed — this change is on this device only. (${res.error})');
+    } else if (_syncError != null) {
+      setState(() => _syncError = null);
+    }
+  }
+
+  /// Prototype `fs-on`: hiding a field clears its Required flag; a locked key
+  /// field cannot be hidden.
+  void _setOn(FsField f, bool v) {
+    if (f.lock) return;
+    setState(() {
+      f.on = v;
+      if (!v) f.req = false;
+    });
+    _persist();
+  }
+
+  /// Prototype `fs-req`.
+  void _setReq(FsField f, bool v) {
+    if (f.lock || !f.on) return;
+    setState(() => f.req = v);
+    _persist();
+  }
+
+  /// Prototype `fs-admn` — Auto-generate number vs manual entry (BR-040).
+  void _setAdmn(bool auto) {
+    setState(() => _fs.admn = auto ? 'auto' : 'manual');
+    _persist();
+  }
+
+  // ── widgets ────────────────────────────────────────────────────────────────
+
+  Widget _card(List<Widget> children) =>
+      SectionCard(flat: false, padding: EdgeInsets.zero, children: children);
+
+  /// Prototype `.more-group-title` (uppercase group head + trailing pill/chip).
+  Widget _groupTitle(String title, {Widget? trailing, bool primary = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title.toUpperCase(),
+              style: TextStyle(
+                fontSize: M3Type.tiny,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .6,
+                color: primary ? cs.primary : cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const Spacer(),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _rowShell(Widget child, {bool top = true}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        border: top
+            ? Border(top: BorderSide(color: cs.outlineVariant.withOpacity(.6)))
+            : null,
+      ),
+      child: child,
+    );
+  }
+
+  Widget _sw(bool value, ValueChanged<bool>? onChanged) => SizedBox(
+        height: 32,
+        child: FittedBox(
+          child: Switch(value: value, onChanged: onChanged),
+        ),
+      );
+
+  Widget _ctrlLabel(String t) {
+    final cs = Theme.of(context).colorScheme;
+    return Text(t, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant));
+  }
+
+  /// Prototype `PR_fsfield` row — label (+ `key` pill for the C24 primary key),
+  /// then "Required [switch]" and "Show [switch]". A locked field reads
+  /// "Always required" / "Always shown"; Required is disabled while Show is off.
+  Widget _toggleRow(FsField f, {required bool top}) {
+    final cs = Theme.of(context).colorScheme;
+    return _rowShell(
+      Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: InkWell(
+                    onTap: f.lock ? null : () => _editLabel(f),
+                    child: Text(f.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                  ),
+                ),
+                if (f.lock) ...[
+                  const SizedBox(width: 6),
+                  PrPill('key', tone: PillTone.neutral),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _ctrlLabel('Required'),
+          const SizedBox(width: 4),
+          if (f.lock)
+            _ctrlLabel('Always required')
+          else
+            _sw(f.req, f.on ? (v) => _setReq(f, v) : null),
+          const SizedBox(width: 10),
+          _ctrlLabel('Show'),
+          const SizedBox(width: 4),
+          if (f.lock)
+            _ctrlLabel('Always shown')
+          else
+            _sw(f.on, (v) => _setOn(f, v)),
+        ],
+      ),
+      top: top,
+    );
+  }
+
+  /// Prototype `PR_fsfield` row for a principal-added custom field: label + the
+  /// field TYPE pill, Required/Show switches (Required disabled while hidden)
+  /// and the delete action.
+  Widget _customRow(FsCustom c, {required bool top}) {
+    final cs = Theme.of(context).colorScheme;
+    return _rowShell(
+      Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(c.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                ),
+                const SizedBox(width: 6),
+                PrPill(c.type, tone: PillTone.neutral),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _ctrlLabel('Required'),
+          const SizedBox(width: 4),
+          _sw(c.req, c.on
+              ? (v) {
+                  setState(() => c.req = v);
+                  _persist();
+                }
+              : null),
+          const SizedBox(width: 10),
+          _ctrlLabel('Show'),
+          const SizedBox(width: 4),
+          _sw(c.on, (v) {
+            setState(() {
+              c.on = v;
+              if (!v) c.req = false;
+            });
+            _persist();
+          }),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, size: 18),
+            tooltip: 'Delete ${c.label}',
+            onPressed: () {
+              _setCustoms(_customs.where((e) => e.id != c.id).toList());
+              _persist();
+            },
+          ),
+        ],
+      ),
+      top: top,
+    );
+  }
+
+  /// Prototype `admCard` — Admission Number (primary key): auto/manual switch,
+  /// the resulting entry mode, and the C24 protection note.
+  Widget _admCard() {
+    final cs = Theme.of(context).colorScheme;
+    final auto = _fs.admn == 'auto';
+    Widget row(String title, String sub, Widget trailing, {bool top = true}) =>
+        _rowShell(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                    Text(sub,
+                        style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing,
+            ],
+          ),
+          top: top,
+        );
+    return _card([
+      _groupTitle('Admission Number',
+          trailing: PrPill('primary key', tone: PillTone.neutral)),
+      row(
+        'Auto-generate number',
+        auto
+            ? 'System allots the next unique number to every student on manual entry by Teacher or Staff (BR-040).'
+            : 'School allots its own Admission / SR number. Enter it manually — it must stay unique within the school (BR-040).',
+        _sw(auto, _setAdmn),
+        top: false,
+      ),
+      row(
+        auto ? 'Next number (preview)' : 'Entry mode',
+        auto
+            ? 'Assigned automatically while a Teacher or Staff adds the student.'
+            : 'Teacher / Staff type the unique number. Blank or duplicate is rejected.',
+        // The next number is allotted server-side (nextAdmissionNo) and no read
+        // exposes it, so it renders `—` — never an invented number.
+        PrPill(auto ? 'AUTO · —' : 'MANUAL', tone: auto ? PillTone.ok : null),
+      ),
+      row(
+        'Editable by Teacher?',
+        'Admission Number is protected from Teacher editing (BR-041 / C24).',
+        PrPill('Locked'),
+      ),
+    ]);
+  }
+
+  /// Prototype `PR_nsBulkCard` head + file options — the real entry into the
+  /// shared BulkUploadScreen (no dead button, no inline fake import).
+  Widget _bulkCard() {
+    final cs = Theme.of(context).colorScheme;
+    final onBulk = widget.onBulk;
+    Widget opt(IconData ic, String label, String sub) => Expanded(
+          child: InkWell(
+            onTap: onBulk == null ? null : () => onBulk('student'),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(ic, size: 18, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label,
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text(sub,
+                            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+    return _card([
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: cs.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.upload_outlined, size: 18, color: cs.onPrimaryContainer),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Bulk upload',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                Text('Add many students at once',
+                    style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        child: Row(
+          children: [
+            opt(Icons.insert_drive_file_outlined, 'CSV', '.csv file'),
+            const SizedBox(width: 10),
+            opt(Icons.grid_view_outlined, 'Excel', '.xls / .xlsx'),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  /// Prototype "Authority note" card.
+  Widget _authorityCard() {
+    final cs = Theme.of(context).colorScheme;
+    return _card([
+      _groupTitle('Authority note'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PrPill('PRS check', tone: PillTone.warn),
+            const SizedBox(height: 8),
+            Text(
+              'PRS 14.3 assigns Form Settings to the Vendor or School Admin; the '
+              'Principal row is "edit fields until Verify & Lock". Principal / Super '
+              'Principal configuring this screen is an owner-requested extension to be '
+              'reconciled with the PRS. Teachers tab is mock data — the PRS defines no '
+              'Teacher ID-card form.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    final fields = _fields;
+    final enabled = fields.where((f) => f.on).length;
+    final customs = _customs;
+    final tabLabel = _tabs[_tab];
+    final addTarget = _tab == 0 ? 'Add Student' : (_tab == 1 ? 'Add Teacher' : 'Add Staff');
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Form Settings',
+            marginTop: 0,
+            trailing: PrActionChip('Save',
+                icon: Icons.task_alt, filled: true, onTap: _saving ? null : _save)),
+        Text(
+            'Choose which ID-card form fields are shown to the user and which are '
+            'mandatory to fill. Applies to the collection form used by Teachers and '
+            'Staff (PRS 14.3).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        PrSegTabs(tabs: _tabs, selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+        const SizedBox(height: 12),
+        _admCard(),
+        const SizedBox(height: 12),
+        _card([
+          _groupTitle('$tabLabel fields',
+              trailing: PrPill('$enabled/${fields.length} shown',
+                  tone: enabled == fields.length ? PillTone.ok : null)),
+          for (var i = 0; i < fields.length; i++) _toggleRow(fields[i], top: i > 0),
+          const SizedBox(height: 6),
+        ]),
+        const SizedBox(height: 12),
+        _card([
+          _groupTitle('Custom fields',
+              primary: true,
+              trailing:
+                  PrActionChip('Add Field', icon: Icons.add_outlined, onTap: _addCustom)),
+          if (customs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        'No custom fields yet. Tap + Add Field to create one for this tab.',
+                        style:
+                            TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            for (var i = 0; i < customs.length; i++) _customRow(customs[i], top: i > 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+              child: Text('These appear in $addTarget under “Additional Details”.',
+                  style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ),
+          ],
+        ]),
+        if (_tab == 0 && widget.onBulk != null) ...[
+          const SizedBox(height: 12),
+          _bulkCard(),
+        ],
+        const SizedBox(height: 12),
+        _authorityCard(),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: _serverLoaded ? Icons.cloud_done_outlined : Icons.smartphone_outlined,
+          child: Text(
+            _serverLoaded
+                ? 'Where this is stored: the school’s form-settings document on the server '
+                    '(PUT /school/forms/:id, PRS 14.3) — every Principal of this campus reads '
+                    'the same toggles. A copy is cached on this device (SharedPreferences, key '
+                    'edumid.formsettings.v1) so $addTarget keeps working offline. Every toggle '
+                    'persists immediately; Save confirms the server write.'
+                : 'Where this is stored: this device (SharedPreferences, key '
+                    'edumid.formsettings.v1 — the prototype’s localStorage key) until the school’s '
+                    'server document is read. Save writes it to the server (POST /forms on the '
+                    'first save, then PUT /school/forms/:id). The toggles drive $addTarget either way.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+        ),
+        if (_syncError != null)
+          PrBanner(
+            icon: Icons.cloud_off_outlined,
+            child: Text(_syncError!,
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
+      ],
+    );
+  }
+
+  /// Prototype `fs-*` label edit — a locked C24 key label is fixed.
+  Future<void> _editLabel(FsField f) async {
+    final c = TextEditingController(text: f.label);
+    _dialogCtrls.add(c);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Field label'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Label shown on the form'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (v == null || v.isEmpty || v == f.label) return;
+    setState(() => f.label = v);
+    _persist();
+  }
+
+  /// Prototype `PR_renderFieldDialog` — "Add custom field": label, Field type
+  /// chips (with the prototype's badges), Options (choice types), the live
+  /// Field preview, and the Required / Visible switches.
+  Future<void> _addCustom() async {
+    final labelC = TextEditingController();
+    final optC = TextEditingController();
+    final pvC = TextEditingController();
+    _dialogCtrls.addAll([labelC, optC, pvC]);
+    String type = 'Text';
+    bool req = true, vis = true;
+    final opts = <String>[];
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final cs = Theme.of(ctx).colorScheme;
+
+          void addOpt() {
+            final v = optC.text.trim();
+            if (v.isEmpty) return;
+            setD(() => opts.add(v));
+            optC.clear();
+          }
+
+          Widget previewInput() {
+            switch (type) {
+              case 'Number':
+                return fsText(ctx, pvC, hint: 'Enter a number', digits: 12);
+              case 'Email':
+                return fsText(ctx, pvC,
+                    hint: 'name@yourdomain.com', icon: Icons.mail_outline);
+              case 'Phone':
+                return fsText(ctx, pvC,
+                    hint: '10-digit number', phone: true, icon: Icons.phone_outlined);
+              case 'Date':
+                return FsDateField(ctrl: pvC, hint: 'dd/mm/yyyy');
+              case 'Text area':
+                return fsText(ctx, pvC, hint: 'Multi-line text', maxLines: 3);
+              case 'Image':
+                return FsPhotoPicker(ctrl: pvC);
+              case 'Dropdown':
+              case 'Radio':
+                return opts.isEmpty
+                    ? fsText(ctx, pvC, hint: 'Add options first', icon: Icons.info_outline)
+                    : fsDropdown(ctx, List.of(opts), pvC,
+                        hint:
+                            'Select ${labelC.text.trim().isEmpty ? 'option' : labelC.text.trim()}');
+              case 'Checkbox':
+              case 'Multi-select':
+                return opts.isEmpty
+                    ? fsText(ctx, pvC, hint: 'Add options first', icon: Icons.info_outline)
+                    : fsMultiSelect(ctx, List.of(opts), pvC);
+              default:
+                return fsText(ctx, pvC, hint: 'Text');
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('Add custom field'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: labelC,
+                      decoration: const InputDecoration(
+                        labelText: 'Field label *',
+                        hintText: 'e.g. Section, Roll number',
+                      ),
+                      onChanged: (_) => setD(() {}),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('Field type',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final t in kCustomTypes)
+                          ChoiceChip(
+                            label: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: cs.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(kCustomTypeBadge[t] ?? 'Tt',
+                                      style: TextStyle(
+                                          fontSize: M3Type.tiny,
+                                          fontWeight: FontWeight.w700,
+                                          color: cs.onSurfaceVariant)),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(t, style: const TextStyle(fontSize: M3Type.small)),
+                              ],
+                            ),
+                            selected: type == t,
+                            onSelected: (_) => setD(() => type = t),
+                          ),
+                      ],
+                    ),
+                    if (isFsChoice(type)) ...[
+                      const SizedBox(height: 12),
+                      Text('Options',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: optC,
+                              decoration: const InputDecoration(
+                                hintText: 'Type option and press +',
+                                isDense: true,
+                              ),
+                              onSubmitted: (_) => addOpt(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Prototype `PR-cf-optadd`: tonal button, `+` icon and
+                          // a literal '+' with the accessible name "Add option".
+                          Tooltip(
+                            message: 'Add option',
+                            child: FilledButton.tonal(
+                              onPressed: addOpt,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(52, 40),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.add, size: 18),
+                                  SizedBox(width: 2),
+                                  Text('+', style: TextStyle(fontSize: M3Type.small)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (opts.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final o in opts)
+                                InputChip(
+                                  label: Text(o,
+                                      style: const TextStyle(fontSize: M3Type.small)),
+                                  onDeleted: () => setD(() => opts.remove(o)),
+                                  deleteIcon: const Icon(Icons.close, size: 14),
+                                ),
+                            ],
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('Add the choices users will pick from.',
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                        ),
+                    ],
+                    const SizedBox(height: 14),
+                    Text('Field preview',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerLow,
+                        border: Border.all(color: cs.outlineVariant),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${labelC.text.trim().isEmpty ? 'Field label' : labelC.text.trim()}${req ? ' *' : ''}',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 6),
+                          previewInput(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: const Text('Required field',
+                          style: TextStyle(fontSize: M3Type.small)),
+                      subtitle: Text('User must fill this field',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      value: req,
+                      onChanged: (v) => setD(() => req = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: const Text('Visible in form',
+                          style: TextStyle(fontSize: M3Type.small)),
+                      subtitle: Text('Shown to users filling the form',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      value: vis,
+                      onChanged: (v) => setD(() => vis = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => setD(() {
+                  labelC.clear();
+                  optC.clear();
+                  opts.clear();
+                  type = 'Text';
+                  req = true;
+                  vis = true;
+                }),
+                child: const Text('Clear'),
+              ),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  if (labelC.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Field label is required.')),
+                    );
+                    return;
+                  }
+                  if (isFsChoice(type) && opts.isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Add at least one option.')),
+                    );
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
+                child: const Text('Add field'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    final label = labelC.text.trim();
+    // The dialog route is still animating out when `showDialog` resolves, so
+    // disposing the controllers here throws "used after being disposed".
+    // They stay owned by this screen and are released in dispose().
+    if (ok != true || label.isEmpty) return;
+    _setCustoms([
+      ..._customs,
+      FsCustom(
+        id: 'cf_${DateTime.now().millisecondsSinceEpoch}',
+        label: label,
+        type: type,
+        options: List.of(opts),
+        req: req,
+        on: vis,
+      ),
+    ]);
+    await _persist();
   }
 }

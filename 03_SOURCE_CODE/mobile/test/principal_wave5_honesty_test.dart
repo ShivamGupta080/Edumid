@@ -339,11 +339,13 @@ void main() {
       expect(find.text('Email *'), findsOneWidget);
       expect(find.text('Password *'), findsOneWidget);
 
-      // staffid = 0, name = 1, phone = 2, email = 3, password = 4 (prefilled).
-      await tester.enterText(find.byType(TextField).at(0), 'STF-0201');
-      await tester.enterText(find.byType(TextField).at(1), 'Arun Rao');
-      await tester.enterText(find.byType(TextField).at(2), '9876543210');
-      await tester.enterText(find.byType(TextField).at(3), 'arun@school.test');
+      // Staff ID is a C24 locked key → rendered read-only (no TextField).
+      // name = 0, phone = 1, email = 2, password = 3 (prefilled).
+      expect(find.text('Allotted by the school record — locked in Form Settings (C24)'),
+          findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), 'Arun Rao');
+      await tester.enterText(find.byType(TextField).at(1), '9876543210');
+      await tester.enterText(find.byType(TextField).at(2), 'arun@school.test');
       await tester.tap(find.text('Save staff member'));
       await tester.pumpAndSettle();
 
@@ -353,7 +355,8 @@ void main() {
       expect(body['email'], 'arun@school.test');
       expect(body['phone'], '9876543210');
       expect(body['password'], 'Edumid@2026');
-      expect(body['memberId'], 'STF-0201');
+      // The school record allots the Staff ID — the form never types it.
+      expect(body.containsKey('memberId'), isFalse);
     });
 
     testWidgets('teacher with Email hidden names the Form Settings toggle instead of a silent 400',
@@ -369,9 +372,9 @@ void main() {
       await pump(tester, NewMemberScreen(api: api, kind: 'teacher', onDone: () {}));
 
       expect(find.text('Email'), findsNothing, reason: 'Show=off hides the field');
-      await tester.enterText(find.byType(TextField).at(0), 'TCH-0101');
-      await tester.enterText(find.byType(TextField).at(1), 'Sunita Nair');
-      await tester.enterText(find.byType(TextField).at(2), '9812345678');
+      // empid is locked (read-only): name 0, phone 1, password 2.
+      await tester.enterText(find.byType(TextField).at(0), 'Sunita Nair');
+      await tester.enterText(find.byType(TextField).at(1), '9812345678');
       await tester.tap(find.text('Save teacher'));
       await tester.pumpAndSettle();
 
@@ -398,11 +401,12 @@ void main() {
       ));
       await pump(tester, NewMemberScreen(api: api, kind: 'teacher', onDone: () {}));
 
-      // empid 0, name 1, phone 2, email 3, password 4, custom 5.
-      await tester.enterText(find.byType(TextField).at(1), 'Kabir Khan');
-      await tester.enterText(find.byType(TextField).at(2), '9812345678');
-      await tester.enterText(find.byType(TextField).at(3), 'kabir@school.test');
-      await tester.enterText(find.byType(TextField).at(5), 'B-12');
+      // empid is a locked key (read-only): name 0, phone 1, email 2,
+      // password 3, custom 4.
+      await tester.enterText(find.byType(TextField).at(0), 'Kabir Khan');
+      await tester.enterText(find.byType(TextField).at(1), '9812345678');
+      await tester.enterText(find.byType(TextField).at(2), 'kabir@school.test');
+      await tester.enterText(find.byType(TextField).at(4), 'B-12');
       await tester.tap(find.text('Save teacher'));
       await tester.pumpAndSettle();
 

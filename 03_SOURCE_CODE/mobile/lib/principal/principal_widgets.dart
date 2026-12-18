@@ -704,7 +704,10 @@ class PrSegTabs extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: i == selected ? cs.surface : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
-                    boxShadow: i == selected ? M3Shadow.card(cs.shadow) : null,
+                    // Both states carry the same shadow structure: lerping a
+                    // null shadow into a 2-shadow list trips
+                    // "Text shadow blur radius should be non-negative".
+                    boxShadow: M3Shadow.card(i == selected ? cs.shadow : Colors.transparent),
                   ),
                   child: Text(
                     tabs[i],
