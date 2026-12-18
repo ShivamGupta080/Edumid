@@ -748,9 +748,12 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
         'email': email,
         'phone': phoneDigits(_c['phone']!.text.trim()),
         'password': _c['password']!.text.trim(),
-        'memberId': _c['empid']?.text.trim().isNotEmpty == true
-            ? _c['empid']!.text.trim()
-            : (_c['staffid']?.text.trim() ?? ''),
+        // Employee / Staff ID is a C24 locked key: it renders read-only, so it
+        // is only sent when the record actually carries one.
+        if ((_c['empid']?.text.trim() ?? '').isNotEmpty)
+          'memberId': _c['empid']!.text.trim()
+        else if ((_c['staffid']?.text.trim() ?? '').isNotEmpty)
+          'memberId': _c['staffid']!.text.trim(),
         'qualification': _c['qualification']?.text.trim() ?? '',
         'experience': _c['experience']?.text.trim() ?? '',
         'dateOfJoining': _c['dateOfJoining']?.text.trim() ?? '',
@@ -796,10 +799,40 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
 
   Widget _field(FsField f) {
     if (f.k == 'classes') return _classesField(f);
+    if (f.lock) return _lockedField(f);
     return PrField(
       label: f.label,
-      required: f.req && !f.lock,
+      required: f.req,
       child: fsFieldWidget(context, f, _ctrl(f.k)),
+    );
+  }
+
+  /// A C24 protected key (Employee / Staff ID). The prototype renders it
+  /// read-only and auto-allotted (`PR_memberInput` → `readonly`); the school
+  /// record allots it, so the filler can never type or overwrite it.
+  Widget _lockedField(FsField f) {
+    final cs = Theme.of(context).colorScheme;
+    return PrField(
+      label: f.label,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Allotted by the school record — locked in Form Settings (C24)',
+                style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(width: 8),
+            PrPill('Locked'),
+          ],
+        ),
+      ),
     );
   }
 

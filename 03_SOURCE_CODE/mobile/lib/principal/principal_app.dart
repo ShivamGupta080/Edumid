@@ -7,6 +7,7 @@ import '../m3/m3_scaffold.dart';
 import '../m3/m3_theme.dart';
 import 'principal_extras.dart';
 import 'principal_forms.dart';
+import 'principal_formsettings.dart';
 import 'principal_home.dart';
 import 'principal_home_metrics.dart';
 import 'principal_members.dart';
@@ -237,7 +238,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'complaints' => ComplaintsScreen(api: widget.api),
         'notices' => NoticesScreen(api: widget.api),
         'settings' => SettingsScreen(api: widget.api, onNavigate: _go, onSignOut: _signOut),
-        'formset' => FormsetScreen(api: widget.api),
+        'formset' => FormsetScreen(api: widget.api, onBulk: _openBulk),
         'profile' => ProfileScreen(api: widget.api),
         'teachers' =>
             TeachersScreen(api: widget.api, onAdd: () => _go('newteacher')),
