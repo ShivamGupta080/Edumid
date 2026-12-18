@@ -110,6 +110,12 @@ describe('school roster/directory reads carry a service role gate (D-105b)', () 
       );
       seededDriverGrants.push(key);
     }
+
+    // The service role gate (SCHOOL_ROSTER_READ_ROLES) admits Principal/VP/
+    // Coordinator/teacher/staff and the product grants them the read keys through
+    // the TRACKED chain (0067_missing_role_grants.sql: teacher student.view+staff.view,
+    // VP/Coordinator staff.view). No in-test grant is seeded for them here, so the
+    // GREEN assertions below prove the real chain reaches the D-105b service gate.
   });
 
   afterAll(async () => {

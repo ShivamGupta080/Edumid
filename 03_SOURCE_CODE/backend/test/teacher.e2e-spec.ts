@@ -50,6 +50,10 @@ describe('Teacher console (e2e) — D-74', () => {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL || 'postgres://edumid:edumid@localhost:5432/edumid',
     });
+    // The teacher console (D-74) is an owner-approved surface. Its keys come from
+    // the TRACKED chain (0067_missing_role_grants.sql grants teacher `student.view`
+    // + `report.view_scoped`), so no in-test grant is seeded here and a clean DB
+    // proves the real state.
   });
 
   afterAll(async () => {

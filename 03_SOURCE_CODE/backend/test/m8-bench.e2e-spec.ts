@@ -21,7 +21,10 @@ import request from 'supertest';
 import { createApp } from '../src/main';
 import { Pool } from 'pg';
 
-const REPORT_PATH = 'D:/EDUMID/07_AI_AGENTS/Reports/Phase1/M8_PERFORMANCE_BENCHMARK.md';
+const REPORT_PATH = require('path').resolve(
+  __dirname,
+  '../../../07_AI_AGENTS/Reports/Phase1/M8_PERFORMANCE_BENCHMARK.md',
+);
 const RUN_TAG = `BENCH-${Date.now()}`;
 const CUSTOMER_EMAIL = `bench-${Date.now()}@test.com`;
 
@@ -193,6 +196,8 @@ describe('M8 performance benchmark (C21 / §8.1) — PUBLIC commerce surface', (
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const fs = require('fs');
+    // The report dir may not exist on a fresh checkout (CI) — create it.
+    fs.mkdirSync(require('path').dirname(REPORT_PATH), { recursive: true });
     fs.writeFileSync(REPORT_PATH, md, 'utf8');
     expect(fs.existsSync(REPORT_PATH)).toBe(true);
   });

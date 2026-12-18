@@ -50,6 +50,8 @@ describe('Clients module (e2e) — D-70', () => {
        VALUES ($1,$2,$3,'Admin','active',TRUE,TRUE,$4) RETURNING id`,
       [email, uniquePhone(), hash, vendorId],
     );
+    // vendor_admin is the Sub-Vendor web-console role; it holds client.create /
+    // client.edit from the tracked chain (0067_missing_role_grants.sql).
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [
       u.rows[0].id,

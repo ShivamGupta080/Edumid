@@ -38,16 +38,9 @@ describe('GET /school/tracking/exceptions is not a school-wide read for every re
     return r.rows[0].id as string;
   }
 
-  /** The teacher's grant lives only in the draft chain (0038), so seed it here. */
-  async function grant(roleKey: string, permKey: string) {
-    await pool.query(
-      `INSERT INTO role_permissions (role_id, permission_id)
-       SELECT r.id, p.id FROM roles r, permissions p
-        WHERE r.key = $1 AND p.key = $2
-          AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id AND rp.permission_id = p.id)`,
-      [roleKey, permKey],
-    );
-  }
+  // No in-test grants: teacher/Coordinator hold `report.view_scoped` from the TRACKED
+  // chain (0067_missing_role_grants.sql) and staff from 0052, so a clean DB reaches the
+  // service-level D-85 gate instead of dying at the permission guard.
 
   async function seedSchool(tag: string) {
     const v = await pool.query(
@@ -110,9 +103,8 @@ describe('GET /school/tracking/exceptions is not a school-wide read for every re
     const teacher = await seedUser(clientId, 'teacher');
     const staff = await seedUser(clientId, 'staff');
     const orderId = await seedIssue(clientId, admin.userId);
-    // Both scoped roles must HOLD the key so the request reaches the service.
-    await grant('teacher', 'report.view_scoped');
-    await grant('staff', 'report.view_scoped');
+    // The scoped roles hold the key via the TRACKED chain (0067), so the request
+    // reaches the service gate — the assertions below are about the D-85 role gate.
 
     // Controls — the school-wide read roles keep the queue, with the real row visible.
     const adminRes = await exceptions(admin.token);

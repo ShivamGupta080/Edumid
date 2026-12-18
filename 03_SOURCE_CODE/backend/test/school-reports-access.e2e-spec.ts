@@ -45,23 +45,6 @@ describe('GET /school/reports is not a school-wide read for every report role (D
     return r.rows[0].id as string;
   }
 
-  /**
-   * Make the spec self-contained: the teacher's `report.view_scoped` grant exists
-   * only in the draft migration chain (0038_phase_b_rbac_repair), so a clean DB
-   * would 403 at the permission guard with code FORBIDDEN and the service gate
-   * would never be exercised. Grant it here so the assertion is about the D-84
-   * role gate, not about DB drift.
-   */
-  async function grant(roleKey: string, permKey: string) {
-    await pool.query(
-      `INSERT INTO role_permissions (role_id, permission_id)
-       SELECT r.id, p.id FROM roles r, permissions p
-        WHERE r.key = $1 AND p.key = $2
-          AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id AND rp.permission_id = p.id)`,
-      [roleKey, permKey],
-    );
-  }
-
   async function seedSchool(tag: string) {
     const v = await pool.query(
       `INSERT INTO vendors (vendor_code, name, kind, status) VALUES ($1,$2,'sub_vendor','active')
@@ -141,9 +124,10 @@ describe('GET /school/reports is not a school-wide read for every report role (D
     await seedData(clientId, classA, classB, admin.userId);
     // The teacher OWNS class A only — it must never see class B in a school rollup.
     await pool.query('INSERT INTO user_classes (user_id, class_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [teacher.userId, classA]);
-    // Both scoped roles must HOLD the key so the request reaches the service gate.
-    await grant('teacher', 'report.view_scoped');
-    await grant('staff', 'report.view_scoped');
+    // No in-test grants: teacher/VP/Coordinator hold `report.view_scoped` from the
+    // TRACKED chain (0067_missing_role_grants.sql) and staff from 0052, so a clean
+    // DB reaches the service-level D-84 gate and every assertion below is about
+    // that gate — not about DB drift.
 
     // Controls — the caller matrix (Owner/Principal apps) + the school-wide read roles.
     const adminRes = await reports(admin.token);

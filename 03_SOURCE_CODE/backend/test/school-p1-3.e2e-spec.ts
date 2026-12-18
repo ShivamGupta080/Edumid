@@ -84,12 +84,19 @@ describe('P1-3 photo approval gate + settings (e2e)', () => {
       .send({ group: 'parents', setting: 'photo_upload', enabled: false });
     expect(off.status).toBe(200);
 
-    // parent self-service upload now DENIED (settings gate fires, not the perms gate)
+    // parent self-service upload: the parent holds NO `student.photo.upload`
+    // (owner-approved RBAC 0058 grants it to school_admin/super_principal only;
+    // 0059 to vendor_staff), so the PERMISSION guard fires first with FORBIDDEN —
+    // the settings gate (PHOTO_UPLOAD_DISABLED) is covered by the unit spec
+    // (school-data.p1-3.spec.ts). Deliberate: 0067_missing_role_grants.sql does NOT
+    // grant the key to `parent`, because uploadOwnStudentPhoto scopes the target by
+    // client_id only (no ward check) — granting it would let any parent upload for
+    // any student in the school. The grant follows that scoping fix, not before it.
     const up = await request(app.getHttpServer())
       .post(`/api/v1/school/students/${s1}/photo`).set('Authorization', `Bearer ${parent}`)
       .send({ data_base64: pngBase64, mime: 'image/png', filename: 'me.png' });
     expect(up.status).toBe(403);
-    expect(JSON.stringify(up.body)).toContain('PHOTO_UPLOAD_DISABLED');
+    expect(JSON.stringify(up.body)).toContain('FORBIDDEN');
 
     // vendor card build BEFORE the school sends for printing → DENIED
     const before = await request(app.getHttpServer())
