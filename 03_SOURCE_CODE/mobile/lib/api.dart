@@ -472,6 +472,21 @@ class Api {
     }
   }
 
+  /// The server's machine CODE (`code`) or its message for a failed response —
+  /// e.g. PROOF_NOT_FOUND / NOT_AUTHORISED / PROOF_ALREADY_APPROVED.
+  String _errCode(http.Response r) {
+    try {
+      final b = jsonDecode(r.body);
+      if (b is Map) {
+        final code = '${b['code'] ?? ''}';
+        if (code.isNotEmpty && code != 'null') return code;
+      }
+    } catch (_) {
+      // fall through to the message
+    }
+    return _errText(r);
+  }
+
   /// DELETE a client-scoped school resource; returns true on 2xx.
   Future<bool> _schoolDelete(String path) async {
     final r = await _delete(path);
@@ -1614,8 +1629,76 @@ class Api {
   /// GET /teacher/verify-queue — proofs awaiting review (status=sent).
   Future<List<dynamic>> teacherVerifyQueue() => _teacherList('/teacher/verify-queue');
 
-  /// GET /teacher/proof-queue — in-flight proofs for the school.
-  Future<List<dynamic>> teacherProofQueue() => _teacherList('/teacher/proof-queue');
+  /// GET /teacher/proof-queue — in-flight proofs for the school
+  /// (`draft|sent|changes_requested`), newest first. Backs the proof-review
+  /// list and the home "Correction requests" tile count. STRICT: a non-200
+  /// throws, so the screen shows its error + Retry instead of pretending an
+  /// expired token means "no proofs pending".
+  Future<List<dynamic>> teacherProofQueue() async {
+    final r = await _get('/teacher/proof-queue');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      return <dynamic>[];
+    }
+    throw Exception('teacher/proof-queue ${r.statusCode} ${_errCode(r)}');
+  }
+
+  /// GET /teacher/proofs/:id — proof REVIEW detail (ID-card / printing).
+  /// Class-scoped server-side: a teacher only sees a proof whose project has
+  /// one of their OWN `user_classes`; a foreign class-scope proof and a bogus
+  /// id both answer 404 PROOF_NOT_FOUND (existence never leaks), 401 without
+  /// auth, 403 NOT_AUTHORISED for a Principal (sign-off is
+  /// POST /school/proofs/:id/sign-off). Returns the `data` map:
+  /// {id, projectId, version, status, watermarkedPdfUrl, project{name,status},
+  ///  class{id,name}, classes[], students[{id,admissionNo,fullName,dob,
+  ///  bloodGroup,guardianName,photo{url,approved}}], flags[], corrections[]}.
+  Future<Map<String, dynamic>> teacherProof(String id) async {
+    final r = await _get('/teacher/proofs/$id');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('teacher/proofs/$id ${r.statusCode} ${_errCode(r)}');
+  }
+
+  /// POST /teacher/proofs/:id/flag — record a defect on a proof. Audited
+  /// (`proof.flagged`), writes the real `proof_reviews` ledger with decision
+  /// `changes_requested` and moves the proof to `changes_requested` so it
+  /// reappears in the queue. Body {reason (required, <=60), note? (<=1000)}.
+  /// An already-approved proof answers 409 PROOF_ALREADY_APPROVED.
+  Future<Map<String, dynamic>> flagTeacherProof(String id,
+          {required String reason, String? note}) =>
+      _schoolPost('/teacher/proofs/$id/flag', {
+        'reason': reason,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      });
+
+  /// POST /teacher/proofs/:id/correction — raise a Type-2 data correction from
+  /// the proof review. One transaction: `correction_requests` (status
+  /// `pending`, raised_by_role `teacher`) + `correction_audit` +
+  /// `audit_events` (`proof.correction_requested`). Body {field, old_value?,
+  /// new_value, evidence_ref?, student_id?} — the server re-reads the
+  /// ON-RECORD old value for every known field and needs `student_id` when the
+  /// proof class holds more than one student (400 STUDENT_REQUIRED).
+  Future<Map<String, dynamic>> submitTeacherCorrection(
+    String id, {
+    required String field,
+    required String newValue,
+    String? oldValue,
+    String? evidenceRef,
+    String? studentId,
+  }) =>
+      _schoolPost('/teacher/proofs/$id/correction', {
+        'field': field,
+        if (oldValue != null && oldValue.isNotEmpty) 'old_value': oldValue,
+        'new_value': newValue,
+        if (evidenceRef != null && evidenceRef.trim().isNotEmpty)
+          'evidence_ref': evidenceRef.trim(),
+        if (studentId != null && studentId.isNotEmpty) 'student_id': studentId,
+      });
 
   /// GET /teacher/reprint-queue — reprint requests for the school.
   Future<List<dynamic>> teacherReprintQueue() => _teacherList('/teacher/reprint-queue');

@@ -3,6 +3,8 @@ import { DbModule } from '../db/db.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TeacherController } from './teacher.controller';
 import { TeacherService } from './teacher.service';
+import { TeacherProofController } from './teacher-proof.controller';
+import { TeacherProofService } from './teacher-proof.service';
 
 /**
  * Teacher console (teacher role app) — read-only endpoints for the teacher
@@ -18,7 +20,7 @@ import { TeacherService } from './teacher.service';
  */
 @Module({
   imports: [DbModule, NotificationsModule],
-  controllers: [TeacherController],
-  providers: [TeacherService],
+  controllers: [TeacherController, TeacherProofController],
+  providers: [TeacherService, TeacherProofService],
 })
 export class TeacherModule {}

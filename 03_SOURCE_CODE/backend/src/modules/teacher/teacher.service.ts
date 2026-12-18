@@ -126,22 +126,49 @@ export class TeacherService {
     })) };
   }
 
-  /** GET /api/teacher/reprint-queue — reprint requests for the school. */
+  /**
+   * GET /api/teacher/reprint-queue — reprint requests for the school.
+   *
+   * The web console titles this list "My Class — Reprint requests", so a
+   * `teacher` only sees reprints whose original student sits in one of the
+   * teacher's OWN classes (`user_classes` — the same scope rule as
+   * `SchoolDataService.assertTeacherClassScope`). Non-teacher roles keep the
+   * school-wide queue. `studentName`/`className`/`charge*` are additive fields
+   * so the Charge column and the title can render truthfully; the student join
+   * is LEFT so a reprint still lists when the student row is gone.
+   */
   async reprintQueue(user: AuthedUser) {
+    const teacherScope: string | null = user.role === 'teacher' ? user.sub : null;
     const r = await this.pool.query(
       `SELECT r.id, r.order_id, r.project_id, r.original_student_id, r.reason,
-              r.quantity, r.status, r.requester_id, r.created_at
+              r.quantity, r.status, r.requester_id, r.created_at,
+              r.total_charge, r.billable, r.charge_responsibility,
+              r.routing_target,
+              s.full_name AS student_name,
+              s.admission_no AS student_admission_no,
+              s.class_id,
+              c.name AS class_name
          FROM reprint_requests r
          JOIN projects pr ON pr.id = r.project_id
+         LEFT JOIN students s ON s.id = r.original_student_id
+         LEFT JOIN classes c ON c.id = s.class_id
         WHERE pr.client_id = $1
+          AND ($2::uuid IS NULL
+               OR EXISTS(SELECT 1 FROM user_classes uc
+                          WHERE uc.user_id = $2 AND uc.class_id = s.class_id))
         ORDER BY r.created_at DESC`,
-      [user.client],
+      [user.client, teacherScope],
     );
     return { data: r.rows.map((x) => ({
       id: x.id, orderId: x.order_id, projectId: x.project_id,
       originalStudentId: x.original_student_id, reason: x.reason,
       quantity: x.quantity, status: x.status, requesterId: x.requester_id,
       createdAt: x.created_at,
+      studentName: x.student_name, studentAdmissionNo: x.student_admission_no,
+      classId: x.class_id, className: x.class_name,
+      charge: x.total_charge, billable: x.billable,
+      chargeResponsibility: x.charge_responsibility,
+      printRoute: x.routing_target,
     })) };
   }
 

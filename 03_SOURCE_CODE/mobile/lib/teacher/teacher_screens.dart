@@ -46,9 +46,15 @@ class TeacherHomeScreen extends StatelessWidget {
 
   /// Route opener (navigates to attendance/students/verify/proof/...).
   final void Function(String route) onOpen;
-  final int attPending;
-  final int verPending;
-  final int proofPending;
+
+  /// Live counts from the contract (attendance classes, verify queue, proof
+  /// queue). NULL = the call did not answer → the tile renders the honest
+  /// em-dash, never a [TData] sample number.
+  final int? attPending;
+  final int? verPending;
+  final int? proofPending;
+
+  static String _n(int? v) => v == null ? '\u2014' : '$v';
 
   /// True when the backend responded (overview live); false = sample fallback.
   final bool live;
@@ -104,7 +110,7 @@ class TeacherHomeScreen extends StatelessWidget {
       children: [
         _hero(context, greet, dateStr),
         const SizedBox(height: 14),
-        _dayProgress(context, dayDone, dayPct, attPending),
+        _dayProgress(context, dayDone, dayPct, attPending ?? 0),
         const SizedBox(height: 14),
         StatGrid(
           columns: 2,
@@ -125,14 +131,14 @@ class TeacherHomeScreen extends StatelessWidget {
             ),
             StatCard(
               icon: Icons.fact_check_outlined,
-              value: '$attPending',
+              value: _n(attPending),
               label: 'Attendance pending',
               tone: 2,
               onTap: () => onOpen('attendance'),
             ),
             StatCard(
               icon: Icons.badge_outlined,
-              value: '$proofPending',
+              value: _n(proofPending),
               label: 'Correction requests',
               tone: 3,
               onTap: () => onOpen('proof'),
@@ -376,11 +382,11 @@ class TeacherHomeScreen extends StatelessWidget {
           children: [
             Expanded(
                 child: q('verify', Icons.fact_check_outlined, 'Verify Students',
-                    '$verPending pending')),
+                    '${_n(verPending)} pending')),
             const SizedBox(width: 10),
             Expanded(
                 child: q('proof', Icons.badge_outlined, 'Correction requests',
-                    '$proofPending pending')),
+                    '${_n(proofPending)} pending')),
           ],
         ),
         const SizedBox(height: 10),
@@ -1771,266 +1777,6 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// ─────────────────────────────────────────────────────────────────────────────
-/// H. Proof Review
-/// ─────────────────────────────────────────────────────────────────────────────
-class TeacherProofScreen extends StatelessWidget {
-  const TeacherProofScreen({
-    super.key,
-    required this.onOpenStudent,
-    required this.proofs,
-    this.live = false,
-  });
-  final void Function(String studentId) onOpenStudent;
-  final List<dynamic> proofs;
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final q = proofs.isEmpty ? TData.proofQueue : proofs;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Proof Review',
-            trailing: StatusChip('${q.length} pending', dot: true)),
-        Text('Limited to assigned classes. Final approval remains with the '
-            'Principal or a delegated approver (C36).',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        for (var i = 0; i < q.length; i++) ...[
-          _proofCard(context, q[i], i),
-          const SizedBox(height: 10),
-        ],
-      ],
-    );
-  }
-
-  Widget _proofCard(BuildContext context, dynamic p, int i) {
-    final cs = Theme.of(context).colorScheme;
-    final m = (p is Map) ? p.cast<String, dynamic>() : <String, dynamic>{};
-    final sid = '${m['sid'] ?? 'st4'}';
-    final s = TData.byId(sid);
-    final version = '${m['version'] ?? 'v1'}';
-    final status = '${m['status'] ?? 'Pending'}';
-
-    return SectionCard(
-      flat: false,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cs.errorContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(Icons.badge_outlined,
-                  color: cs.onErrorContainer),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('$version \u00b7 ${s['cls']}-${s['sec']}',
-                          style: TextStyle(
-                              fontSize: M3Type.small,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurfaceVariant)),
-                      const SizedBox(width: 8),
-                      PrPill(status),
-                    ],
-                  ),
-                  Text('${s['name']} \u00b7 Adm ${s['adm']}',
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  Text('${m['card'] ?? 'CR80 front+back'}',
-                      style: TextStyle(
-                          fontSize: M3Type.small,
-                          color: cs.onSurfaceVariant)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _cr80Preview(context, s),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            PrActionChip('Open',
-                icon: Icons.open_in_new,
-                onTap: () => onOpenStudent(sid)),
-            PrButton('Approve',
-                icon: Icons.check,
-                onTap: () => showBlockedDialog(context, 'Approve proof',
-                    'R-4: final proof approval is the Principal (C89)/vendor approver; the teacher verifies data/proof but does not approve (Not permitted unless delegated).'),
-                expanded: false),
-            PrButton('Reject',
-                icon: Icons.close, outlined: true, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Reject proof',
-                    'R-4: proof rejection is the Principal (C89)/vendor approver flow; the teacher does not reject (Not permitted unless delegated).')),
-            PrActionChip('Request Correction',
-                icon: Icons.priority_high_outlined,
-                onTap: () => showBlockedDialog(context, 'Request Correction',
-                    'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Mini CR80 preview (navy header, fields, signed-QR placeholder).
-  Widget _cr80Preview(BuildContext context, Map<String, dynamic> s) {
-    final cs = Theme.of(context).colorScheme;
-    return Center(
-      child: Container(
-        width: 230,
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.outlineVariant),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1B2A5E),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text('ED',
-                        style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1B2A5E))),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      TData.school,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 8, color: Colors.white.withOpacity(0.9)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 50,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(Icons.person, color: cs.onSurfaceVariant),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _cfField('Student Name', '${s['name']}'),
-                      _cfField('Class & Section', '${s['cls']} ${s['sec']}'),
-                      _cfField('Roll Number', '${s['roll']}'),
-                      _cfField('Admission No.', '${s['adm']}'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.black12),
-                  ),
-                  child: Icon(Icons.qr_code_2,
-                      size: 30, color: Colors.black87),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Principal',
-                          style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface)),
-                      Container(height: 1, color: cs.outline),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _cfField(String k, String v) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 54,
-            child: Text(k,
-                style: TextStyle(
-                    fontSize: 6.5, color: Colors.grey.shade600)),
-          ),
-          Expanded(
-            child: Text(v,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 7.5, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
     );
   }
 }

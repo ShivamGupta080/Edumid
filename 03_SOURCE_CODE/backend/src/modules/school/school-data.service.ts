@@ -883,7 +883,7 @@ export class SchoolDataService {
     const allowed = await this.resolveReadCampuses(user);
 
     const cur = await this.pool.query(
-      `SELECT id, admission_no, class_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      `SELECT id, admission_no, class_id, client_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
       [studentId, allowed],
     );
     const row = cur.rows[0];

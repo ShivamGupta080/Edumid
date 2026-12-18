@@ -4,6 +4,7 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
+import 'teacher_proof_review.dart';
 import 'teacher_screens.dart';
 import '../my_digital_vcard_screen.dart';
 
@@ -33,10 +34,10 @@ class _TeacherAppState extends State<TeacherApp> {
   /// The prototype's SCREENS order (authoritative, sections A–J).
   static const List<String> _screens = [
     'home', 'classes', 'datahome', 'students', 'student', 'attendance',
-    'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
-    'corrdetail', 'timetable', 'reports', 'support', 'notifications',
-    'profile', 'more', 'products', 'product', 'social', 'addstudent',
-    'smssend', 'qrscan', 'noticenew', 'myvcard',
+    'attdetail', 'verify', 'proof', 'proofdetail', 'reprint', 'corrections',
+    'reprintdetail', 'corrdetail', 'timetable', 'reports', 'support',
+    'notifications', 'profile', 'more', 'products', 'product', 'social',
+    'addstudent', 'smssend', 'qrscan', 'noticenew', 'myvcard',
   ];
 
   /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
@@ -71,12 +72,12 @@ class _TeacherAppState extends State<TeacherApp> {
   String _studentId = 'st1';
   String _classFilter = '';
   String _requestId = '';
+  String _proofId = '';
   int _productId = 1;
   final List<String> _stack = [];
 
-  // Live contract-backed collections (best-effort; empty -> TData fallback).
+  // Live contract-backed collections (best-effort; empty -> honest empty).
   List<dynamic> _liveStudents = const [];
-  List<dynamic> _liveProofs = const [];
   List<dynamic> _liveClasses = const [];
   bool _liveFetched = false;
 
@@ -130,10 +131,15 @@ class _TeacherAppState extends State<TeacherApp> {
         'attdetail' => TeacherAttDetailScreen(api: widget.api),
         'verify' => TeacherVerifyScreen(
             onOpenStudent: _openStudent, api: widget.api),
-        'proof' => TeacherProofScreen(
-            onOpenStudent: _openStudent,
-            proofs: _liveProofs,
-            live: _liveFetched && _liveProofs.isNotEmpty),
+        'proof' => TeacherProofListScreen(
+            api: widget.api,
+            onOpenDetail: (id) {
+              _proofId = id;
+              _go('proofdetail');
+            },
+            onOpenVerify: () => _go('verify')),
+        'proofdetail' => TeacherProofDetailScreen(
+            api: widget.api, proofId: _proofId),
         'reprint' => TeacherReprintScreen(
             onOpenDetail: (id) {
               _requestId = id;
@@ -172,10 +178,8 @@ class _TeacherAppState extends State<TeacherApp> {
             onLive: _onLive),
       };
 
-  void _onLive(List<dynamic> students, List<dynamic> proofs,
-      List<dynamic> classes) {
+  void _onLive(List<dynamic> students, List<dynamic> classes) {
     _liveStudents = students;
-    _liveProofs = proofs;
     _liveClasses = classes;
     _liveFetched = true;
   }
@@ -194,7 +198,8 @@ class _TeacherAppState extends State<TeacherApp> {
         'attendance' => ('Attendance', 'Mark P / A / L'),
         'attdetail' => ('Attendance record', ''),
         'verify' => ('Verify students', 'Data verification'),
-        'proof' => ('Proof review', 'Correction approvals'),
+        'proof' => ('Proof Review', 'Assigned classes'),
+        'proofdetail' => ('Proof detail', 'Assigned classes'),
         'reprint' => ('Reprint requests', 'Class-scoped'),
         'corrections' => ('Corrections', 'Data corrections'),
         'reprintdetail' => ('Reprint request', ''),
@@ -252,7 +257,7 @@ class _HomeHost extends StatefulWidget {
   });
   final Api api;
   final ValueChanged<String> onOpen;
-  final void Function(List<dynamic>, List<dynamic>, List<dynamic>) onLive;
+  final void Function(List<dynamic>, List<dynamic>) onLive;
 
   @override
   State<_HomeHost> createState() => _HomeHostState();
@@ -263,6 +268,9 @@ class _HomeHostState extends State<_HomeHost> {
   List<dynamic> _proofs = const [];
   List<dynamic> _classes = const [];
   List<dynamic> _verify = const [];
+  bool _proofsLoaded = false;
+  bool _classesLoaded = false;
+  bool _verifyLoaded = false;
 
   @override
   void initState() {
@@ -276,6 +284,9 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> pf = const [];
     List<dynamic> cl = const [];
     List<dynamic> vf = const [];
+    var pfOk = false;
+    var clOk = false;
+    var vfOk = false;
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
@@ -284,39 +295,44 @@ class _HomeHostState extends State<_HomeHost> {
     try {
       st = await widget.api.teacherStudents();
     } catch (_) {
-      // students: best-effort; fall back to TData.
+      // students: best-effort (the roster screen loads its own live list).
     }
     try {
       pf = await widget.api.teacherProofQueue();
+      pfOk = true;
     } catch (_) {
-      // proofs: best-effort; fall back to TData.
+      // proofs: no answer -> the tile shows '—', never a sample count.
     }
     try {
       cl = await widget.api.schoolClasses();
+      clOk = true;
     } catch (_) {
-      // classes: best-effort; fall back to TData.
+      // classes: no answer -> '—'.
     }
     try {
       vf = await widget.api.teacherVerifyQueue();
+      vfOk = true;
     } catch (_) {
-      // verify: best-effort; fall back to TData.
+      // verify: no answer -> '—'.
     }
     if (!mounted) return;
-    widget.onLive(st, pf, cl);
+    widget.onLive(st, cl);
     setState(() {
       _overview = ov;
       _proofs = pf;
       _classes = cl;
       _verify = vf;
+      _proofsLoaded = pfOk;
+      _classesLoaded = clOk;
+      _verifyLoaded = vfOk;
     });
   }
 
-  int get _attPending =>
-      _classes.isEmpty ? TData.assignedClasses.length : _classes.length;
-  int get _verPending =>
-      _verify.isEmpty ? TData.verifyQueue.length : _verify.length;
-  int get _proofPending =>
-      _proofs.isEmpty ? TData.proofQueue.length : _proofs.length;
+  /// Live counts only: NULL when the contract call did not answer, so the tile
+  /// renders '—' instead of a sample number (no fabricated 3 / 4 pending).
+  int? get _attPending => _classesLoaded ? _classes.length : null;
+  int? get _verPending => _verifyLoaded ? _verify.length : null;
+  int? get _proofPending => _proofsLoaded ? _proofs.length : null;
 
   @override
   Widget build(BuildContext context) {

@@ -1069,6 +1069,87 @@ export const reprintApi = {
       headers: auth(token),
       json: body,
     }),
+  /**
+   * C9=B dedicated evidence upload — multipart `file` + `kind` to the SAME route
+   * (reprint.controller `POST /reprint/evidence`, FileInterceptor('file')).
+   * Returns an opaque `evidence_ref` that is sent as a plain string in the
+   * create body. `request()` cannot be used here: it forces
+   * `Content-Type: application/json`, which breaks multipart.
+   */
+  uploadEvidence: async (token: string, file: File, kind: 'reprint' | 'correction' = 'reprint') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('kind', kind);
+    const res = await fetch(`${API_BASE}/reprint/evidence`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+      credentials: 'include',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = data as ApiError;
+      throw Object.assign(new Error(e.message || 'Evidence upload failed'), {
+        code: e.code,
+        status: res.status,
+      });
+    }
+    return data as { data: { evidence_ref: string; kind: string; size: number; mime: string } };
+  },
+};
+
+/* ============================================================================
+ * Teacher console reads — modules/teacher/teacher.controller.ts.
+ * Client-scoped (ScopeGuard) + permission-gated: /teacher/students needs
+ * `student.view` (the teacher role holds it). Live-probed against the demo
+ * teacher: /teacher/students .. 200 (roster of the teacher's own classes).
+ * ========================================================================== */
+export const teacherApi = {
+  /** GET /teacher/students — roster in the teacher's assigned classes. */
+  students: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/teacher/students', {
+      headers: auth(token),
+    }),
+  /**
+   * GET /teacher/reprint-queue — the reprint ledger for THIS teacher's own
+   * classes (user_classes scope; a principal gets the school-wide list from the
+   * same route). Read-only: there is no teacher approve/reject route.
+   * Fields are the service's camelCase projection; `printRoute` does not exist
+   * in this contract, so the console renders it as an honest em dash.
+   */
+  reprintQueue: (token: string) =>
+    request<{ data: TeacherReprintRow[] }>('/teacher/reprint-queue', {
+      headers: auth(token),
+    }),
+};
+
+export type TeacherReprintRow = {
+  id: string;
+  orderId: string | null;
+  projectId: string | null;
+  originalStudentId: string | null;
+  reason: string | null;
+  quantity: number | null;
+  status: string | null;
+  requesterId: string | null;
+  createdAt: string | null;
+  studentName: string | null;
+  studentAdmissionNo: string | null;
+  classId: string | null;
+  className: string | null;
+  /** numeric string from `reprint_requests.total_charge`, e.g. '250.00'. */
+  charge: string | null;
+  billable: boolean | null;
+  chargeResponsibility:
+    | 'school'
+    | 'edumid'
+    | 'vendor'
+    | 'subvendor'
+    | 'logistics'
+    | 'held'
+    | null;
+  /** `reprint_requests.routing_target` — the C38 print route for this reprint. */
+  printRoute: 'vendor_self_print' | 'admin_print' | null;
 };
 
 /* ============================================================================
