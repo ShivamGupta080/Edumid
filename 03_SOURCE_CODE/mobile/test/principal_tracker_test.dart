@@ -125,7 +125,8 @@ void main() {
          'cardStage': {'dataComplete': false, 'photoUploaded': false, 'sentForPrinting': false, 'proofApproved': false, 'deliveredToSchool': false, 'schoolReceiptConfirmed': false}},
       ];
 
-  testWidgets('Default sort is Name A–Z; search filters live; clearing restores', (tester) async {
+  testWidgets('Default sort = prototype smart (incomplete first, then A–Z); '
+      'search filters live; clearing restores', (tester) async {
     setSurface(tester);
     final api = _FakeApi(roster());
     await tester.pumpWidget(screen(api));
@@ -139,7 +140,8 @@ void main() {
         .map((t) => t.data ?? '')
         .toList();
     expect(texts.indexOf('Amit Verma') < texts.indexOf('Priya Sharma'), isTrue,
-        reason: 'Default sort puts Amit before Priya (A–Z)');
+        reason: 'Smart sort floats the incomplete card (Amit: 1 missing) above '
+            'the complete one (Priya)');
 
     // Search narrows to matching students.
     await tester.enterText(find.byType(TextField), 'rah');
