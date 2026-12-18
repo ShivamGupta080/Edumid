@@ -22,6 +22,7 @@ class _MockApi implements Api {
     this.summary = const {},
     this.records = const [],
     this.profile = const {},
+    this.activity = const {},
   });
 
   List<dynamic> drivers;
@@ -33,9 +34,47 @@ class _MockApi implements Api {
   /// Every PATCH /transport/drivers/:id the screen actually sent.
   final List<Map<String, dynamic>> binds = [];
 
+  /// attalerts recorders (rows 10)
+  Map<String, dynamic> alertSettings = const {};
+  final List<Map<String, dynamic>> alertLog = [];
+  Map<String, dynamic>? lastAlertSave;
+
+  /// activity recorder (row 30)
+  Map<String, dynamic> activity;
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({});
+
+  @override
+  Future<Map<String, dynamic>> attendanceAlertSettings() async =>
+      alertSettings.isEmpty
+          ? {
+              'data': {'settings': const {}, 'configured': false},
+              'meta': {'defaulted': true, 'campuses': 1},
+            }
+          : alertSettings;
+
+  @override
+  Future<List<dynamic>> attendanceAlertLog({int limit = 50}) async => alertLog;
+
+  @override
+  Future<Map<String, dynamic>> saveAttendanceAlertSettings(
+      Map<String, dynamic> settings) async {
+    lastAlertSave = settings;
+    return {
+      'data': {
+        'settings': settings,
+        'configured': true,
+        'updatedAt': '2026-12-18T02:50:08.886Z',
+      },
+      'meta': {'campuses': 1, 'defaulted': false},
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> schoolActivity({int limit = 50}) async =>
+      activity;
 
   @override
   Future<List<dynamic>> transportDrivers() async => drivers;
@@ -223,36 +262,44 @@ void main() {
     });
   });
 
-  group('attalerts (row 10) — no hard-coded SMS count', () {
-    testWidgets('real today aggregate, — sent today, honest Save block',
+  group('attalerts (row 10) — GET/PUT /school/attendance-alerts, real log', () {
+    testWidgets('real today aggregate, real 0 sent, Save persists via PUT',
         (tester) async {
-      await pump(
-        tester,
-        AttendanceAlertsScreen(
-          api: _MockApi(
-            profile: {'schoolName': 'Green Field Public School'},
-            summary: {
-              'classes': [
-                {'present': 18, 'absent': 2, 'late': 0, 'total': 20}
-              ]
-            },
-          ),
-        ),
+      final api = _MockApi(
+        profile: {'schoolName': 'Green Field Public School'},
+        summary: {
+          'classes': [
+            {'present': 18, 'absent': 2, 'late': 0, 'total': 20}
+          ]
+        },
       );
+      await pump(tester, AttendanceAlertsScreen(api: api));
 
-      expect(find.text('— sent today'), findsOneWidget);
+      // The send log is a real read that answers 0 rows → a real 0.
+      expect(find.text('0 sent today'), findsOneWidget);
       expect(find.textContaining('12 sent today'), findsNothing);
       expect(
           find.textContaining('Today: 18 present · 2 absent · 0 late of 20'),
           findsOneWidget);
       expect(find.textContaining('Green Field Public School'), findsOneWidget);
+      expect(find.textContaining('configured:false'), findsOneWidget,
+          reason: 'the honest defaulted state is named');
 
       final save = find.text('Save (2 of 3 statuses)');
       await tester.scrollUntilVisible(save, 300,
           scrollable: find.byType(Scrollable).first);
       await tester.tap(save);
       await tester.pumpAndSettle();
-      expect(find.text('Alert settings not saved'), findsOneWidget);
+
+      // Real PUT, no fake success: the body carries the toggles only.
+      expect(api.lastAlertSave, isNotNull);
+      expect(api.lastAlertSave!['on'],
+          {'Present': true, 'Absent': true, 'Leave': false});
+      expect(api.lastAlertSave!['smsTime'], '08:30');
+      expect(api.lastAlertSave!['summaryTime'], '21:00');
+      expect(find.textContaining('Alert settings saved to the school'),
+          findsOneWidget);
+      expect(find.text('Alert settings not saved'), findsNothing);
     });
   });
 
@@ -273,15 +320,72 @@ void main() {
     });
   });
 
-  group('activity (row 30) — honest "not tracked yet", no sample events', () {
-    testWidgets('KPIs are — and no sample event rows', (tester) async {
-      await pump(tester, const ActivityScreen());
+  group('activity (row 30) — GET /school/activity, no sample events', () {
+    testWidgets('honest empty + — KPIs when the campus has no events',
+        (tester) async {
+      await pump(tester, ActivityScreen(api: _MockApi()));
 
-      expect(find.text('Activity not tracked yet'), findsOneWidget);
+      expect(find.text('No activity yet'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
       expect(find.text('Dr. Rajesh Khanna'), findsNothing);
       expect(find.text('Signed in'), findsNothing);
-      expect(find.textContaining('GET /audit is platform'), findsOneWidget);
+      expect(find.textContaining('GET /audit is platform'), findsNothing,
+          reason: 'the school-scoped read is wired now');
+    });
+
+    testWidgets('real audit rows + real meta.stats counters', (tester) async {
+      await pump(
+        tester,
+        ActivityScreen(
+          api: _MockApi(
+            activity: {
+              'data': [
+                {
+                  'id': 'e1',
+                  'action': 'attendance_alerts.updated',
+                  'target': 'attendance_alert_settings:c1',
+                  'actor': {
+                    'id': 'u1',
+                    'name': 'Demo Principal',
+                    'email': 'principal@demo.edumid',
+                    'role': 'school_admin',
+                  },
+                  'at': '2026-12-18T02:50:08.886Z',
+                },
+                {
+                  'id': 'e2',
+                  'action': 'client_order_request.created',
+                  'target': 'client_order_request:r1',
+                  'actor': {
+                    'id': 'u1',
+                    'name': 'Demo Principal',
+                    'role': 'school_admin',
+                  },
+                  'at': '2026-12-18T02:49:00.000Z',
+                },
+              ],
+              'meta': {
+                'campuses': 1,
+                'count': 2,
+                'limit': 100,
+                'stats': {'events': 2, 'sign_ins': 0, 'access_changes': 0},
+              },
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Attendance alerts updated'), findsOneWidget);
+      expect(find.text('Order request created'), findsOneWidget);
+      expect(find.textContaining('Demo Principal'), findsWidgets);
+      expect(find.text('2'), findsWidgets, reason: 'real events counter');
+      expect(find.text('No activity yet'), findsNothing);
+
+      // The Orders filter keeps only the order event.
+      await tester.tap(find.text('Orders'));
+      await tester.pumpAndSettle();
+      expect(find.text('Order request created'), findsOneWidget);
+      expect(find.text('Attendance alerts updated'), findsNothing);
     });
   });
 }

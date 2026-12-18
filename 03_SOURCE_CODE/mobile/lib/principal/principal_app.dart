@@ -246,11 +246,11 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onCheckout: () => _go('checkout'),
             onBack: _back),
         'pupdates' => PupdatesScreen(onOpen: _go),
-        'social' => SocialScreen(onBack: _back),
+        'social' => SocialScreen(api: widget.api, onBack: _back),
         'vcard' => PrincipalVcardScreen(api: widget.api),
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'access' => AccessScreen(api: widget.api),
-        'activity' => ActivityScreen(),
+        'activity' => ActivityScreen(api: widget.api),
         'purchase' => PurchaseScreen(
             api: widget.api,
             onRaise: () => _go('products'),
@@ -262,7 +262,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
           }),
         'invoice' =>
             InvoiceScreen(api: widget.api, invoiceNo: _invoiceNo, onBack: _back),
-        'requests' => RequestsScreen(onNew: () => _go('newrequest')),
+        'requests' =>
+          RequestsScreen(api: widget.api, onNew: () => _go('newrequest')),
         'newrequest' =>
             NewRequestScreen(api: widget.api, onBrowse: () => _go('products')),
         'newstudent' => NewStudentScreen(
@@ -279,7 +280,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
             kind: 'staff',
             onDone: _back,
             onBulk: () => _openBulk('staff')),
-        'checkout' => const CheckoutScreen(),
+        'checkout' => CheckoutScreen(
+            api: widget.api,
+            onBrowse: () => _go('products'),
+            onTrack: () => _go('purchase')),
         'quotes' => QuotesScreen(api: widget.api, onOpen: (no) {
             _quoteNo = no;
             _go('quote');

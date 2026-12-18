@@ -18,6 +18,8 @@ class _MockApi implements Api {
     this.quotes = const [],
     this.product = const {},
     this.productThrows = false,
+    this.requests = const {},
+    this.recognition = const {},
   });
 
   List<dynamic> invoices;
@@ -28,9 +30,62 @@ class _MockApi implements Api {
   final List<Map<String, dynamic>> accepted = [];
   final List<Map<String, dynamic>> paid = [];
 
+  /// requests (row 34/35) + recognition (row 28) recorders
+  Map<String, dynamic> requests;
+  Map<String, dynamic> createdRequest = const {};
+  Map<String, dynamic>? lastRequest;
+  Map<String, dynamic> recognition;
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({});
+
+  @override
+  Future<Map<String, dynamic>> clientRequests({String status = 'all'}) async =>
+      requests.isEmpty
+          ? {
+              'data': const [],
+              'meta': {'campuses': 1, 'status': status},
+            }
+          : requests;
+
+  @override
+  Future<Map<String, dynamic>> createClientRequest({
+    required List<Map<String, dynamic>> items,
+    String note = '',
+  }) async {
+    lastRequest = {
+      'items': items,
+      if (note.trim().isNotEmpty) 'note': note,
+    };
+    return createdRequest.isEmpty
+        ? {
+            'data': {
+              'id': 'r1',
+              'requestNo': 'OR-1001',
+              'status': 'pending',
+              'items': items,
+              'totalAmount': 7000,
+              'currency': 'INR',
+            },
+            'meta': {'campusId': 'c1', 'priced': true},
+          }
+        : createdRequest;
+  }
+
+  @override
+  Future<Map<String, dynamic>> schoolRecognition() async => recognition.isEmpty
+      ? {
+          'data': const [],
+          'meta': {
+            'available': false,
+            'reason': 'recognition_not_tracked',
+            'campuses': 1,
+            'note': 'No recognition/achievement table or write source exists in '
+                'EdumID yet.',
+          },
+        }
+      : recognition;
 
   @override
   Future<List<dynamic>> clientInvoices() async => invoices;
@@ -178,15 +233,84 @@ void main() {
     });
   });
 
-  group('requests (row 34) — no read endpoint', () {
-    testWidgets('honest empty naming GET /client/requests', (tester) async {
-      await pump(tester, RequestsScreen(onNew: () {}));
+  group('requests (row 34) — GET /client/requests live', () {
+    testWidgets('empty read → honest empty naming the route', (tester) async {
+      await pump(tester, RequestsScreen(api: _MockApi(), onNew: () {}));
 
       expect(find.text('No order requests'), findsOneWidget);
-      expect(find.textContaining('GET /client/requests'), findsOneWidget);
+      expect(find.textContaining('GET /client/requests returned 0 rows'),
+          findsOneWidget);
       // The old static quote rows are gone.
       expect(find.text('Q-7788'), findsNothing);
       expect(find.text('SmartCard Systems'), findsNothing);
+    });
+
+    testWidgets('real rows → KPIs, filters and a read-only detail sheet',
+        (tester) async {
+      await pump(
+        tester,
+        RequestsScreen(
+          api: _MockApi(requests: {
+            'data': [
+              {
+                'id': 'r1',
+                'requestNo': 'OR-1001',
+                'status': 'pending',
+                'items': [
+                  {
+                    'qty': 50,
+                    'sku': 'EDU-ID-DS',
+                    'name': 'PVC ID Card · Dual Side',
+                    'rate': 140,
+                    'unit': 'per card',
+                    'lineTotal': 7000,
+                    'productId': 'P-1001',
+                  },
+                ],
+                'note': 'BW1 live proof',
+                'totalAmount': 7000,
+                'currency': 'INR',
+                'raisedByName': 'Demo Principal',
+                'decidedBy': null,
+                'decidedByName': null,
+                'createdAt': '2026-12-18T02:49:00.000Z',
+              },
+              {
+                'id': 'r2',
+                'requestNo': 'OR-1002',
+                'status': 'approved',
+                'items': [
+                  {'qty': 20, 'name': 'Lanyard', 'rate': 40}
+                ],
+                'totalAmount': 800,
+                'currency': 'INR',
+                'raisedByName': 'Demo Principal',
+                'decidedByName': 'Demo Principal',
+                'createdAt': '2026-12-17T05:00:00.000Z',
+              },
+            ],
+            'meta': {'campuses': 1, 'status': 'all'},
+          }),
+          onNew: () {},
+        ),
+      );
+
+      expect(find.text('PVC ID Card · Dual Side ×50'), findsOneWidget);
+      expect(find.text('₹7000 INR'), findsNothing,
+          reason: 'money is formatted, not echoed raw');
+      expect(find.text('Pending'), findsWidgets);
+      expect(find.text('Approved'), findsWidgets);
+      // KPI counts come from the real rows.
+      expect(find.text('1'), findsNWidgets(2));
+      expect(find.text('No order requests'), findsNothing);
+
+      // Detail sheet is read-only and names the C36 gap.
+      await tester.tap(find.text('PVC ID Card · Dual Side ×50'));
+      await tester.pumpAndSettle();
+      expect(find.text('OR-1001'), findsOneWidget);
+      expect(find.textContaining('C36 decision route'), findsOneWidget);
+      expect(find.text('Approve'), findsNothing);
+      expect(find.text('Reject'), findsNothing);
     });
   });
 
@@ -256,17 +380,46 @@ void main() {
     });
   });
 
-  group('social (row 28) — no static recognition feed', () {
-    testWidgets('honest "not tracked yet", no fabricated cards or counts',
+  group('social (row 28) — GET /school/recognition, no static feed', () {
+    testWidgets('honest-empty from the server, no fabricated cards or counts',
         (tester) async {
-      await pump(tester, SocialScreen(onBack: () {}));
+      await pump(tester, SocialScreen(api: _MockApi(), onBack: () {}));
 
-      expect(find.text('Recognition not tracked yet'), findsOneWidget);
-      expect(find.textContaining('GET /school/recognition'), findsOneWidget);
+      expect(find.text('No recognition cards yet'), findsOneWidget);
+      // The screen quotes the SERVER's reason, not a hard-coded claim.
+      expect(find.textContaining('recognition_not_tracked'), findsOneWidget);
+      expect(find.textContaining('No recognition/achievement table'),
+          findsWidgets);
       // Every static card + fake reach figure is gone.
       expect(find.text('Campus Excellence'), findsNothing);
       expect(find.text('Dr. Rajesh Khanna'), findsNothing);
       expect(find.text('2,480'), findsNothing);
+      expect(find.text('—'), findsWidgets, reason: 'Shares / Est. reach');
+    });
+
+    testWidgets('real cards render when the route returns them',
+        (tester) async {
+      await pump(
+        tester,
+        SocialScreen(
+          api: _MockApi(recognition: {
+            'data': [
+              {
+                'title': 'State Science Olympiad — Gold',
+                'studentName': 'Aarav Sharma',
+                'role': 'Class 10A',
+                'date': '2026-12-15',
+              },
+            ],
+            'meta': {'available': true, 'campuses': 1},
+          }),
+          onBack: () {},
+        ),
+      );
+
+      expect(find.text('State Science Olympiad — Gold'), findsOneWidget);
+      expect(find.textContaining('Aarav Sharma'), findsOneWidget);
+      expect(find.text('No recognition cards yet'), findsNothing);
     });
   });
 }

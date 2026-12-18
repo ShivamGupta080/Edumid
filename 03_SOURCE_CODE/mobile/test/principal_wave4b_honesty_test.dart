@@ -78,6 +78,32 @@ class _MockApi implements Api {
     }
     return <String, dynamic>{'id': 'req-1'};
   }
+
+  /// BW1 (row 35): the canonical raise-a-request route.
+  @override
+  Future<Map<String, dynamic>> createClientRequest({
+    required List<Map<String, dynamic>> items,
+    String note = '',
+  }) async {
+    requests.add(<String, dynamic>{
+      'items': items,
+      if (note.trim().isNotEmpty) 'note': note,
+    });
+    if (requestThrows) {
+      throw Exception('POST /client/requests 400 CAMPUS_NOT_FOUND');
+    }
+    return <String, dynamic>{
+      'data': <String, dynamic>{
+        'id': 'req-1',
+        'requestNo': 'OR-1001',
+        'status': 'pending',
+        'items': items,
+        'totalAmount': 2250,
+        'currency': 'INR',
+      },
+      'meta': <String, dynamic>{'campusId': 'c1', 'priced': true},
+    };
+  }
 }
 
 void main() {
@@ -261,10 +287,12 @@ void main() {
       expect(api.requests.single['items'], [
         {'product_id': 'p1', 'qty': 50},
       ]);
-      // The route does not exist yet → honest dialog naming it, no fake success.
-      expect(find.text('Request not sent (C77)'), findsOneWidget);
+      // The server rejected it → honest dialog naming the route, no fake success.
+      expect(find.text('Request not sent'), findsOneWidget);
       expect(find.textContaining('POST /client/requests'), findsOneWidget);
-      expect(find.textContaining('Request sent (server confirmed)'), findsNothing);
+      expect(find.textContaining('CAMPUS_NOT_FOUND'), findsOneWidget,
+          reason: 'the server message is surfaced, not swallowed');
+      expect(find.textContaining('raised'), findsNothing);
     });
 
     testWidgets('a real 2xx is the ONLY success path', (tester) async {
@@ -278,9 +306,11 @@ void main() {
       await tester.tap(find.widgetWithText(PrButton, 'Submit order request'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Request sent (server confirmed)'), findsOneWidget,
+      // The confirmation prints the SERVER's request number + priced total.
+      expect(find.text('Request OR-1001 raised'), findsOneWidget,
           reason: 'success comes only from the server confirming the POST');
-      expect(find.text('Request not sent (C77)'), findsNothing);
+      expect(find.textContaining('Server-priced total: ₹2250'), findsOneWidget);
+      expect(find.text('Request not sent'), findsNothing);
     });
 
     testWidgets('empty catalogue is an honest empty state', (tester) async {

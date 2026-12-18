@@ -33,8 +33,39 @@ class _MockApi implements Api {
   final List<Map<String, dynamic>> staffBodies = [];
   final List<String> signedOff = [];
 
+  /// Form Settings server document (row 19): GET /forms → row id,
+  /// PUT /school/forms/:id / POST /forms recorders.
+  List<dynamic> formRows = const [];
+  final List<Map<String, dynamic>> formSaves = [];
+  Map<String, dynamic>? lastCreatedForm;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<Map<String, dynamic>>.value({});
+
+  @override
+  Future<List<dynamic>> forms() async => formRows;
+
+  @override
+  Future<Map<String, dynamic>> schoolFormSettings(String id) async =>
+      <String, dynamic>{'id': id, 'settings': const <String, dynamic>{}};
+
+  @override
+  Future<Map<String, dynamic>> saveSchoolFormSettings(
+      String id, Map<String, dynamic> settings) async {
+    formSaves.add(<String, dynamic>{'id': id, 'settings': settings});
+    return <String, dynamic>{
+      'data': <String, dynamic>{'id': id, 'settings': settings},
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> createSchoolForms(
+      Map<String, dynamic> settings) async {
+    lastCreatedForm = settings;
+    return <String, dynamic>{
+      'data': <String, dynamic>{'id': 'fs-1', 'settings': settings},
+    };
+  }
 
   @override
   Future<List<dynamic>> schoolClasses({bool deleted = false}) async => classes;
@@ -148,6 +179,34 @@ void main() {
       await tester.pumpAndSettle();
       expect((await FormSettingsStore.load()).admn, 'manual');
       expect(find.text('MANUAL'), findsOneWidget);
+    });
+
+    testWidgets('a saved campus document turns every toggle into a real PUT',
+        (tester) async {
+      final api = _MockApi()
+        ..formRows = [
+          {'id': 'fs-1', 'settings': const <String, dynamic>{}},
+        ];
+      await FormSettingsStore.save(_doc(student: [
+        FsField(k: 'admno', label: 'Admission Number', req: true, lock: true),
+        FsField(k: 'name', label: 'Full name', req: true),
+        FsField(k: 'gender', label: 'Gender', req: true),
+      ]));
+      await pump(tester, FormsetScreen(api: api));
+
+      // Hide Gender → the screen writes the school document, not only the device.
+      await tester.tap(find.byType(Switch).at(4));
+      await tester.pumpAndSettle();
+
+      expect(api.formSaves, isNotEmpty,
+          reason: 'PUT /school/forms/:id runs for the real campus row id');
+      expect(api.formSaves.last['id'], 'fs-1');
+      final saved = api.formSaves.last['settings'] as Map<String, dynamic>;
+      expect(saved['admn'], 'auto');
+      expect((saved['fields'] as Map)['student'], isA<List<dynamic>>());
+      // Device copy still in step (offline fallback for the Add forms).
+      final local = await FormSettingsStore.load();
+      expect(local.student.firstWhere((f) => f.k == 'gender').on, isFalse);
     });
   });
 

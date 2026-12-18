@@ -1174,6 +1174,139 @@ class Api {
         msg != null ? '$msg (HTTP ${r.statusCode})' : 'sendVendorRequest HTTP ${r.statusCode}');
   }
 
+  // ─── Principal BW1 surface (matrix §9 rows 10 · 19 · 28 · 30 · 34 · 35 · 39)
+  //
+  // The `{data, meta}` envelope is kept whole on purpose: the server's `meta`
+  // carries the honest-empty reason (recognition), the campus count and the
+  // activity stats, so the screen can name WHY a list is empty instead of
+  // guessing. Success is only ever a real 2xx; anything else throws with the
+  // server's own message (never a fabricated success).
+
+  Future<Map<String, dynamic>> _envelope(String path) async {
+    final r = await _get(path);
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  Future<Map<String, dynamic>> _postEnvelope(
+      String path, Map<String, dynamic> body) async {
+    final r = await _post(path, body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+      return <String, dynamic>{};
+    }
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  Future<Map<String, dynamic>> _putEnvelope(
+      String path, Map<String, dynamic> body) async {
+    final r = await _put(path, body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+      return <String, dynamic>{};
+    }
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /client/requests — the school's own order requests (row 34).
+  /// `{data:[{id, requestNo, status, items, note, totalAmount, currency,
+  /// raisedByName, decidedByName, decidedAt, decisionNote, createdAt}],
+  /// meta:{campuses, status}}`. `status` = all|pending|approved|rejected|
+  /// cancelled (the prototype filters client-side, so `all` is the default).
+  Future<Map<String, dynamic>> clientRequests({String status = 'all'}) =>
+      _envelope('/client/requests?status=${Uri.encodeQueryComponent(status)}');
+
+  /// POST /client/requests — raise an order request (row 35). The canonical
+  /// body is `{items:[{product_id, qty}], note}`; the server prices every line
+  /// from the catalogue and answers `{data:{id, requestNo, status, items,
+  /// totalAmount, ...}, meta:{priced}}` — never a client-supplied total.
+  Future<Map<String, dynamic>> createClientRequest({
+    required List<Map<String, dynamic>> items,
+    String note = '',
+  }) =>
+      _postEnvelope('/client/requests', {
+        'items': items,
+        if (note.trim().isNotEmpty) 'note': note.trim(),
+      });
+
+  /// POST /client/orders — the checkout's final step (row 39). Cart + delivery
+  /// address + payment method → a real project + `print_orders` row (status
+  /// `draft`). The server computes `subtotal`/`amount`; nothing is charged
+  /// (C87: only a server-verified gateway callback marks a payment paid) and
+  /// the response says so in `payment:{status, reason}`.
+  Future<Map<String, dynamic>> placeClientOrder({
+    required List<Map<String, dynamic>> items,
+    required Map<String, dynamic> address,
+    String paymentMethod = 'cod',
+    String note = '',
+  }) =>
+      _postEnvelope('/client/orders', {
+        'items': items,
+        'address': address,
+        'paymentMethod': paymentMethod,
+        if (note.trim().isNotEmpty) 'note': note.trim(),
+      });
+
+  /// GET /school/attendance-alerts — per-campus alert settings (row 10).
+  /// `{data:{clientId, settings, configured, updatedBy, updatedAt},
+  /// meta:{defaulted}}`. `configured:false` + `meta.defaulted:true` means the
+  /// school has not saved its own row yet — the documented defaults are shown.
+  Future<Map<String, dynamic>> attendanceAlertSettings() =>
+      _envelope('/school/attendance-alerts');
+
+  /// PUT /school/attendance-alerts — persist the toggle/threshold document.
+  /// Known keys only (master · on.{Present,Absent,Leave} · callClip ·
+  /// dailySummary · summaryTime · sms · smsDaily · smsTime · quiet ·
+  /// quietFrom · quietTo · smsIncludeLink · appName · appLink); the server
+  /// normalises times to 24h `HH:MM` and 400s an unknown key.
+  Future<Map<String, dynamic>> saveAttendanceAlertSettings(
+          Map<String, dynamic> settings) =>
+      _putEnvelope('/school/attendance-alerts', {'settings': settings});
+
+  /// GET /school/attendance-alerts/log — what was actually sent. No sender
+  /// writes this table yet, so a live school answers `[]` with
+  /// `meta:{available:true, count:0}` (never a sample send).
+  Future<List<dynamic>> attendanceAlertLog({int limit = 50}) =>
+      _schoolList('/school/attendance-alerts/log?limit=$limit');
+
+  /// GET /school/activity — school-scoped audit trail (row 30). Platform
+  /// `GET /audit` is Owner-only (403 for a Principal); this read serves the same
+  /// `audit_events` rows filtered to the caller's campuses.
+  /// `{data:[{id, action, target, tenant, actor:{id,name,email,role}, meta, at}],
+  /// meta:{count, limit, stats:{events, sign_ins, access_changes}}}`.
+  Future<Map<String, dynamic>> schoolActivity({int limit = 50}) =>
+      _envelope('/school/activity?limit=$limit');
+
+  /// GET /school/recognition — the social screen's feed (row 28). Today the
+  /// backend answers an explicit honest-empty (`meta.available:false,
+  /// reason:'recognition_not_tracked'`) because no recognition source exists;
+  /// the same route serves real rows the day such a table is approved.
+  Future<Map<String, dynamic>> schoolRecognition() =>
+      _envelope('/school/recognition');
+
+  /// GET /school/forms/:id — one campus's saved Form Settings document (row 19).
+  Future<Map<String, dynamic>> schoolFormSettings(String id) =>
+      _schoolMap('/school/forms/${Uri.encodeComponent(id)}');
+
+  /// PUT /school/forms/:id — persist the Form Settings document server-side so
+  /// every Principal/Super Principal of the campus reads the same config.
+  Future<Map<String, dynamic>> saveSchoolFormSettings(
+          String id, Map<String, dynamic> settings) =>
+      _putEnvelope('/school/forms/${Uri.encodeComponent(id)}',
+          {'settings': settings});
+
+  /// POST /forms — upsert the campus's Form Settings row. Used only to create
+  /// the row when the school has none yet (then `PUT /school/forms/:id` takes
+  /// over), so the app never invents a form id.
+  Future<Map<String, dynamic>> createSchoolForms(
+          Map<String, dynamic> settings) =>
+      _postEnvelope('/forms', {'settings': settings});
+
   /// Confirm a shipment receipt / delivery acknowledgement (C26 · G1).
   /// POST /orders/shipments/:shipmentId/receipt with a ReceiptDto body:
   ///   action: 'confirm_full' | 'confirm_partial' | 'distribute' | 'report_issue'

@@ -1253,25 +1253,81 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   }
 }
 
-/// REQUESTS (C77 · C76) — prototype `PR_screenRequests`.
+/// REQUESTS (row 34, C77 · C76) — prototype `PR_screenRequests`: KPI row
+/// (Awaiting you · Approved · Rejected) → the prototype's filter chips
+/// (All / Pending / Approved / Rejected) → one row per request → a read-only
+/// detail sheet.
 ///
-/// HONEST STATE (principal wave-3): the backend has NO request read. There is
-/// no `GET /client/requests` route (commerce.controller.ts serves
-/// orders/quotes/shipments/forms only) and no `requests` table read, so the
-/// static `_quotes` list is GONE. KPIs render `—` and the prototype's own empty
-/// card is shown with the missing route named. Raising a request still opens
-/// the real New-request form (which POSTs and surfaces the server answer).
-class RequestsScreen extends StatelessWidget {
-  const RequestsScreen({super.key, required this.onNew});
+/// LIVE (principal BW1): `GET /client/requests` →
+/// `{data:[{id, requestNo, status, items, note, totalAmount, currency,
+/// raisedByName, decidedByName, decidedAt, decisionNote, createdAt}],
+/// meta:{campuses, status}}`. The status filter is applied client-side exactly
+/// like the prototype (`PR_AAA_R_FILTERS`) and the KPI counts come from the real
+/// rows. `totalAmount` is the SERVER-priced value (`—` when a line carried no
+/// catalogue rate). The prototype's Approve / Reject sheet actions need the C36
+/// decision route (not part of this wave), so the sheet is read-only and names
+/// that gap — no dead buttons, no fake decision.
+class RequestsScreen extends StatefulWidget {
+  const RequestsScreen({super.key, required this.api, required this.onNew});
+  final Api api;
   final VoidCallback onNew;
 
   @override
-  Widget build(BuildContext context) => _RequestsScreenWrap(onNew: onNew);
+  State<RequestsScreen> createState() => _RequestsScreenState();
 }
 
-class _RequestsScreenWrap extends StatelessWidget {
-  const _RequestsScreenWrap({required this.onNew});
-  final VoidCallback onNew;
+class _RequestsScreenState extends State<RequestsScreen> {
+  List<Map<String, dynamic>> _rows = const [];
+  bool _loading = true;
+  String? _error;
+  String _filter = 'all';
+
+  /// prototype `PR_AAA_R_FILTERS`
+  static const _filters = <({String id, String label})>[
+    (id: 'all', label: 'All'),
+    (id: 'pending', label: 'Pending'),
+    (id: 'approved', label: 'Approved'),
+    (id: 'rejected', label: 'Rejected'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final env = await widget.api.clientRequests();
+      final data = env['data'];
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in (data is List ? data : const []))
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the order requests (GET /client/requests). '
+            'Server said: ${_rqErr(e)}';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _visible => _filter == 'all'
+      ? _rows
+      : _rows.where((r) => '${r['status'] ?? ''}' == _filter).toList();
+
+  int _count(String status) =>
+      _rows.where((r) => '${r['status'] ?? ''}' == status).length;
 
   @override
   Widget build(BuildContext context) {
@@ -1293,38 +1349,250 @@ class _RequestsScreenWrap extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Requests',
-            trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: onNew)),
+            trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: widget.onNew)),
         Text('C77 · C76: school raises requests; vendor can accept or raise a quote.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         Row(
           children: [
-            kpi('—', 'Awaiting you'),
-            kpi('—', 'Approved'),
-            kpi('—', 'Rejected'),
+            kpi('${_count('pending')}', 'Awaiting you'),
+            kpi('${_count('approved')}', 'Approved'),
+            kpi('${_count('rejected')}', 'Rejected'),
           ],
         ),
         const SizedBox(height: 14),
-        PrEmpty(
-          icon: Icons.assignment_outlined,
-          title: 'No order requests',
-          sub: 'Staff and teacher requests appear here for approval.',
-          action: PrButton('Raise a request',
-              icon: Icons.shopping_bag_outlined, onTap: onNew, small: true),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final f in _filters)
+              ChoiceChip(
+                label: Text(f.label, style: const TextStyle(fontSize: 12)),
+                selected: _filter == f.id,
+                onSelected: (_) => setState(() => _filter = f.id),
+              ),
+          ],
         ),
+        const SizedBox(height: 12),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_visible.isEmpty)
+          PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No order requests',
+            sub: _filter == 'all'
+                ? 'Staff and teacher requests appear here for approval. '
+                    'GET /client/requests returned 0 rows.'
+                : 'No ${_filters.firstWhere((f) => f.id == _filter).label.toLowerCase()} requests.',
+            action: PrButton('Raise a request',
+                icon: Icons.shopping_bag_outlined, onTap: widget.onNew, small: true),
+          )
+        else
+          for (final r in _visible)
+            _requestRow(context, r),
+        const SizedBox(height: 12),
+        PrButton('Raise a new order request',
+            icon: Icons.shopping_bag_outlined, onTap: widget.onNew),
         PrBanner(
           icon: Icons.info_outline,
           child: Text(
-            'The request list is not tracked yet: the backend has no '
-            '`GET /client/requests` read (commerce.controller.ts serves orders, '
-            'quotes, shipments and forms only), so no request rows can be shown.',
+            'C36: approving a request routes it to Purchase Orders and notifies '
+            'the requester with the decision and reason. The decision route is '
+            'not part of this wave, so the rows are shown read-only — nothing '
+            'here is approved or rejected locally.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
           ),
         ),
       ],
     );
   }
+
+  Widget _requestRow(BuildContext context, Map<String, dynamic> r) {
+    final cs = Theme.of(context).colorScheme;
+    final status = '${r['status'] ?? ''}';
+    final units = _rqUnits(r);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        leading: Icon(Icons.assignment_outlined, size: 20, color: cs.primary),
+        title: Text(_rqNames(r),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: M3Type.listSub,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface)),
+        subtitle: Text(
+            '${_dash(r['raisedByName'])} · ${units == 0 ? '—' : '$units'} units · '
+            '${_rqDate(r['createdAt'])}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        trailing: PrPill(_rqStatusLabel(status)),
+        onTap: () => _openSheet(context, r),
+      ),
+    );
+  }
+
+  /// Read-only request detail (prototype `PR_AAA_openRequestSheet`).
+  Future<void> _openSheet(BuildContext context, Map<String, dynamic> r) {
+    final status = '${r['status'] ?? ''}';
+    final units = _rqUnits(r);
+    final total = r['totalAmount'];
+    final note = (r['note'] ?? '').toString().trim();
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('${_dash(r['requestNo'])}',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface)),
+                    ),
+                    PrPill(_rqStatusLabel(status)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SectionCard(
+                  flat: true,
+                  children: [
+                    Text(_rqNames(r),
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    const SizedBox(height: 4),
+                    Text(units == 0 ? '— units' : '$units units',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SectionCard(
+                  flat: true,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    PrKvTable(rows: [
+                      MapEntry('Requester', _dash(r['raisedByName'])),
+                      MapEntry('Raised', _rqDate(r['createdAt'])),
+                      MapEntry(
+                          'Total',
+                          total is num
+                              ? '${_inr(total)} ${r['currency'] ?? ''}'.trim()
+                              : '—'),
+                      MapEntry('Note', note.isEmpty ? '—' : note),
+                      MapEntry('Decided by', _dash(r['decidedByName'])),
+                      MapEntry('Decided at',
+                          r['decidedAt'] == null ? '—' : _rqDate(r['decidedAt'])),
+                      MapEntry('Decision note',
+                          (r['decisionNote'] ?? '').toString().trim().isEmpty
+                              ? '—'
+                              : '${r['decisionNote']}'),
+                    ]),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                PrBanner(
+                  icon: Icons.info_outline,
+                  child: Text(
+                    status == 'pending'
+                        ? 'Approve / Reject need the C36 decision route '
+                            '(POST on this request) — it is not part of this wave, '
+                            'so no decision can be recorded from the app yet.'
+                        : 'This request is already ${_rqStatusLabel(status).toLowerCase()}.',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                PrButton('Close',
+                    outlined: true, onTap: () => Navigator.pop(ctx)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
+
+/// Sum of a request row's line quantities (`items[].qty`).
+int _rqUnits(Map<String, dynamic> r) {
+  final items = r['items'];
+  var n = 0;
+  if (items is List) {
+    for (final it in items) {
+      if (it is Map) {
+        final q = it['qty'];
+        if (q is num) n += q.toInt();
+      }
+    }
+  }
+  return n;
+}
+
+/// "PVC ID Card · Dual Side ×2" — the request's line names (prototype `.li-title`).
+String _rqNames(Map<String, dynamic> r) {
+  final items = r['items'];
+  final names = <String>[];
+  if (items is List) {
+    for (final it in items) {
+      if (it is Map) {
+        final n = '${it['name'] ?? it['productId'] ?? ''}'.trim();
+        final q = it['qty'];
+        if (n.isEmpty) continue;
+        names.add(q is num && q > 0 ? '$n ×${q.toInt()}' : n);
+      }
+    }
+  }
+  if (names.isNotEmpty) return names.join(' · ');
+  final note = (r['note'] ?? '').toString().trim();
+  if (note.isNotEmpty) return note;
+  return '${r['requestNo'] ?? '—'}';
+}
+
+/// `pending` → `Pending` (prototype pill vocabulary).
+String _rqStatusLabel(String status) {
+  if (status.isEmpty) return '—';
+  return status[0].toUpperCase() + status.substring(1);
+}
+
+/// ISO timestamp → `dd MMM yyyy` (the prototype prints a raised date).
+String _rqDate(Object? iso) {
+  final s = '${iso ?? ''}';
+  if (s.isEmpty || s == 'null') return '—';
+  final d = DateTime.tryParse(s)?.toLocal();
+  if (d == null) return s;
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]} ${d.year}';
+}
+
+/// The server's own message, without Dart's `Exception:` prefix.
+String _rqErr(Object e) =>
+    e.toString().replaceFirst('Exception: ', '').trim();
 
 /// ORDER BUILDER (row 35, `newrequest`) — prototype `PR_screenNewRequest`:
 /// "Order builder" head + Browse-gallery chip, then one row per CATALOGUE item
@@ -1333,12 +1601,12 @@ class _RequestsScreenWrap extends StatelessWidget {
 ///
 /// DATA: the catalogue comes from the LIVE `GET /public/catalog` (row 25) — the
 /// free-text "PVC ID Card ×200" placeholder form is gone.
-/// SUBMIT: `Api.sendVendorRequest` posts `POST /client/requests` with the
-/// prototype's line items (`items:[{product_id, qty}]` + note). That route is
-/// still NOT implemented in the backend (commerce.controller.ts serves
-/// orders/quotes/shipments/forms only), so the real round-trip is what decides:
-/// a 2xx is the only success, anything else surfaces the server's own answer and
-/// an honest dialog naming the missing route — never a fake "Request sent".
+/// SUBMIT (BW1, row 35): `Api.createClientRequest` posts `POST /client/requests`
+/// with the prototype's line items (`items:[{product_id, qty}]` + note). The
+/// server prices every line from the catalogue and returns
+/// `{data:{id, requestNo, status, items, totalAmount}, meta:{priced}}`, which is
+/// what the confirmation dialog prints — a real 2xx is the only success; any
+/// other answer surfaces the server's own message and creates nothing.
 class NewRequestScreen extends StatefulWidget {
   const NewRequestScreen({super.key, required this.api, this.onBrowse});
   final Api api;
@@ -1434,29 +1702,50 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         <String, dynamic>{'product_id': p['id'], 'qty': _qty['${p['id']}']},
     ];
     setState(() => _submitting = true);
+    final sentUnits = _units;
     try {
-      // Real round-trip — success ONLY when the server confirms (D2 fix).
-      final res = await widget.api.sendVendorRequest(
-        product: lines.map((p) => '${p['name']}').join(' · '),
-        qty: '$_units',
-        note: _note.text.trim(),
+      // Real round-trip (BW1): `POST /client/requests` prices every line on the
+      // server and returns the created request — success ONLY on a real 2xx.
+      final env = await widget.api.createClientRequest(
         items: items,
+        note: _note.text.trim(),
       );
       if (!mounted) return;
-      setState(() => _submitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Request sent (server confirmed): ${res['id'] ?? 'ok'}')));
+      setState(() {
+        _submitting = false;
+        _qty.clear();
+      });
+      final res = (env['data'] is Map)
+          ? Map<String, dynamic>.from(env['data'] as Map)
+          : <String, dynamic>{};
+      final total = res['totalAmount'];
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Request ${res['requestNo'] ?? ''} raised'.trim()),
+          content: Text(
+            'Status: ${res['status'] ?? '—'}\n'
+            'Lines: ${(res['items'] as List?)?.length ?? items.length} · '
+            'units: $sentUnits\n'
+            'Server-priced total: '
+            '${total is num ? _inr(total) : '— (a line carried no catalogue rate)'}\n\n'
+            'Routed for approval per C36 — it is pending until a Principal '
+            'approves it into a purchase order.',
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+          ],
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       await _showBlocked(
         context,
-        'Request not sent (C77)',
-        'POST /client/requests is not implemented in the backend yet — '
-            'commerce.controller.ts serves GET orders/quotes/shipments/forms and '
-            'POST forms only, so nothing was created.\n\nServer said: '
-            '${e.toString()}\n\nBackend needs: POST /client/requests accepting '
-            '{items:[{product_id, qty}], note} scoped to the caller\'s own school.',
+        'Request not sent',
+        'POST /client/requests answered with an error, so nothing was created.\n\n'
+            'Server said: ${e.toString().replaceFirst('Exception: ', '')}',
       );
     }
   }
@@ -1982,121 +2271,773 @@ class _QuoteScreenState extends State<QuoteScreen> {
   }
 }
 
-/// CHECKOUT: multi-product order form.
+/// CHECKOUT (row 39) — the prototype's five-step flow in ONE screen
+/// (`PR_screenCheckout`: Cart → Address → Bill → Payment → Order completed).
+///
+/// LIVE (principal BW1): the catalogue is `GET /public/catalog` (real rates/MOQ),
+/// and the final step is `POST /client/orders` — the server re-prices every line,
+/// creates a project + a `print_orders` row (status `draft`) and answers
+/// `{data:{orderNo, amount, subtotal, status, items, address, paymentMethod,
+/// payment:{status:'not_charged', reason}}}`. So the completed step prints the
+/// SERVER's order number and amount, and the payment line states the C87 truth:
+/// nothing is charged here (only a server-verified gateway callback marks a
+/// payment paid) and the advance invoice is issued at confirmation (C8). The
+/// prototype's mock shipping/GST are NOT invented client-side — the bill step
+/// shows the catalogue estimate and marks shipping/GST as invoiced at
+/// confirmation, because the server computes the money.
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  const CheckoutScreen({super.key, required this.api, this.onBrowse, this.onTrack});
+  final Api api;
+  final VoidCallback? onBrowse;
+  final VoidCallback? onTrack;
+
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  final Map<String, int> _qty = {
-    for (final p in _catalog) '${p['id']}': 0,
-  };
+  /// prototype `PR_EC_STEPS`
+  static const _steps = ['Cart', 'Address', 'Bill', 'Payment'];
 
-  int get _total => _catalog.fold(0, (a, p) => a + ((_qty['${p['id']}'] ?? 0) * (p['price'] as num)).round());
+  /// prototype `PR_EC_PAY_METHODS`
+  static const _payMethods = <({String id, String label, String sub, IconData icon})>[
+    (id: 'upi', label: 'UPI', sub: 'Pay by any UPI app · instant', icon: Icons.payments_outlined),
+    (id: 'card', label: 'Card', sub: 'Credit / debit card', icon: Icons.credit_card),
+    (id: 'netbank', label: 'Net banking', sub: 'All major banks', icon: Icons.account_balance),
+    (id: 'cod', label: 'Pay on delivery', sub: 'Cash / cheque on receipt', icon: Icons.local_atm),
+  ];
+
+  final _name = TextEditingController();
+  final _line1 = TextEditingController();
+  final _line2 = TextEditingController();
+  final _city = TextEditingController();
+  final _pin = TextEditingController();
+  final _state = TextEditingController();
+  final _phone = TextEditingController();
+
+  List<Map<String, dynamic>> _products = const [];
+  bool _loading = true;
+  String? _loadError;
+  final Map<String, int> _cart = {};
+  int _step = 0;
+  String _pay = 'upi';
+  bool _placing = false;
+  String? _placeError;
+  Map<String, dynamic>? _placed;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _line1, _line2, _city, _pin, _state, _phone]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final rows = await widget.api.catalog();
+      if (!mounted) return;
+      setState(() {
+        _products = [
+          for (final r in rows)
+            if (r is Map && r['purchasable'] != false)
+              <String, dynamic>{
+                'id': '${r['id'] ?? ''}',
+                'name': '${r['name'] ?? '—'}',
+                'rate': r['rate'] is num
+                    ? r['rate'] as num
+                    : num.tryParse('${r['rate'] ?? ''}'),
+                'unit': '${r['unit'] ?? '—'}',
+                'moq': r['moq'] is num
+                    ? (r['moq'] as num).toInt()
+                    : int.tryParse('${r['moq'] ?? ''}') ?? 1,
+              },
+        ];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load the catalogue (GET /public/catalog): '
+            '${_rqErr(e)}';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _cartRows =>
+      [for (final p in _products) if ((_cart['${p['id']}'] ?? 0) > 0) p];
+
+  int get _cartUnits => _cart.values.fold(0, (a, q) => a + q);
+
+  /// Catalogue estimate — `—` as soon as a line carries no rate (never a guess).
+  num? get _estimate {
+    num total = 0;
+    for (final p in _cartRows) {
+      final rate = p['rate'] as num?;
+      if (rate == null) return null;
+      total += rate * (_cart['${p['id']}'] ?? 0);
+    }
+    return total;
+  }
+
+  String get _estimateText => _estimate == null ? '—' : _inr(_estimate!);
+
+  List<Map<String, dynamic>> get _items => [
+        for (final p in _cartRows)
+          <String, dynamic>{'product_id': p['id'], 'qty': _cart['${p['id']}']},
+      ];
+
+  void _step1(Map<String, dynamic> p) {
+    final id = '${p['id']}';
+    final step = (p['moq'] as int) <= 0 ? 1 : p['moq'] as int;
+    setState(() => _cart[id] = (_cart[id] ?? 0) + step);
+  }
+
+  void _stepDown(Map<String, dynamic> p) {
+    final id = '${p['id']}';
+    final step = (p['moq'] as int) <= 0 ? 1 : p['moq'] as int;
+    final q = (_cart[id] ?? 0) - step;
+    setState(() => _cart[id] = q <= 0 ? 0 : q);
+  }
+
+  /// Server-side `DeliveryAddressDto` validation, mirrored before the call so the
+  /// school sees WHICH field the server would reject (name · line1 · city ·
+  /// 6-digit PIN · phone 6–20) instead of a bare 400.
+  String? get _addrError {
+    if (_name.text.trim().length < 2) return 'Full name needs at least 2 characters.';
+    if (_line1.text.trim().length < 2) return 'School / organisation needs at least 2 characters.';
+    if (_city.text.trim().isEmpty) return 'City is required.';
+    if (!RegExp(r'^\d{6}$').hasMatch(_pin.text.trim())) return 'PIN code must be 6 digits.';
+    final phone = _phone.text.replaceAll(RegExp(r'[^\d+]'), '');
+    if (phone.length < 6 || phone.length > 20) return 'Phone must be 6–20 characters.';
+    return null;
+  }
+
+  Map<String, dynamic> get _address => {
+        'name': _name.text.trim(),
+        'line1': _line1.text.trim(),
+        if (_line2.text.trim().isNotEmpty) 'line2': _line2.text.trim(),
+        'city': _city.text.trim(),
+        if (_state.text.trim().isNotEmpty) 'state': _state.text.trim(),
+        'pin': _pin.text.trim(),
+        'phone': _phone.text.replaceAll(RegExp(r'[^\d+]'), ''),
+      };
+
+  Future<void> _place() async {
+    if (_placing || _cartUnits == 0) return;
+    setState(() {
+      _placing = true;
+      _placeError = null;
+    });
+    try {
+      final env = await widget.api.placeClientOrder(
+        items: _items,
+        address: _address,
+        paymentMethod: _pay,
+      );
+      if (!mounted) return;
+      setState(() {
+        _placing = false;
+        _placed = (env['data'] is Map)
+            ? Map<String, dynamic>.from(env['data'] as Map)
+            : <String, dynamic>{};
+        _step = 4;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _placing = false;
+        _placeError = 'POST /client/orders failed, so no order was created. '
+            'Server said: ${_rqErr(e)}';
+      });
+      await _showBlocked(context, 'Order not placed', _placeError!);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final any = _qty.values.any((v) => v > 0);
+    final muted = TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('Checkout', trailing: StatusChip('C77', dot: true)),
-        Text('Place an order by school_code. The vendor cannot see the school_name (C75).',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        for (final p in _catalog) ...[
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(14),
+        SectionHead(_step == 4 ? 'Order completed' : 'Checkout',
+            trailing: _cartUnits == 0
+                ? StatusChip('0', dot: true)
+                : PrPill('$_cartUnits units')),
+        if (_step != 4) ...[
+          Text(
+              'Order for your own school. The vendor never sees the school_name '
+              '(C75); the server computes every amount.',
+              style: muted),
+          const SizedBox(height: 12),
+          _stepper(cs),
+          const SizedBox(height: 4),
+        ],
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_loadError != null)
+          PrError(message: _loadError!, onRetry: _load)
+        else
+          switch (_step) {
+            0 => _cartStep(cs, muted),
+            1 => _addressStep(cs, muted),
+            2 => _billStep(cs, muted),
+            3 => _payStep(cs, muted),
+            _ => _doneStep(cs, muted),
+          },
+      ],
+    );
+  }
+
+  /// prototype `PR_ecStepper`
+  Widget _stepper(ColorScheme cs) {
+    return Row(
+      children: [
+        for (var i = 0; i < _steps.length; i++) ...[
+          if (i > 0)
+            Expanded(
+              child: Container(
+                height: 2,
+                color: i <= _step ? cs.primary : cs.outlineVariant,
+              ),
+            ),
+          Column(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40, height: 40, alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(Icons.badge_outlined, color: cs.onPrimaryContainer),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p['name'] as String,
-                            style: TextStyle(
-                                fontSize: M3Type.listSub,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                        Text('₹${p['price']} ${p['unit']} · MOQ ${p['moq']}',
-                            style: TextStyle(
-                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                ],
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i < _step
+                      ? cs.primary
+                      : i == _step
+                          ? cs.primaryContainer
+                          : cs.surfaceContainerHighest,
+                ),
+                child: i < _step
+                    ? Icon(Icons.check, size: 15, color: cs.onPrimary)
+                    : Text('${i + 1}',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: i == _step
+                                ? cs.onPrimaryContainer
+                                : cs.onSurfaceVariant)),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text('Qty', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  const Spacer(),
-                  IconButton(
-                      onPressed: () => setState(() {
-                            if ((_qty['${p['id']}'] ?? 0) > 0) _qty['${p['id']}'] = _qty['${p['id']}']! - 1;
-                          }),
-                      icon: const Icon(Icons.remove_circle_outline)),
-                  Text('${_qty['${p['id']}']}',
-                      style: TextStyle(
-                          fontSize: M3Type.listTitle,
-                          fontWeight: FontWeight.w700,
-                          color: cs.onSurface)),
-                  IconButton(
-                      onPressed: () => setState(() => _qty['${p['id']}'] = (_qty['${p['id']}'] ?? 0) + 1),
-                      icon: const Icon(Icons.add_circle_outline)),
-                ],
-              ),
+              const SizedBox(height: 3),
+              Text(_steps[i],
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: i == _step ? FontWeight.w700 : FontWeight.w500,
+                      color: i == _step ? cs.primary : cs.onSurfaceVariant)),
             ],
           ),
-          const SizedBox(height: 10),
         ],
+      ],
+    );
+  }
+
+  Widget _cartStep(ColorScheme cs, TextStyle muted) {
+    if (_cartRows.isEmpty) {
+      return Column(
+        children: [
+          const SizedBox(height: 6),
+          PrEmpty(
+            icon: Icons.shopping_bag_outlined,
+            title: 'Your cart is empty',
+            sub: 'Browse the gallery and add products to continue.',
+            action: widget.onBrowse == null
+                ? null
+                : PrButton('Browse products',
+                    icon: Icons.storefront_outlined,
+                    onTap: widget.onBrowse,
+                    small: true),
+          ),
+          const SizedBox(height: 12),
+          _catalogue(cs, muted),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          children: [for (final p in _cartRows) _cartRow(cs, p, editable: true)],
+        ),
+        const SizedBox(height: 12),
+        _totalsCard(cs, muted),
+        const SizedBox(height: 12),
+        PrButton('Continue to address',
+            icon: Icons.chevron_right, onTap: () => setState(() => _step = 1)),
+      ],
+    );
+  }
+
+  Widget _catalogue(ColorScheme cs, TextStyle muted) {
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(8),
+      children: [
+        for (final p in _products)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+            child: Row(
+              children: [
+                Icon(Icons.badge_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p['name']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${p['rate'] == null ? '—' : _inr(p['rate'] as num)} '
+                          '${p['unit']} · MOQ ${p['moq']}',
+                          style: muted),
+                    ],
+                  ),
+                ),
+                PrButton('Add',
+                    small: true,
+                    outlined: true,
+                    block: false,
+                    onTap: () => _step1(p)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _cartRow(ColorScheme cs, Map<String, dynamic> p, {required bool editable}) {
+    final q = _cart['${p['id']}'] ?? 0;
+    final rate = p['rate'] as num?;
+    final muted = TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      child: Row(
+        children: [
+          Icon(Icons.badge_outlined, size: 18, color: cs.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${p['name']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${rate == null ? '—' : _inr(rate)} each · MOQ ${p['moq']}',
+                    style: muted),
+                if (editable) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      PrButton('−',
+                          small: true,
+                          outlined: true,
+                          block: false,
+                          onTap: q == 0 ? null : () => _stepDown(p)),
+                      SizedBox(
+                        width: 40,
+                        child: Text('$q',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface)),
+                      ),
+                      PrButton('+',
+                          small: true, block: false, onTap: () => _step1(p)),
+                      const SizedBox(width: 8),
+                      PrActionChip('Remove',
+                          onTap: () => setState(() => _cart['${p['id']}'] = 0)),
+                    ],
+                  ),
+                ] else
+                  Text('Qty $q', style: muted),
+              ],
+            ),
+          ),
+          if (!editable && rate != null)
+            Text(_inr(rate * q),
+                style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface)),
+        ],
+      ),
+    );
+  }
+
+  /// Prototype `PR_ecTotalsRows` — but only the rows the server actually
+  /// computes today (shipping/GST are invoiced at confirmation, C8).
+  Widget _totalsCard(ColorScheme cs, TextStyle muted) {
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        PrKvTable(rows: [
+          MapEntry('Subtotal (catalogue estimate)', _estimateText),
+          MapEntry('Shipping', '— invoiced at confirmation'),
+          MapEntry('GST', '— invoiced at confirmation'),
+          MapEntry('Total now', _estimateText),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+          'The final amount is computed by the server when the order is placed; '
+          'GST + shipping are invoiced when the vendor confirms the print order (C8).',
+          style: muted,
+        ),
+      ],
+    );
+  }
+
+  Widget _addressStep(ColorScheme cs, TextStyle muted) {
+    Widget field(TextEditingController c, String label,
+        {bool phone = false, bool pin = false, int maxLines = 1}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: c,
+          maxLines: maxLines,
+          keyboardType: phone
+              ? TextInputType.phone
+              : pin
+                  ? TextInputType.number
+                  : TextInputType.text,
+          decoration: InputDecoration(labelText: label, isDense: true),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(14),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.place_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Text('Delivery address',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            field(_name, 'Full name'),
+            field(_line1, 'School / organisation'),
+            field(_line2, 'Street, area'),
+            Row(
+              children: [
+                Expanded(child: field(_city, 'City')),
+                const SizedBox(width: 10),
+                Expanded(child: field(_pin, 'PIN code', pin: true)),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(child: field(_state, 'State')),
+                const SizedBox(width: 10),
+                Expanded(child: field(_phone, 'Phone', phone: true)),
+              ],
+            ),
+            Text('Captured for delivery and printed on the dispatch note.',
+                style: muted),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Back',
+                  outlined: true, onTap: () => setState(() => _step = 0)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: PrButton('Save & continue', icon: Icons.chevron_right, onTap: () {
+                final err = _addrError;
+                if (err != null) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(err)));
+                  return;
+                }
+                setState(() => _step = 2);
+              }),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _billStep(ColorScheme cs, TextStyle muted) {
+    return Column(
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          children: [for (final p in _cartRows) _cartRow(cs, p, editable: false)],
+        ),
+        const SizedBox(height: 12),
+        _totalsCard(cs, muted),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: true,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.place_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_name.text.trim().isEmpty ? '—' : _name.text.trim(),
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${_line1.text.trim()}, ${_line2.text.trim().isEmpty ? '' : '${_line2.text.trim()}, '}${_city.text.trim()} ${_pin.text.trim()} · ${_phone.text.trim()}',
+                          style: muted),
+                    ],
+                  ),
+                ),
+                PrActionChip('Edit', onTap: () => setState(() => _step = 1)),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Back',
+                  outlined: true, onTap: () => setState(() => _step = 1)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: PrButton('Continue to payment',
+                  icon: Icons.chevron_right,
+                  onTap: () => setState(() => _step = 3)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _payStep(ColorScheme cs, TextStyle muted) {
+    return Column(
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(10),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.payments_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Text('Payment method',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            for (final m in _payMethods)
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Icon(m.icon, size: 20, color: cs.primary),
+                title: Text(m.label,
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                subtitle: Text(m.sub, style: muted),
+                trailing: Icon(
+                    _pay == m.id
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                    color: _pay == m.id ? cs.primary : cs.outlineVariant),
+                onTap: () => setState(() => _pay = m.id),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
             Row(
               children: [
-                Text('Order total',
+                Text('Amount payable',
                     style: TextStyle(
-                        fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
+                        fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                 const Spacer(),
-                Text('₹$_total',
+                Text(_estimateText,
                     style: TextStyle(
-                        fontSize: M3Type.kpiNumber, fontWeight: FontWeight.w700, color: cs.primary)),
+                        fontSize: M3Type.kpiNumber,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
               ],
             ),
-            const SizedBox(height: 12),
-            PrButton('Place order',
-                icon: Icons.shopping_cart_checkout_outlined,
-                // No fake success: the backend has no order-placement route
-                // (only GET /client/orders), so the button states the blocker.
-                onTap: any
-                    ? () => _showBlocked(
-                          context,
-                          'Order not placed (C77)',
-                          'C77 · Checkout has no order-placement endpoint. The '
-                              'backend serves only `GET /client/orders` '
-                              '(commerce.controller.ts) — there is no '
-                              '`POST /client/orders`, so this order was NOT '
-                              'created, nothing was charged and nothing was '
-                              'sent to the vendor. The backend must add the C77 '
-                              'order-placement route before checkout can submit.',
-                        )
-                    : null),
+            const SizedBox(height: 8),
+            Text(
+              'C87: no money moves here. The order is created as a draft and the '
+              'payment stays pending until a server-verified gateway callback '
+              'records it — the advance invoice is issued at confirmation (C8).',
+              style: muted,
+            ),
           ],
         ),
+        if (_placeError != null) ...[
+          const SizedBox(height: 12),
+          PrError(message: _placeError!, onRetry: _place),
+        ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Back',
+                  outlined: true, onTap: () => setState(() => _step = 2)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: PrButton(
+                  _placing ? 'Placing…' : 'Pay $_estimateText',
+                  icon: Icons.lock_outline,
+                  onTap: _placing ? null : _place),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _doneStep(ColorScheme cs, TextStyle muted) {
+    final o = _placed ?? const <String, dynamic>{};
+    final amount = o['amount'];
+    final payment = (o['payment'] is Map)
+        ? Map<String, dynamic>.from(o['payment'] as Map)
+        : <String, dynamic>{};
+    final items = (o['items'] as List?) ?? const [];
+    return Column(
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(24),
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: cs.primaryContainer,
+              ),
+              child: Icon(Icons.done_all, size: 34, color: cs.onPrimaryContainer),
+            ),
+            const SizedBox(height: 12),
+            Text('Order placed',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface)),
+            const SizedBox(height: 6),
+            Text(
+              'Order ${_dash(o['orderNo'])} · '
+              '${amount is num ? _inr(amount) : '—'}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 4),
+            Text('Estimated delivery — (the vendor sets it after confirmation)',
+                textAlign: TextAlign.center, style: muted),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: true,
+          padding: EdgeInsets.zero,
+          children: [
+            PrKvTable(rows: [
+              MapEntry('Order no.', _dash(o['orderNo'])),
+              MapEntry('Status', _dash(o['status'])),
+              MapEntry('Subtotal', o['subtotal'] is num ? _inr(o['subtotal'] as num) : '—'),
+              MapEntry('Amount', amount is num ? _inr(amount) : '—'),
+              MapEntry('Items', items.isEmpty ? '—' : '${items.length} line(s)'),
+              MapEntry('Payment method', _dash(o['paymentMethod'])),
+              MapEntry('Payment', '${payment['status'] ?? '—'}'),
+            ]),
+          ],
+        ),
+        if (payment['reason'] != null)
+          PrBanner(
+            icon: Icons.lock_outline,
+            child: Text('${payment['reason']}',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
+        PrBanner(
+          icon: Icons.local_shipping_outlined,
+          child: Text(
+            'The order is a draft print order now: it moves '
+            'Requested → Approved → In Production → Dispatched → Delivered as the '
+            'vendor and school act on it (C36 · C26).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (widget.onTrack != null)
+          PrButton('Track in Purchase Orders',
+              icon: Icons.receipt_long_outlined, onTap: widget.onTrack),
+        if (widget.onBrowse != null) ...[
+          const SizedBox(height: 8),
+          PrButton('Continue shopping',
+              icon: Icons.storefront_outlined,
+              outlined: true,
+              onTap: widget.onBrowse),
+        ],
+        const SizedBox(height: 8),
+        PrButton('New order',
+            icon: Icons.refresh,
+            outlined: true,
+            onTap: () => setState(() {
+                  _placed = null;
+                  _cart.clear();
+                  _placeError = null;
+                  _step = 0;
+                })),
       ],
     );
   }
@@ -2118,12 +3059,17 @@ Future<void> _showBlocked(BuildContext context, String title, String reason) {
   );
 }
 
-/// FORM SET (C3 · F.1): editable form-set configuration, backed by the local
-/// FormSettings store (prototype `edumid.formsettings.v1`). Toggle Show/Required
-/// per field, add/remove custom fields, and switch Admission No. Auto/Manual.
-/// Changes persist to the device and drive the Add Student / Add Teacher /
-/// Add Staff forms. (The backend exposes only read-only GET /forms — per the
-/// approved plan form definitions live client-side until a write path exists.)
+/// FORM SET (row 19, C3 · F.1) — editable form-set configuration
+/// (prototype `PR_screenFormset`): toggle Show/Required per field, add/remove
+/// custom fields, switch Admission No. Auto/Manual.
+///
+/// STORAGE (principal BW1): the school's document lives on the SERVER
+/// (`GET /school/forms/:id` + `PUT /school/forms/:id`, PRS 14.3) so every
+/// Principal of the campus reads the same config; the device store
+/// (`FormSettingsStore`, key `edumid.formsettings.v1`) stays as the cache +
+/// offline fallback that the Add Student / Add Teacher / Add Staff forms read.
+/// Load = server first, device on failure; Save = PUT (POST /forms once to
+/// create the row when the school has none).
 class FormsetScreen extends StatefulWidget {
   const FormsetScreen({super.key, required this.api});
   final Api api;
@@ -2136,6 +3082,13 @@ class _FormsetScreenState extends State<FormsetScreen> {
   static const _tabs = ['Students', 'Teachers', 'Staff'];
   FormSettings _fs = FormSettings.defaults();
   bool _loading = true;
+  bool _saving = false;
+
+  /// The campus's form-settings row id (from `GET /forms`). Null until the
+  /// school has a row — the first Save creates it via `POST /forms`.
+  String? _formId;
+  bool _serverLoaded = false;
+  String? _syncError;
 
   @override
   void initState() {
@@ -2143,13 +3096,61 @@ class _FormsetScreenState extends State<FormsetScreen> {
     _load();
   }
 
+  /// LOAD: server document first (`GET /forms` → the campus row id, then
+  /// `GET /school/forms/:id` → the saved document), device store as the cache +
+  /// fallback. A server failure never blanks the screen: the device copy (the
+  /// prototype's `edumid.formsettings.v1` equivalent) is what the Add forms read.
   Future<void> _load() async {
-    final fs = await FormSettingsStore.load();
+    final device = await FormSettingsStore.load();
     if (!mounted) return;
     setState(() {
-      _fs = fs;
+      _fs = device;
       _loading = false;
     });
+    try {
+      final rows = await widget.api.forms();
+      String? id;
+      var settings = <String, dynamic>{};
+      if (rows.isNotEmpty && rows.first is Map) {
+        final row = Map<String, dynamic>.from(rows.first as Map);
+        final rowId = '${row['id'] ?? ''}'.trim();
+        if (rowId.isNotEmpty) id = rowId;
+        if (row['settings'] is Map) {
+          settings = Map<String, dynamic>.from(row['settings'] as Map);
+        }
+      }
+      if (id != null) {
+        try {
+          final doc = await widget.api.schoolFormSettings(id);
+          if (doc['settings'] is Map) {
+            settings = Map<String, dynamic>.from(doc['settings'] as Map);
+          }
+        } catch (_) {
+          // GET /school/forms/:id failed — keep what GET /forms returned.
+        }
+      }
+      if (!mounted) return;
+      if (settings.isEmpty) {
+        setState(() => _formId = id);
+        return;
+      }
+      final server = FormSettings.fromJson(settings);
+      await FormSettingsStore.save(server); // keep the device copy in step
+      if (!mounted) return;
+      setState(() {
+        _formId = id;
+        _fs = server;
+        _serverLoaded = true;
+        _syncError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _serverLoaded = false;
+        _syncError = 'Server settings unavailable — showing this device’s copy. '
+            '(${_rqErr(e)})';
+      });
+    }
   }
 
   List<FsField> get _fields => switch (_tab) {
@@ -2174,18 +3175,70 @@ class _FormsetScreenState extends State<FormsetScreen> {
         }
       });
 
+  /// SAVE: `PUT /school/forms/:id` (row 19) — the campus-wide document every
+  /// Principal/Super Principal reads. When the school has no row yet, the first
+  /// save creates it with `POST /forms` and keeps its real id. The device store
+  /// is always written first, so the toggles keep driving the Add forms even if
+  /// the server call fails (and the failure is named, never swallowed).
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     await FormSettingsStore.save(_fs);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Form settings saved — the Add Student / Add Teacher / Add Staff forms now use these toggles.'),
-    ));
+    try {
+      var id = _formId;
+      if (id == null) {
+        final created = await widget.api.createSchoolForms(_fs.toJson());
+        final data = created['data'] is Map
+            ? Map<String, dynamic>.from(created['data'] as Map)
+            : created;
+        final newId = '${data['id'] ?? ''}'.trim();
+        if (newId.isEmpty) throw Exception('POST /forms returned no id');
+        id = newId;
+      } else {
+        await widget.api.saveSchoolFormSettings(id, _fs.toJson());
+      }
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _formId = id;
+        _serverLoaded = true;
+        _syncError = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Form settings saved to the school (server) — every '
+            'Principal of this campus reads the same document, and the Add '
+            'Student / Add Teacher / Add Staff forms use these toggles.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _syncError = 'Server save failed — this change is on this device only. '
+            '(${_rqErr(e)})';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Saved on this device only. Server said: ${_rqErr(e)}'),
+      ));
+    }
   }
 
   /// Every toggle is persisted immediately (the prototype publishes its custom
-  /// field config on each change), so the Add forms always read the same
-  /// document; the Save button confirms the write.
-  Future<void> _persist() async => FormSettingsStore.save(_fs);
+  /// field config on each change): the device copy is written first, then the
+  /// server document when the campus row exists.
+  Future<void> _persist() async {
+    await FormSettingsStore.save(_fs);
+    final id = _formId;
+    if (id == null) return; // no server row yet — Save creates it
+    try {
+      await widget.api.saveSchoolFormSettings(id, _fs.toJson());
+      if (!mounted) return;
+      if (_syncError != null) setState(() => _syncError = null);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _syncError =
+          'Server sync failed — this change is on this device only. (${_rqErr(e)})');
+    }
+  }
 
   /// Prototype `fs-on`: hiding a field clears its Required flag; locked fields
   /// (C24 primary keys) cannot be hidden.
@@ -2798,15 +3851,28 @@ class _FormsetScreenState extends State<FormsetScreen> {
           ],
         ),
         PrBanner(
-          icon: Icons.save_outlined,
+          icon: Icons.cloud_done_outlined,
           child: Text(
-            'Where this is stored: the backend exposes only a read-only GET /forms, so the '
-            'toggles are saved on this device (SharedPreferences, key edumid.formsettings.v1 — '
-            'the prototype’s localStorage key) and read by the Add Student / Add Teacher / '
-            'Add Staff forms. Every toggle persists immediately; Save confirms the write.',
+            _serverLoaded
+                ? 'Where this is stored: the school’s form-settings document on the server '
+                    '(PUT /school/forms/:id, PRS 14.3) — every Principal of this campus reads '
+                    'the same toggles. A copy is cached on this device (SharedPreferences, key '
+                    'edumid.formsettings.v1) so the Add Student / Add Teacher / Add Staff forms '
+                    'keep working offline. Every toggle persists immediately; Save confirms the '
+                    'server write.'
+                : 'Where this is stored: this device (SharedPreferences, key '
+                    'edumid.formsettings.v1 — the prototype’s localStorage key) until the school’s '
+                    'server document exists; Save writes it to the server (PUT /school/forms/:id). '
+                    'The toggles drive the Add Student / Add Teacher / Add Staff forms either way.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
           ),
         ),
+        if (_syncError != null)
+          PrBanner(
+            icon: Icons.cloud_off_outlined,
+            child: Text(_syncError!,
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
       ],
     );
   }

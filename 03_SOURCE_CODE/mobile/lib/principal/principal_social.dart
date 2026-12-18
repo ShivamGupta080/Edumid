@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
 
-/// SOCIAL (C2 · E.2): Recognition cluster — the prototype's `PR_screenSocial()`
-/// layout (header + consent chip, KPI strip, C28 privacy note, share-consent
-/// gate, recognition-card list).
+/// SOCIAL (C2 · E.2, row 28): Recognition cluster — the prototype's
+/// `PR_screenSocial()` layout (header + consent chip, KPI strip, C28 privacy
+/// note, share-consent gate, recognition-card list).
 ///
-/// HONEST STATE (principal wave-3): the prototype's 8 recognition cards were
-/// `static const` sample data (`PR_SOCIAL_CARDS` mock) and there is NO backend
-/// read behind them — no recognition / achievement / share-log route exists in
-/// the backend (grep `recognition|achievement|share` in the controllers: 0
-/// hits), and `GET /school/notices` returns announcements, not achievements.
-/// So the fabricated cards, the fabricated Shares/Est.-reach numbers and the
-/// Instagram share sheet are REMOVED: the prototype layout is kept with `—`
-/// KPIs and an explicit "not tracked yet" empty state naming the missing
-/// endpoint. The consent gate stays (it is a real local preference and the
-/// C28 privacy rule still applies once cards exist).
+/// LIVE (principal BW1): `GET /school/recognition`. The prototype's 8 cards were
+/// `static const` mock data (`PR_SOCIAL_CARDS`); today the route answers an
+/// explicit honest-empty — `{data:[], meta:{available:false,
+/// reason:'recognition_not_tracked', note, campuses}}` — because EdumID has no
+/// recognition/achievement table or write source yet. The screen is now WIRED to
+/// that route: it shows the server's own reason (not a hard-coded claim), renders
+/// real rows the moment the route starts returning them, and never invents a card,
+/// a share count or an estimated reach.
 class SocialScreen extends StatefulWidget {
-  const SocialScreen({super.key, required this.onBack});
+  const SocialScreen({super.key, required this.api, required this.onBack});
+  final Api api;
   final VoidCallback onBack;
 
   @override
@@ -28,6 +28,48 @@ class SocialScreen extends StatefulWidget {
 
 class _SocialScreenState extends State<SocialScreen> {
   bool _consent = false;
+  List<Map<String, dynamic>> _cards = const [];
+  Map<String, dynamic> _meta = const {};
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final env = await widget.api.schoolRecognition();
+      final data = env['data'];
+      final meta = env['meta'];
+      if (!mounted) return;
+      setState(() {
+        _cards = [
+          for (final r in (data is List ? data : const []))
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _meta = (meta is Map)
+            ? Map<String, dynamic>.from(meta)
+            : const <String, dynamic>{};
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the recognition feed (GET /school/recognition). '
+            'Server said: ${e.toString().replaceFirst('Exception: ', '')}';
+      });
+    }
+  }
+
+  bool get _available => _meta['available'] == true && _cards.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -83,23 +125,93 @@ class _SocialScreenState extends State<SocialScreen> {
           ],
         ),
         const SizedBox(height: 18),
-        SectionHead('Recognition cards', trailing: StatusChip('0', dot: true)),
-        const PrEmpty(
-          icon: Icons.emoji_events_outlined,
-          title: 'Recognition not tracked yet',
-          sub: 'No recognition or achievement read exists in the backend, so no '
-              'cards can be shown — and none are invented here.',
-        ),
+        SectionHead('Recognition cards',
+            trailing: StatusChip(
+                _loading ? '…' : '${_cards.length}', dot: _available)),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_cards.isEmpty)
+          PrEmpty(
+            icon: Icons.emoji_events_outlined,
+            title: 'No recognition cards yet',
+            sub: _meta['note'] != null
+                ? '${_meta['note']}'
+                : 'GET /school/recognition returned 0 cards for this campus. '
+                    'Cards appear here the moment the school records one — nothing '
+                    'is invented.',
+            action: PrButton('Refresh',
+                icon: Icons.refresh, outlined: true, small: true, onTap: _load),
+          )
+        else
+          for (final c in _cards) _card(cs, c),
+        const SizedBox(height: 12),
         PrBanner(
           icon: Icons.info_outline,
           child: Text(
-            'Missing endpoint: a school-scoped recognition read (e.g. '
-            '`GET /school/recognition` returning title · who · achievement · '
-            'date) plus a share log before this screen can show or count shares.',
+            _available
+                ? 'Feed: GET /school/recognition (live). Sharing still needs the '
+                    'share-log route before a card can be published.'
+                : 'Feed: GET /school/recognition answers available:false'
+                    '${_meta['reason'] == null ? '' : ' (reason: ${_meta['reason']})'}. '
+                    'No recognition/achievement table or write source exists in EdumID '
+                    'yet, so there is nothing real to show and no share is counted.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _card(ColorScheme cs, Map<String, dynamic> c) {
+    final title = '${c['title'] ?? c['achievement'] ?? '—'}';
+    final who = '${c['studentName'] ?? c['who'] ?? c['name'] ?? '—'}';
+    final role = '${c['role'] ?? c['className'] ?? ''}'.trim();
+    final date = '${c['date'] ?? c['createdAt'] ?? ''}'.trim();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.primaryContainer,
+            ),
+            child: Icon(Icons.emoji_events, size: 20, color: cs.onPrimaryContainer),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                const SizedBox(height: 2),
+                Text('$who${role.isEmpty ? '' : ' · $role'}'
+                    '${date.isEmpty ? '' : ' · $date'}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -121,9 +233,10 @@ class _SocialScreenState extends State<SocialScreen> {
         );
     return Row(
       children: [
+        // No share log route exists → `—`, never an invented count.
         kpi('—', 'Shares'),
         kpi('—', 'Est. reach'),
-        kpi('0', 'Recognition cards'),
+        kpi(_loading ? '…' : '${_cards.length}', 'Recognition cards'),
       ],
     );
   }

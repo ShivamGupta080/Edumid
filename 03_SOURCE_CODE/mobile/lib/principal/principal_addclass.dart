@@ -507,15 +507,18 @@ class _AddClassScreenState extends State<AddClassScreen> {
   }
 }
 
-/// ATTENDANCE ALERTS — `PR_screenAttAlerts`: master + per-status + delivery
-/// channels + SMS preview + quiet hours.
+/// ATTENDANCE ALERTS (row 10) — `PR_screenAttAlerts`: master + per-status +
+/// delivery channels + SMS preview + quiet hours.
 ///
-/// HONEST STATE (principal wave-2): the backend has NO attendance-alert
-/// settings endpoint and NO SMS send-log, so the toggles are a local preview
-/// (Save is an honest P-113 block) and the prototype's "12 sent today" is now
-/// `—`. The only REAL data on this screen is the school name
-/// (`GET /school/profile`) and today's marks (`GET /attendance/summary`), which
-/// is what these alerts are about.
+/// LIVE (principal BW1): the toggles are the school's REAL per-campus document —
+/// `GET /school/attendance-alerts` loads them (`configured:false` +
+/// `meta.defaulted:true` means the school has not saved its own row yet, so the
+/// documented defaults are shown), `PUT /school/attendance-alerts` saves them
+/// (the server normalises times to 24h `HH:MM`), and
+/// `GET /school/attendance-alerts/log` is the real send log (honestly empty — no
+/// SMS/call sender writes it yet, so the count is a real 0, never a sample).
+/// The school name and today's marks stay on their real reads
+/// (`GET /school/profile`, `GET /attendance/summary`).
 class AttendanceAlertsScreen extends StatefulWidget {
   const AttendanceAlertsScreen({super.key, this.api});
   final Api? api;
@@ -537,17 +540,216 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
   bool _ctxLoading = true;
   int? _present, _absent, _late, _total;
 
+  // REAL settings document (GET/PUT /school/attendance-alerts) + send log.
+  bool _settingsLoading = true;
+  bool _saving = false;
+  bool _configured = false;
+  String? _updatedAt;
+  String? _syncError;
+  List<Map<String, dynamic>> _log = const [];
+  bool _logLoading = true;
+
   int get _onCount => [_onPresent, _onAbsent, _onLeave].where((b) => b).length;
+
+  /// Rows of the real send log dated today (0 until a sender exists).
+  int get _sentToday {
+    final now = DateTime.now();
+    return _log.where((r) {
+      final d = DateTime.tryParse('${r['sentAt'] ?? ''}')?.toLocal();
+      return d != null &&
+          d.year == now.year &&
+          d.month == now.month &&
+          d.day == now.day;
+    }).length;
+  }
 
   static String _fmt(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
+  /// `5:00 PM` → `17:00` (what the server stores), tolerant of 24h input.
+  static String _t24(String v) {
+    final m12 = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false)
+        .firstMatch(v.trim());
+    if (m12 != null) {
+      var h = int.parse(m12.group(1)!) % 12;
+      if (m12.group(3)!.toUpperCase() == 'PM') h += 12;
+      return '${h.toString().padLeft(2, '0')}:${m12.group(2)}';
+    }
+    final m24 = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(v.trim());
+    if (m24 != null) return v.trim();
+    return v.trim();
+  }
+
+  /// `17:00` → `5:00 PM` (the prototype's display form).
+  static String _t12(String v) {
+    final m = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(v.trim());
+    if (m == null) return v;
+    var h = int.parse(m.group(1)!);
+    final ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 == 0 ? 12 : h % 12;
+    return '$h:${m.group(2)} $ap';
+  }
+
   @override
   void initState() {
     super.initState();
     _loadContext();
+    _loadSettings();
+    _loadLog();
+  }
+
+  /// GET /school/attendance-alerts — the saved toggles (or the documented
+  /// defaults with `configured:false` when the school never saved).
+  Future<void> _loadSettings() async {
+    final api = widget.api;
+    if (api == null) {
+      if (mounted) setState(() => _settingsLoading = false);
+      return;
+    }
+    setState(() {
+      _settingsLoading = true;
+      _syncError = null;
+    });
+    try {
+      final env = await api.attendanceAlertSettings();
+      final data = (env['data'] is Map)
+          ? Map<String, dynamic>.from(env['data'] as Map)
+          : <String, dynamic>{};
+      final s = (data['settings'] is Map)
+          ? Map<String, dynamic>.from(data['settings'] as Map)
+          : <String, dynamic>{};
+      final on = (s['on'] is Map)
+          ? Map<String, dynamic>.from(s['on'] as Map)
+          : <String, dynamic>{};
+      if (!mounted) return;
+      setState(() {
+        bool b(String k, bool dflt) => s[k] is bool ? s[k] as bool : dflt;
+        _master = b('master', true);
+        _callClip = b('callClip', true);
+        _smsDaily = b('smsDaily', true);
+        _dailySummary = b('dailySummary', true);
+        _quiet = b('quiet', false);
+        _onPresent = on['Present'] is bool ? on['Present'] as bool : true;
+        _onAbsent = on['Absent'] is bool ? on['Absent'] as bool : true;
+        _onLeave = on['Leave'] is bool ? on['Leave'] as bool : false;
+        if (s['smsTime'] is String) _smsTime = _t12(s['smsTime'] as String);
+        if (s['summaryTime'] is String) {
+          _summaryTime = _t12(s['summaryTime'] as String);
+        }
+        _configured = data['configured'] == true;
+        _updatedAt = data['updatedAt'] as String?;
+        _settingsLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _settingsLoading = false;
+        _syncError = 'Could not load the saved alert settings '
+            '(GET /school/attendance-alerts). Server said: '
+            '${e.toString().replaceFirst('Exception: ', '')}';
+      });
+    }
+  }
+
+  /// GET /school/attendance-alerts/log — what was actually sent (real rows).
+  Future<void> _loadLog() async {
+    final api = widget.api;
+    if (api == null) {
+      if (mounted) setState(() => _logLoading = false);
+      return;
+    }
+    setState(() => _logLoading = true);
+    try {
+      final rows = await api.attendanceAlertLog();
+      if (!mounted) return;
+      setState(() {
+        _log = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _logLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _log = const [];
+        _logLoading = false;
+      });
+    }
+  }
+
+  /// PUT /school/attendance-alerts — persist the toggles/thresholds.
+  Future<void> _save() async {
+    final api = widget.api;
+    if (api == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _syncError = null;
+    });
+    final body = <String, dynamic>{
+      'master': _master,
+      'on': {
+        'Present': _onPresent,
+        'Absent': _onAbsent,
+        'Leave': _onLeave,
+      },
+      'callClip': _callClip,
+      'smsDaily': _smsDaily,
+      'dailySummary': _dailySummary,
+      'smsTime': _t24(_smsTime),
+      'summaryTime': _t24(_summaryTime),
+      'quiet': _quiet,
+    };
+    try {
+      final env = await api.saveAttendanceAlertSettings(body);
+      final data = (env['data'] is Map)
+          ? Map<String, dynamic>.from(env['data'] as Map)
+          : <String, dynamic>{};
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _configured = true;
+        _updatedAt = data['updatedAt'] as String?;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Alert settings saved to the school '
+            '($_onCount of 3 statuses on'
+            '${_updatedAt == null ? '' : ' · ${_updatedAt!.replaceFirst('T', ' ').split('.').first} UTC'}).'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _syncError = 'Alert settings not saved. Server said: '
+            '${e.toString().replaceFirst('Exception: ', '')}';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Alert settings not saved. Server said: '
+            '${e.toString().replaceFirst('Exception: ', '')}'),
+      ));
+    }
+  }
+
+  /// Time picker for the two schedule rows (prototype `attalert-smstime` /
+  /// `attalert-summarytime`). Returns the prototype's `5:00 PM` display form.
+  Future<String?> _pickTime(BuildContext context, String current) async {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false)
+        .firstMatch(current.trim());
+    var h = 8;
+    var min = 30;
+    if (m != null) {
+      h = int.parse(m.group(1)!) % 12;
+      if (m.group(3)!.toUpperCase() == 'PM') h += 12;
+      min = int.parse(m.group(2)!);
+    }
+    final picked =
+        await showTimePicker(context: context, initialTime: TimeOfDay(hour: h, minute: min));
+    if (picked == null) return null;
+    final ap = picked.hour >= 12 ? 'PM' : 'AM';
+    final h12 = picked.hour % 12 == 0 ? 12 : picked.hour % 12;
+    return '$h12:${picked.minute.toString().padLeft(2, '0')} $ap';
   }
 
   Future<void> _loadContext() async {
@@ -695,8 +897,10 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
                           fontWeight: FontWeight.w700,
                           color: cs.primary)),
                   onTap: _master
-                      ? () => setState(() => _smsTime =
-                          _smsTime == '8:30 AM' ? '9:00 AM' : '8:30 AM')
+                      ? () async {
+                          final t = await _pickTime(context, _smsTime);
+                          if (t != null) setState(() => _smsTime = t);
+                        }
                       : null,
                 ),
                 const Divider(height: 1),
@@ -704,7 +908,10 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
                   leading: Icon(Icons.check, size: 20, color: cs.primary),
                   title: Text('Free daily SMS — attendance summary sent to each parent’s mobile at no cost.',
                       style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  trailing: Text('— sent today',
+                  trailing: Text(
+                      _logLoading
+                          ? '…'
+                          : '$_sentToday sent today',
                       style: TextStyle(
                           fontSize: M3Type.small,
                           fontWeight: FontWeight.w700,
@@ -713,8 +920,14 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Text(
-                    'SMS delivery isn’t tracked yet — the backend has no send-log '
-                    'endpoint, so the sent count shows —.',
+                    _log.isEmpty
+                        ? 'The send log (GET /school/attendance-alerts/log) has 0 '
+                            'rows — no SMS/call sender writes it yet, so nothing is '
+                            'counted that did not happen.'
+                        : 'Last send: ${_log.first['sentAt'] ?? '—'} · '
+                            '${_log.first['channel'] ?? '—'} · '
+                            '${_log.first['status'] ?? '—'} · '
+                            '${_log.first['phoneMasked'] ?? '—'}',
                     style: TextStyle(fontSize: 11, color: cs.outline),
                   ),
                 ),
@@ -726,7 +939,7 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
         if (_dailySummary)
           Container(
             margin: const EdgeInsets.only(top: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
               color: cs.surfaceContainerLow,
               borderRadius: BorderRadius.circular(16),
@@ -739,11 +952,17 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
                   child: Text('Summary time',
                       style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
                 ),
-                Text('$_summaryTime ▾',
-                    style: TextStyle(
-                        fontSize: M3Type.body,
-                        fontWeight: FontWeight.w700,
-                        color: cs.primary)),
+                TextButton(
+                  onPressed: () async {
+                    final t = await _pickTime(context, _summaryTime);
+                    if (t != null) setState(() => _summaryTime = t);
+                  },
+                  child: Text('$_summaryTime ▾',
+                      style: TextStyle(
+                          fontSize: M3Type.body,
+                          fontWeight: FontWeight.w700,
+                          color: cs.primary)),
+                ),
               ],
             ),
           ),
@@ -755,34 +974,41 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
           'Settings apply to the Principal & Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.',
           style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant, height: 1.4),
         ),
+        const SizedBox(height: 10),
+        Text(
+          _settingsLoading
+              ? 'Loading the saved alert settings…'
+              : _configured
+                  ? 'Saved on the school’s server for this campus'
+                      '${_updatedAt == null ? '' : ' · ${_updatedAt!.replaceFirst('T', ' ').split('.').first} UTC'}'
+                  : 'No saved settings yet — these are the documented defaults '
+                      '(GET /school/attendance-alerts · configured:false).',
+          style: TextStyle(fontSize: M3Type.small, color: cs.outline),
+        ),
+        if (_syncError != null)
+          PrBanner(
+            icon: Icons.cloud_off_outlined,
+            child: Text(_syncError!,
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
         const SizedBox(height: 18),
         Row(
           children: [
             Expanded(
-              child: PrButton('Reset', outlined: true, onTap: () {
-                setState(() {
-                  _master = true;
-                  _onPresent = true; _onAbsent = true; _onLeave = false;
-                  _callClip = true; _smsDaily = true; _dailySummary = true;
-                  _quiet = false;
-                  _smsTime = '8:30 AM'; _summaryTime = '9:00 PM';
-                });
-              }),
+              child: PrButton('Reset', outlined: true, onTap: _saving
+                  ? null
+                  : () {
+                      // Reset = re-read the school's saved document.
+                      _loadSettings();
+                    }),
             ),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
-              child: PrButton('Save ($_onCount of 3 statuses)', icon: Icons.check, onTap: () {
-                // No settings endpoint exists — an honest P-113 block instead of
-                // a fake "saved" snackbar.
-                showBlockedDialog(
-                  context,
-                  'Alert settings not saved',
-                  'The backend has no attendance-alert settings endpoint yet, so '
-                  'these switches are a local preview and cannot be stored. '
-                  'Attendance data itself is managed in the Attendance module.',
-                );
-              }),
+              child: PrButton(
+                  _saving ? 'Saving…' : 'Save ($_onCount of 3 statuses)',
+                  icon: Icons.check,
+                  onTap: _saving ? null : _save),
             ),
           ],
         ),
