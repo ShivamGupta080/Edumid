@@ -87,7 +87,8 @@ class _StubApi implements Api {
     String? oldValue,
     String? newValue,
     String? note,
-    String raisedByRole = 'student',
+    String? raisedByRole = 'student',
+    String? faultParty,
   }) async {
     calls.add('raiseCorrection');
     raiseCalls.add({

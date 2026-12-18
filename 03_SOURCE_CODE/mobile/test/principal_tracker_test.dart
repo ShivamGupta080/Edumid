@@ -198,78 +198,65 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // DEFAULT detail view — derived status pills, one per student, from the
-    // real cardStage flags.
-    expect(find.text('RECEIVED'), findsOneWidget); // Priya (all true) → 8/8
-    expect(find.text('DELIVERED'), findsOneWidget); // Amit (delivered, not received)
-    expect(find.text('INCOMPLETE'), findsOneWidget); // Rahul (nothing done)
-
-    // Honest stage counts — stages 5/6 are NEVER claimed (C28).
-    expect(find.text('8 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('7 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('1 OF 8 STAGES'), findsOneWidget);
-
-    // Missing pill: real unmet (data + photo) per student.
-    expect(find.text('1 missing'), findsOneWidget); // Amit: photo only
-    expect(find.text('2 missing'), findsOneWidget); // Rahul: data+photo
+    // DEFAULT = COMPACT list (owner ruling) — "N OF 8 STAGES" + the
+    // "Incomplete • N missing" badge, both derived from the real cardStage.
+    expect(find.text('8 OF 8 STAGES'), findsOneWidget); // Priya (all true) → 8/8
+    expect(find.text('7 OF 8 STAGES'), findsOneWidget); // Amit (delivered, not received)
+    expect(find.text('1 OF 8 STAGES'), findsOneWidget); // Rahul (nothing done)
+    expect(find.text('Incomplete • 1 missing'), findsOneWidget); // Amit: photo only
+    expect(find.text('Incomplete • 2 missing'), findsOneWidget); // Rahul: data+photo
 
     // G2: Delivered and Received stay DISTINCT — no merged "Delivery".
     expect(find.text('Delivery'), findsNothing);
     expect(find.text('PRINTING'), findsNothing); // no per-student printing stage (C28)
 
-    // Compact view carries the SAME derivation (N/8 + missing sub-line).
-    await tester.tap(find.byIcon(Icons.view_list_outlined));
+    // Detail view carries the SAME derivation (STATUS pill + N/8 + missing sub-line).
+    await tester.tap(find.byIcon(Icons.grid_view_outlined));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    expect(find.text('8/8'), findsOneWidget);
-    expect(find.text('7/8'), findsOneWidget);
-    expect(find.text('1/8'), findsOneWidget);
-    expect(find.textContaining('1 missing'), findsOneWidget); // Amit: photo only
-    expect(find.textContaining('2 missing'), findsOneWidget); // Rahul: data+photo
+    expect(find.text('RECEIVED'), findsOneWidget);
+    expect(find.text('DELIVERED'), findsOneWidget);
+    expect(find.text('PROFILE INCOMPLETE'), findsOneWidget);
+    expect(find.text('8 OF 8 STAGES'), findsOneWidget);
+    expect(find.text('7 OF 8 STAGES'), findsOneWidget);
+    expect(find.text('1 OF 8 STAGES'), findsOneWidget);
+    expect(find.text('1 missing'), findsOneWidget); // Amit: photo only
+    expect(find.text('2 missing'), findsOneWidget); // Rahul: data+photo
     expect(find.text('Delivery'), findsNothing);
     expect(find.text('PRINTING'), findsNothing);
   });
 
-  testWidgets('DEFAULT view is the detail card; toggle → compact list; toggle back → detail', (tester) async {
+  testWidgets('DEFAULT view is the COMPACT list (owner ruling); toggle → detail; toggle back → compact', (tester) async {
     setSurface(tester);
     final api = _FakeApi(roster());
     await tester.pumpWidget(screen(api));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // DEFAULT = detail card (prototype `tracker_mobile.html:796` detailView:true).
+    // DEFAULT = compact list (owner ruling 2026-12-18) — no STATUS blocks yet.
     expect(find.text('Priya Sharma'), findsOneWidget);
     expect(find.text('8 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('7 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('1 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('STATUS'), findsNWidgets(3));
-    expect(find.text('PRIYA SHARMA'), findsNothing); // compact is NOT default
-    // Honest logistics block (C28) — no fabricated courier/location.
-    expect(
-      find.textContaining('No shipment tracking on this student record yet (C28).'),
-      findsWidgets,
-    );
+    expect(find.text('STATUS'), findsNothing);
     // Edit Profile is hidden when no edit scope was threaded (this harness).
     expect(find.text('Edit Profile'), findsNothing);
 
-    // Toggle to the compact list (prototype `data-top="viewcompact"`, icon list).
-    await tester.tap(find.byIcon(Icons.view_list_outlined));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-
-    // Compact row: uppercase name + N/8 count; no detail-only blocks.
-    expect(find.text('PRIYA SHARMA'), findsOneWidget);
-    expect(find.text('Priya Sharma'), findsNothing);
-    expect(find.text('8/8'), findsOneWidget);
-    expect(find.text('STATUS'), findsNothing);
-    expect(find.text('8 OF 8 STAGES'), findsNothing);
-
-    // Toggle back to detail (prototype `data-top="viewdetail"`, icon grid).
+    // Toggle to the detail view (prototype `data-top="viewdetail"`, grid icon).
     await tester.tap(find.byIcon(Icons.grid_view_outlined));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    expect(find.text('Priya Sharma'), findsOneWidget);
+
+    // Detail: STATUS block per card + N/8 progress; compact-only names gone.
+    expect(find.text('STATUS'), findsNWidgets(3));
     expect(find.text('8 OF 8 STAGES'), findsOneWidget);
+    expect(find.text('RECEIVED'), findsOneWidget);
+
+    // Toggle back to the compact list (prototype `data-top="viewcompact"`).
+    await tester.tap(find.byIcon(Icons.view_list_outlined));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.text('STATUS'), findsNothing);
+    expect(find.text('8 OF 8 STAGES'), findsOneWidget);
+    expect(find.text('Priya Sharma'), findsOneWidget);
   });
 
   testWidgets('Edit Profile action calls PATCH /school/students/:id then reloads', (tester) async {
@@ -287,9 +274,10 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // Detail card is default → the Edit Profile action is present per student.
-    expect(find.text('Edit Profile'), findsNWidgets(3));
-    await tester.tap(find.text('Edit Profile').first);
+    // Compact card is the default; before send-print the wbtn Edit shows on
+    // the stage-1 card (Rahul) — stage 7/8 cards show no Edit (owner gating).
+    expect(find.text('Edit'), findsOneWidget);
+    await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
 
     // The prototype's edit sheet (C24 — admission no never editable).
@@ -299,9 +287,8 @@ void main() {
     while (tester.takeException() != null) {}
 
     // REAL call: PATCH /school/students/:id with the edited fields.
-    // Sort puts Amit (roll 1, admission ADM-1) first — s2 is the first card.
-    expect(api.updatedId, 's2');
-    expect(api.updatedBody?['fullName'], 'Amit Verma');
+    expect(api.updatedId, 's3'); // Rahul — the only stage<4 card
+    expect(api.updatedBody?['fullName'], 'Rahul Gupta');
     expect(api.updatedBody?['admissionNo'], isNull); // never sent — C24
   });
 

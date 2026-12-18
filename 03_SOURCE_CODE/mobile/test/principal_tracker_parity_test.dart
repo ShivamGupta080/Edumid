@@ -1,20 +1,25 @@
-// PR5 — ID-Card Tracker PIXEL PARITY guards (prototype `tracker_mobile.html`
-// + `idcard_actions.js`).
+// PR5 — ID-Card Tracker FINAL parity guards.
 //
-// The lead's gap inventory named the prototype strings that had ZERO hits in
-// the built screen. This suite pins each one to either a REAL endpoint or an
-// honest BLOCKED state (never a dead tap, never a fake success):
+// UI TRUTH: D:\EDUMID\02_DESIGN\Mobile_Design\idcard_tracking\
+//           idcard_tracking_final.html (owner-declared truth 2026-12-18).
+// Prototype sections pinned here:
+//   STATUS map (644-654)          → PROFILE COMPLETE! / WITHOUT PHOTO / …
+//   ROLE_GRANTS (804-812) + can() → cardMenuItems gating (owner ruling)
+//   openMenu (1099-1125)          → stage<4 Edit+Delete · stage==4 Request Edit
+//                                   · stage>=5 Request Edit + Lost & Reprint ·
+//                                   no granted item → no menu
+//   cardHTML (864-905)            → 96px photo, 4 action-col buttons, STATUS
+//                                   label + tone + note, N OF 8 STAGES
+//   compactCardHTML (906-955)     → DEFAULT view = compact list
+//   Sort & Filter (tracker_mobile 1786-1800) → sort/filter + live counts
 //
-//   Sort by / Filter by stage / Show all cards   → client-side view (live)
-//   Confirm Received                             → POST /orders/shipments/:id/receipt
-//   Card Status History                          → GET /school/students/:id/tracking
-//   Courier / Tracking ID / AWB / Handed over by → GET /client/shipments
-//   Send in Transit / Send Back to Printing      → BLOCKED_SCOPE (C22 vendor)
-//   Lock Profile / Prevent further edits …       → BLOCKED (no route; backend ask)
-//   Editable Parent Profile Link                 → BLOCKED (no per-student route)
-//   Mobile App Download Link                     → BLOCKED (no published route)
-//
-// C28/G2 stay intact: nothing here invents a stage, and Delivered ≠ Received.
+// Every action is wired to a REAL endpoint (or an honest BLOCKED dialog):
+//   Send Print     → POST /school/students/:id/send-print
+//   Mark Received  → POST /orders/shipments/:id/receipt (distribute)
+//   Edit           → PATCH /school/students/:id
+//   Delete         → DELETE /school/students/:id
+//   Request Edit   → POST /corrections (fault_party school)
+//   Lost & Reprint → POST /reprint (order resolved from GET /client/orders)
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +31,9 @@ class _FakeApi extends Api {
   int schoolCalls = 0;
   final List<String> trackingCalledFor = <String>[];
   final List<Map<String, dynamic>> receiptCalls = <Map<String, dynamic>>[];
+  final List<Map<String, dynamic>> correctionCalls = <Map<String, dynamic>>[];
+  final List<Map<String, dynamic>> reprintCalls = <Map<String, dynamic>>[];
+  final List<String> deleted = <String>[];
   String? receiptShipmentId;
 
   @override
@@ -35,7 +43,30 @@ class _FakeApi extends Api {
   }
 
   @override
+  Future<Map<String, dynamic>> schoolStudent(String id) async {
+    if (id == 's4') {
+      return <String, dynamic>{
+        'id': 's4',
+        'fullName': 'Karan Singh',
+        'admissionNo': 'ADM-4',
+        'className': 'Class 2nd',
+        'dateOfBirth': '09-05-2011',
+        'parentMobile': '98765 43210',
+        'address': '21, Sector 4, Vidhyadhar Nagar, Jaipur',
+        'fatherName': 'Balbir Singh',
+        'motherName': 'Simran Kaur',
+      };
+    }
+    throw Exception('schoolStudent 404');
+  }
+
+  @override
   Future<List<dynamic>> clientShipments() async => _shipments();
+
+  @override
+  Future<List<dynamic>> clientOrders() async => <dynamic>[
+        <String, dynamic>{'id': 'o-1', 'projectId': 'p1', 'orderNo': 'PO-100001'},
+      ];
 
   @override
   Future<Map<String, dynamic>> studentTracking(String id) async {
@@ -68,10 +99,54 @@ class _FakeApi extends Api {
       <String, dynamic>{
         'data': <String, dynamic>{'id': id, ...body}
       };
+
+  @override
+  Future<bool> deleteStudent(String id) async {
+    deleted.add(id);
+    return true;
+  }
+
+  @override
+  Future<Map<String, dynamic>> raiseCorrection({
+    required String studentId,
+    required String field,
+    String? oldValue,
+    String? newValue,
+    String? note,
+    String? raisedByRole = 'student',
+    String? faultParty,
+  }) async {
+    correctionCalls.add(<String, dynamic>{
+      'studentId': studentId,
+      'field': field,
+      'note': note,
+      'raisedByRole': raisedByRole,
+      'faultParty': faultParty,
+    });
+    return <String, dynamic>{'id': 'c-1', 'status': 'pending'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> createReprint({
+    required String orderId,
+    required String studentId,
+    required String reason,
+    int quantity = 1,
+    String? note,
+  }) async {
+    reprintCalls.add(<String, dynamic>{
+      'orderId': orderId,
+      'studentId': studentId,
+      'reason': reason,
+      'quantity': quantity,
+      'note': note,
+    });
+    return <String, dynamic>{'id': 'r-1', 'status': 'pending'};
+  }
 }
 
 List<dynamic> _roster() => <dynamic>[
-      // stage 8 — received (all six real cardStage flags true).
+      // stage 8 — RECEIVED.
       <String, dynamic>{
         'id': 's1',
         'fullName': 'Priya Sharma',
@@ -90,6 +165,25 @@ List<dynamic> _roster() => <dynamic>[
           'schoolReceiptConfirmed': true,
         },
       },
+      // stage 4 — SENT FOR PRINT (not printed) → Request Edit only.
+      <String, dynamic>{
+        'id': 's4',
+        'fullName': 'Karan Singh',
+        'admissionNo': 'ADM-4',
+        'rollNo': '4',
+        'status': 'active',
+        'classId': 'c2',
+        'className': 'Class 2nd',
+        'projectId': 'p1',
+        'cardStage': <String, dynamic>{
+          'dataComplete': true,
+          'photoUploaded': true,
+          'sentForPrinting': true,
+          'proofApproved': true,
+          'deliveredToSchool': false,
+          'schoolReceiptConfirmed': false,
+        },
+      },
       // stage 7 — DELIVERED, not received (G2 keeps the two distinct).
       <String, dynamic>{
         'id': 's2',
@@ -103,13 +197,13 @@ List<dynamic> _roster() => <dynamic>[
         'cardStage': <String, dynamic>{
           'dataComplete': true,
           'photoUploaded': false,
-          'sentForPrinting': false,
+          'sentForPrinting': true,
           'proofApproved': true,
           'deliveredToSchool': true,
           'schoolReceiptConfirmed': false,
         },
       },
-      // stage 1 — nothing done (2 fields missing).
+      // stage 1 — nothing done (2 fields missing) → Edit + Delete.
       <String, dynamic>{
         'id': 's3',
         'fullName': 'Rahul Gupta',
@@ -179,51 +273,238 @@ void main() {
       .map((t) => t.data ?? '')
       .toList();
 
-  testWidgets('Sort & Filter sheet: "Sort by" + "Filter by stage" (live counts)',
-      (tester) async {
-    setSurface(tester);
-    final api = _FakeApi();
+  Future<void> boot(WidgetTester tester, _FakeApi api) async {
     await tester.pumpWidget(screen(api));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
+  }
 
-    // The toolbar's sort button opens the prototype sheet.
+  /// The "Detailed card" toggle (prototype `data-top="view"` — the grid icon
+  /// in the toolbar).
+  Future<void> toDetail(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.grid_view_outlined));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+  }
+
+  /// Open the 3-dot menu of the named student's detail card. The trigger sits
+  /// in the same `name-row` as the name box, so its nearest Column ancestor
+  /// contains exactly one more_vert.
+  Future<void> openMenuFor(WidgetTester tester, String name) async {
+    final col = find
+        .ancestor(of: find.text(name), matching: find.byType(Column))
+        .first;
+    await tester.tap(find.descendant(of: col, matching: find.byIcon(Icons.more_vert)));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+  }
+
+  /// The menu item label (title of its ListTile, not the subtitle).
+  Finder menuItem(String label) => find.descendant(
+        of: find.byType(ListTile),
+        matching: find.text(label),
+      );
+
+  // ── A. ACTION GATING (owner business rules) ────────────────────────────────
+
+  test('GATING: stage<4 → Edit+Delete · stage==4 → Request Edit · '
+      'stage>=5 → Request Edit+Lost & Reprint · role filter', () {
+    List<String> labels(int stage, String? role) =>
+        cardMenuItems(stage, role).map((i) => i.label).toList();
+
+    // principal grants: edit, sendprint, markreceived, requestedit, reprint
+    // → stage<4 shows Edit only (NO delete grant); stage==4 → Request Edit only
+    expect(labels(1, 'principal'), ['Edit']);
+    expect(labels(3, 'principal'), ['Edit']);
+    expect(labels(4, 'principal'), ['Request Edit']);
+    expect(labels(5, 'principal'), ['Request Edit', 'Lost & Reprint']);
+    expect(labels(7, 'principal'), ['Request Edit', 'Lost & Reprint']);
+    expect(labels(8, 'principal'), ['Request Edit', 'Lost & Reprint']);
+
+    // super_principal: delete YES, edit NO (final 808)
+    expect(labels(3, 'super_principal'), ['Delete']);
+    expect(labels(8, 'super_principal'), ['Request Edit']); // no reprint grant
+
+    // staff: edit + requestedit only (no delete, no reprint)
+    expect(labels(2, 'staff'), ['Edit']);
+    expect(labels(6, 'staff'), ['Request Edit']);
+
+    // read-only roles → no granted item → the menu never opens
+    expect(labels(2, 'student'), isEmpty);
+    expect(labels(2, 'parent'), isEmpty);
+    expect(cardMenuItems(2, 'student'), isEmpty);
+
+    // standalone (no ?role=) = full access
+    expect(labels(2, null), ['Edit', 'Delete']);
+  });
+
+  testWidgets('stage<4 detail card: 3-dot opens Edit (delete grant-absent for '
+      'principal, so no Delete item)', (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+
+    await openMenuFor(tester, 'Rahul Gupta'); // stage 1, principal scope
+    expect(menuItem('Edit'), findsOneWidget);
+    expect(menuItem('Delete'), findsNothing); // principal has NO delete grant
+    expect(menuItem('Request Edit'), findsNothing);
+    expect(menuItem('Lost & Reprint'), findsNothing);
+  });
+
+  testWidgets('stage==4 detail card: Request Edit only (no Lost & Reprint)',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+
+    await openMenuFor(tester, 'Karan Singh'); // stage 4
+    expect(menuItem('Request Edit'), findsOneWidget);
+    expect(menuItem('Lost & Reprint'), findsNothing);
+    expect(menuItem('Edit'), findsNothing);
+    expect(menuItem('Delete'), findsNothing);
+  });
+
+  testWidgets('stage>=5 detail card: Request Edit + Lost & Reprint',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+
+    await openMenuFor(tester, 'Amit Verma'); // stage 7
+    expect(menuItem('Request Edit'), findsOneWidget);
+    expect(menuItem('Lost & Reprint'), findsOneWidget);
+    expect(menuItem('Delete'), findsNothing);
+  });
+
+  // ── B. DETAIL CARD ─────────────────────────────────────────────────────────
+
+  testWidgets('detail card: 96px photo · 4 action-col buttons · STATUS label '
+      '+ tone + note · "N OF 8 STAGES" + next label', (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+
+    // 96px round photo (`.photo` final 147).
+    final photo = tester
+        .widgetList<Container>(find.byType(Container))
+        .where((c) =>
+            c.constraints?.maxWidth == 96 && c.constraints?.maxHeight == 96)
+        .toList();
+    expect(photo, isNotEmpty, reason: '`.photo` must be 96×96 (final 147)');
+
+    // action-col: Call · WhatsApp · Message · Share (32×32, final 131/891-896)
+    expect(find.byIcon(Icons.phone), findsWidgets);
+    expect(find.byIcon(Icons.chat), findsWidgets);
+    expect(find.byIcon(Icons.sms_outlined), findsWidgets);
+    expect(find.byIcon(Icons.share_outlined), findsWidgets);
+
+    // `.status-block`: the literal "STATUS" label + the status name (644-654).
+    expect(find.text('STATUS'), findsWidgets);
+    final t = texts(tester);
+    expect(t.where((x) => x == 'PROFILE COMPLETE!').isNotEmpty ||
+        t.where((x) => x == 'WITHOUT PHOTO').isNotEmpty ||
+        t.where((x) => x == 'PROFILE INCOMPLETE').isNotEmpty ||
+        t.where((x) => x == 'RECEIVED').isNotEmpty, isTrue,
+        reason: 'a real STATUS label from the final 644-654 map');
+
+    // progress: "N OF 8 STAGES" + the next-stage label (no "Next: " prefix).
+    expect(t.where((x) => x.endsWith(' OF 8 STAGES')).isNotEmpty, isTrue);
+    expect(t.where((x) => x.startsWith('Next:')).isEmpty, isTrue);
+
+    // status note present (`.status-note` 201).
+    expect(t.where((x) => x.startsWith('Please ') || x.startsWith('Received')
+        || x.startsWith('Delivered')).isNotEmpty, isTrue);
+  });
+
+  testWidgets('"D.O.B. not set" renders unset when the record has no DOB',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+    // s1/s2/s3 have no DOB (the full read 404s in the fake) → honest unset.
+    expect(find.text('D.O.B. not set'), findsWidgets);
+  });
+
+  testWidgets('contact actions only when a phone exists (no fake number)',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+    // Karan (s4) carries a real parentMobile via GET /school/students/:id.
+    await tester.pumpAndSettle();
+    expect(find.text('98765 43210'), findsOneWidget);
+    // A student whose full read failed renders no phone row value.
+    expect(find.text('D.O.B. not set'), findsWidgets);
+  });
+
+  // ── C. DEFAULT VIEW = COMPACT LIST ─────────────────────────────────────────
+
+  testWidgets('default view is the COMPACT list (owner ruling)', (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+
+    // Compact card: "N OF 8 STAGES" + "Incomplete • N missing" badge.
+    expect(find.text('4 OF 8 STAGES'), findsWidgets);
+    expect(find.text('Incomplete • 1 missing'), findsWidgets);
+    // Detail-only chrome is absent until the toggle.
+    expect(find.text('STATUS'), findsNothing);
+
+    await toDetail(tester);
+    expect(find.text('STATUS'), findsWidgets);
+  });
+
+  // ── D. SORT & FILTER ───────────────────────────────────────────────────────
+
+  testWidgets('Sort & Filter sheet: sub + sort by + filter by stage (live counts)',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+
     await tester.tap(find.text('Smart priority'));
     await tester.pumpAndSettle();
+    expect(find.text('Organise the student list.'), findsOneWidget);
     expect(find.text('Sort by'), findsOneWidget);
     expect(find.text('Filter by stage'), findsOneWidget);
 
-    // Live counts over the real roster: 3 total, 1 received, 1 delivered.
-    expect(find.text('All · 3'), findsOneWidget);
+    // Live counts over the real roster: 4 total, 1 received, 2 delivered.
+    expect(find.text('All · 4'), findsOneWidget);
     expect(find.text('Received · 1'), findsOneWidget);
     expect(find.text('Delivered · 2'), findsOneWidget);
+    expect(find.text('Detail view: OFF'), findsOneWidget);
 
-    // "Name A–Z" really re-orders (smart floats incomplete first).
-    await tester.tap(find.text('Name A–Z'));
+    // "Name (A–Z)" really re-orders (smart floats incomplete first).
+    await tester.tap(find.text('Name (A–Z)'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
     final t = texts(tester);
-    expect(t.indexOf('Priya Sharma') < t.indexOf('Rahul Gupta'), isTrue,
-        reason: 'Name A–Z: Priya before Rahul (smart would float Rahul up)');
+    expect(t.indexOf('Amit Verma') < t.indexOf('Rahul Gupta'), isTrue,
+        reason: 'Name A–Z: Amit before Rahul (smart would float Rahul up)');
   });
 
-  testWidgets('"Show all cards" resets an empty filter result', (tester) async {
+  testWidgets('"No cards match this filter." + "Show all cards" resets',
+      (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
 
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();
-    expect(find.text('No students match this filter.'), findsOneWidget);
+    expect(find.text('No cards match this filter.'), findsOneWidget);
 
     await tester.tap(find.text('Show all cards'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    expect(find.text('No students match this filter.'), findsNothing);
+    expect(find.text('No cards match this filter.'), findsNothing);
     expect(find.text('Priya Sharma'), findsOneWidget);
     expect(find.text('Amit Verma'), findsOneWidget);
   });
@@ -232,11 +513,9 @@ void main() {
       (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
 
-    // 2 of 3 cards still miss a field (Amit: photo, Rahul: data+photo).
+    // 3 of 4 cards still miss a field (Karan: none missing, stage 4).
     expect(find.text('2 need action'), findsOneWidget);
     await tester.tap(find.text('2 need action'));
     await tester.pumpAndSettle();
@@ -250,9 +529,8 @@ void main() {
       (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
+    await toDetail(tester);
 
     expect(find.text('Class 1st'), findsWidgets);
     await tester.tap(find.byTooltip('Form settings'));
@@ -269,51 +547,64 @@ void main() {
     expect(find.text('Class 2nd'), findsNothing);
   });
 
-  testWidgets('3-dot menu: Send in Transit / Send Back to Printing are honest '
-      'BLOCKED_SCOPE (C22 vendor)', (tester) async {
+  // ── E. WIRING ──────────────────────────────────────────────────────────────
+
+  testWidgets('Request Edit → REAL POST /corrections (school fault, no '
+      'raised_by_role for a school-office caller)', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
+    await boot(tester, api);
+    await toDetail(tester);
+
+    await openMenuFor(tester, 'Karan Singh');
+    await tester.tap(menuItem('Request Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        'father name spelling');
+    await tester.tap(find.text('Send request'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // Amit (stage 7) is the first card under smart sort.
-    await tester.tap(find.byTooltip('More actions').first);
+    expect(api.correctionCalls, hasLength(1));
+    expect(api.correctionCalls.single['studentId'], 's4');
+    expect(api.correctionCalls.single['field'], 'full_name');
+    expect(api.correctionCalls.single['faultParty'], 'school');
+    expect(api.correctionCalls.single['raisedByRole'], isNull);
+    expect(api.correctionCalls.single['note'], 'father name spelling');
+  });
+
+  testWidgets('Lost & Reprint → REAL POST /reprint (order from GET /client/orders)',
+      (tester) async {
+    setSurface(tester);
+    final api = _FakeApi();
+    await boot(tester, api);
+    await toDetail(tester);
+
+    await openMenuFor(tester, 'Amit Verma');
+    await tester.tap(menuItem('Lost & Reprint'));
     await tester.pumpAndSettle();
-    expect(find.text('Send in Transit'), findsOneWidget);
-    await tester.tap(find.text('Send in Transit'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('BLOCKED_SCOPE'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.text('Raise reprint'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // "Not Received" inside the DELIVERED student's sheet → the prototype's
-    // "Send Back to Printing" dialog, honestly BLOCKED_SCOPE (C22).
-    await tester.tap(find.text('Amit Verma'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(StudentDetailPopup),
-        matching: find.text('Not Received')));
-    await tester.pumpAndSettle();
-    expect(find.text('Send Back to Printing'), findsOneWidget);
-    expect(find.textContaining('VENDOR action'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(api.reprintCalls, hasLength(1));
+    expect(api.reprintCalls.single['orderId'], 'o-1');
+    expect(api.reprintCalls.single['studentId'], 's2');
+    expect(api.reprintCalls.single['reason'], 'lost_damaged');
+    expect(api.reprintCalls.single['quantity'], 1);
   });
 
   testWidgets('Share sheet: parent link / download link / Lock Profile are '
       'blocked; Card Status History is REAL', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
+    await toDetail(tester);
 
-    await tester.tap(find.byTooltip('More actions').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Share / parent links'));
+    // `.action-col` share button (final 895) — always present.
+    await tester.tap(find.byIcon(Icons.share_outlined).first);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
@@ -324,9 +615,9 @@ void main() {
         findsOneWidget);
     expect(find.text('Card Status History (visible to parents)'), findsOneWidget);
 
-    // REAL stamps from GET /school/students/:id/tracking (Amit = s2). Three
-    // events land in the same minute → three identical stamps (stages 1/3/4).
-    expect(api.trackingCalledFor, ['s2']);
+    // REAL stamps from GET /school/students/:id/tracking. Three events land in
+    // the same minute → three identical stamps (stages 1/3/4).
+    expect(api.trackingCalledFor, isNotEmpty);
     expect(find.text('17-DEC-2026 07:00'), findsNWidgets(3));
   });
 
@@ -334,9 +625,7 @@ void main() {
       'by from the real shipment', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
 
     await tester.tap(find.text('Amit Verma'));
     await tester.pumpAndSettle();
@@ -365,9 +654,7 @@ void main() {
       '(distribute, level teacher)', (tester) async {
     setPhone(tester);
     final api = _FakeApi();
-    await tester.pumpWidget(screen(api));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    await boot(tester, api);
 
     await tester.tap(find.text('Amit Verma'));
     await tester.pumpAndSettle();

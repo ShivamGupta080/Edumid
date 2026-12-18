@@ -369,6 +369,14 @@ class Api {
     throw Exception('exportSchoolReportsCsv ${r.statusCode}');
   }
 
+  /// ONE student's full record — GET /school/students/:id (BW2 detail read).
+  /// The roster projection deliberately omits parent contacts / DOB / address
+  /// (C28/§15.4), so the tracker's DETAIL card reads this endpoint for the
+  /// contact fields + the tel:/wa.me/sms: actions. Empty-not-leak on a foreign
+  /// id (404). Throws on non-200 — never a silent empty map.
+  Future<Map<String, dynamic>> schoolStudent(String id) =>
+      _schoolMap('/school/students/$id');
+
   /// Full roster of the caller's own school. Client-scoped server-side.
   /// GET /school/students -> the `data` list
   /// ({id, admissionNo, fullName, rollNo, gender, guardian, bloodGroup, status,
@@ -1370,6 +1378,36 @@ class Api {
   /// GET /reprint — the caller's OWN school reprint requests (reprint module).
   Future<List<dynamic>> reprintRequests() => _schoolList('/reprint');
 
+  /// POST /reprint — raise a reprint request (C31/C38). The school office
+  /// (Principal / SP / VP / Coordinator) raises it against an EXISTING print
+  /// order; the backend derives the C38 liability from `reason` and enforces
+  /// C1=A two-stage approval (POST /reprint/:id/school-approve). Returns the
+  /// created row (status `pending`); any non-2xx throws with the server's own
+  /// message — never a fake "requested".
+  Future<Map<String, dynamic>> createReprint({
+    required String orderId,
+    required String studentId,
+    required String reason,
+    int quantity = 1,
+    String? note,
+  }) async {
+    final r = await _post('/reprint', {
+      'order_id': orderId,
+      'original_student_id': studentId,
+      'reason': reason,
+      'quantity': quantity,
+      if (note != null && note.isNotEmpty) 'note': note,
+      'request_channel': 'app',
+    });
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw Exception('reprint ${r.statusCode} ${_errText(r)}');
+  }
+
   /// C1=A stage 1 — the school Principal's sign-off on a reprint.
   /// POST /reprint/:id/school-approve. `reprint.school_approve` permission
   /// (granted to school_admin / vice_principal / super_principal, scope
@@ -1780,13 +1818,18 @@ class Api {
   /// the created correction row (status `pending`); throws with the server
   /// message on non-2xx (403 CORRECTION_DISABLED when the school turned this
   /// role's channel off).
+  /// `raisedByRole` is OMITTED from the body when null — a school-office
+  /// caller (Principal/VP/SP/Coordinator) must NOT send it: the DTO only
+  /// accepts student|parent|teacher and the backend derives the raiser from the
+  /// verified token role.
   Future<Map<String, dynamic>> raiseCorrection({
     required String studentId,
     required String field,
     String? oldValue,
     String? newValue,
     String? note,
-    String raisedByRole = 'student',
+    String? raisedByRole = 'student',
+    String? faultParty,
   }) async {
     final r = await _post('/corrections', {
       'student_id': studentId,
@@ -1794,7 +1837,8 @@ class Api {
       if (oldValue != null) 'old_value': oldValue,
       if (newValue != null) 'new_value': newValue,
       if (note != null) 'note': note,
-      'raised_by_role': raisedByRole,
+      if (raisedByRole != null) 'raised_by_role': raisedByRole,
+      if (faultParty != null) 'fault_party': faultParty,
     });
     if (r.statusCode == 201 || r.statusCode == 200) {
       final body = jsonDecode(r.body);

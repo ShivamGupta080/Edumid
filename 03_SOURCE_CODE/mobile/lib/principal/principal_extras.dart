@@ -7,6 +7,7 @@ import '../app_theme_store.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import 'open_link_factory.dart';
 import 'principal_widgets.dart';
 
 /// DATA & DOCUMENTS (datahome): school-wide data overview — a faithful port of
@@ -317,6 +318,151 @@ Color stageDotColor(CardJourney j) {
   return _red;
 }
 
+// ---------------------------------------------------------------------------
+// PR5 FINAL parity — UI truth: idcard_tracking/idcard_tracking_final.html
+// (owner-declared truth 2026-12-18). Sections: STATUS 644-654, progressHTML
+// 780-790, handoverHTML 854-863, cardHTML 864-905, compactCardHTML 906-955,
+// ROLE_GRANTS 804-812, can() 815, openMenu 1099-1125, cardAction 829-842.
+// ---------------------------------------------------------------------------
+
+/// `STATUS` map (final 644-654): label + tone. The tone drives the status
+/// block background (.tone-* 194-200) and the compact badge.
+const Map<String, (String, String)> kCardStatus =
+    <String, (String, String)>{
+  'INCOMPLETE': ('PROFILE INCOMPLETE', 'orange'),
+  'NOPHOTO': ('WITHOUT PHOTO', 'red'),
+  'COMPLETE': ('PROFILE COMPLETE!', 'green'),
+  'EDITSENT': ('EDIT SENT', 'blue'),
+  'PRINTING': ('IN PRINTING', 'green'),
+  'PRINTDONE': ('PRINTING DONE', 'blue'),
+  'TRANSIT': ('PACKED AND IN TRANSIT', 'amber'),
+  'DELIVERED': ('DELIVERED', 'emerald'),
+  'RECEIVED': ('RECEIVED', 'emerald'),
+};
+
+/// Prototype `--orange/--red/--green/--blue/--amber/--emerald/--brand`
+/// (tone-orange … tone-purple, final 194-200).
+const Map<String, Color> kToneColor = <String, Color>{
+  'orange': Color(0xFFF97316),
+  'red': Color(0xFFEF4444),
+  'green': Color(0xFF22C55E),
+  'blue': Color(0xFF3B82F6),
+  'amber': Color(0xFFF59E0B),
+  'emerald': Color(0xFF10B981),
+  'purple': _brand,
+};
+
+/// Compact short label (`shortLabel` final 911).
+String compactStatusLabel(String label) =>
+    label == 'PACKED AND IN TRANSIT' ? 'IN TRANSIT' : label;
+
+/// STATUS icon (final 900 / 914): alert for incomplete/nophoto, truck for
+/// transit, printer for printing, check-circle when the journey is complete.
+IconData cardStatusIcon(CardJourney j) {
+  if (j.stage >= 8) return Icons.check_circle;
+  if (j.kind == 'transit') return Icons.local_shipping;
+  if (j.kind == 'printing' || j.kind == 'printdone') return Icons.print;
+  if (j.kind == 'delivered') return Icons.inventory_2;
+  if (j.kind == 'incomplete' || j.kind == 'nophoto') return Icons.error_outline;
+  return Icons.check_circle;
+}
+
+/// `statusNote(s)` (final 843-853).
+String cardStatusNote(CardJourney j, {String? deliveredAt, String? receivedAt}) {
+  switch (j.status) {
+    case 'RECEIVED':
+      return receivedAt == null || receivedAt.isEmpty
+          ? 'Received at school'
+          : 'Received at school on $receivedAt';
+    case 'DELIVERED':
+      return deliveredAt == null || deliveredAt.isEmpty
+          ? 'Delivered by the vendor'
+          : 'Delivered on $deliveredAt';
+    case 'TRANSIT':
+      return 'Packed and in transit';
+    case 'PRINTDONE':
+      return 'Printing completed';
+    case 'PRINTING':
+      return 'Printing in progress';
+    case 'COMPLETE':
+      return 'Please check and send print';
+  }
+  return j.missing > 0
+      ? 'Please complete: ${j.missing} profile field(s)'
+      : 'Please check and send print';
+}
+
+/// ROLE_GRANTS (final 804-812) — granted card actions per role.
+const Map<String, List<String>> kRoleGrants = <String, List<String>>{
+  'principal': ['edit', 'sendprint', 'markreceived', 'requestedit', 'reprint'],
+  'vice_principal': ['edit', 'sendprint', 'markreceived', 'requestedit'],
+  'school_coordinator': ['edit', 'sendprint', 'markreceived', 'requestedit'],
+  'super_principal': ['delete', 'sendprint', 'markreceived', 'requestedit'],
+  'teacher': ['edit', 'sendprint', 'markreceived', 'requestedit'],
+  'staff': ['edit', 'markreceived', 'requestedit'],
+  'vendor': ['sendtransit', 'markdelivered'],
+  'student': <String>[],
+  'parent': <String>[],
+};
+
+/// `can(action)` (final 815): no role (null) = standalone demo → full access.
+bool canCard(String? role, String action) {
+  if (role == null) return true;
+  return (kRoleGrants[role] ?? const <String>[]).contains(action);
+}
+
+/// One 3-dot menu item (final `openMenu` 1103-1105).
+class CardMenuItem {
+  final String label;
+  final String action; // edit | delete | requestedit | reprint
+  final IconData icon;
+  final bool danger;
+  const CardMenuItem(this.label, this.action, this.icon, {this.danger = false});
+}
+
+/// OWNER GATING RULING (2026-12-18) — the 3-dot menu, stage-gated then
+/// role-filtered. `printing = stage >= 4` (send print done):
+///   stage < 4  → Edit + Delete      (till send print is not performed)
+///   stage == 4 → Request Edit only  (sent for print, not printed yet)
+///   stage >= 5 → Lost & Reprint     (printed / transit / delivered / received)
+/// An item whose action is not granted is dropped; no items → no menu.
+List<CardMenuItem> cardMenuItems(int stage, String? role) {
+  final List<CardMenuItem> items;
+  if (stage < 4) {
+    items = <CardMenuItem>[
+      const CardMenuItem('Edit', 'edit', Icons.edit_outlined),
+      const CardMenuItem('Delete', 'delete', Icons.delete_outline,
+          danger: true),
+    ];
+  } else if (stage == 4) {
+    // Sent for print, not printed yet (vendor / PM / admin) → request-edit only.
+    items = <CardMenuItem>[
+      const CardMenuItem('Request Edit', 'requestedit', Icons.edit_outlined),
+    ];
+  } else {
+    items = <CardMenuItem>[
+      const CardMenuItem('Request Edit', 'requestedit', Icons.edit_outlined),
+      const CardMenuItem('Lost & Reprint', 'reprint', Icons.refresh),
+    ];
+  }
+  return items.where((it) => canCard(role, it.action)).toList();
+}
+
+/// `nextLabel(s)` (final 775-779) — NO "Next: " prefix (owner rule).
+String nextStageLabel(CardJourney j) {
+  if (j.stage >= 8) return 'Journey complete';
+  return const <int, String>{
+        1: 'Profile Edited',
+        2: 'Photo Added',
+        3: 'Sent for Print',
+        4: 'Dispatched by Vendor',
+        5: 'Delivered by Vendor',
+        6: 'Received at School',
+        7: 'Received at School',
+      }[j.stage] ??
+      j.next;
+}
+
 /// ID CARD TRACKER (data · T4/T5): the prototype embeds
 /// `idcard_tracking/tracker_mobile.html`; the native port shows the LIVE
 /// student roster (GET /school/students) with a search box, All/Active/Inactive
@@ -375,10 +521,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   // which profile fields the detail card shows. Session-scoped (the prototype
   // keeps it in localStorage; there is no server route for it).
   final Set<String> _hiddenFields = <String>{};
-  // 'detail' | 'compact'. The prototype starts in the DETAIL CARD view
-  // (`tracker_mobile.html:796` `detailView:true`) — PR5 `data` and PR8
-  // `student` both render this tracker, so detail is the default for both.
-  String _view = 'detail';
+  // 'detail' | 'compact'. OWNER RULING 2026-12-18: the DEFAULT view is the
+  // COMPACT LIST (`idcard_tracking_final.html` opens on the list; the detail
+  // card is reached by a row tap, a `?student=` deep-link or the "Detailed
+  // card" toggle).
+  String _view = 'compact';
   String? _classFilter;
   // Per-student "Send for Print" in-flight flags (student id -> true). The
   // release is POST /school/students/:id/send-print (P1-3 §20.8 / D8) — the
@@ -421,7 +568,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+      // A fresh roster read re-tries the per-student detail reads too.
+      _fullFailed.clear();
+      _fullLoading.clear();
+    });
     try {
       // Role → endpoint (no invented route): the teacher app's roster is
       // GET /teacher/students (assigned classes only, server-scoped); every
@@ -630,6 +783,383 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
           backgroundColor: fail > 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary));
       await _load();
       await _loadShipments();
+    }
+  }
+
+  // ── PR5 FINAL parity helpers (UI truth: idcard_tracking_final.html) ────────
+
+  /// The tracker's ROLE_GRANTS key. The school app is the Principal scope
+  /// (prototype `?role=principal`); a teacher-scoped embed gets `teacher`
+  /// (no permanent delete, C24).
+  String get _role => widget.teacherEndpoint ? 'teacher' : 'principal';
+
+  /// Per-student full record (GET /school/students/:id) — the DETAIL card's
+  /// contact fields (DOB / phone / address) are deliberately NOT on the roster
+  /// projection (C28 §15.4), so the detail view reads them here once per
+  /// student and caches the result. A failure leaves the card's honest
+  /// "D.O.B. not set" state and hides the contact actions (never a fake number).
+  final Map<String, Map<String, dynamic>> _fullRows = <String, Map<String, dynamic>>{};
+  final Set<String> _fullLoading = <String>{};
+  final Set<String> _fullFailed = <String>{};
+
+  void _ensureFull(String id) {
+    if (id.isEmpty ||
+        _fullRows.containsKey(id) ||
+        _fullLoading.contains(id) ||
+        _fullFailed.contains(id)) {
+      return;
+    }
+    _fullLoading.add(id);
+    widget.api.schoolStudent(id).then((row) {
+      if (!mounted) return;
+      setState(() {
+        _fullRows[id] = row;
+        _fullLoading.remove(id);
+      });
+    }).catchError((Object _) {
+      if (!mounted) return;
+      // One failed read is not retried from the build loop (that would spin
+      // forever); the card keeps its honest unset state until the next _load.
+      setState(() {
+        _fullFailed.add(id);
+        _fullLoading.remove(id);
+      });
+    });
+  }
+
+  /// The roster row merged with the full record (full record wins on a key it
+  /// actually carries a value for) — one map the detail card renders from.
+  Map<String, dynamic> _merged(Map<String, dynamic> m) {
+    final full = _fullRows[(m['id'] ?? '').toString()];
+    if (full == null) return m;
+    final out = <String, dynamic>{...m};
+    full.forEach((k, v) {
+      if (v == null) return;
+      if (v is String && v.isEmpty) return;
+      out[k] = v;
+    });
+    return out;
+  }
+
+  /// The student's shipment (GET /client/shipments) — the handover strip.
+  Map<String, dynamic>? _ship(Map<String, dynamic> m) => _shipmentForStudent(m);
+
+  /// Real external launch: `tel:` / `https://wa.me/<digits>` / `sms:` — the
+  /// prototype's toast was a mockup; the owner asked for the REAL intent
+  /// (open_link_web). The native stub reports failure → honest note, never a
+  /// fake "sent".
+  Future<void> _launch(String url, String label) async {
+    final ok = await openExternal(url);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('$label could not open on this device — open it on '
+              'your phone browser.'),
+          backgroundColor: Colors.orange));
+    }
+  }
+
+  Future<void> _call(String phone) =>
+      _launch('tel:${phone.replaceAll(RegExp(r'[^0-9+]'), '')}', 'Call');
+  Future<void> _whatsapp(String phone) {
+    var d = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (d.length == 10) d = '91$d'; // India default when no country code
+    return _launch('https://wa.me/$d', 'WhatsApp');
+  }
+
+  Future<void> _sms(String phone) =>
+      _launch('sms:${phone.replaceAll(RegExp(r'[^0-9+]'), '')}', 'Message');
+
+  /// 3-dot menu (final `openMenu` 1099-1125) — stage-gated + role-filtered;
+  /// NO granted item → the menu does not open at all (line 1107).
+  Future<void> _menu(Map<String, dynamic> m) async {
+    final j = cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>());
+    final items = cardMenuItems(j.stage, _role);
+    if (items.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        void closeThen(VoidCallback fn) {
+          Navigator.of(ctx).pop();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) fn();
+          });
+        }
+
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            children: [
+              for (final it in items)
+                ListTile(
+                  dense: true,
+                  leading: Icon(it.icon,
+                      size: 20, color: it.danger ? cs.error : cs.primary),
+                  title: Text(it.label,
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: it.danger ? cs.error : cs.onSurface)),
+                  subtitle: Text(
+                      switch (it.action) {
+                        'requestedit' => 'Tracked as SCHOOL fault',
+                        'reprint' => 'Tracked as STUDENT fault',
+                        _ => '',
+                      },
+                      style:
+                          TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+                  onTap: () => closeThen(() {
+                    switch (it.action) {
+                      case 'edit':
+                        _editProfile(m);
+                      case 'delete':
+                        _deleteStudent(m);
+                      case 'requestedit':
+                        _requestEdit(m);
+                      case 'reprint':
+                        _lostReprint(m);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// DELETE (stage < 4 only, `student.soft_delete`) — DELETE
+  /// /school/students/:id (school-data.controller.ts:173, soft delete +
+  /// audited). The confirm dialog is the prototype's "Delete student?".
+  Future<void> _deleteStudent(Map<String, dynamic> m) async {
+    final id = (m['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: const Text('Delete student?'),
+        content: Text('${m['fullName'] ?? 'Student'} '
+            '(${m['admissionNo'] ?? id}) will be removed from the list. '
+            'This is a soft delete on the server.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _red),
+              onPressed: () => Navigator.of(dctx).pop(true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    try {
+      await widget.api.deleteStudent(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Student deleted — ${m['fullName'] ?? ''}'),
+          backgroundColor: Theme.of(context).colorScheme.primary));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not delete: '
+              '${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error));
+    }
+  }
+
+  /// REQUEST EDIT (stage >= 4) — POST /corrections (corrections.controller.ts
+  /// `@Post()`), `fault_party:'school'` = "tracked as SCHOOL fault" (final
+  /// 1121). The school-office raiser sends NO `raised_by_role` (the DTO only
+  /// accepts student|parent|teacher; the backend derives the raiser from the
+  /// token) — the server's own message is surfaced on any failure.
+  Future<void> _requestEdit(Map<String, dynamic> m) async {
+    final id = (m['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    const fields = <(String, String)>[
+      ('full_name', 'Full name'),
+      ('date_of_birth', 'Date of birth'),
+      ('class_section', 'Class / section'),
+      ('guardian_name', 'Guardian / father name'),
+      ('blood_group', 'Blood group'),
+      ('address', 'Address'),
+      ('other', 'Other (see note)'),
+    ];
+    var field = fields.first.$1;
+    final noteC = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => StatefulBuilder(builder: (dctx, setD) {
+        return AlertDialog(
+          title: const Text('Request Edit'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${m['fullName'] ?? 'Student'} · tracked as SCHOOL fault',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: Theme.of(dctx).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: field,
+                decoration: const InputDecoration(labelText: 'Field to correct'),
+                items: [
+                  for (final f in fields)
+                    DropdownMenuItem(value: f.$1, child: Text(f.$2)),
+                ],
+                onChanged: (v) => setD(() => field = v ?? field),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: noteC,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'What is wrong? (note)',
+                    hintText: 'e.g. father name spelling'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dctx).pop(false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.of(dctx).pop(true),
+                child: const Text('Send request')),
+          ],
+        );
+      }),
+    );
+    if (go != true || !mounted) return;
+    try {
+      await widget.api.raiseCorrection(
+        studentId: id,
+        field: field,
+        note: noteC.text.trim(),
+        raisedByRole: null, // school-office raiser — derived from the token
+        faultParty: 'school',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Edit requested — tracked as SCHOOL fault '
+              '(${m['fullName'] ?? ''})'),
+          backgroundColor: Theme.of(context).colorScheme.primary));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Request Edit failed: '
+              '${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error));
+    }
+  }
+
+  /// LOST & REPRINT (stage >= 5) — POST /reprint (reprint.controller.ts:80,
+  /// school office is a SCHOOL_REQUESTER_ROLE). The DTO needs the student's
+  /// print order, resolved from GET /client/orders by `projectId`; no order →
+  /// an honest block naming the missing link (never a fake request).
+  Future<void> _lostReprint(Map<String, dynamic> m) async {
+    final id = (m['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    const reasons = <(String, String)>[
+      ('lost_damaged', 'Lost / damaged'),
+      ('changed_photo', 'Changed photo'),
+      ('production_defect', 'Production defect'),
+      ('school_data_error', 'School data error'),
+      ('other', 'Other'),
+    ];
+    var reason = reasons.first.$1;
+    final noteC = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => StatefulBuilder(builder: (dctx, setD) {
+        return AlertDialog(
+          title: const Text('Lost & Reprint'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${m['fullName'] ?? 'Student'} · tracked as STUDENT fault',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: Theme.of(dctx).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: reason,
+                decoration: const InputDecoration(labelText: 'Reason'),
+                items: [
+                  for (final r in reasons)
+                    DropdownMenuItem(value: r.$1, child: Text(r.$2)),
+                ],
+                onChanged: (v) => setD(() => reason = v ?? reason),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: noteC,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'Note (evidence / remark)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dctx).pop(false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.of(dctx).pop(true),
+                child: const Text('Raise reprint')),
+          ],
+        );
+      }),
+    );
+    if (go != true || !mounted) return;
+    final pid = (m['projectId'] ?? '').toString();
+    String? orderId;
+    try {
+      final orders = await widget.api.clientOrders();
+      for (final raw in orders) {
+        final o = (raw as Map).cast<String, dynamic>();
+        if ((o['projectId'] ?? '').toString() == pid) {
+          orderId = (o['id'] ?? '').toString();
+          break;
+        }
+      }
+    } catch (_) {
+      orderId = null;
+    }
+    if (orderId == null || orderId.isEmpty) {
+      if (!mounted) return;
+      showHonestBlocked(context,
+          title: 'Lost & Reprint',
+          body: 'No print order is linked to this student\'s project yet, so '
+              'a reprint cannot reference it (POST /reprint needs order_id). '
+              'Backend ask: expose the student→order link on the roster.');
+      return;
+    }
+    try {
+      await widget.api.createReprint(
+        orderId: orderId,
+        studentId: id,
+        reason: reason,
+        note: noteC.text.trim(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Reprint raised (pending school approval) — '
+              '${m['fullName'] ?? ''}'),
+          backgroundColor: Theme.of(context).colorScheme.primary));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Lost & Reprint failed: '
+              '${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error));
     }
   }
 
@@ -871,7 +1401,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                         ),
                         child: Column(
                           children: [
-                            Text('No students match this filter.',
+                            Text('No cards match this filter.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                     fontSize: 12.5, color: cs.onSurfaceVariant)),
@@ -1016,6 +1546,20 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         const SizedBox(width: 10),
         _viewToggle(context, cs),
         const SizedBox(width: 8),
+        // Prototype top bar "Compact list" / "Detailed card" — an explicit
+        // labelled switch next to the icon toggle (final header 979-980).
+        TextButton(
+          onPressed: () => setState(
+              () => _view = _view == 'detail' ? 'compact' : 'detail'),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 34),
+          ),
+          child: Text(_view == 'detail' ? 'Compact list' : 'Detailed card',
+              style: const TextStyle(fontSize: 11.5)),
+        ),
+        const SizedBox(width: 8),
         // Bulk Mark Delivered (REAL API): records the vendor / shipment-company
         // delivery acknowledgement for every pending shipment via
         // POST /orders/shipments/:id/receipt action='confirm_full'. Disabled
@@ -1038,27 +1582,28 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Prototype sort labels (`tracker_mobile.html` sort sheet).
+  /// Prototype sort labels (`tracker_mobile.html:1786-1800`).
   static const Map<String, String> _sorts = {
     'smart': 'Smart priority',
     'new': 'Newest first',
     'old': 'Oldest first',
     'admission': 'ADM number',
     'incomplete': 'Incomplete first',
-    'name': 'Name A–Z',
+    'name': 'Name (A–Z)',
   };
 
   String get _sortLabel => _sorts[_sort] ?? 'Sort by';
 
-  /// Prototype stage-filter list with live counts (`countFor`).
+  /// Prototype stage-filter list with live counts (`countFor`), in the
+  /// prototype's own order.
   static const List<(String, String)> _stageFilters = [
     ('all', 'All'),
-    ('incomplete', 'Profile incomplete'),
-    ('notprinted', 'Not printed'),
-    ('delivered', 'Delivered'),
-    ('received', 'Received'),
     ('active', 'Active'),
     ('inactive', 'Inactive'),
+    ('incomplete', 'Incomplete'),
+    ('notprinted', 'Not Printed'),
+    ('delivered', 'Delivered'),
+    ('received', 'Received'),
   ];
 
   /// Live count for a stage filter over the current query + class scope
@@ -1132,6 +1677,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                   ],
                 ),
                 const SizedBox(height: 4),
+                Text('Organise the student list.',
+                    style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 10),
                 Text('Sort by',
                     style: TextStyle(
                         fontSize: 10,
@@ -1296,153 +1844,165 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Prototype `openMenu` (3-dot). Every entry either calls a REAL endpoint or
-  /// states the exact reason it cannot (no route / vendor-scope C22) — never a
-  /// dead tap and never a fake success.
-  Future<void> _menu(Map<String, dynamic> m) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      constraints: const BoxConstraints(maxWidth: 520),
-      builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
-        // Close the sheet FIRST, then run the action on the next frame — a
-        // `maybePop` + immediate push would pop the newly pushed route instead.
-        void closeThen(VoidCallback fn) {
-          Navigator.of(ctx).pop();
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) fn();
-          });
-        }
-
-        Widget item(IconData icon, String label, String sub, VoidCallback? fn) {
-          return ListTile(
-            dense: true,
-            leading: Icon(icon, size: 20, color: fn == null ? cs.outline : cs.primary),
-            title: Text(label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: fn == null ? cs.onSurfaceVariant : cs.onSurface)),
-            subtitle: sub.isEmpty
-                ? null
-                : Text(sub,
-                    style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
-            onTap: () => closeThen(fn ??
-                () => showHonestBlocked(context, title: label, body: sub)),
-          );
-        }
-
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            children: [
-              if (widget.onEditStudent != null)
-                item(Icons.edit_outlined, 'Edit profile', '', () => _editProfile(m)),
-              item(Icons.assignment_return_outlined, 'Request Edit', 'Tracked as SCHOOL fault',
-                  () => showHonestBlocked(context,
-                      title: 'Request Edit',
-                      body: 'Tracked as SCHOOL fault — but there is no per-student '
-                          'fault/re-edit route yet (backend ask: POST '
-                          '/school/students/:id/reedit).')),
-              item(Icons.replay_outlined, 'Lost & Reprint', 'Tracked as STUDENT fault',
-                  () => showHonestBlocked(context,
-                      title: 'Lost & Reprint',
-                      body: 'Tracked as STUDENT fault — the real reprint route is '
-                          'batch-level (POST /reprint, needs a QC failure reference), '
-                          'so a per-student reprint cannot be requested here.')),
-              item(Icons.local_shipping_outlined, 'Send in Transit',
-                  'Vendor action — C22 (403 for the school app)',
-                  () => showHonestBlocked(context,
-                      title: 'Send in Transit',
-                      body: 'BLOCKED_SCOPE: dispatch is the VENDOR action '
-                          '(POST /orders/:orderId/dispatch, vendor scope — C22). '
-                          'The school app cannot move a card into transit.')),
-              item(Icons.ios_share, 'Share / parent links', '', () {
-                CardShareSheet.show(context,
-                    api: widget.api, student: m, shipment: _shipmentForStudent(m));
-              }),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// Compact single-line student row (prototype `.crow`): photo circle + stage
-  /// dot, name, ADM·class·missing sub-line, 8-segment mini progress and the
-  /// derived status pill + "N/8". Tap opens the student detail.
+  /// COMPACT LIST card — UI truth `idcard_tracking_final.html`
+  /// `compactCardHTML` (906-955) + the responsive CSS (449-496):
+  ///   row 1: `.wav` 64×64 gradient avatar (tap → lightbox) | `.wcol-info`
+  ///          (name · ADM|Class · Father · status badge)
+  ///   row 2: `.wact-row` (quick icons call/msg/wa/share + green progress box
+  ///          "N OF 8 STAGES" / next label / 8-seg bar) then the status badge
+  ///   row 3: `.wbtn-row` Edit (blue outline) + Delete (red, only when granted)
+  ///          + the per-status primary action (.wbtn.send #4CAF50).
+  /// This is the DEFAULT view (owner ruling 2026-12-18).
   Widget _compactCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
       CardJourney j) {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final adm = s(m['admissionNo']);
     final cls = s(m['className']);
-    final parts = <String>[
-      if (adm.isNotEmpty) adm,
-      if (cls.isNotEmpty) cls,
-    ];
-    final (_, missingTone) = journeyPillColors('incomplete');
+    final father = s(m['father']).isNotEmpty ? s(m['father']) : s(m['guardian']);
+    final phone = s(m['parentMobile']).isNotEmpty
+        ? s(m['parentMobile'])
+        : s(m['fatherWhatsapp']);
+    final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
+    final warn = j.missing > 0;
+
+    Widget quick(IconData icon, String action, Color color) => GestureDetector(
+          onTap: () => switch (action) {
+            'call' => _call(phone),
+            'message' => _sms(phone),
+            'whatsapp' => _whatsapp(phone),
+            _ => CardShareSheet.show(context,
+                api: widget.api, student: m, shipment: _ship(m)),
+          },
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: cs.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Icon(icon, size: 16, color: color),
+          ),
+        );
+
     return GestureDetector(
       onTap: () => _openDetail(m),
       child: Container(
-        padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
           color: cs.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: cs.outlineVariant),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(.04),
-                blurRadius: 3,
-                offset: const Offset(0, 1)),
-          ],
         ),
-        child: Row(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
           children: [
-            _avatar(cs, name, 42, stageDotColor(j)),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 11, 6),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: cs.onSurface)),
-                  const SizedBox(height: 1),
-                  Text(
-                    parts.join(' · ') +
-                        (j.missing > 0 ? ' · ${j.missing} missing' : ''),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color:
-                            j.missing > 0 ? missingTone : cs.onSurfaceVariant),
+                  GestureDetector(
+                    onTap: () => _openDetail(m),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1E90FF), Color(0xFF0A2A66)],
+                        ),
+                        borderRadius: BorderRadius.all(Radius.circular(8)),
+                      ),
+                      child: Icon(Icons.person, size: 32, color: Colors.white),
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  _segBar(cs, j.stage, mini: true),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 3),
+                        _wrow(Icons.event, adm.isEmpty ? 'ADM —' : adm),
+                        _wrow(Icons.school_outlined,
+                            '${cls.isEmpty ? '—' : cls}'),
+                        _wrow(Icons.person_outline,
+                            'Father: ${father.isEmpty ? '—' : father}'),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _statusPill(j),
-                const SizedBox(height: 5),
-                Text('${j.stage}/8',
-                    style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        color: cs.onSurfaceVariant)),
-              ],
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerLowest,
+                border: Border(top: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (phone.isNotEmpty) ...[
+                        quick(Icons.phone, 'call', const Color(0xFF1E5EFF)),
+                        const SizedBox(width: 6),
+                        quick(Icons.sms_outlined, 'message',
+                            const Color(0xFF2E9E5B)),
+                        const SizedBox(width: 6),
+                        quick(Icons.chat, 'whatsapp', const Color(0xFF25D366)),
+                        const SizedBox(width: 6),
+                      ],
+                      quick(Icons.share_outlined, 'share',
+                          const Color(0xFF1E5EFF)),
+                      const SizedBox(width: 10),
+                      // Prototype `.wprog-box` (414-422): green box, count
+                      // line + next label, 8-seg bar.
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F5E9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${j.stage} OF 8 STAGES',
+                                  style: const TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF2E7D32))),
+                              Text(nextStageLabel(j),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 9,
+                                      color: Color(0xFF2E7D32))),
+                              const SizedBox(height: 3),
+                              _segBar(cs, j.stage, mini: true),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  _compactStatusBadge(cs, label, tone, j),
+                  const SizedBox(height: 7),
+                  _compactActionRow(cs, m, j),
+                ],
+              ),
             ),
           ],
         ),
@@ -1450,312 +2010,145 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Detailed student card (prototype `.card` — `tracker_mobile.html:1011`):
-  /// photo-col + live profile fields, derived 8-stage progress + next action,
-  /// honest logistics note, the derived STATUS pill, and the two actions
-  /// (Edit Profile → PATCH /school/students/:id, Send for Print →
-  /// POST /school/students/:id/send-print). This is the DEFAULT view
-  /// (prototype `detailView:true`). A field the server DTO does not project
-  /// renders an honest '—' — never invented (C28).
-  Widget _detailCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
-      CardJourney j) {
-    String s(dynamic v) => (v == null) ? '' : v.toString();
-    final name = s(m['fullName']);
-    final adm = s(m['admissionNo']);
-    final cls = s(m['className']);
-    // Prototype FORM_FIELDS order (Class · Father · Blood · DOB · Mother ·
-    // Contact · Address). `guardian` IS the school's father/guardian column;
-    // the rest are projected only once the roster DTO carries them — until
-    // then they render '—' (honest, never a sample value).
-    final father = s(m['father']).isNotEmpty ? s(m['father']) : s(m['guardian']);
-    final mother = s(m['mother']);
-    final blood = s(m['bloodGroup']);
-    final dob = s(m['dateOfBirth']);
-    final contact = s(m['parentMobile']);
-    final address = s(m['address']);
-    final (pb, pf) = journeyPillColors(j.kind);
-    // Prototype Form Settings: a field switched off there is not rendered at
-    // all (the choice is device-scoped, see `_formSettingsSheet`).
-    Widget fieldRow(IconData icon, String v, String key) {
-      if (_hiddenFields.contains(key)) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+  /// `.wrow` (final 391-393): 12px icon + one ellipsised line.
+  Widget _wrow(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 2),
         child: Row(
           children: [
-            Icon(icon, size: 14, color: cs.onSurfaceVariant),
-            const SizedBox(width: 6),
+            Icon(icon, size: 12, color: const Color(0xFF1E5EFF)),
+            const SizedBox(width: 4),
             Expanded(
-              child: Text(v.isEmpty ? '—' : v,
+              child: Text(text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface)),
+                  style: const TextStyle(
+                      fontSize: 10.5, color: Color(0xFF1A237E))),
             ),
           ],
         ),
       );
-    }
 
+  /// `.wstatus-badge` (428-433): warn "Incomplete • N missing" / ok label.
+  Widget _compactStatusBadge(ColorScheme cs, String label, String tone,
+      CardJourney j) {
+    final warn = j.missing > 0;
+    final bg = warn ? const Color(0xFFFDE8E8) : const Color(0xFFE8F5E9);
+    final fg = warn ? const Color(0xFFD93025) : const Color(0xFF2E7D32);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(warn ? Icons.error_outline : cardStatusIcon(j),
+              size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(warn ? 'Incomplete • ${j.missing} missing'
+              : compactStatusLabel(label),
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+        ],
+      ),
+    );
+  }
+
+  /// `.wbtn-row` / `.wbtn-col` (434-444): OWNER stage gating (2026-12-18) —
+  ///   stage < 4  → Edit + Delete (granted only) + Send Print
+  ///   stage == 4 → Request Edit (sent for print, not printed yet)
+  ///   stage >= 5 → the per-status primary (Mark Done / Send Transit /
+  ///                Mark Delivered / Mark Received)
+  ///   stage == 8 → Request Edit + Lost & Reprint (RECEIVED)
+  Widget _compactActionRow(
+      ColorScheme cs, Map<String, dynamic> m, CardJourney j) {
+    final items = <Widget>[
+      // RECEIVED (stage 8) → Request Edit + Lost & Reprint (final 934).
+      if (j.stage >= 8) ...[
+        if (canCard(_role, 'requestedit'))
+          _wbtn(cs, 'Request Edit', Icons.edit_outlined,
+              const Color(0xFF4CAF50),
+              onTap: () => _requestEdit(m)),
+        if (canCard(_role, 'reprint'))
+          _wbtn(cs, 'Lost & Reprint', Icons.refresh,
+              const Color(0xFF4CAF50),
+              onTap: () => _lostReprint(m)),
+      ] else if (j.stage >= 5) ...[
+        // Printed / transit / delivered → the per-status primary (cardAction).
+        if (j.status == 'PRINTING' && canCard(_role, 'markdone'))
+          _wbtn(cs, 'Mark Done', Icons.check, const Color(0xFF4CAF50)),
+        if (j.status == 'PRINTDONE' && canCard(_role, 'sendtransit'))
+          _wbtn(cs, 'Send Transit', Icons.send, const Color(0xFF4CAF50)),
+        if (j.status == 'TRANSIT' && canCard(_role, 'markdelivered'))
+          _wbtn(cs, 'Mark Delivered', Icons.local_shipping,
+              const Color(0xFF4CAF50)),
+        if (j.status == 'DELIVERED' && canCard(_role, 'markreceived'))
+          _wbtn(cs, 'Mark Received', Icons.check, const Color(0xFF4CAF50),
+              onTap: () => _markReceived(m)),
+      ] else if (j.stage == 4) ...[
+        // Sent for print, not printed yet → Request Edit only (owner A.2).
+        if (canCard(_role, 'requestedit'))
+          _wbtn(cs, 'Request Edit', Icons.edit_outlined,
+              const Color(0xFF4CAF50),
+              onTap: () => _requestEdit(m)),
+      ] else ...[
+        // Before send print → Edit + Delete (granted only) + Send Print.
+        if (canCard(_role, 'edit'))
+          _wbtn(cs, 'Edit', Icons.edit_outlined, const Color(0xFF1976D2),
+              outline: true, onTap: () => _editProfile(m)),
+        if (canCard(_role, 'delete'))
+          _wbtn(cs, null, Icons.delete_outline, const Color(0xFFD32F2F),
+              outline: true, onTap: () => _deleteStudent(m)),
+        if (canCard(_role, 'sendprint'))
+          _wbtn(cs, 'Send Print', Icons.send, const Color(0xFF4CAF50),
+              onTap: () => _sendForPrinting(m)),
+      ],
+    ];
+    if (items.isEmpty) {
+      return Text('View-only for this role (C28)',
+          style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant));
+    }
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          if (i == items.length - 1)
+            Expanded(child: items[i])
+          else
+            Flexible(fit: FlexFit.loose, child: items[i]),
+        ],
+      ],
+    );
+  }
+
+  /// `.wbtn` (437-444): radius 8, 9.5px/700; `.edit` = white + #1976D2,
+  /// `.del` = white + #D32F2F, `.send` = #4CAF50 white text.
+  Widget _wbtn(ColorScheme cs, String? label, IconData icon, Color fg,
+      {bool outline = false, VoidCallback? onTap}) {
     return GestureDetector(
-      onTap: () => _openDetail(m),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        height: 30,
+        padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 6),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: cs.outlineVariant),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(.04),
-                blurRadius: 3,
-                offset: const Offset(0, 1)),
-          ],
+          color: outline ? cs.surface : fg,
+          borderRadius: BorderRadius.circular(8),
+          border: outline ? Border.all(color: fg) : null,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (j.missing > 0)
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: pb, borderRadius: BorderRadius.circular(999)),
-                    child: Text('${j.missing} missing',
-                        style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: pf)),
-                  ),
-                  // Call / More are intentionally absent: contact is C31-masked
-                  // and no per-student action menu exists in the school app.
-                ],
-              ),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    _avatar(cs, name, 56, stageDotColor(j)),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(999)),
-                      child: Text(adm.isEmpty ? 'ADM —' : 'ADM $adm',
-                          style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurfaceVariant)),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: cs.onSurface)),
-                      const SizedBox(height: 8),
-                      fieldRow(Icons.school_outlined, cls, 'cls'),
-                      fieldRow(Icons.person_outline, father, 'father'),
-                      fieldRow(Icons.bloodtype_outlined, blood, 'blood'),
-                      fieldRow(Icons.cake_outlined, dob, 'dob'),
-                      fieldRow(Icons.person_outline, mother, 'mother'),
-                      fieldRow(Icons.phone_outlined, contact, 'contact'),
-                      fieldRow(Icons.place_outlined, address, 'address'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text('${j.stage} OF 8 STAGES',
+            Icon(icon, size: 13, color: outline ? fg : Colors.white),
+            if (label != null) ...[
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .4,
-                        color: cs.onSurfaceVariant)),
-                const Spacer(),
-                Flexible(
-                  child: Text(
-                      j.stage == 8 ? '100% · Complete' : 'Next: ${j.next}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _segBar(cs, j.stage, mini: false),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10)),
-              child: Row(
-                children: [
-                  Icon(Icons.local_shipping_outlined,
-                      size: 14, color: cs.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      j.stage >= 7
-                          ? 'Delivered — shipment tracking is per-batch, not on '
-                              'this student record (C28).'
-                          : 'No shipment tracking on this student record yet (C28).',
-                      style: TextStyle(
-                          fontSize: 9.5, color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text('STATUS',
-                    style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .4,
-                        color: cs.onSurfaceVariant)),
-                const SizedBox(width: 8),
-                _statusPill(j),
-                const Spacer(),
-                // Prototype `openMenu` trigger (`data-act="menu"`): Edit /
-                // Request Edit / Lost & Reprint / Send in Transit / Share.
-                // Contact actions (WhatsApp / Call) are intentionally absent —
-                // the phone is C31-masked and never in this DTO.
-                Tooltip(
-                  message: 'More actions',
-                  child: InkWell(
-                    onTap: () => _menu(m),
-                    borderRadius: BorderRadius.circular(999),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(Icons.more_vert,
-                          size: 16, color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // Edit Profile (REAL API): PATCH /school/students/:id (C24 —
-            // admissionNo never editable). Hidden for a scope without
-            // `student.edit` (teacher) so the button is never a dead control.
-            if (widget.onEditStudent != null)
-              OutlinedButton.icon(
-                onPressed: _savingEdit.contains((m['id'] ?? '').toString())
-                    ? null
-                    : () => _editProfile(m),
-                icon: _savingEdit.contains((m['id'] ?? '').toString())
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit Profile'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 42),
-                ),
-              ),
-            if (widget.onEditStudent != null) const SizedBox(height: 8),
-            // Send for Print (REAL API): POST /school/students/:id/send-print.
-            // This is the school's explicit release the vendor card-build gate
-            // (cards.buildCard) requires (P1-3 §20.8 / D8). Disabled once the
-            // card is already released (stage >= 4) or while in flight.
-            FilledButton.icon(
-              onPressed: (j.stage >= 4 ||
-                      _sendingPrint.contains((m['id'] ?? '').toString()))
-                  ? null
-                  : () => _sendForPrinting(m),
-              icon: _sendingPrint.contains((m['id'] ?? '').toString())
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(
-                      j.stage >= 4
-                          ? Icons.check_circle_outline
-                          : Icons.local_print_shop_outlined,
-                      size: 18),
-              label: Text(j.stage >= 4
-                  ? 'Sent for print'
-                  : (_sendingPrint.contains((m['id'] ?? '').toString())
-                      ? 'Sending…'
-                      : 'Send for Print')),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 42),
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Mark Received (REAL API): POST /orders/shipments/:id/receipt
-            // action='distribute' level='teacher' — the teacher/staff FINAL
-            // confirmation at class distribution. Enabled only once the card
-            // is delivered (stage 7) and not yet received (stage < 8). Honest
-            // C28: the underlying shipment is class/batch-level, so this one
-            // action is the class-distribution moment (marks the class's
-            // students received together); a single-student G7 shipment marks
-            // just that student.
-            OutlinedButton.icon(
-              onPressed: (j.stage != 7 ||
-                      _markingReceived.contains((m['id'] ?? '').toString()))
-                  ? null
-                  : () => _markReceived(m),
-              icon: _markingReceived.contains((m['id'] ?? '').toString())
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(
-                      j.stage >= 8
-                          ? Icons.fact_check_outlined
-                          : Icons.inventory_2_outlined,
-                      size: 18),
-              label: Text(j.stage >= 8
-                  ? 'Received'
-                  : (j.stage == 7
-                      ? 'Mark Received'
-                      : 'Awaiting delivery')),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 42),
-              ),
-            ),
-            // Prototype "Not Received" (only while DELIVERED): the dialog is
-            // titled "Send Back to Printing". That move is the VENDOR's
-            // production action (C22), so it is an honest BLOCKED_SCOPE — the
-            // school app never fakes a send-back.
-            if (j.stage == 7) ...[
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: () => showHonestBlocked(context,
-                    title: 'Send Back to Printing',
-                    body: 'BLOCKED_SCOPE: sending a card back to production is '
-                        'the VENDOR action (C22 — POST /orders/:orderId/mark-ready '
-                        'is vendor scope). Report it instead: the real reprint '
-                        'route is batch-level (POST /reprint, QC reference).'),
-                icon: const Icon(Icons.undo, size: 16, color: _red),
-                label: const Text('Not Received',
-                    style: TextStyle(fontSize: 12.5, color: _red)),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: outline ? fg : Colors.white)),
               ),
             ],
           ],
@@ -1764,13 +2157,664 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Initials avatar with a stage dot (prototype photo circle) — the shared
-  /// `_initialsAvatar` used by both the card and the PR8 popup.
-  Widget _avatar(ColorScheme cs, String name, double size, Color dot) =>
-      _initialsAvatar(cs, name, size, dot);
+  /// DETAIL CARD — UI truth `cardHTML` (final 864-905):
+  ///   `.card-grid` 96px 1fr 34px, gap 10, padding 12
+  ///   `.photo-col` 96×96 photo (tap → lightbox) + `.adm-pill` + `.miss-pill`
+  ///   `.fields`    name-box + 3-dot · D.O.B. · class · father · mother ·
+  ///                phone (tel: link) · address
+  ///   `.action-col` Call · WhatsApp · Message · Share (32×32, radius 8;
+  ///                WhatsApp #25D366; contact ones only when a phone exists)
+  ///   `progressHTML` "N OF 8 STAGES" + next label + 8-seg bar (stage tooltip)
+  ///   `handoverHTML` track · vendor + live dot + Dispatched/Delivered/Received
+  ///   `.status`     tone block "STATUS" + label · note · per-status actions
+  Widget _detailCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
+      CardJourney j) {
+    // The contact fields (DOB/phone/address) are NOT on the roster projection —
+    // read them once from GET /school/students/:id (cached in `_fullRows`).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ensureFull((m['id'] ?? '').toString());
+    });
+    final full = _merged(m);
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(full['fullName']);
+    final adm = s(full['admissionNo']);
+    final cls = s(full['className']);
+    final dob = s(full['dateOfBirth']).isNotEmpty
+        ? s(full['dateOfBirth'])
+        : s(full['dob']);
+    final father = s(full['fatherName']).isNotEmpty
+        ? s(full['fatherName'])
+        : (s(full['father']).isNotEmpty ? s(full['father']) : s(full['guardian']));
+    final mother = s(full['motherName']).isNotEmpty
+        ? s(full['motherName'])
+        : s(full['mother']);
+    final phone = s(full['parentMobile']).isNotEmpty
+        ? s(full['parentMobile'])
+        : (s(full['fatherWhatsapp']).isNotEmpty
+            ? s(full['fatherWhatsapp'])
+            : s(full['motherMobile']));
+    final address = s(full['address']);
+    final ship = _ship(m);
+    final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
 
-  /// 8-segment mini/detail progress bar. Segments 1..stage are filled; 5 & 6
-  /// stay empty because production/dispatch are per-batch (C28 honest).
+    Widget field(IconData icon, String value, {bool unset = false, bool wrap = false}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            crossAxisAlignment:
+                wrap ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              Icon(icon, size: 14, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(value.isEmpty ? '—' : value,
+                    maxLines: wrap ? 3 : 1,
+                    overflow: wrap ? TextOverflow.visible : TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        fontStyle: unset ? FontStyle.italic : FontStyle.normal,
+                        color: unset ? _orange : cs.onSurface)),
+              ),
+            ],
+          ),
+        );
+
+    Widget caBtn(IconData icon, Color color, VoidCallback? onTap,
+            {String? tip}) =>
+        Tooltip(
+          message: tip ?? '',
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 32,
+              height: 32,
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Icon(icon, size: 16, color: color),
+            ),
+          ),
+        );
+
+    // `.status` footer (final 899-904).
+    final actions = _detailStatusActions(cs, full, j);
+
+    return GestureDetector(
+      onTap: () => _openDetail(m),
+      child: Container(
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // `.photo-col`
+                  SizedBox(
+                    width: 96,
+                    child: Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () => _openDetail(m),
+                          child: Container(
+                            width: 96,
+                            height: 96,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE9FE),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: cs.outlineVariant, width: 2),
+                            ),
+                            child: Stack(
+                              children: [
+                                Center(
+                                  child: Text(
+                                    name.isEmpty
+                                        ? '?'
+                                        : name
+                                            .split(' ')
+                                            .where((w) => w.isNotEmpty)
+                                            .take(2)
+                                            .map((w) => w[0])
+                                            .join()
+                                            .toUpperCase(),
+                                    style: const TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w700,
+                                        color: _brand),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 2,
+                                  right: 2,
+                                  child: Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: stageDotColor(j),
+                                      shape: BoxShape.circle,
+                                      border:
+                                          Border.all(color: cs.surface, width: 3),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                              color: cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(999)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.event, size: 11, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(adm.isEmpty ? 'ADM —' : adm,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: cs.onSurfaceVariant)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (j.missing > 0) ...[
+                          const SizedBox(height: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(999)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    size: 10, color: Color(0xFF92400E)),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text('${j.missing} missing',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF92400E))),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  // `.fields`
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: cs.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border:
+                                      Border.all(color: cs.outlineVariant),
+                                ),
+                                child: Text(name,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: cs.onSurface)),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            _menuBtn(cs, m, j),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        field(Icons.event, dob.isEmpty ? 'D.O.B. not set' : dob,
+                            unset: dob.isEmpty),
+                        if (!_hiddenFields.contains('cls'))
+                          field(Icons.school_outlined, cls),
+                        if (!_hiddenFields.contains('father'))
+                          field(Icons.person_outline, father),
+                        if (!_hiddenFields.contains('mother'))
+                          field(Icons.sentiment_satisfied_alt, mother),
+                        if (!_hiddenFields.contains('contact'))
+                          GestureDetector(
+                            onTap: phone.isEmpty ? null : () => _call(phone),
+                            child: field(Icons.phone_outlined, phone,
+                                unset: phone.isEmpty),
+                          ),
+                        if (!_hiddenFields.contains('address'))
+                          field(Icons.place_outlined, address, wrap: true),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  // `.action-col`
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (phone.isNotEmpty) ...[
+                        caBtn(Icons.phone, _brand, () => _call(phone),
+                            tip: 'Call'),
+                        caBtn(Icons.chat, const Color(0xFF25D366),
+                            () => _whatsapp(phone),
+                            tip: 'WhatsApp'),
+                        caBtn(Icons.sms_outlined, _teal, () => _sms(phone),
+                            tip: 'Message'),
+                      ],
+                      caBtn(Icons.share_outlined, _blue, () {
+                        CardShareSheet.show(context,
+                            api: widget.api,
+                            student: full,
+                            shipment: ship);
+                      }, tip: 'Share'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // `progressHTML` (780-790)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Text('${j.stage} OF 8 STAGES',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface)),
+                      const Spacer(),
+                      Flexible(
+                        child: Text(nextStageLabel(j),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: cs.primary)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  _stageSegs(cs, j),
+                ],
+              ),
+            ),
+            // `handoverHTML` (854-863)
+            if (ship != null) _handover(cs, ship, j),
+            // `.status` (188-209)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 118),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    color: kToneColor[tone] ?? _brand,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(cardStatusIcon(j), size: 18, color: Colors.white),
+                        const SizedBox(width: 7),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('STATUS',
+                                style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: .8,
+                                    color: Colors.white)),
+                            Text(label,
+                                style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: Text(
+                          cardStatusNote(j,
+                              deliveredAt: _fmtDate(s(ship?['deliveredAt'])),
+                              receivedAt: null),
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: cs.onSurfaceVariant,
+                              height: 1.4)),
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(left: BorderSide(color: cs.outlineVariant)),
+                    ),
+                    child: actions,
+                  ),
+                ],
+              ),
+            ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fmtDate(String iso) {
+    if (iso.isEmpty) return '';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return iso;
+    const m = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP',
+      'OCT', 'NOV', 'DEC'];
+    String p2(int n) => n.toString().padLeft(2, '0');
+    return '${p2(dt.day)}-${m[dt.month - 1]}-${dt.year} ${p2(dt.hour)}:${p2(dt.minute)}';
+  }
+
+  /// The 3-dot trigger (`name-row .ca-btn` 28×28, final 158). No granted menu
+  /// item for this stage → the trigger is NOT rendered at all (openMenu 1107).
+  Widget _menuBtn(ColorScheme cs, Map<String, dynamic> m, CardJourney j) {
+    if (cardMenuItems(j.stage, _role).isEmpty) return const SizedBox.shrink();
+    return Tooltip(
+      message: 'More actions',
+      child: GestureDetector(
+        onTap: () => _menu(m),
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(Icons.more_vert, size: 16, color: cs.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+
+  /// 8-segment `.bar` (final 171-177): done = brand, cur = pulsing light,
+  /// each segment carries the stage label as its tooltip.
+  Widget _stageSegs(ColorScheme cs, CardJourney j) {
+    const labels = [
+      'Data Received', 'Profile Edited', 'Photo Added', 'Sent for Print',
+      'Printing Started', 'Dispatched by Vendor', 'Delivered by Vendor',
+      'Received at School',
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < 8; i++)
+          Expanded(
+            child: Tooltip(
+              message: labels[i],
+              child: Container(
+                height: 6,
+                margin: EdgeInsets.only(right: i == 7 ? 0 : 3),
+                decoration: BoxDecoration(
+                  color: i < j.stage
+                      ? _brand
+                      : (i == j.stage && j.stage < 8
+                          ? const Color(0xFFC4B5FD)
+                          : cs.outlineVariant),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// `.handover` (180-185 + 854-863): track · vendor + live dot + status,
+  /// then "Dispatched by" / "Delivered by" / "Received by" (only when known).
+  Widget _handover(ColorScheme cs, Map<String, dynamic> ship, CardJourney j) {
+    String s(String k) => (ship[k] ?? '').toString();
+    final track = s('trackingNo').isNotEmpty ? s('trackingNo') : s('orderNo');
+    final vendor = s('carrierName').isNotEmpty ? s('carrierName') : s('channelCode');
+    final rows = <Widget>[
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.inventory_2_outlined, size: 14, color: _brand),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(
+                  text: track.isEmpty ? '—' : track,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: cs.onSurface)),
+              TextSpan(text: ' · $vendor'),
+            ]), style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+          ),
+        ],
+      ),
+    ];
+    if (s('status') == 'in_transit' || s('status') == 'dispatched') {
+      rows.add(Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+            color: const Color(0xFFDCFCE7),
+            borderRadius: BorderRadius.circular(999)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.circle, size: 6, color: Color(0xFF22C55E)),
+            SizedBox(width: 5),
+            Text('In transit',
+                style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF22C55E))),
+          ],
+        ),
+      ));
+    }
+    Widget who(IconData icon, String label, String value) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 14, color: _brand),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: '$label '),
+                TextSpan(
+                    text: value,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700, color: cs.onSurface)),
+              ]), style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+            ),
+          ],
+        );
+    if (s('dispatchedAt').isNotEmpty || s('dispatchDate').isNotEmpty) {
+      rows.add(who(Icons.local_shipping_outlined, 'Dispatched by',
+          _fmtDate(s('dispatchDate').isNotEmpty ? s('dispatchDate') : s('dispatchedAt'))));
+    }
+    if (s('deliveredAt').isNotEmpty) {
+      rows.add(who(Icons.check_circle_outline, 'Delivered by',
+          _fmtDate(s('deliveredAt'))));
+    }
+    if (j.stage >= 8) {
+      rows.add(who(Icons.person_outline, 'Received by', 'School office'));
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// `.status-actions` — the per-status workflow button (final `cardAction`
+  /// 829-842 + compact `primaryBtn` 915-922), role-gated; a granted-less role
+  /// sees the honest "View only (C28)" note instead of a dead button.
+  Widget _detailStatusActions(
+      ColorScheme cs, Map<String, dynamic> m, CardJourney j) {
+    final received = j.stage >= 8;
+    if (received) {
+      // final cardAction 920-922: RECEIVED → Request Edit + Lost & Reprint
+      // (role-gated); never a dead/duplicate chip.
+      final items = <Widget>[
+        if (canCard(_role, 'requestedit'))
+          _wbtn(cs, 'Request Edit', Icons.edit_outlined,
+              const Color(0xFF4CAF50),
+              onTap: () => _requestEdit(m)),
+        if (canCard(_role, 'reprint'))
+          _wbtn(cs, 'Lost & Reprint', Icons.refresh, const Color(0xFF4CAF50),
+              onTap: () => _lostReprint(m)),
+      ];
+      if (items.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Text('View-only (C28)',
+              style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              if (i == items.length - 1)
+                Expanded(child: items[i])
+              else
+                Flexible(fit: FlexFit.loose, child: items[i]),
+            ],
+          ],
+        ),
+      );
+    }
+    final (act, label, icon, granted) = switch (j.status) {
+      'PRINTING' => ('markdone', 'MARK DONE', Icons.check, canCard(_role, 'markdone')),
+      'PRINTDONE' => ('sendtransit', 'SEND TRANSIT', Icons.send, canCard(_role, 'sendtransit')),
+      'TRANSIT' => ('markdelivered', 'MARK DELIVERED', Icons.local_shipping, canCard(_role, 'markdelivered')),
+      'DELIVERED' => ('markreceived', 'MARK RECEIVED', Icons.check, canCard(_role, 'markreceived')),
+      _ => ('sendprint', 'SEND PRINT', Icons.send, canCard(_role, 'sendprint')),
+    };
+    if (!granted) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Text('View-only (C28)',
+            style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+      );
+    }
+    final id = (m['id'] ?? '').toString();
+    final busy = _sendingPrint.contains(id) ||
+        _markingReceived.contains(id) ||
+        _savingEdit.contains(id);
+    return GestureDetector(
+      onTap: busy
+          ? null
+          : () {
+              switch (act) {
+                case 'sendprint':
+                  _sendForPrinting(m);
+                case 'markreceived':
+                  _markReceived(m);
+                case 'markdone':
+                  _showVendorAction(act);
+                case 'sendtransit':
+                  _showVendorAction(act);
+                case 'markdelivered':
+                  _showVendorAction(act);
+              }
+            },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        color: act == 'sendprint' ? _brand : _teal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy)
+              const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+            else
+              Icon(icon, size: 16, color: Colors.white),
+            const SizedBox(width: 7),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Vendor-only workflow steps (markdone / sendtransit / markdelivered) —
+  /// not granted to a school role in ROLE_GRANTS, so a school caller never
+  /// reaches a dead tap: the honest C22 reason is stated.
+  void _showVendorAction(String act) {
+    final label = switch (act) {
+      'markdone' => 'Mark Done',
+      'sendtransit' => 'Send Transit',
+      _ => 'Mark Delivered',
+    };
+    showHonestBlocked(context,
+        title: label,
+        body: 'BLOCKED_SCOPE: this production/dispatch step is the VENDOR '
+            'action (C22/C73 — vendor FE owns POST /orders/:orderId/*). '
+            'The school app advances its own steps: Send Print, Mark Received.');
+  }
+
+  /// 8-segment progress bar (prototype `.bar` final 171-177): segments
+  /// 1..stage filled (brand), the current one light (brand-200), the rest the
+  /// border colour. Production/dispatch (5/6) are per-batch (C28 honest), so a
+  /// student jumps 4 → 7 and those two segments stay unfilled.
   Widget _segBar(ColorScheme cs, int stage, {required bool mini}) {
     final h = mini ? 4.0 : 6.0;
     return Row(
@@ -1781,27 +2825,16 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
               height: h,
               margin: EdgeInsets.only(right: i == 7 ? 0 : 2),
               decoration: BoxDecoration(
-                color: i < stage ? _brand : cs.surfaceContainerHighest,
+                color: i < stage
+                    ? _brand
+                    : (i == stage && stage < 8
+                        ? const Color(0xFFC4B5FD)
+                        : cs.surfaceContainerHighest),
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
           ),
       ],
-    );
-  }
-
-  /// Derived journey status pill (prototype `.status`).
-  Widget _statusPill(CardJourney j) {
-    final (bg, fg) = journeyPillColors(j.kind);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(j.status,
-          style: TextStyle(
-              fontSize: 9.5, fontWeight: FontWeight.w800, color: fg)),
     );
   }
 
