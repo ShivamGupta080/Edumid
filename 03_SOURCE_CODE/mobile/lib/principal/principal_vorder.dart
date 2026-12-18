@@ -7,32 +7,11 @@ import 'principal_formsettings.dart';
 import 'principal_forms.dart';
 import 'principal_widgets.dart';
 
-/// Sample catalogue rows — CHECKOUT CART ONLY (row 39, a separate UI-ONLY row:
-/// the backend has no `POST /client/orders`). No commerce LIST in this file
-/// falls back to sample rows any more (wave-4b): orders/quotes/invoices/products
-/// are live-only, empty = honest empty state.
-const _catalog = [
-  {
-    'id': 'p1', 'name': 'PVC ID Card', 'price': 45.0, 'unit': 'per card', 'moq': 50,
-    'type': 'ID Card', 'lead': 6, 'vendor': 'SmartCard Systems',
-    'variants': ['Standard (₹45)', 'Photo printed (₹55)', 'RFID (₹90)'],
-  },
-  {
-    'id': 'p2', 'name': 'Lanyard with Hook', 'price': 28.0, 'unit': 'per piece', 'moq': 50,
-    'type': 'Lanyard', 'lead': 4, 'vendor': 'SmartCard Systems',
-    'variants': ['School colour (₹28)', 'Custom print (₹35)'],
-  },
-  {
-    'id': 'p3', 'name': 'Card Protector Sleeve', 'price': 6.0, 'unit': 'per piece', 'moq': 100,
-    'type': 'Accessory', 'lead': 3, 'vendor': 'SmartCard Systems',
-    'variants': ['Transparent (₹6)', 'Printed (₹9)'],
-  },
-  {
-    'id': 'p4', 'name': 'RFID Reader Station', 'price': 8500.0, 'unit': 'per unit', 'moq': 1,
-    'type': 'Hardware', 'lead': 14, 'vendor': 'TechGate Systems',
-    'variants': ['Basic (₹8500)', 'Pro with display (₹12000)'],
-  },
-];
+/// COMMERCE LISTS ARE LIVE-ONLY (wave-4b): orders / quotes / invoices /
+/// products read `GET /client/orders|quotes|invoices` + `GET /public/catalog`.
+/// There is NO sample catalogue in this file — an empty read renders the honest
+/// empty state. The checkout cart (row 39) stays UI-ONLY because the backend has
+/// no `POST /client/orders` (prototype `PR_checkout`).
 
 /// Real `print_orders.status` ladder on the prototype's stage names
 /// (`PR_AAA_O_STAGES`, principal_app_prototype.html:8199). The DB statuses are
@@ -120,8 +99,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    // Live rows ONLY (wave-4b): the sample `_catalog` is no longer a list
-    // fallback, so an empty catalogue can never be shown as real products.
+    // Live rows ONLY (wave-4b): there is no sample catalogue fallback, so an
+    // empty catalogue can never be shown as real products.
     final catalog = _live ?? const <Map<String, Object>>[];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -384,8 +363,7 @@ class _ProductScreenState extends State<ProductScreen> {
 ///
 /// HONEST STATE (principal wave-2): the backend exposes NO product catalogue
 /// and NO suggestion read to a school (no `products` controller/table exists),
-/// so both blocks render the prototype's own empty copy — never `PrData`
-/// sample rows.
+/// so both blocks render the prototype's own empty copy — never sample rows.
 class PupdatesScreen extends StatelessWidget {
   const PupdatesScreen({super.key, this.onOpen});
 
@@ -532,6 +510,19 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
       final s = '${o['status'] ?? ''}'.toLowerCase();
       return s.isNotEmpty && s != 'draft' && s != 'delivered' && s != 'closed';
     }).length;
+    // BW2: `/client/orders` carries `units` (Σ quote_items.qty) and
+    // `totalAmount` per order. Null when NO order reports it — never a 0 that
+    // would read as "zero ordered". An order without a quote contributes
+    // nothing (its quantity is genuinely unknown, not zero).
+    final unitRows = _rows.where((o) => o['units'] is num).toList(growable: false);
+    final amountRows =
+        _rows.where((o) => o['totalAmount'] is num).toList(growable: false);
+    final unitsKpi = unitRows.isEmpty
+        ? '—'
+        : '${unitRows.fold<num>(0, (a, o) => a + (o['units'] as num)).toInt()}';
+    final valueKpi = amountRows.isEmpty
+        ? '—'
+        : _inr(amountRows.fold<num>(0, (a, o) => a + (o['totalAmount'] as num)));
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -548,10 +539,13 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
                 label: 'Active orders',
                 tone: 0),
             StatCard(
-                icon: Icons.inventory_2_outlined, value: '—', label: 'Units', tone: 1),
+                icon: Icons.inventory_2_outlined,
+                value: unitsKpi,
+                label: 'Units',
+                tone: 1),
             StatCard(
                 icon: Icons.currency_rupee_outlined,
-                value: '—',
+                value: valueKpi,
                 label: 'Order value',
                 tone: 2),
           ]),
@@ -640,8 +634,13 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: Text('₹— · — units', style: muted)),
-            Text('ETA —', style: muted),
+            Expanded(
+              child: Text(
+                  '${o['totalAmount'] == null ? '₹—' : _inr(_num(o['totalAmount']))} · '
+                  '${o['units'] == null ? '— units' : '${(o['units'] as num).toInt()} units'}',
+                  style: muted),
+            ),
+            Text('ETA ${_dash(o['eta'])}', style: muted),
           ],
         ),
         const SizedBox(height: 6),
@@ -779,8 +778,10 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
 ///
 /// Prototype `PR_screenInvoices`: KPI row (Invoices · Open · Balance due), then a
 /// card per invoice with GST, total and balance due. Every number is computed
-/// from the LIVE rows — nothing invented. The due date and the invoice→order
-/// link are NOT in the payload → `—` (C28).
+/// from the LIVE rows — nothing invented. BW2 adds the linked `orderNo` (the
+/// latest print order on the invoice's project) and `dueDate` — the invoices
+/// table has no due-date column, so it comes back null and renders `—`, never
+/// an invented date.
 /// `Pay` posts the REAL `POST /client/payments/initiate` (a pending intent only;
 /// C87 — the signature-verified gateway webhook is the only path to successful),
 /// so the button can never show a fake "paid".
@@ -1026,9 +1027,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-            balance > 0
-                ? 'Balance due: ${_inr(balance)} · due date —'
-                : 'Settled · due date —',
+            '${balance > 0 ? 'Balance due: ${_inr(balance)}' : 'Settled'} · '
+            'due date ${_dash(i['dueDate'])} · order ${_dash(i['orderNo'])}',
             style: muted),
       ],
     );
@@ -1888,10 +1888,12 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
 /// Awaiting decision · All quotes) → a card per quote → tap for the detail.
 ///
 /// LIVE: `GET /client/quotes` → `{id, version, status, totalAmount, currency,
-/// projectName, productKind, acceptedAt, createdAt}`. The three KPIs are computed
-/// from those real rows (`quotes.status` enum = draft|sent|accepted|rejected|
-/// expired, so "Open" = the quotes the school still has to decide = `sent`).
-/// The supplier name, validity date and unit count are NOT in the payload → `—`.
+/// projectName, productKind, acceptedAt, createdAt, supplierName, supplierCode,
+/// units, validTill}` (BW2). The three KPIs are computed from those real rows
+/// (`quotes.status` enum = draft|sent|accepted|rejected|expired, so "Open" = the
+/// quotes the school still has to decide = `sent`). BW2 fills the supplier name
+/// and the unit count; `quotes` has NO validity column, so `validTill` comes back
+/// null and renders `—` (never an invented date).
 /// The seeded `_quotes` fallback is GONE (wave-4b): empty = the prototype's own
 /// "No quotes" card.
 class QuotesScreen extends StatefulWidget {
@@ -2033,10 +2035,14 @@ class _QuotesScreenState extends State<QuotesScreen> {
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
                   Text(
-                      '${_dash(q['projectName'])} · supplier — · valid —',
+                      '${_dash(q['projectName'])} · supplier ${_dash(q['supplierName'] ?? q['supplier'])} · '
+                      'valid ${_dash(q['validTill'])}',
                       style: TextStyle(
                           fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-                  Text('${_dash(q['productKind'])} · units —', style: muted),
+                  Text(
+                      '${_dash(q['productKind'])} · '
+                      '${q['units'] == null ? 'units —' : '${(q['units'] as num).toInt()} units'}',
+                      style: muted),
                 ],
               ),
             ),
@@ -2047,7 +2053,8 @@ class _QuotesScreenState extends State<QuotesScreen> {
         Row(
           children: [
             Expanded(
-              child: Text(_inr(_num(q['totalAmount'])),
+              child: Text(
+                  q['totalAmount'] == null ? '—' : _inr(_num(q['totalAmount'])),
                   style: TextStyle(
                       fontSize: M3Type.kpiNumber,
                       fontWeight: FontWeight.w700,
@@ -2068,8 +2075,9 @@ class _QuotesScreenState extends State<QuotesScreen> {
 ///
 /// LIVE: `GET /client/quotes` (row 40) resolved to ONE row by id. Server
 /// fields: id / version / status / totalAmount / currency / projectName /
-/// productKind / acceptedAt / createdAt. The supplier name, validity date,
-/// per-line quantities, GST split and note are NOT returned by that read → `—`
+/// productKind / acceptedAt / createdAt + BW2 supplierName / supplierCode /
+/// units / validTill (null — no validity column). Per-line quantities, GST split
+/// and note are NOT returned by that read → `—`
 /// (never a sample quote). `Accept` posts the REAL
 /// `POST /client/quotes/:id/accept` (converts the quote to a print order, C36);
 /// `Decline` is an honest block because no decline route exists.

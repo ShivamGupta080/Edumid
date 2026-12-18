@@ -111,19 +111,52 @@ FsField? _fsByKey(List<FsField> fields, String k) {
   return null;
 }
 
-/// ── What the school write API actually persists ──────────────────────────────
-/// `POST /school/students` (school-data.controller → createStudent) maps ONLY
-/// these keys into `students` / `students.profile` (school-data.service.ts
-/// profileFromDto). Every other field the prototype's admission form shows is
-/// sent as a `profile` / `customFields` extra and is NOT stored yet — the form
-/// says so instead of pretending the value was saved.
+/// ── What the school write API persists (BW2) ─────────────────────────────────
+/// BW2 extended `CreateStudentDto` (school-data.service.ts) with the whole
+/// New-Student form: religion / caste / subcaste / fatherName + fatherWhatsapp /
+/// motherName + motherMobile + motherWhatsapp / email / address / aadhaar /
+/// session / rfid / boarding / transport / house / busRoute / busNo / photo /
+/// customFields. `profileFromDto` stores them in `students` / `students.profile`
+/// and `GET /school/students` projects them back, so NOTHING typed in the form
+/// is dropped on the wire any more.
+///
+/// Form-Settings key → CreateStudentDto key (every prototype field has a column):
+const kStudentDtoKey = <String, String>{
+  'religion': 'religion',
+  'caste': 'caste',
+  'subcaste': 'subcaste',
+  'father': 'fatherName',
+  'father_wa': 'fatherWhatsapp',
+  'mother': 'motherName',
+  'mother_mobile': 'motherMobile',
+  'mother_wa': 'motherWhatsapp',
+  'email': 'email',
+  'address': 'address',
+  'photo': 'photo',
+  'aadhaar': 'aadhaar',
+  'session': 'session',
+  'rfid': 'rfid',
+  'board': 'boarding',
+  'transport': 'transport',
+  'house': 'house',
+  'busRoute': 'busRoute',
+  'busNo': 'busNo',
+};
+
+/// Form-Settings keys the student write handles (core DTO keys + [kStudentDtoKey]).
+/// Anything else a school turns on in Form Settings rides in `customFields`
+/// under its own label, so a value is never silently dropped.
 const kStudentStoredKeys = <String>{
-  'admno', 'name', 'cls', 'pphone', 'gender', 'dob', 'blood', 'father',
+  'admno', 'name', 'cls', 'pphone', 'gender', 'dob', 'blood',
+  'religion', 'caste', 'subcaste', 'father', 'father_wa', 'mother',
+  'mother_mobile', 'mother_wa', 'email', 'address', 'photo', 'aadhaar',
+  'session', 'rfid', 'board', 'transport', 'house', 'busRoute', 'busNo',
 };
 
 /// Teacher/staff keys `POST /school/{teachers,staff}` stores: the login account
 /// (fullName/email/phone/password) + the `users.profile` field list in
-/// school-data.service.ts `createRoleUser` (profFields).
+/// school-data.service.ts `createRoleUser` (profFields) + BW2 `customFields`
+/// (Form Settings → Teachers/Staff → Additional Details).
 const kMemberStoredKeys = <String>{
   'empid', 'staffid', 'name', 'classes', 'subjects', 'phone', 'email',
   'password', 'designation', 'role', 'dept', 'qualification', 'specialization',
@@ -145,11 +178,11 @@ const kMemberLoginKeys = <String>['email', 'phone', 'password'];
 /// (C24): in AUTO mode the field is read-only and the SERVER allots the number
 /// (`nextAdmissionNo`); in MANUAL mode the school types it.
 ///
-/// Submit = real `POST /school/students` (createStudent). The success message
-/// names exactly what the API stored; the extra fields (religion, caste,
-/// mother's contacts, Aadhaar, session, RFID, boarding, transport, house, photo,
-/// custom fields) are sent as extras and the form states that they are not
-/// persisted yet.
+/// Submit = real `POST /school/students` (createStudent). BW2 extended the DTO
+/// with the whole form (religion, caste, subcaste, parent contacts, Aadhaar,
+/// session, RFID, boarding, transport, house, bus route/no, photo, customFields)
+/// and `GET /school/students` projects it back, so every value the form shows is
+/// stored under its own server key.
 class NewStudentScreen extends StatefulWidget {
   const NewStudentScreen(
       {super.key, required this.api, required this.onDone, this.onBulk});
@@ -272,19 +305,27 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     try {
       final father = _c['father']?.text.trim() ?? '';
       final mother = _c['mother']?.text.trim() ?? '';
-      // Extra (not-yet-persisted) values travel as `profile` extras so nothing
-      // the user typed is silently dropped on the wire.
-      final extras = <String, String>{};
-      for (final f in fs.student) {
-        if (kStudentStoredKeys.contains(f.k)) continue;
-        final v = _c[f.k]?.text.trim() ?? '';
-        if (v.isNotEmpty) extras[f.k] = v;
-      }
+      // BW2: every Form-Settings field has a CreateStudentDto key, so the form
+      // value travels under its OWN server key. A field the school adds in Form
+      // Settings that the DTO does not name yet rides in `customFields` under
+      // its label — nothing typed is silently dropped.
+      final dto = <String, dynamic>{};
       final customExtras = <String, String>{
         for (final c in fs.customStudent)
           if ((_c['c_${c.id}']?.text.trim() ?? '').isNotEmpty)
             c.label: _c['c_${c.id}']!.text.trim(),
       };
+      for (final f in fs.student) {
+        if (f.k == 'admno' || f.k == 'name' || f.k == 'cls') continue;
+        final v = _c[f.k]?.text.trim() ?? '';
+        if (v.isEmpty) continue;
+        final dtoKey = kStudentDtoKey[f.k];
+        if (dtoKey != null) {
+          dto[dtoKey] = v;
+        } else if (f.k != 'pphone' && f.k != 'gender' && f.k != 'dob' && f.k != 'blood') {
+          customExtras[f.label] = v;
+        }
+      }
       final res = await widget.api.createStudent({
         // AUTO mode sends NO admissionNo — the server allots the next unique
         // number (nextAdmissionNo). A client-side guess would be a fake number.
@@ -300,17 +341,17 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         'dob': _c['dob']!.text.trim(),
         'parentMobile': phoneDigits(_c['pphone']?.text.trim() ?? ''),
         if (_classId != null) 'classId': _classId,
-        if (extras.isNotEmpty) 'profile': extras,
+        ...dto,
         if (customExtras.isNotEmpty) 'customFields': customExtras,
       });
       if (!mounted) return;
       final adm = '${res['admissionNo'] ?? res['admission_no'] ?? '—'}';
       final name = _c['name']!.text.trim();
-      final skipped = extras.length + customExtras.length;
+      final extrasN = dto.length + customExtras.length;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
           'Student added · $adm${name.isEmpty ? '' : ' ($name)'}. '
-          '${skipped == 0 ? 'All entered values were stored.' : '$skipped extra field(s) were sent but are not persisted by POST /school/students yet.'}',
+          '${extrasN == 0 ? 'All entered values were stored.' : '$extrasN extra field(s) stored on the student record (BW2 profile / customFields).'}',
         ),
         duration: const Duration(seconds: 6),
       ));
@@ -510,10 +551,10 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
           PrBanner(
             icon: Icons.info_outline,
             child: Text(
-              'Not persisted yet: POST /school/students stores only Admission No., Full name, '
-              'Class & section, Gender, Guardian (father name), Blood group, Date of birth and '
-              'Parent phone. ${extras.join(', ')} are sent as profile/customFields extras but the '
-              'school API drops them, so they are NOT saved (backend ask: extend CreateStudentDto).',
+              'BW2 write: POST /school/students stores the full admission form — personal, '
+              'parent contacts, Aadhaar, session, RFID, boarding, transport, house, bus route/no, '
+              'photo and Additional Details. ${extras.join(', ')} have no dedicated column yet, so '
+              'they travel in customFields (still stored on the student record and read back).',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
             ),
           ),
@@ -536,8 +577,8 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     );
   }
 
-  /// Labels of the shown settings fields the write API does not store (drives
-  /// the honest "not persisted yet" banner).
+  /// Labels of the shown settings fields with no dedicated DTO column (they are
+  /// still persisted, in `customFields`) — drives the honest banner.
   List<String> _extraFieldLabels(FormSettings fs, Set<String> stored) => [
         for (final f in fs.student)
           if (f.on && !stored.contains(f.k)) f.label,
@@ -698,6 +739,10 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
           if ((_c['c_${c.id}']?.text.trim() ?? '').isNotEmpty)
             c.label: _c['c_${c.id}']!.text.trim(),
       };
+      // The built-in `photo` field has no users.profile column; it rides in
+      // customFields (BW2 persists + GET /school/teachers|staff reads it back).
+      final photo = _c['photo']?.text.trim() ?? '';
+      if (photo.isNotEmpty) customExtras['Photo'] = photo;
       final body = <String, dynamic>{
         'fullName': _c['name']!.text.trim(),
         'email': email,
@@ -733,7 +778,7 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
           '${_isTeacher ? 'Teacher' : 'Staff member'} added · $email. '
-          '${customExtras.isEmpty ? 'Login account + profile fields stored.' : 'Login account + profile fields stored; ${customExtras.length} custom field(s) sent but not persisted by POST /school/${_isTeacher ? 'teachers' : 'staff'} yet.'}',
+          '${customExtras.isEmpty ? 'Login account + profile fields stored.' : 'Login account + profile fields stored, including ${customExtras.length} custom field(s) (BW2 users.profile.customFields).'}',
         ),
         duration: const Duration(seconds: 6),
       ));
@@ -877,9 +922,9 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
           PrBanner(
             icon: Icons.info_outline,
             child: Text(
-              'Not persisted yet: POST /school/${_isTeacher ? 'teachers' : 'staff'} stores the login '
-              'account (full name, email, mobile, password) and the profile fields (${_memberStoredLabels()}); '
-              'custom fields are sent as customFields extras but the school API drops them (backend ask).',
+              'BW2 write: POST /school/${_isTeacher ? 'teachers' : 'staff'} stores the login '
+              'account (full name, email, mobile, password), the profile fields (${_memberStoredLabels()}) '
+              'and the Additional Details custom fields (users.profile.customFields).',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
             ),
           ),

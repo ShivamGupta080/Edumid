@@ -152,6 +152,23 @@ void main() {
       expect(find.textContaining('Card Sleeve ×300'), findsNothing);
     });
 
+    testWidgets('BW2 units + totalAmount fill the Units / Order value KPIs',
+        (tester) async {
+      final api = _MockApi(orders: [
+        {'id': 'o1', 'orderNo': 'PO-1', 'status': 'printing', 'units': 100, 'totalAmount': 2500},
+        {'id': 'o2', 'orderNo': 'PO-2', 'status': 'queued', 'units': 50, 'totalAmount': 1250},
+        {'id': 'o3', 'orderNo': 'PO-3', 'status': 'draft'}, // no quote -> unknown
+      ]);
+      await pump(tester, PurchaseScreen(api: api, onRaise: () {}));
+
+      expect(find.text('150'), findsOneWidget,
+          reason: 'Units = Σ units of the orders that report one (null is not 0)');
+      expect(find.text('₹3750'), findsOneWidget,
+          reason: 'Order value = Σ totalAmount of the same orders');
+      // The per-order card now shows the real money + units line.
+      expect(find.textContaining('₹2500 · 100 units'), findsOneWidget);
+    });
+
     testWidgets('filter chips narrow the live rows', (tester) async {
       final api = _MockApi(orders: [
         {'id': 'o1', 'orderNo': 'PO-9001', 'status': 'printing', 'projectName': 'A'},
@@ -207,7 +224,10 @@ void main() {
       expect(find.text('₹1180'), findsWidgets,
           reason: 'KPI + the open invoice total are both 1180');
       expect(find.text('GST ₹180 · INR'), findsOneWidget);
-      expect(find.text('Balance due: ₹1180 · due date —'), findsOneWidget);
+      expect(
+          find.text('Balance due: ₹1180 · due date — · order —'), findsOneWidget,
+          reason: 'BW2 adds dueDate + orderNo; both are null on this invoice '
+              'payload so they render the honest em-dash');
       expect(find.text('INV1001'), findsOneWidget);
     });
 

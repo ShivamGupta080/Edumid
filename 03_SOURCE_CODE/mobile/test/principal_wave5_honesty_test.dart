@@ -22,6 +22,7 @@ class _MockApi implements Api {
     this.classes = const [],
     this.projects = const [],
     this.proofs = const [],
+    this.stages = const {},
   });
 
   List<dynamic> classes;
@@ -75,6 +76,18 @@ class _MockApi implements Api {
 
   @override
   Future<List<dynamic>> schoolProofs() async => proofs;
+
+  /// BW2 `GET /school/projects/:id/stages` envelope (row 3 studio steps).
+  Map<String, dynamic> stages;
+  final List<String> stageCalls = [];
+
+  @override
+  Future<Map<String, dynamic>> projectStages(String projectId) async {
+    stageCalls.add(projectId);
+    return stages.isEmpty
+        ? {'stages': const [], '_meta': const {}}
+        : stages;
+  }
 
   @override
   Future<Map<String, dynamic>> signOffProof(String proofId) async {
@@ -234,9 +247,12 @@ void main() {
       // Boarding (Day Scholar / Hostel) + the custom field are rendered.
       expect(find.text('Boarding type'), findsOneWidget);
       expect(find.text('Roll number *'), findsOneWidget);
-      // Honest banner naming the fields the school API does not persist.
-      expect(find.textContaining('Not persisted yet'), findsOneWidget);
-      expect(find.textContaining('Boarding type'), findsWidgets);
+      // BW2: the whole admission form is persisted — the old "the school API
+      // drops these" claim is gone; the custom field rides in customFields
+      // (asserted on the request body below).
+      expect(find.textContaining('Not persisted yet'), findsNothing);
+      expect(find.textContaining('drops them'), findsNothing);
+      expect(find.text('Additional Details'), findsOneWidget);
 
       // name = TextField 0, DOB = TextField 1, custom field = TextField 2.
       await tester.enterText(find.byType(TextField).at(0), 'Rahul Sharma');
@@ -449,6 +465,47 @@ void main() {
       await tester.tap(find.text('Sign off & lock').first);
       await tester.pumpAndSettle();
       expect(api.signedOff, ['pr-1']);
+    });
+
+    testWidgets(
+        'a step body renders the REAL stage row from GET /school/projects/:id/stages',
+        (tester) async {
+      final api = _MockApi(
+        projects: [
+          {'id': 'p1', 'name': 'Annual ID Cards', 'versionCount': 1, 'latestVersion': 1},
+        ],
+        stages: {
+          'kind': 'template',
+          'stages': [
+            {'key': 'designs', 'label': 'Designs', 'status': 'done', 'count': 1, 'latest': 1},
+            {
+              'key': 'allocation',
+              'label': 'Allocation',
+              'status': 'not_available',
+              'reason': 'Per-class allocation has no school-scoped read yet',
+            },
+          ],
+          '_meta': {'stagesAvailable': 8, 'stagesTotal': 9},
+        },
+      );
+      await pump(tester, StudioScreen(api: api), size: const Size(2600, 2400));
+      expect(api.stageCalls, ['p1'],
+          reason: 'the SELECTED project drives the stages read');
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Design library'));
+      await tester.pumpAndSettle();
+      expect(find.text('Records 1'), findsOneWidget,
+          reason: 'the stage row\'s own count, not a placeholder');
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.textContaining('8 of 9 stages'), findsOneWidget);
+      expect(find.textContaining('not tracked on mobile'), findsNothing,
+          reason: 'a stage with a real source is no longer "not tracked"');
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Allocation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Not available'), findsOneWidget);
+      expect(find.textContaining('no school-scoped read yet'), findsOneWidget,
+          reason: 'the server\'s own not_available reason is shown verbatim');
     });
 
     testWidgets('a step with no reachable endpoint is honest and names the permission',

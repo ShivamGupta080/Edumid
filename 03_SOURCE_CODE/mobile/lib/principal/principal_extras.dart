@@ -2359,7 +2359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = _p;
     // C28: the profile endpoint (GET /school/profile) returns exactly
     // id/fullName/email/phone/status/schoolName/schoolCode. Rows are built
-    // ONLY from live values — there is NO PrData.profilePersonal /
+    // ONLY from live values — there is NO sample profile map /
     // profileEmployment sample fallback (DOB/address/designation have no
     // column server-side and are not shown at all, never fabricated).
     final personal = <String, dynamic>{};

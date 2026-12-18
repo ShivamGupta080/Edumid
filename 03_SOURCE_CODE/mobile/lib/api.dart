@@ -663,6 +663,28 @@ class Api {
   /// global ones). Client-scoped. Feeds the Design Studio projects step.
   Future<List<dynamic>> schoolProjects() => _schoolList('/school/projects');
 
+  /// GET /school/projects/:id/stages — BW2 studio read (matrix row 3). The
+  /// backend answers per prototype step: `stages[{key,label,status,count?,
+  /// mapped?,reason?}]` + `history[]`; `status:'not_available'` carries the
+  /// reason a step has no school-scoped source (never a fake count). The
+  /// envelope `meta` (stagesAvailable / stagesTotal / note) is folded in under
+  /// `_meta` so the screen can name coverage honestly.
+  Future<Map<String, dynamic>> projectStages(String projectId) async {
+    final r = await _get('/school/projects/$projectId/stages');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      final meta = body is Map ? body['meta'] : null;
+      if (data is Map) {
+        return <String, dynamic>{
+          ...Map<String, dynamic>.from(data),
+          '_meta': meta is Map ? Map<String, dynamic>.from(meta) : <String, dynamic>{},
+        };
+      }
+    }
+    throw Exception('projectStages ${r.statusCode}');
+  }
+
   /// GET /projects — cross-campus project READ for Owner / Super Principal
   /// (ODR-3: multi-campus consolidation). The backend ABAC gate
   /// (campus.read + RequireScopeAny('platform','campus')) scopes the rows per
@@ -1466,6 +1488,20 @@ class Api {
   /// GET /transport/drivers — drivers + routes of the caller's own school
   /// (client-scoped). Backs the Owner "Transport" screen (J).
   Future<List<dynamic>> transportDrivers() => _schoolList('/transport/drivers');
+
+  /// GET /transport/routes — BW2 route list (matrix row 23), derived from the
+  /// school's driver registry + student transport assignments. Returns the
+  /// WHOLE envelope `{data:[{name,drivers,vehicles,student_count}], meta:
+  /// {available,count,reason}}` so an empty school can name the honest reason
+  /// (`no_routes`) instead of showing a bare empty list.
+  Future<Map<String, dynamic>> transportRoutesEnvelope() async {
+    final r = await _get('/transport/routes');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception('transportRoutes ${r.statusCode}');
+  }
 
   /// PATCH /transport/drivers/:id — school admin binds a route/vehicle to ONE
   /// driver of its OWN school (BindDriverDto {route?, vehicle?}; `null` keeps the

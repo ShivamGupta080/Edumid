@@ -859,10 +859,11 @@ class _ClassesScreenState extends State<ClassesScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        // C28: the per-class card pipeline (received/production/pending) needs
-        // the per-student card stage (C25/C26), which no read endpoint exposes
-        // yet — state the gap, never a fabricated 0/1/0.
-        Text('Card pipeline (received/production/pending) is not exposed by any read endpoint yet (C28).',
+        // The per-student card stage IS readable now (BW2 `cardStage` on
+        // GET /school/students), but this class card does not load the roster —
+        // so the three pipeline cells stay `—` and the class-wise summary on
+        // Home shows the real per-class counts.
+        Text('Per-class pipeline counts are shown on Home → Class wise summary (GET /school/students cardStage).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 8),
         Align(
@@ -893,6 +894,12 @@ class TransportScreen extends StatefulWidget {
 
 class _TransportScreenState extends State<TransportScreen> {
   List<Map<String, dynamic>> _drivers = const [];
+  /// BW2 `GET /transport/routes` rows: {name, drivers[], vehicles[], student_count}.
+  List<Map<String, dynamic>> _routes = const [];
+  /// The envelope `meta` ({available,count,reason,note}) — names the honest
+  /// empty reason when the school has no route label yet.
+  Map<String, dynamic> _routesMeta = const {};
+  String? _routesError;
   bool _loading = true;
   String? _error;
 
@@ -924,6 +931,26 @@ class _TransportScreenState extends State<TransportScreen> {
         _loading = false;
       });
     }
+    // Route list is a separate read — a failure there must not blank drivers.
+    try {
+      final env = await widget.api.transportRoutesEnvelope();
+      if (!mounted) return;
+      setState(() {
+        _routes = [
+          for (final r in (env['data'] as List?) ?? const [])
+            if (r is Map) r.cast<String, dynamic>(),
+        ];
+        _routesMeta = env['meta'] is Map
+            ? Map<String, dynamic>.from(env['meta'] as Map)
+            : const {};
+        _routesError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _routesError = 'Could not read the route list (GET /transport/routes). $e';
+      });
+    }
   }
 
   /// LIVE GPS — push the real map (OpenStreetMap + polling), not a mock.
@@ -931,6 +958,28 @@ class _TransportScreenState extends State<TransportScreen> {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => LiveTrackingScreen(api: widget.api),
     ));
+  }
+
+  /// Route row driver names (BW2 `drivers:[{name,...}]`), `—` when the route
+  /// has no driver bound yet.
+  String _routeDrivers(Map<String, dynamic> r) {
+    final list = (r['drivers'] as List?) ?? const [];
+    final names = list
+        .whereType<Map>()
+        .map((d) => '${d['name'] ?? ''}')
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
+    return names.isEmpty ? '—' : names.join(', ');
+  }
+
+  /// Route row vehicles array, `—` when none is bound.
+  String _routeVehicles(Map<String, dynamic> r) {
+    final list = (r['vehicles'] as List?) ?? const [];
+    final vs = list
+        .map((v) => '$v')
+        .where((s) => s.isNotEmpty && s != 'null')
+        .toList(growable: false);
+    return vs.isEmpty ? '—' : vs.join(', ');
   }
 
   @override
@@ -957,28 +1006,80 @@ class _TransportScreenState extends State<TransportScreen> {
               label: const Text('Open live GPS map'),
             ),
           ),
-          SectionHead('Routes'),
+          SectionHead('Routes',
+              trailing: StatusChip('${_routes.length} routes', dot: true)),
           SectionCard(
             flat: true,
             children: [
-              // The backend exposes no route LIST (only a `route` label on each
-              // driver row), so this block never invents route rows.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.route_outlined, color: cs.onSurfaceVariant, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'No route list is exposed yet — the transport registry only '
-                      'carries a route label per driver. Each driver card below '
-                      'shows its own route.',
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              if (_routesError != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline, color: cs.error, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_routesError!,
+                          style: TextStyle(
+                              fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    ),
+                  ],
+                )
+              else if (_routes.isEmpty)
+                // Honest empty: the backend's own reason, never an invented row.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.route_outlined,
+                        color: cs.onSurfaceVariant, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'No route label yet — GET /transport/routes answered '
+                        '`${_routesMeta['reason'] ?? 'no rows'}`. '
+                        '${_routesMeta['note'] ?? ''} Bind a route on a driver '
+                        'below (Route chip) and it appears here.',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                for (final r in _routes)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.route_outlined,
+                                size: 18, color: cs.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text('${r['name'] ?? '—'}',
+                                  style: TextStyle(
+                                      fontSize: M3Type.listSub,
+                                      fontWeight: FontWeight.w600,
+                                      color: cs.onSurface)),
+                            ),
+                            StatusChip(
+                                '${(r['student_count'] as num?)?.toInt() ?? 0} students',
+                                dot: true),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 26, top: 2),
+                          child: Text(
+                            'Drivers: ${_routeDrivers(r)} · Vehicles: ${_routeVehicles(r)}',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                color: cs.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
             ],
           ),
           SectionHead('Drivers'),

@@ -195,23 +195,29 @@ void main() {
     expect(statValue(tester, 'Open complaints'), '1',
         reason: '1 open of 3 complaints (closed/resolved excluded)');
 
-    // School snapshot — live-derived.
-    expect(snapValue(tester, 'Teachers & staff'), '3');
-    expect(snapValue(tester, 'Students'), '14');
+    // School snapshot — the prototype's 12 tiles (Teachers · School staff ·
+    // Drivers · Classes · Sections · No photo · Data incomplete · Proofs
+    // approved · In production · Dispatched · Delivered · Attendance today).
+    // A tile whose source list is empty renders `—`, never a fabricated 0.
+    expect(snapValue(tester, 'Teachers'), '—',
+        reason: 'this fake backend has no GET /school/teachers read');
+    expect(snapValue(tester, 'School staff'), '—');
     expect(snapValue(tester, 'Drivers'), '2',
         reason: 'live transportDrivers().length');
     expect(snapValue(tester, 'Classes'), '2',
         reason: 'live schoolClasses().length');
-    expect(snapValue(tester, 'Proofs pending'), '2',
-        reason: 'live overview.pendingProofs');
+    expect(snapValue(tester, 'Sections'), '1',
+        reason: 'distinct classScope across the live classes (both primary)');
+    expect(snapValue(tester, 'No photo'), '—',
+        reason: 'no student rows -> cardStage unknown, never 0');
+    expect(snapValue(tester, 'Data incomplete'), '—');
+    expect(snapValue(tester, 'Proofs approved'), '—');
     expect(snapValue(tester, 'In production'), '2',
         reason: 'in_production + queued orders');
     expect(snapValue(tester, 'Dispatched'), '1');
     expect(snapValue(tester, 'Delivered'), '1');
     expect(snapValue(tester, 'Attendance today'), '80%',
         reason: 'latest trend row 40/50');
-    expect(snapValue(tester, 'Notices'), '1',
-        reason: 'live schoolNotices().length (was wrongly pendingProofs)');
 
     // Action needed badges — live counts, not sample.
     expect(itemBadge(tester, 'Reprints with you'), '1');
@@ -219,8 +225,8 @@ void main() {
     expect(itemBadge(tester, 'Open complaints'), '1');
 
     // Sections render LIVE rows.
-    expect(find.text('Grade 6 - A'), findsOneWidget,
-        reason: 'class summary shows live classes');
+    expect(find.textContaining('Grade 6 - A'), findsWidgets,
+        reason: 'class-wise summary shows the live class (name · scope)');
     expect(find.text('Live Order A'), findsOneWidget,
         reason: 'production summary shows live projectName');
     expect(find.text('Live Notice'), findsOneWidget,
@@ -246,16 +252,20 @@ void main() {
     expect(statValue(tester, 'Active projects'), '—');
     expect(statValue(tester, 'Open complaints'), '—');
     expect(snapValue(tester, 'Drivers'), '—');
+    expect(snapValue(tester, 'Teachers'), '—');
+    expect(snapValue(tester, 'School staff'), '—');
+    expect(snapValue(tester, 'Sections'), '—');
+    expect(snapValue(tester, 'No photo'), '—');
+    expect(snapValue(tester, 'Data incomplete'), '—');
+    expect(snapValue(tester, 'Proofs approved'), '—');
     expect(snapValue(tester, 'In production'), '—');
     expect(snapValue(tester, 'Dispatched'), '—');
     expect(snapValue(tester, 'Delivered'), '—');
-    expect(snapValue(tester, 'Notices'), '—');
     expect(snapValue(tester, 'Attendance today'), '—');
     expect(itemBadge(tester, 'Reprints with you'), '—');
     expect(itemBadge(tester, 'Delivery discrepancies'), '—');
 
     // Overview counts are REAL zeros the backend counted — a live 0, not '—'.
-    expect(snapValue(tester, 'Students'), '0');
     expect(statValue(tester, 'Students (school)'), '0');
 
     // The honest empty states name the exact endpoint / reason.

@@ -4,7 +4,6 @@ import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'notice_compose.dart';
-import 'principal_data.dart';
 import 'principal_widgets.dart';
 
 /// Honest blocked-state dialog (P-113): a control whose backend/business rule is
@@ -315,16 +314,75 @@ class _ProofsScreenState extends State<ProofsScreen> {
   String _filter = 'pending';
   String? _busyId;
 
+  /// Live R-2 delegation ledger (`GET /school/delegations`) — the proofs header
+  /// names the ACTIVE proof.approve delegate, or states honestly that the
+  /// Principal is the final approver. Never a sample name (A1 honesty fix).
+  List<dynamic> _delegations = const [];
+  bool _delegLoaded = false;
+  String? _delegError;
+
   /// Selected pending proof ids for the bulk sign-off bar (prototype 'bulk-bar').
-  /// Bulk sign-off is honest-blocked (no batch endpoint) — selection is visual
-  /// state only; the Approve-selected action explains the reason on tap.
+  /// `Approve selected` calls the REAL `POST /school/proofs/bulk-sign-off`
+  /// ([_approveBulk]); the server validates + audits each proof individually and
+  /// reports approved / skipped / rejected counts.
   final Set<String> _bulkSel = {};
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadDelegations();
   }
+
+  /// Active delegations for proof.approve — live rows only; an empty ledger is
+  /// the honest "you are the final approver" state.
+  List<Map> get _activeDelegations {
+    final now = DateTime.now();
+    return _delegations.whereType<Map>().where((d) {
+      if (d['is_active'] != true) return false;
+      final exp = d['expires_at'];
+      if (exp is String && exp.isNotEmpty) {
+        final dt = DateTime.tryParse(exp);
+        if (dt != null && dt.isBefore(now)) return false;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
+  Future<void> _loadDelegations() async {
+    try {
+      final rows = await widget.api.schoolDelegations();
+      if (!mounted) return;
+      setState(() {
+        _delegations = rows;
+        _delegLoaded = true;
+        _delegError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _delegLoaded = true;
+        _delegError = 'Could not read the delegation ledger (GET /school/delegations).';
+      });
+    }
+  }
+
+  /// The prototype's "Default final approver" line, built ONLY from live rows.
+  String get _approverLine {
+    if (_delegError != null) {
+      return 'You are the final approver (C36). $_delegError';
+    }
+    if (!_delegLoaded) return 'Reading the delegation ledger…';
+    final active = _activeDelegations;
+    if (active.isEmpty) {
+      return 'You are the final approver (C36). No proof.approve delegation is active.';
+    }
+    final who = active
+        .map((d) => '${d['delegate_name'] ?? '—'} (${d['authority'] ?? '—'})')
+        .join(', ');
+    return 'You are the final approver (C36). Active delegation: $who.';
+  }
+
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -433,7 +491,7 @@ class _ProofsScreenState extends State<ProofsScreen> {
         children: [
           SectionHead('Correction request pending',
               trailing: StatusChip('$pending pending', tone: PillTone.warn, dot: true)),
-          Text('You are the default final approver (C36). Delegation active: ${PrData.delegation}.',
+          Text(_approverLine,
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -462,9 +520,8 @@ class _ProofsScreenState extends State<ProofsScreen> {
               ],
             ),
           ),
-          // Bulk sign-off bar (prototype 'bulk-bar'). No batch sign-off endpoint
-          // exists, so the bar is honest-blocked (P-113) — it explains the reason
-          // on tap rather than faking a batch approval.
+          // Bulk sign-off bar (prototype 'bulk-bar') — REAL batch endpoint:
+          // POST /school/proofs/bulk-sign-off (api.bulkSignOffProof).
           if (pending > 0) ...[
             const SizedBox(height: 8),
             _bulkBar(context),
@@ -486,8 +543,8 @@ class _ProofsScreenState extends State<ProofsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Bulk-select checkbox (prototype 'bulk-check'), shown only on
-            // pending proofs. Selection is visual state; the bulk action itself
-            // is honest-blocked in the bulk bar (no batch endpoint).
+            // pending proofs. Selection drives the bulk bar, whose
+            // `Approve selected` calls the real batch sign-off endpoint.
             if (pending) ...[
               IconButton(
                 visualDensity: VisualDensity.compact,
@@ -596,8 +653,9 @@ class _ProofsScreenState extends State<ProofsScreen> {
   }
 
   /// Bulk sign-off bar (prototype 'bulk-bar'): select-all + "Approve selected".
-  /// No batch sign-off endpoint exists, so Approve-selected is honest-blocked
-  /// (P-113) — it shows the reason on tap instead of faking a batch success.
+  /// `Approve selected` calls the REAL `POST /school/proofs/bulk-sign-off`
+  /// ([_approveBulk]); the server validates + audits each proof individually and
+  /// returns approved / skipped / rejected, which the snackbar reports verbatim.
   Widget _bulkBar(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final pendItems = _items

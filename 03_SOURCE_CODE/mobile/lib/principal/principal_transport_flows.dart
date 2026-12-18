@@ -137,39 +137,89 @@ Future<void> _assignDialog(
     return;
   }
   final ctrl = TextEditingController(text: '${d[field] ?? ''}');
+  // BW2: GET /transport/routes gives the live route list, so the route field
+  // becomes a picker of route labels that really exist in this school instead
+  // of a blind free-text box. Empty list = honest reason from `meta.reason`.
+  var routeNames = const <String>[];
+  String? routesNote;
+  if (field == 'route') {
+    try {
+      final env = await api.transportRoutesEnvelope();
+      routeNames = ((env['data'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((r) => '${r['name'] ?? ''}')
+          .where((s) => s.isNotEmpty)
+          .toList(growable: false);
+      final meta = env['meta'];
+      if (routeNames.isEmpty) {
+        routesNote =
+            'No route label is recorded yet for this school'
+            '${meta is Map && meta['reason'] != null ? ' (${meta['reason']})' : ''} — '
+            'type the first one; it shows in GET /transport/routes afterwards.';
+      }
+    } catch (_) {
+      routesNote =
+          'The live route list (GET /transport/routes) could not be read — type the label.';
+    }
+  }
   final value = await showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Driver · ${d['name'] ?? '—'}',
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: label,
-              hintText: hint,
-              border: const OutlineInputBorder(),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDlg) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Driver · ${d['name'] ?? '—'}',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            if (routeNames.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                value: null,
+                isExpanded: true,
+                hint: const Text('Pick an existing route'),
+                decoration: const InputDecoration(
+                    labelText: 'Existing routes',
+                    border: OutlineInputBorder()),
+                items: [
+                  for (final n in routeNames)
+                    DropdownMenuItem(value: n, child: Text(n)),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDlg(() => ctrl.text = v);
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: label,
+                hintText: hint,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text('Saved on the server (PATCH /transport/drivers/:id) and audited '
-              'as transport.driver.bind.',
-              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            if (routesNote != null) ...[
+              const SizedBox(height: 8),
+              Text(routesNote,
+                  style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ],
+            const SizedBox(height: 10),
+            Text('Saved on the server (PATCH /transport/drivers/:id) and audited '
+                'as transport.driver.bind.',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Save')),
         ],
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save')),
-      ],
     ),
   );
   if (value == null || value.isEmpty || !context.mounted) return;

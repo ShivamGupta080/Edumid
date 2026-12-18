@@ -39,6 +39,8 @@ class PrincipalHomeScreen extends StatelessWidget {
     required this.error,
     required this.onRetry,
     required this.onOpenRoster,
+    required this.onOpenData,
+    this.onOpenClass,
     required this.onOpenAttendance,
     required this.onOpenProofs,
     required this.onOpenNotices,
@@ -87,6 +89,14 @@ class PrincipalHomeScreen extends StatelessWidget {
   final String? error;
   final VoidCallback onRetry;
   final VoidCallback onOpenRoster;
+
+  /// Opens ONE class's roster (`classstudents` route) — the class-wise
+  /// summary's Actions chevron.
+  final void Function(Map<String, dynamic> cls)? onOpenClass;
+
+  /// Opens the Data screen (`GET /school/students` tracker) — the prototype's
+  /// `No photo` / `Data incomplete` snapshot tiles land there.
+  final VoidCallback onOpenData;
   final VoidCallback onOpenAttendance;
   final VoidCallback onOpenProofs;
   final VoidCallback onOpenNotices;
@@ -133,7 +143,6 @@ class PrincipalHomeScreen extends StatelessWidget {
   }
 
   int? get _studentsCount => _countOf('students');
-  int? get _staffCount => _countOf('staff');
   /// Live classes when loaded (authoritative), else the overview count — never
   /// a hardcoded sample. Null when neither has a value (overview missing).
   int? get _classesCount =>
@@ -142,8 +151,6 @@ class PrincipalHomeScreen extends StatelessWidget {
     final v = overview?['pendingProofs'];
     return v is num ? v.toInt() : null;
   }
-
-  int? get _noticesCount => notices.isEmpty ? null : notices.length;
 
   Map<String, dynamic>? get _attToday {
     final a = overview?['attendanceToday'];
@@ -187,6 +194,9 @@ class PrincipalHomeScreen extends StatelessWidget {
         ],
 
         // 2. `.stat-grid` — Active projects / Students (school) / Open complaints
+        // (the prototype's `+1 vs last term` / `1 critical` deltas are sample
+        // copy — a fabricated delta is never shown; the delta slot carries a
+        // real derived line or nothing).
         const SizedBox(height: 16),
         StatGrid(
           cards: [
@@ -194,7 +204,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               icon: Icons.assignment_outlined,
               value: loading ? '…' : _fmt(m.activeProjects),
               label: 'Active projects',
-              delta: '+1 vs last term',
+              delta: '${_fmt(m.inProduction)} in production',
               tone: 0,
               onTap: onOpenProjects,
             ),
@@ -202,7 +212,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               icon: Icons.groups_outlined,
               value: loading ? '…' : _fmt(_studentsCount),
               label: 'Students (school)',
-              delta: '${_fmt(_classesCount)} classes',
+              delta: '${_fmt(_classesCount)} classes · ${_fmt(m.nSections)} sections',
               tone: 1,
               onTap: onOpenRoster,
             ),
@@ -210,36 +220,47 @@ class PrincipalHomeScreen extends StatelessWidget {
               icon: Icons.report_problem_outlined,
               value: loading ? '…' : _fmt(m.openComplaints),
               label: 'Open complaints',
-              delta: '1 critical',
+              delta: null,
               tone: 2,
               onTap: onOpenComplaints,
             ),
           ],
         ),
 
-        // 3. School snapshot (`.snap-grid`)
+        // 3. School snapshot (`.snap-grid`) — the prototype's 12 tiles, in
+        // prototype order. A tile whose source returns no rows renders `—`
+        // (never a fabricated 0).
         SectionHead(
           'School snapshot',
           trailing: StatusChip(
-            '${_fmt(_classesCount)} classes · ${_fmt(_studentsCount)} students',
+            '${_fmt(_classesCount)} classes · ${_fmt(m.nSections)} sections',
             dot: true,
           ),
         ),
         SnapGrid(tiles: [
           SnapTile(icon: Icons.supervisor_account_outlined,
-              value: loading ? '…' : _fmt(_staffCount), label: 'Teachers & staff', tone: 0,
+              value: loading ? '…' : _fmt(m.nTeachers), label: 'Teachers', tone: 0,
               onTap: onOpenTeachers),
-          SnapTile(icon: Icons.school_outlined,
-              value: loading ? '…' : _fmt(_studentsCount), label: 'Students', tone: 1,
-              onTap: onOpenRoster),
+          SnapTile(icon: Icons.work_outline,
+              value: loading ? '…' : _fmt(m.nStaff), label: 'School staff', tone: 1,
+              onTap: onOpenStaff),
           SnapTile(icon: Icons.directions_bus_outlined,
               value: loading ? '…' : _fmt(m.nDrivers), label: 'Drivers', tone: 2,
               onTap: onOpenTransport),
-          SnapTile(icon: Icons.menu_book_outlined,
+          SnapTile(icon: Icons.school_outlined,
               value: loading ? '…' : _fmt(_classesCount), label: 'Classes', tone: 0,
               onTap: onOpenClasses),
+          SnapTile(icon: Icons.view_list_outlined,
+              value: loading ? '…' : _fmt(m.nSections), label: 'Sections', tone: 1,
+              onTap: onOpenClasses),
+          SnapTile(icon: Icons.camera_alt_outlined,
+              value: loading ? '…' : _fmt(m.noPhoto), label: 'No photo', tone: 2,
+              onTap: onOpenData),
+          SnapTile(icon: Icons.pending_outlined,
+              value: loading ? '…' : _fmt(m.dataIncomplete), label: 'Data incomplete', tone: 0,
+              onTap: onOpenData),
           SnapTile(icon: Icons.fact_check_outlined,
-              value: loading ? '…' : _fmt(_pendingProofs), label: 'Proofs pending', tone: 1,
+              value: loading ? '…' : _fmt(m.proofsApproved), label: 'Proofs approved', tone: 1,
               onTap: onOpenProofs),
           SnapTile(icon: Icons.print_outlined,
               value: loading ? '…' : _fmt(m.inProduction),
@@ -253,9 +274,6 @@ class PrincipalHomeScreen extends StatelessWidget {
           SnapTile(icon: Icons.today_outlined,
               value: loading ? '…' : _attendanceLabel, label: 'Attendance today', tone: 2,
               onTap: onOpenAttendance),
-          SnapTile(icon: Icons.notifications_outlined,
-              value: loading ? '…' : _fmt(_noticesCount), label: 'Notices', tone: 0,
-              onTap: onOpenNotices),
         ]),
 
         // 4. Class wise summary — live classes from GET /school/classes.
@@ -326,11 +344,13 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
-  /// Live class summary: name + enrolled students per class. The backend
-  /// class rows carry `name`/`classScope`/`studentCount` (NO attendance —
-  /// there is no attendance table), so attendance is honestly omitted rather
-  /// than invented from sample data. Empty backend renders an honest empty
-  /// state, never hardcoded sample rows.
+  /// Class wise summary — the prototype's `PR_classSummary()` table:
+  /// Class · Total · With photo · Without photo · Incomplete · In printing ·
+  /// Delivered · Actions. Every cell is derived from live rows: the class list
+  /// (`GET /school/classes`) + each student's BW2 `cardStage`
+  /// ({photoUploaded, dataComplete, sentForPrinting, deliveredToSchool}).
+  /// A stage the read does not carry renders `—` (never a guessed 0); the
+  /// Actions chevron opens that class's roster.
   Widget _classSummary(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final live = classes
@@ -356,42 +376,113 @@ class PrincipalHomeScreen extends StatelessWidget {
         ],
       );
     }
+
+    final rows = students.whereType<Map>().toList(growable: false);
+    bool stage(Map m, String k) {
+      final s = m['cardStage'];
+      return s is Map && s[k] == true;
+    }
+
+    const wClass = 112.0, wNum = 64.0, wAct = 52.0;
+
+    Widget head(String t, double w, {bool left = false}) => SizedBox(
+          width: w,
+          child: Text(t,
+              textAlign: left ? TextAlign.left : TextAlign.center,
+              style: TextStyle(
+                  fontSize: M3Type.tiny,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurfaceVariant)),
+        );
+
+    Widget numCell(int? v, double w) => SizedBox(
+          width: w,
+          child: Text(v == null ? '—' : '$v',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: v == 0
+                      ? cs.onSurfaceVariant.withOpacity(0.55)
+                      : cs.onSurface)),
+        );
+
+    Widget rowFor(Map<String, dynamic> c) {
+      final mine =
+          rows.where((s) => '${s['classId']}' == '${c['id']}').toList(growable: false);
+      // No student rows loaded -> the stage columns are honestly unknown (`—`).
+      final known = students.isNotEmpty;
+      int? count(bool Function(Map) f) => known ? mine.where(f).length : null;
+      final name = '${c['name'] ?? '—'}';
+      final scope = '${c['classScope'] ?? ''}';
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            SizedBox(
+              width: wClass,
+              child: Text(scope.isEmpty ? name : '$name · $scope',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            numCell(count((_) => true), wNum),
+            numCell(count((s) => stage(s, 'photoUploaded')), wNum),
+            numCell(count((s) => !stage(s, 'photoUploaded')), wNum),
+            numCell(count((s) => !stage(s, 'dataComplete')), wNum),
+            numCell(count((s) => stage(s, 'sentForPrinting')), wNum),
+            numCell(count((s) => stage(s, 'deliveredToSchool')), wNum),
+            SizedBox(
+              width: wAct,
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: 'Open $name roster',
+                icon: Icon(Icons.chevron_right, size: 18, color: cs.primary),
+                onPressed: onOpenClass == null ? null : () => onOpenClass!(c),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
       children: [
-        for (final c in live)
+        if (students.isEmpty && !loading)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 46,
-                  child: Text('${c['classScope'] ?? 'Class'}',
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                ),
-                Expanded(
-                  child: Text(
-                    (c['name'] ?? '').toString(),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
-                  ),
-                ),
-                SizedBox(
-                  width: 76,
-                  child: Text(
-                    '${(c['studentCount'] as num?)?.toInt() ?? 0} students',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'GET /school/students returned no rows, so the stage columns show — '
+              'instead of a guessed 0.',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
             ),
           ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                head('Class', wClass, left: true),
+                head('Total', wNum),
+                head('With photo', wNum),
+                head('Without photo', wNum),
+                head('Incomplete', wNum),
+                head('In printing', wNum),
+                head('Delivered', wNum),
+                head('Actions', wAct),
+              ]),
+              Divider(height: 12, color: cs.outlineVariant),
+              for (final c in live) rowFor(c),
+            ],
+          ),
+        ),
       ],
     );
   }

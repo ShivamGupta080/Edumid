@@ -697,7 +697,7 @@ class _AccessScreenState extends State<AccessScreen> {
                   ? null
                   : (_) => showBlockedDialog(context, 'ABAC toggle',
                       id == 'delegation'
-                          ? 'Approval delegation: the R-2 grant/revoke/list lifecycle is live server-side (POST /school/delegations, revoke, list). The mobile grant screen (delegate picker + authority + expiry) is the remaining wiring — toggling here stays read-only; nothing is changed.'
+                          ? 'Approval delegation (C36): the R-2 grant/revoke/list lifecycle is live server-side (GET/POST /school/delegations, POST /school/delegations/:id/revoke). Grant it from the live delegation sheet on the Settings screen (Approval delegation card → Manage), where the delegate picker, authority and expiry are wired — this ABAC row stays a read-only policy preview; nothing is changed here.'
                           : 'ABAC attribute policy editing requires a platform-scope admin module (not built); user access-state (restrict / deactivate / sign-out) IS live via /school/access.'),
             ),
           ],

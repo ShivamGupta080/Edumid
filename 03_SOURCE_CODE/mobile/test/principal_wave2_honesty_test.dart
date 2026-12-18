@@ -23,6 +23,8 @@ class _MockApi implements Api {
     this.records = const [],
     this.profile = const {},
     this.activity = const {},
+    this.routes = const [],
+    this.routesMeta = const {},
   });
 
   List<dynamic> drivers;
@@ -30,6 +32,18 @@ class _MockApi implements Api {
   Map<String, dynamic> summary;
   List<dynamic> records;
   Map<String, dynamic> profile;
+
+  /// BW2 `GET /transport/routes` rows + envelope meta (row 23).
+  List<dynamic> routes;
+  Map<String, dynamic> routesMeta;
+
+  @override
+  Future<Map<String, dynamic>> transportRoutesEnvelope() async => {
+        'data': routes,
+        'meta': routesMeta.isEmpty
+            ? {'available': true, 'count': routes.length}
+            : routesMeta,
+      };
 
   /// Every PATCH /transport/drivers/:id the screen actually sent.
   final List<Map<String, dynamic>> binds = [];
@@ -138,7 +152,37 @@ void main() {
       expect(find.text('Ramesh Yadav'), findsWidgets);
       expect(find.textContaining('Route 3'), findsWidgets);
       expect(find.text('1 drivers'), findsOneWidget);
-      expect(find.textContaining('No route list is exposed yet'), findsOneWidget);
+      // Honest empty: GET /transport/routes answered 0 rows -> the screen names
+      // the endpoint and the reason, never an invented route row.
+      expect(find.textContaining('No route label yet'), findsOneWidget);
+      expect(find.textContaining('GET /transport/routes'), findsWidgets);
+    });
+
+    testWidgets('renders the LIVE route rows from GET /transport/routes',
+        (tester) async {
+      await pump(
+          tester,
+          TransportScreen(
+              api: _MockApi(drivers: [
+                driver
+              ], routes: [
+                {
+                  'name': 'Route 3',
+                  'drivers': [
+                    {'name': 'Ramesh Yadav'}
+                  ],
+                  'vehicles': ['Bus 4'],
+                  'student_count': 12,
+                }
+              ])));
+
+      expect(find.text('1 routes'), findsOneWidget);
+      expect(find.text('Route 3'), findsWidgets);
+      expect(find.text('12 students'), findsOneWidget,
+          reason: 'student_count comes straight from the route row');
+      expect(find.textContaining('Drivers: Ramesh Yadav'), findsOneWidget);
+      expect(find.textContaining('Vehicles: Bus 4'), findsOneWidget);
+      expect(find.textContaining('No route label yet'), findsNothing);
       // No sample registry / routes anywhere.
       expect(find.textContaining('Green Valley Gate 2'), findsNothing);
     });

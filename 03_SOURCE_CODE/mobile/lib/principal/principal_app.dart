@@ -27,9 +27,8 @@ import '../bulk_upload/bulk_upload_screen.dart';
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
 /// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
 /// + vibrant gradient/container colours). All 39 prototype screens are routed
-/// here; contract-backed screens (students/teachers/staff/classes/proofs/
-/// notices/complaints) load live from the backend; the remaining screens use
-/// faithful sample data from [PrData].
+/// here; every screen loads live from the backend and an absent value renders
+/// the honest `—` (there is no sample-data class any more).
 class PrincipalApp extends StatefulWidget {
   const PrincipalApp({super.key, required this.api, this.role});
   final Api api;
@@ -188,7 +187,16 @@ class _PrincipalAppState extends State<PrincipalApp> {
 
   Widget _body() => switch (_route) {
         'principal' => _HomeHost(
-            api: widget.api, role: widget.role, onOpen: _go),
+            api: widget.api,
+            role: widget.role,
+            onOpen: _go,
+            onOpenClass: (c) {
+              setState(() {
+                _classFilter = '${c['id']}';
+                _className = '${c['name']}';
+              });
+              _go('classstudents');
+            }),
         'projects' => ProjectsScreen(
             api: widget.api,
             onOpenOrders: () => _go('orders'),
@@ -473,10 +481,17 @@ class _StubScreen extends StatelessWidget {
 /// them to the presentational [PrincipalHomeScreen], surfacing loading / error
 /// / retry states (contract-backed home numbers).
 class _HomeHost extends StatefulWidget {
-  const _HomeHost({required this.api, this.role, required this.onOpen});
+  const _HomeHost(
+      {required this.api,
+      this.role,
+      required this.onOpen,
+      this.onOpenClass});
   final Api api;
   final String? role;
   final ValueChanged<String> onOpen;
+
+  /// Opens ONE class's roster (the class-wise summary Actions chevron).
+  final void Function(Map<String, dynamic> cls)? onOpenClass;
 
   @override
   State<_HomeHost> createState() => _HomeHostState();
@@ -486,6 +501,8 @@ class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _students = const [];
   List<dynamic> _classes = const [];
+  List<dynamic> _teachers = const [];
+  List<dynamic> _staff = const [];
   List<dynamic> _orders = const [];
   List<dynamic> _shipments = const [];
   List<dynamic> _reprints = const [];
@@ -529,6 +546,8 @@ class _HomeHostState extends State<_HomeHost> {
     }
     final lists = await Future.wait<List<dynamic>>([
       _safeList(widget.api.schoolClasses),
+      _safeList(widget.api.schoolTeachers),
+      _safeList(widget.api.schoolStaff),
       _safeList(widget.api.clientOrders),
       _safeList(widget.api.clientShipments),
       _safeList(widget.api.reprintRequests),
@@ -543,13 +562,15 @@ class _HomeHostState extends State<_HomeHost> {
       _overview = ov;
       _students = st;
       _classes = lists[0];
-      _orders = lists[1];
-      _shipments = lists[2];
-      _reprints = lists[3];
-      _complaints = lists[4];
-      _drivers = lists[5];
-      _attTrend = lists[6];
-      _notices = lists[7];
+      _teachers = lists[1];
+      _staff = lists[2];
+      _orders = lists[3];
+      _shipments = lists[4];
+      _reprints = lists[5];
+      _complaints = lists[6];
+      _drivers = lists[7];
+      _attTrend = lists[8];
+      _notices = lists[9];
       _attSummary = att;
       _loading = false;
       _error = err;
@@ -592,6 +613,10 @@ class _HomeHostState extends State<_HomeHost> {
           reprints: _reprints,
           complaints: _complaints,
           drivers: _drivers,
+          teachers: _teachers,
+          staff: _staff,
+          classes: _classes,
+          students: _students,
         ),
         overview: _overview,
         students: _students,
@@ -605,6 +630,8 @@ class _HomeHostState extends State<_HomeHost> {
         roleLabel: _roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('classes'),
+        onOpenData: () => widget.onOpen('data'),
+        onOpenClass: widget.onOpenClass,
         onOpenAttendance: () => widget.onOpen('attendance'),
         onOpenProofs: () => widget.onOpen('proofs'),
         onOpenNotices: () => widget.onOpen('notices'),

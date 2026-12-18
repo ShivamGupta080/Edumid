@@ -523,6 +523,7 @@ class _VpHomeHostState extends State<_VpHomeHost> {
         roleLabel: widget.roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('students'),
+        onOpenData: () => widget.onOpen('students'),
         onOpenAttendance: () => widget.onOpen('attendance'),
         onOpenProofs: () => widget.onOpen('proofs'),
         onOpenNotices: () => widget.onOpen('notices'),

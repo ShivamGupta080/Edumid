@@ -83,9 +83,17 @@ void main() {
       (tester) async {
     await pumpPrincipal(tester, role: 'school_admin');
     // The live classes from the fake api.schoolClasses() must appear on the
-    // home's class summary — this is what "class list not updated" guards.
-    expect(find.text('Grade 6 - A'), findsOneWidget,
-        reason: 'home class summary must show live class names');
-    expect(find.text('Grade 6 - B'), findsOneWidget);
+    // home's class-wise summary — this is what "class list not updated" guards.
+    expect(find.textContaining('Grade 6 - A'), findsOneWidget,
+        reason: 'home class-wise summary must show live class names');
+    expect(find.textContaining('Grade 6 - B'), findsOneWidget);
+    // The prototype's class-wise columns (PR_classSummary).
+    for (final h in [
+      'Class', 'Total', 'With photo', 'Without photo', 'Incomplete',
+      'In printing', 'Delivered', 'Actions',
+    ]) {
+      expect(find.text(h), findsWidgets,
+          reason: 'prototype class-wise column "$h" must render');
+    }
   });
 }

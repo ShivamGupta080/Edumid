@@ -22,12 +22,12 @@ import 'principal_widgets.dart';
 ///                   off; this step hands over to the Proofs step (real action).
 ///
 /// The remaining steps (Design library, Instances, Assignments, Allocation,
-/// Validation, Change requests, Version history) are NOT tracked on mobile: the
-/// only reads behind them (`GET /api/designs` → design.list, `GET
-/// /api/change-requests` → design.change.list) are vendor-scoped, so the
-/// Principal cannot call them, and the instances/rules/allocation model is not
-/// exposed by any school route. Those steps show the prototype's honest "not
-/// tracked" state — never placeholder boxes or fake progress.
+/// Validation, Change requests, Version history) now render the REAL per-step
+/// row of `GET /school/projects/:id/stages` for the selected project: status
+/// (done / pending / not_available), the counts that stage reports, and the
+/// server's own reason where the step has no school-scoped source (Allocation
+/// is the only such step). Nothing is invented — a stage the server does not
+/// report falls back to the honest "not tracked" copy.
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key, required this.api});
   final Api api;
@@ -49,6 +49,14 @@ class _StudioScreenState extends State<StudioScreen> {
   bool _proofsLoading = false;
   String? _proofsError;
   String? _signingId;
+
+  /// BW2 `GET /school/projects/:id/stages` for the SELECTED project: the real
+  /// per-step status/counts (designs, instances, field rules, allocation,
+  /// validation, proofs, orders, production, version history) plus `_meta`
+  /// ({stagesAvailable, stagesTotal, note}).
+  Map<String, dynamic>? _stages;
+  bool _stagesLoading = false;
+  String? _stagesError;
 
   /// The prototype's 10 sub-nav steps (`PR_stuSubNav`): id, label, icon.
   static const _steps = [
@@ -99,11 +107,40 @@ class _StudioScreenState extends State<StudioScreen> {
         if (_selectedProject >= _items.length) _selectedProject = 0;
         _loading = false;
       });
+      if (_items.isNotEmpty) await _loadStages();
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _error = 'Could not load design projects (GET /school/projects).';
         _loading = false;
+      });
+    }
+  }
+
+  /// Real per-step state for the SELECTED project. A failure here only blanks
+  /// the step bodies (each falls back to the honest "not tracked" copy); it
+  /// never blanks the project list.
+  Future<void> _loadStages() async {
+    final idx = _selectedProject < _items.length ? _selectedProject : 0;
+    final id = _items.isEmpty ? '' : '${_items[idx]['id'] ?? ''}';
+    if (id.isEmpty || id == 'null') return;
+    setState(() {
+      _stagesLoading = true;
+      _stagesError = null;
+    });
+    try {
+      final env = await widget.api.projectStages(id);
+      if (!mounted) return;
+      setState(() {
+        _stages = env;
+        _stagesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _stagesError =
+            'Could not load the project stages (GET /school/projects/:id/stages).';
+        _stagesLoading = false;
       });
     }
   }
@@ -211,7 +248,7 @@ class _StudioScreenState extends State<StudioScreen> {
           'projects' => _projectsStep(context, cs),
           'proofs' => _proofsStep(context, cs),
           'approval' => _approvalStep(context, cs),
-          _ => _stepPlaceholder(context, cs),
+          _ => _stageStep(context, cs),
         },
       ],
     );
@@ -339,6 +376,7 @@ class _StudioScreenState extends State<StudioScreen> {
             icon: Icons.arrow_forward_outlined,
             onTap: () {
               setState(() => _selectedProject = i);
+              _loadStages(); // real stages for the project just selected
               _go(1); // advance to the Designs step of the selected project
             }),
       ],
@@ -493,6 +531,108 @@ class _StudioScreenState extends State<StudioScreen> {
   static bool _isApproved(Object? status) {
     final s = '${status ?? ''}'.toLowerCase();
     return s == 'approved' || s == 'signed_off' || s == 'locked';
+  }
+
+  /// BW2 step body: the prototype step rendered from the REAL stage row of
+  /// `GET /school/projects/:id/stages` — status (done / pending / not_available),
+  /// the counts that stage reports, and the server's own reason when the step has
+  /// no school-scoped source. Falls back to the honest "not tracked" copy when
+  /// the stage row is absent (e.g. no project selected).
+  Widget _stageStep(BuildContext context, ColorScheme cs) {
+    final id = _steps[_step].$1;
+    if (_stagesLoading) return const PrSkeletonList();
+    if (_stagesError != null) {
+      return PrError(message: _stagesError!, onRetry: _loadStages);
+    }
+    final stages = (_stages?['stages'] as List?) ?? const [];
+    final hit = stages
+        .whereType<Map>()
+        .where((s) => '${s['key']}' == id)
+        .toList(growable: false);
+    if (hit.isEmpty) return _stepPlaceholder(context, cs);
+    final row = Map<String, dynamic>.from(hit.first);
+    final status = '${row['status'] ?? ''}';
+    final done = status == 'done';
+    final notAvail = status == 'not_available';
+    final metrics = _stageMetrics(row);
+    final meta = _stages?['_meta'];
+    final label = '${row['label'] ?? _steps[_step].$2}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Icon(_steps[_step].$3, size: 22, color: cs.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ),
+                PrPill(notAvail ? 'Not available' : (done ? 'Done' : 'Pending'),
+                    tone: notAvail
+                        ? PillTone.warn
+                        : done
+                            ? PillTone.ok
+                            : PillTone.neutral),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (notAvail)
+              Text(
+                  '${row['reason'] ?? 'No school-scoped source for this step.'}',
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else if (metrics.isEmpty)
+              Text('The stage is tracked but reports no count yet.',
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final m in metrics) PrPill('${m.$1} ${m.$2}'),
+                ],
+              ),
+            const SizedBox(height: 10),
+            Text(
+                'Live from GET /school/projects/:id/stages'
+                '${meta is Map && meta['stagesAvailable'] != null ? ' · ${meta['stagesAvailable']} of ${meta['stagesTotal']} stages have a school-scoped source' : ''}.',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// The count fields a stage row can carry, as (label, value) pills. Only keys
+  /// the server actually returned are shown — a missing key is simply absent.
+  List<(String, String)> _stageMetrics(Map<String, dynamic> st) {
+    final out = <(String, String)>[];
+    void add(String key, String label) {
+      final v = st[key];
+      if (v is num) out.add((label, '$v'));
+    }
+
+    add('count', 'Records');
+    add('latest', 'Latest version');
+    add('mapped', 'Mapped fields');
+    add('missing', 'Missing fields');
+    add('checksums', 'Checksums');
+    add('mismatchedFields', 'Mismatched');
+    add('events', 'Production events');
+    add('templateVersions', 'Template versions');
+    add('instances', 'Instances');
+    add('proofs', 'Proofs');
+    add('orders', 'Orders');
+    return out;
   }
 
   /// Honest state for the steps the mobile app cannot read: the real workflow
