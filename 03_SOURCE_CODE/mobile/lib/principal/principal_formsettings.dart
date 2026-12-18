@@ -205,7 +205,7 @@ List<FsField> _defaultStudent() => [
       FsField(k: 'mother_wa', label: 'Mother WhatsApp'),
       FsField(k: 'email', label: 'Email'),
       FsField(k: 'address', label: 'Address'),
-      FsField(k: 'photo', label: 'Photo', req: true),
+      FsField(k: 'photo', label: 'Photo'),
       FsField(k: 'aadhaar', label: 'Aadhaar'),
       FsField(k: 'session', label: 'Academic session'),
       FsField(k: 'rfid', label: 'RFID'),
@@ -223,8 +223,8 @@ List<FsField> _defaultTeacher() => [
       FsField(k: 'classes', label: 'Assigned classes', req: true),
       FsField(k: 'subjects', label: 'Subjects', on: false),
       FsField(k: 'phone', label: 'Mobile number', req: true),
-      FsField(k: 'email', label: 'Email', on: false),
-      FsField(k: 'photo', label: 'Photo', req: true),
+      FsField(k: 'email', label: 'Email', req: true),
+      FsField(k: 'photo', label: 'Photo'),
       FsField(k: 'designation', label: 'Designation'),
       FsField(k: 'qualification', label: 'Qualification'),
       FsField(k: 'specialization', label: 'Specialization'),
@@ -234,7 +234,7 @@ List<FsField> _defaultTeacher() => [
       FsField(k: 'address', label: 'Address'),
       FsField(k: 'emergencyName', label: 'Emergency contact name'),
       FsField(k: 'emergencyPhone', label: 'Emergency contact phone'),
-      FsField(k: 'password', label: 'Password'),
+      FsField(k: 'password', label: 'Password', req: true),
     ];
 
 List<FsField> _defaultStaff() => [
@@ -242,7 +242,8 @@ List<FsField> _defaultStaff() => [
       FsField(k: 'name', label: 'Full name', req: true),
       FsField(k: 'dept', label: 'Department / duty', req: true),
       FsField(k: 'phone', label: 'Mobile number', req: true),
-      FsField(k: 'photo', label: 'Photo', req: true),
+      FsField(k: 'email', label: 'Email', req: true),
+      FsField(k: 'photo', label: 'Photo'),
       FsField(k: 'qualification', label: 'Qualification'),
       FsField(k: 'role', label: 'Role / designation'),
       FsField(k: 'employmentType', label: 'Employment type'),
@@ -252,7 +253,7 @@ List<FsField> _defaultStaff() => [
       FsField(k: 'address', label: 'Address'),
       FsField(k: 'emergencyName', label: 'Emergency contact name'),
       FsField(k: 'emergencyPhone', label: 'Emergency contact phone'),
-      FsField(k: 'password', label: 'Password'),
+      FsField(k: 'password', label: 'Password', req: true),
     ];
 
 /// Shared dropdown option lists (prototype `.f-select` options).
@@ -799,11 +800,17 @@ class _FsNameWithTitleState extends State<FsNameWithTitle> {
         child: DropdownButton<String>(
           value: _title,
           isDense: true,
+          isExpanded: true,
           borderRadius: BorderRadius.circular(12),
           style: TextStyle(fontSize: 14, color: cs.onSurface),
           items: [
             for (final t in widget.titles)
-              DropdownMenuItem<String>(value: t, child: Text(t, style: const TextStyle(fontSize: 13))),
+              DropdownMenuItem<String>(
+                  value: t,
+                  child: Text(t,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13))),
           ],
           onChanged: (v) => setState(() => _title = v ?? widget.titles.first),
         ),

@@ -5,17 +5,29 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
 
-/// DESIGN & PROOF STUDIO (studio · C21-C29): a faithful port of the prototype's
-/// `PR_screenStudio()` — the header (Design & Proof Studio + version pill), the
-/// ten step chips and the Projects step.
+/// DESIGN & PROOF STUDIO (studio · C21-C29) — the prototype's
+/// `PR_screenStudio()`: the "Design & Proof Studio" header, the 8-step progress
+/// indicator (`PR_stuSteps`), the 10-step sub-nav (`PR_stuSubNav`) and the
+/// current step's body.
 ///
-/// The Projects step is LIVE: `GET /school/projects` (school-data.controller,
-/// the school's own + global design templates, client-scoped). Every field that
-/// endpoint does not return renders the honest marker `—` (C28) — never a
-/// static fake number. The remaining wizard steps (designs / instances / rules /
-/// allocation / validation / proofs / approval / changes / history) are not
-/// tracked on mobile: their content lives in the web Design Studio, so the step
-/// shows an honest "not tracked on mobile" state instead of sample progress.
+/// LIVE steps (real endpoints, no sample rows):
+///  · Project      → `GET /school/projects` (school-data.controller → the
+///                   school's own + global design templates). Card volume is
+///                   not in the payload → honest `—` (C28).
+///  · Proofs       → `GET /school/proofs` + `POST /school/proofs/:id/sign-off`
+///                   (the same two routes the Proofs screen uses). The proof
+///                   payload carries only id/status/version/createdAt, so the
+///                   prototype's per-student / per-design columns render `—`.
+///  · Approve & lock → the lock is applied server-side when a proof is signed
+///                   off; this step hands over to the Proofs step (real action).
+///
+/// The remaining steps (Design library, Instances, Assignments, Allocation,
+/// Validation, Change requests, Version history) are NOT tracked on mobile: the
+/// only reads behind them (`GET /api/designs` → design.list, `GET
+/// /api/change-requests` → design.change.list) are vendor-scoped, so the
+/// Principal cannot call them, and the instances/rules/allocation model is not
+/// exposed by any school route. Those steps show the prototype's honest "not
+/// tracked" state — never placeholder boxes or fake progress.
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key, required this.api});
   final Api api;
@@ -31,18 +43,38 @@ class _StudioScreenState extends State<StudioScreen> {
   bool _loading = true;
   String? _error;
 
-  /// The prototype's ten studio steps (PR_stuSteps).
+  /// Real proof queue for the Proofs step (`GET /school/proofs`), loaded lazily
+  /// the first time that step is opened.
+  List<Map<String, dynamic>>? _proofs;
+  bool _proofsLoading = false;
+  String? _proofsError;
+  String? _signingId;
+
+  /// The prototype's 10 sub-nav steps (`PR_stuSubNav`): id, label, icon.
   static const _steps = [
-    ('projects', 'Projects', Icons.assignment_outlined),
-    ('designs', 'Designs', Icons.palette_outlined),
-    ('instances', 'Instances', Icons.grid_view_outlined),
-    ('rules', 'Rules', Icons.rule_outlined),
+    ('projects', 'Project', Icons.assignment_outlined),
+    ('designs', 'Design library', Icons.palette_outlined),
+    ('instances', 'Instances (W-06)', Icons.grid_view_outlined),
+    ('rules', 'Assignments', Icons.rule_outlined),
     ('allocation', 'Allocation', Icons.account_tree_outlined),
     ('validation', 'Validation', Icons.fact_check_outlined),
     ('proofs', 'Proofs', Icons.visibility_outlined),
-    ('approval', 'Approval', Icons.verified_outlined),
-    ('changes', 'Changes', Icons.change_circle_outlined),
-    ('history', 'History', Icons.history_outlined),
+    ('approval', 'Approve & lock', Icons.verified_outlined),
+    ('changes', 'Change requests', Icons.change_circle_outlined),
+    ('history', 'Version history', Icons.history_outlined),
+  ];
+
+  /// Prototype 8-step progress indicator (`PR_stuSteps`): label + the sub-nav
+  /// step it belongs to.
+  static const _progress = [
+    ('Project', 'projects'),
+    ('Designs', 'designs'),
+    ('Instances', 'instances'),
+    ('Assign', 'rules'),
+    ('Allocate', 'allocation'),
+    ('Validate', 'validation'),
+    ('Proofs', 'proofs'),
+    ('Approve', 'approval'),
   ];
 
   @override
@@ -70,9 +102,52 @@ class _StudioScreenState extends State<StudioScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load design projects.';
+        _error = 'Could not load design projects (GET /school/projects).';
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _loadProofs() async {
+    setState(() {
+      _proofsLoading = true;
+      _proofsError = null;
+    });
+    try {
+      final rows = await widget.api.schoolProofs();
+      if (!mounted) return;
+      setState(() {
+        _proofs = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _proofsLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _proofsError = 'Could not load proofs (GET /school/proofs). $e';
+        _proofsLoading = false;
+      });
+    }
+  }
+
+  /// Principal sign-off — real `POST /school/proofs/:id/sign-off` (C89 gate).
+  Future<void> _signOff(Map<String, dynamic> p) async {
+    final id = '${p['id']}';
+    setState(() => _signingId = id);
+    try {
+      await widget.api.signOffProof(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Proof signed off — the project version is locked.')));
+      await _loadProofs();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not sign off the proof: $e')));
+    } finally {
+      if (mounted) setState(() => _signingId = null);
     }
   }
 
@@ -80,6 +155,16 @@ class _StudioScreenState extends State<StudioScreen> {
     final s = '${iso ?? ''}';
     if (s.isEmpty || s == 'null') return '—';
     return s.split('T').first;
+  }
+
+  static String _s(Object? v) {
+    final t = '${v ?? ''}'.trim();
+    return t.isEmpty || t == 'null' ? '—' : t;
+  }
+
+  void _go(int i) {
+    setState(() => _step = i);
+    if (_steps[i].$1 == 'proofs' && _proofs == null && !_proofsLoading) _loadProofs();
   }
 
   @override
@@ -92,17 +177,19 @@ class _StudioScreenState extends State<StudioScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Design & Proof Studio',
-            // The lock state is not part of GET /school/projects → `—` until a
-            // project is selected; then the real template version is shown.
+            marginTop: 0,
+            // The project's own template version (GET /school/projects); the
+            // draft/locked state is not part of that payload → `—` when nothing
+            // is selected, and the real version once a project is picked.
             trailing: StatusChip(
-                sel == null ? '—' : 'v${sel['latestVersion'] ?? '—'}',
-                dot: true)),
+                sel == null ? '—' : 'v${_s(sel['latestVersion'])}', dot: true)),
         Text(
             'Configure ID-card designs, assign them by Form Setting data, review '
             'proofs and approve one authoritative project version.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        // Step chips
+        _progressBar(cs),
+        const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -112,7 +199,7 @@ class _StudioScreenState extends State<StudioScreen> {
                   avatar: Icon(_steps[i].$3, size: 18),
                   label: Text(_steps[i].$2),
                   selected: _step == i,
-                  onSelected: (_) => setState(() => _step = i),
+                  onSelected: (_) => _go(i),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -120,9 +207,55 @@ class _StudioScreenState extends State<StudioScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        if (_steps[_step].$1 == 'projects') _projectsStep(context, cs)
-        else _stepPlaceholder(context, cs),
+        switch (_steps[_step].$1) {
+          'projects' => _projectsStep(context, cs),
+          'proofs' => _proofsStep(context, cs),
+          'approval' => _approvalStep(context, cs),
+          _ => _stepPlaceholder(context, cs),
+        },
       ],
+    );
+  }
+
+  /// Prototype `PR_stuSteps()`: numbered 8-step indicator, done / current / todo.
+  Widget _progressBar(ColorScheme cs) {
+    final curId = _steps[_step].$1;
+    final idx = _progress.indexWhere((p) => p.$2 == curId);
+    final chips = <Widget>[];
+    for (var i = 0; i < _progress.length; i++) {
+      final done = idx >= 0 && i < idx;
+      final cur = idx >= 0 && i == idx;
+      if (i > 0) chips.add(Container(width: 12, height: 1, color: cs.outlineVariant));
+      chips.add(Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: cur
+              ? cs.primaryContainer
+              : done
+                  ? cs.secondaryContainer
+                  : cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          children: [
+            Text('${i + 1}',
+                style: TextStyle(
+                    fontSize: M3Type.tiny,
+                    fontWeight: FontWeight.w700,
+                    color: cur ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
+            const SizedBox(width: 6),
+            Text(_progress[i].$1,
+                style: TextStyle(
+                    fontSize: M3Type.tiny,
+                    fontWeight: cur ? FontWeight.w700 : FontWeight.w500,
+                    color: cur ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
+          ],
+        ),
+      ));
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: chips),
     );
   }
 
@@ -157,8 +290,8 @@ class _StudioScreenState extends State<StudioScreen> {
   Widget _projectCard(
       BuildContext context, ColorScheme cs, Map<String, dynamic> p, int i) {
     final selected = i == (_selectedProject < _items.length ? _selectedProject : 0);
-    final versions = p['versionCount'] ?? '—';
-    final latest = p['latestVersion'] ?? '—';
+    final versions = _s(p['versionCount']);
+    final latest = _s(p['latestVersion']);
     final isGlobal = p['isGlobal'] == true;
     return SectionCard(
       flat: !selected,
@@ -175,17 +308,17 @@ class _StudioScreenState extends State<StudioScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text('${p['name'] ?? '—'}',
+              child: Text(_s(p['name']),
                   style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
             ),
-            if (selected) const PrPill('Selected'),
+            if (selected) const PrPill('Selected', tone: PillTone.ok),
           ],
         ),
         const SizedBox(height: 6),
         // Real scope: product kind + whether the template is global or the
         // school's own (GET /school/projects).
         Text(
-            '${p['productKind'] ?? '—'} · ${isGlobal ? 'Global template' : 'School template'}',
+            '${_s(p['productKind'])} · ${isGlobal ? 'Global template' : 'School template'}',
             style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         Wrap(
@@ -204,17 +337,195 @@ class _StudioScreenState extends State<StudioScreen> {
         const SizedBox(height: 10),
         PrActionChip(selected ? 'Continue to designs →' : 'Select project',
             icon: Icons.arrow_forward_outlined,
-            onTap: () => setState(() {
-              _selectedProject = i;
-              _step = 1; // advance to the Designs step of the selected project
-            })),
+            onTap: () {
+              setState(() => _selectedProject = i);
+              _go(1); // advance to the Designs step of the selected project
+            }),
       ],
     );
   }
 
-  /// Honest state for the steps the mobile app does not track: the real
-  /// workflow runs in the web Design Studio, so no sample progress is shown.
+  /// PROOFS step — the prototype's proof review, fed by the real school proof
+  /// queue. Fields the payload does not carry (student name, design, mappings)
+  /// render `—`; the action is the real sign-off POST.
+  Widget _proofsStep(BuildContext context, ColorScheme cs) {
+    if (_proofsLoading) return const PrSkeletonList();
+    if (_proofsError != null) return PrError(message: _proofsError!, onRetry: _loadProofs);
+    final rows = _proofs ?? const <Map<String, dynamic>>[];
+    if (rows.isEmpty) {
+      return const PrEmpty(
+        icon: Icons.visibility_outlined,
+        title: 'No proofs yet',
+        sub: 'A proof appears here once the vendor generates one for a project '
+            'instance. Sign-off is what locks the project version.',
+      );
+    }
+    final pending = rows.where((p) => _isPending(p['status'])).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.fact_check_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Proof queue',
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ),
+                PrPill('${rows.length} total', tone: PillTone.neutral),
+                const SizedBox(width: 6),
+                PrPill('$pending pending',
+                    tone: pending == 0 ? PillTone.ok : PillTone.warn),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+                'GET /school/proofs returns id, status, version and created date only — '
+                'the per-student proof sheet is rendered by the vendor and is not part of '
+                'this payload, so those columns show —.',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final p in rows) ...[
+          SectionCard(
+            flat: true,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.description_outlined, size: 18, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Proof · ${_s(p['id']).split('-').first}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                  ),
+                  PrPill(_s(p['status']),
+                      tone: _isPending(p['status'])
+                          ? PillTone.warn
+                          : (_isApproved(p['status']) ? PillTone.ok : PillTone.neutral)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              PrKvTable(rows: [
+                MapEntry('Version', _s(p['version'])),
+                MapEntry('Created', _date(p['createdAt'] ?? p['created_at'])),
+                const MapEntry('Student', '—'),
+                const MapEntry('Design', '—'),
+              ]),
+              const SizedBox(height: 10),
+              PrActionChip(
+                _signingId == '${p['id']}'
+                    ? 'Signing off…'
+                    : (_isPending(p['status']) ? 'Sign off & lock' : 'Sign off'),
+                icon: Icons.verified_outlined,
+                onTap: _signingId == null ? () => _signOff(p) : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        Text(
+            'Sign-off is audited per proof (C36/C89). A project version locks only '
+            'when its rule set is complete and it has zero conflicts (PRS).',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
+
+  /// APPROVE & LOCK step — the lock is a server effect of the sign-off, so this
+  /// step states that and offers the real hand-over to the Proofs step.
+  Widget _approvalStep(BuildContext context, ColorScheme cs) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.verified_outlined, size: 22, color: cs.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('Approve & lock',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+                'The lock is not a separate switch: the backend locks the project '
+                'version when a proof is signed off (POST /school/proofs/:id/sign-off, '
+                'audited). Sign-off happens on the Proofs step — the same queue this '
+                'studio reads from GET /school/proofs.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            PrActionChip('Open the Proofs step →',
+                icon: Icons.arrow_forward_outlined,
+                onTap: () => _go(_steps.indexWhere((s) => s.$1 == 'proofs'))),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static bool _isPending(Object? status) {
+    final s = '${status ?? ''}'.toLowerCase();
+    return s == 'pending' || s == 'sent' || s == 'draft' || s == 'in_review';
+  }
+
+  static bool _isApproved(Object? status) {
+    final s = '${status ?? ''}'.toLowerCase();
+    return s == 'approved' || s == 'signed_off' || s == 'locked';
+  }
+
+  /// Honest state for the steps the mobile app cannot read: the real workflow
+  /// runs in the web Design Studio, and the reads behind these steps are
+  /// vendor-scoped, so the Principal's app shows no progress — never sample
+  /// rows, placeholder boxes or fake progress.
   Widget _stepPlaceholder(BuildContext context, ColorScheme cs) {
+    final id = _steps[_step].$1;
+    final why = switch (id) {
+      'designs' =>
+        'the design library read is GET /api/designs, gated by the vendor-scoped '
+            'design.list permission — the Principal role cannot call it (403).',
+      'changes' =>
+        'change requests read through GET /api/change-requests, gated by the '
+            'vendor-scoped design.change.list permission — not available to the Principal.',
+      'instances' =>
+        'W-06 project instances, their field mappings and the M-06 mapping review '
+            'live in the web Design Studio; no school route exposes them.',
+      'rules' =>
+        'assignment rules are stored per design instance in the web Design Studio; '
+            'no school route exposes them.',
+      'allocation' =>
+        'the allocation register is computed from the rule set in the web Design '
+            'Studio; no school route exposes it.',
+      'validation' =>
+        'the validation checklist is computed from designs + rules + allocation in '
+            'the web Design Studio; no school route exposes it.',
+      'history' =>
+        'version history is per design template in the web Design Studio; the school '
+            'route only returns the version COUNT (versionCount) on the Project step.',
+      _ =>
+        'no school route exposes this step.',
+    };
     return SectionCard(
       flat: true,
       padding: const EdgeInsets.all(16),
@@ -231,10 +542,9 @@ class _StudioScreenState extends State<StudioScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-            'The full ${_steps[_step].$2.toLowerCase()} workflow (designs, assignment rules, '
-            'validation, proofs and approval) runs in the web Design Studio where the card '
-            'templates live. The mobile app shows no progress for this step — it is not '
-            'exposed by any endpoint the app calls (C21-C29).',
+            'This step is not exposed by any endpoint the app can call: $why '
+            'The full workflow runs in the web Design Studio where the card templates live, '
+            'so the mobile app shows no progress here (C21-C29).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
     );

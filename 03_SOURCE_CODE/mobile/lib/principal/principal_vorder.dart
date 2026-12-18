@@ -2133,7 +2133,7 @@ class FormsetScreen extends StatefulWidget {
 
 class _FormsetScreenState extends State<FormsetScreen> {
   int _tab = 0;
-  static const _tabs = ['Student form', 'Teacher form', 'Staff form'];
+  static const _tabs = ['Students', 'Teachers', 'Staff'];
   FormSettings _fs = FormSettings.defaults();
   bool _loading = true;
 
@@ -2179,6 +2179,40 @@ class _FormsetScreenState extends State<FormsetScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content: Text('Form settings saved — the Add Student / Add Teacher / Add Staff forms now use these toggles.'),
+    ));
+  }
+
+  /// Every toggle is persisted immediately (the prototype publishes its custom
+  /// field config on each change), so the Add forms always read the same
+  /// document; the Save button confirms the write.
+  Future<void> _persist() async => FormSettingsStore.save(_fs);
+
+  /// Prototype `fs-on`: hiding a field clears its Required flag; locked fields
+  /// (C24 primary keys) cannot be hidden.
+  void _setOn(FsField f, bool v) {
+    if (f.lock) return;
+    setState(() {
+      f.on = v;
+      if (!v) f.req = false;
+    });
+    _persist();
+  }
+
+  /// Prototype `fs-req`: Required only applies to a shown field.
+  void _setReq(FsField f, bool v) {
+    if (f.lock || !f.on) return;
+    setState(() => f.req = v);
+    _persist();
+  }
+
+  /// Prototype `fs-admn`: auto ↔ manual admission-number mode.
+  void _setAdmn(bool auto) {
+    setState(() => _fs.admn = auto ? 'auto' : 'manual');
+    _persist();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(auto
+          ? 'Auto-generate ON — the server allots the next unique number.'
+          : 'Manual mode — the school enters its own unique Admission / SR number.'),
     ));
   }
 
@@ -2422,69 +2456,244 @@ class _FormsetScreenState extends State<FormsetScreen> {
   void _removeCustom(FsCustom c) =>
       _setCustoms(_customs.where((e) => e.id != c.id).toList());
 
-  IconData _iconFor(FsField f) => switch (f.k) {
-        'gender' || 'house' || 'blood' || 'bloodGroup' || 'busRoute' || 'busNo' ||
-        'board' || 'transport' || 'religion' || 'caste' || 'session' ||
-        'designation' || 'qualification' || 'role' || 'dept' ||
-        'employmentType' || 'shift' || 'cls' || 'classes' =>
-          Icons.arrow_drop_down_circle_outlined,
-        'aadhaar' || 'rfid' || 'experience' || 'empid' || 'staffid' => Icons.tag,
-        'photo' => Icons.image_outlined,
-        'dob' || 'dateOfJoining' => Icons.calendar_today_outlined,
-        'email' => Icons.email_outlined,
-        'pphone' || 'father_wa' || 'mother_mobile' || 'mother_wa' ||
-        'phone' || 'emergencyPhone' =>
-          Icons.phone_outlined,
-        _ => Icons.text_fields_outlined,
-      };
 
-  IconData _iconForCustom(String type) => switch (type) {
-        'Dropdown' || 'Radio' || 'Multi-select' => Icons.arrow_drop_down_circle_outlined,
-        'Number' => Icons.tag,
-        'Email' => Icons.email_outlined,
-        'Phone' => Icons.phone_outlined,
-        'Date' => Icons.calendar_today_outlined,
-        'Image' => Icons.image_outlined,
-        'Checkbox' => Icons.check_box_outlined,
-        'Text area' => Icons.notes_outlined,
-        _ => Icons.text_fields_outlined,
-      };
-
+  /// Prototype `PR_fsfield` row: label (+ `key` pill for the C24 primary key),
+  /// then "Required [switch]" and "Show [switch]". A locked field reads
+  /// "Always required" / "Always shown"; Required is disabled while Show is off.
   Widget _toggleRow(FsField f) {
     final cs = Theme.of(context).colorScheme;
-    if (f.lock) {
-      return Row(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: cs.outlineVariant.withOpacity(.6))),
+      ),
+      child: Row(
         children: [
-          Icon(_iconFor(f), size: 18, color: cs.primary),
-          const SizedBox(width: 10),
           Expanded(
-              child: Text('${f.label} (protected)',
-                  style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
-          Icon(Icons.lock_outline, size: 18, color: cs.outline),
+            child: Row(
+              children: [
+                Flexible(
+                  child: InkWell(
+                    onTap: f.lock ? null : () => _editLabel(f),
+                    child: Text(f.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                  ),
+                ),
+                if (f.lock) ...[
+                  const SizedBox(width: 6),
+                  PrPill('key', tone: PillTone.neutral),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('Required',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          const SizedBox(width: 4),
+          if (f.lock)
+            Text('Always required',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant))
+          else
+            SizedBox(
+              height: 32,
+              child: FittedBox(
+                child: Switch(
+                  value: f.req,
+                  onChanged: f.on ? (v) => _setReq(f, v) : null,
+                ),
+              ),
+            ),
+          const SizedBox(width: 10),
+          Text('Show',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          const SizedBox(width: 4),
+          if (f.lock)
+            Text('Always shown',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant))
+          else
+            SizedBox(
+              height: 32,
+              child: FittedBox(
+                child: Switch(
+                  value: f.on,
+                  onChanged: (v) => _setOn(f, v),
+                ),
+              ),
+            ),
         ],
-      );
-    }
-    return Row(
+      ),
+    );
+  }
+
+  /// Prototype `PR_fsfield` row for a principal-added custom field: label + the
+  /// field TYPE pill, Required/Show switches (Required disabled while hidden)
+  /// and the delete action.
+  Widget _customRow(FsCustom c) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: cs.outlineVariant.withOpacity(.6))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(c.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                ),
+                const SizedBox(width: 6),
+                PrPill(c.type, tone: PillTone.neutral),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('Required',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          const SizedBox(width: 4),
+          SizedBox(
+            height: 32,
+            child: FittedBox(
+              child: Switch(
+                value: c.req,
+                onChanged: c.on
+                    ? (v) {
+                        setState(() => c.req = v);
+                        _persist();
+                      }
+                    : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text('Show',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          const SizedBox(width: 4),
+          SizedBox(
+            height: 32,
+            child: FittedBox(
+              child: Switch(
+                value: c.on,
+                onChanged: (v) {
+                  setState(() {
+                    c.on = v;
+                    if (!v) c.req = false;
+                  });
+                  _persist();
+                },
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, size: 18),
+            tooltip: 'Delete ${c.label}',
+            onPressed: () {
+              _removeCustom(c);
+              _persist();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Prototype `admCard` — Admission Number (primary key): auto/manual switch,
+  /// the resulting entry mode, and the C24 protection note.
+  Widget _admCard(ColorScheme cs) {
+    final auto = _fs.admn == 'auto';
+    Widget row(String title, String sub, Widget trailing, {bool top = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            border: top
+                ? Border(top: BorderSide(color: cs.outlineVariant.withOpacity(.6)))
+                : null,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                    Text(sub,
+                        style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing,
+            ],
+          ),
+        );
+    return SectionCard(
+      flat: false,
+      padding: EdgeInsets.zero,
       children: [
-        Icon(_iconFor(f), size: 18, color: cs.primary),
-        const SizedBox(width: 10),
-        Expanded(
-            child: InkWell(
-          onTap: () => _editLabel(f),
-          child: Text(f.label,
-              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
-        )),
-        const Text('Req', style: TextStyle(fontSize: 12)),
-        Switch(
-          value: f.req,
-          onChanged: (v) => setState(() => f.req = v),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(
+            children: [
+              Text('Admission Number',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+              const SizedBox(width: 8),
+              PrPill('primary key', tone: PillTone.neutral),
+            ],
+          ),
         ),
-        const Text('Show', style: TextStyle(fontSize: 12)),
-        Switch(
-          value: f.on,
-          onChanged: (v) => setState(() => f.on = v),
+        row(
+          'Auto-generate number',
+          auto
+              ? 'System allots the next unique number to every student on manual entry by Teacher or Staff (BR-040).'
+              : 'School allots its own Admission / SR number. Enter it manually — it must stay unique within the school (BR-040).',
+          Switch(value: auto, onChanged: _setAdmn),
+        ),
+        row(
+          auto ? 'Next number' : 'Entry mode',
+          auto
+              ? 'Assigned by the server (nextAdmissionNo = ADM-<max+1>) while a Teacher or Staff adds the student.'
+              : 'Teacher / Staff type the unique number. Blank or duplicate is rejected by the server.',
+          PrPill(auto ? 'AUTO' : 'MANUAL', tone: auto ? PillTone.ok : null),
+          top: true,
+        ),
+        row(
+          'Editable by Teacher?',
+          'Admission Number is protected from Teacher editing (BR-041 / C24).',
+          PrPill('Locked'),
+          top: true,
         ),
       ],
+    );
+  }
+
+  /// Card header used by the field + custom-field groups (prototype
+  /// `.more-group-title` with a trailing count pill / action).
+  Widget _groupTitle(String title, {Widget? trailing, bool primary = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(title,
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600,
+                    color: primary ? cs.primary : cs.onSurface)),
+          ),
+          const Spacer(),
+          if (trailing != null) trailing,
+        ],
+      ),
     );
   }
 
@@ -2494,129 +2703,112 @@ class _FormsetScreenState extends State<FormsetScreen> {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
+    final fields = _fields;
+    final enabled = fields.where((f) => f.on).length;
+    final customs = _customs;
+    final tabLabel = _tab == 0 ? 'Add Student' : _tab == 1 ? 'Add Teacher' : 'Add Staff';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('Form set',
-            trailing: PrActionChip('Add field',
-                icon: Icons.add_outlined, onTap: _addCustom)),
-        Text('Form-Set Configuration (C3 · F.1): toggle Show/Required per field, add or remove custom fields, '
-            'and set Admission No. mode. Changes save to this device and drive the Add Student / Add Teacher / '
-            'Add Staff forms. (Backend exposes only read-only GET /forms — form definitions stay local per plan.)',
+        // Prototype header: "Form Settings" + Save.
+        SectionHead('Form Settings',
+            marginTop: 0,
+            trailing: PrActionChip('Save', icon: Icons.task_alt, onTap: _save, filled: true)),
+        Text(
+            'Choose which ID-card form fields are shown to the user and which are '
+            'mandatory to fill. Applies to the collection form used by Teachers and '
+            'Staff (PRS 14.3). The toggles drive $tabLabel directly.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         PrSegTabs(tabs: _tabs, selected: _tab, onSelect: (i) => setState(() => _tab = i)),
         const SizedBox(height: 12),
-        if (_tab == 0) ...[
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.confirmation_number_outlined, size: 18, color: cs.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Text('Admission No. mode',
-                          style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface))),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'auto', label: Text('Auto')),
-                  ButtonSegment(value: 'manual', label: Text('Manual')),
-                ],
-                selected: {_fs.admn},
-                onSelectionChanged: (s) => setState(() => _fs.admn = s.first),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
+        _admCard(cs),
+        const SizedBox(height: 12),
         SectionCard(
           flat: false,
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            Row(
-              children: [
-                Icon(Icons.tune, size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text('${_tabs[_tab]} · Fields',
-                        style: TextStyle(
-                            fontSize: M3Type.listTitle,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface))),
-              ],
-            ),
+            _groupTitle('${_tabs[_tab]} fields',
+                trailing: PrPill('$enabled/${fields.length} shown',
+                    tone: enabled == fields.length ? PillTone.ok : null)),
+            for (final f in fields) _toggleRow(f),
             const SizedBox(height: 4),
-            Text('Tap a field label to rename it. Locked fields (C24) are fixed.',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 10),
-            for (final f in _fields) _toggleRow(f),
           ],
         ),
         const SizedBox(height: 12),
         SectionCard(
           flat: false,
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            Row(
-              children: [
-                Icon(Icons.add_circle_outline, size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text('Custom fields',
-                        style: TextStyle(
-                            fontSize: M3Type.listTitle,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface))),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text('These appear in the Add ${_tab == 0 ? 'Student' : _tab == 1 ? 'Teacher' : 'Staff'} form.',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 10),
-            if (_customs.isEmpty)
-              Text('No custom fields yet — tap “Add field” above.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
-            else
-              for (final c in _customs)
-                Row(
+            _groupTitle('Custom fields',
+                primary: true,
+                trailing: PrActionChip('Add Field',
+                    icon: Icons.add_outlined, onTap: _addCustom)),
+            if (customs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(_iconForCustom(c.type), size: 18, color: cs.primary),
-                    const SizedBox(width: 10),
+                    Icon(Icons.info_outline, size: 16, color: cs.primary),
+                    const SizedBox(width: 8),
                     Expanded(
-                        child: Text('${c.label} · ${c.type}',
-                            style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
-                    const Text('Req', style: TextStyle(fontSize: 12)),
-                    Switch(
-                        value: c.req,
-                        onChanged: (v) => setState(() => c.req = v)),
-                    const Text('Show', style: TextStyle(fontSize: 12)),
-                    Switch(
-                        value: c.on,
-                        onChanged: (v) => setState(() => c.on = v)),
-                    IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        onPressed: () => _removeCustom(c)),
+                      child: Text(
+                          'No custom fields yet. Tap + Add Field to create one for this tab.',
+                          style:
+                              TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    ),
                   ],
                 ),
+              )
+            else ...[
+              for (final c in customs) _customRow(c),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                child: Text('These appear in $tabLabel under “Additional Details”.',
+                    style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: 16),
-        PrButton('Save form settings', icon: Icons.save_outlined, onTap: _save),
-        const SizedBox(height: 8),
-        PrButton('Preview form',
-            icon: Icons.visibility_outlined,
-            onTap: () => _showBlocked(context, 'Preview form',
-                'Preview opens the Add form with the current toggles. Open “Add Student / Add Teacher / Add Staff” to see it.'),
-            outlined: true),
+        const SizedBox(height: 12),
+        // Prototype "Authority note" card.
+        SectionCard(
+          flat: false,
+          padding: EdgeInsets.zero,
+          children: [
+            _groupTitle('Authority note'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PrPill('PRS check', tone: PillTone.warn),
+                  const SizedBox(height: 8),
+                  Text(
+                      'PRS 14.3 assigns Form Settings to the Vendor or School Admin; the '
+                      'Principal row is “edit fields until Verify & Lock”. Principal / Super '
+                      'Principal configuring this screen is an owner-requested extension to be '
+                      'reconciled with the PRS. The Teachers tab has no PRS-defined Teacher '
+                      'ID-card form.',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        PrBanner(
+          icon: Icons.save_outlined,
+          child: Text(
+            'Where this is stored: the backend exposes only a read-only GET /forms, so the '
+            'toggles are saved on this device (SharedPreferences, key edumid.formsettings.v1 — '
+            'the prototype’s localStorage key) and read by the Add Student / Add Teacher / '
+            'Add Staff forms. Every toggle persists immediately; Save confirms the write.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+        ),
       ],
     );
   }
 }
+

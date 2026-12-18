@@ -111,12 +111,45 @@ FsField? _fsByKey(List<FsField> fields, String k) {
   return null;
 }
 
-/// NEW STUDENT (`newstudent`): the school admission form, submitted to
-/// `POST /school/students` (createStudent). Rendered from the Form Settings
-/// (Students tab): only fields whose Show toggle is ON appear, Required fields
-/// are marked `*`. Rich formatting per request: name UPPERCASE, parent names and
-/// other text fields PROPER CASE, mobile/WhatsApp fixed 10-digit formatted, and
-/// dropdowns for gender, house, blood group, bus route, bus number, etc.
+/// ── What the school write API actually persists ──────────────────────────────
+/// `POST /school/students` (school-data.controller → createStudent) maps ONLY
+/// these keys into `students` / `students.profile` (school-data.service.ts
+/// profileFromDto). Every other field the prototype's admission form shows is
+/// sent as a `profile` / `customFields` extra and is NOT stored yet — the form
+/// says so instead of pretending the value was saved.
+const kStudentStoredKeys = <String>{
+  'admno', 'name', 'cls', 'pphone', 'gender', 'dob', 'blood', 'father',
+};
+
+/// Teacher/staff keys `POST /school/{teachers,staff}` stores: the login account
+/// (fullName/email/phone/password) + the `users.profile` field list in
+/// school-data.service.ts `createRoleUser` (profFields).
+const kMemberStoredKeys = <String>{
+  'empid', 'staffid', 'name', 'classes', 'subjects', 'phone', 'email',
+  'password', 'designation', 'role', 'dept', 'qualification', 'specialization',
+  'experience', 'dateOfJoining', 'bloodGroup', 'address', 'emergencyName',
+  'emergencyPhone', 'employmentType', 'workLocation', 'shift',
+};
+
+/// `POST /school/{teachers,staff}` REQUIRES these (createRoleUser rejects with
+/// 400 VALIDATION when any is blank), so the form validates them up front.
+const kMemberLoginKeys = <String>['email', 'phone', 'password'];
+
+/// NEW STUDENT (`newstudent`) — prototype `PR_screenNewStudent`: the mode chips
+/// (Single Student / Multiple Entries), the Form-Settings driven groups
+/// (Mandatory / Personal / Parent / Contact & ID / School Details + Additional
+/// Details custom fields) and the foot actions (Cancel · Add & next · Save).
+///
+/// Fields come from Form Settings (Students tab): only Show=ON fields render and
+/// Required=ON fields are marked `*` and validated. Admission No. is protected
+/// (C24): in AUTO mode the field is read-only and the SERVER allots the number
+/// (`nextAdmissionNo`); in MANUAL mode the school types it.
+///
+/// Submit = real `POST /school/students` (createStudent). The success message
+/// names exactly what the API stored; the extra fields (religion, caste,
+/// mother's contacts, Aadhaar, session, RFID, boarding, transport, house, photo,
+/// custom fields) are sent as extras and the form states that they are not
+/// persisted yet.
 class NewStudentScreen extends StatefulWidget {
   const NewStudentScreen(
       {super.key, required this.api, required this.onDone, this.onBulk});
@@ -138,6 +171,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
   bool _loadingClasses = true;
   String? _error;
   FormSettings? _fs;
+
+  /// Prototype `PR_nsMode`: 'single' | 'multi' (repeat entry).
+  String _mode = 'single';
 
   List<Map<String, dynamic>> _classes = [];
 
@@ -186,19 +222,26 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     super.dispose();
   }
 
-  String _admissionNo() {
-    final fs = _fs ?? FormSettings.defaults();
-    if (fs.admn == 'manual') {
-      final v = _c['admno']?.text.trim() ?? '';
-      if (v.isNotEmpty) return v;
-    }
-    return 'ADM-${2100 + (DateTime.now().millisecondsSinceEpoch % 900)}';
-  }
+  bool get _manualAdm => (_fs ?? FormSettings.defaults()).admn == 'manual';
 
-  Future<void> _submit() async {
+  String get _admissionNo => _c['admno']?.text.trim() ?? '';
+
+  Future<void> _submit({bool andNext = false}) async {
     final fs = _fs ?? FormSettings.defaults();
     if ((_c['name']?.text.trim() ?? '').isEmpty) {
       setState(() => _error = 'Full name is required.');
+      return;
+    }
+    // Class & section follows the Form Settings Required toggle.
+    final clsField = _fsByKey(fs.student, 'cls');
+    if (clsField != null && clsField.on && clsField.req && _classId == null) {
+      setState(() => _error = 'Class & section is required.');
+      return;
+    }
+    // Manual admission number is validated by the server (unique per school).
+    if (_manualAdm && _admissionNo.isEmpty) {
+      setState(() => _error =
+          'Admission Number is required in Manual mode — the school enters its own unique number.');
       return;
     }
     for (final f in fs.student) {
@@ -227,28 +270,63 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       _error = null;
     });
     try {
-      final guardian = _c['father']?.text.trim().isNotEmpty == true
-          ? _c['father']!.text.trim()
-          : (_c['guardian']?.text.trim() ?? '');
-      await widget.api.createStudent({
-        'admissionNo': _admissionNo(),
+      final father = _c['father']?.text.trim() ?? '';
+      final mother = _c['mother']?.text.trim() ?? '';
+      // Extra (not-yet-persisted) values travel as `profile` extras so nothing
+      // the user typed is silently dropped on the wire.
+      final extras = <String, String>{};
+      for (final f in fs.student) {
+        if (kStudentStoredKeys.contains(f.k)) continue;
+        final v = _c[f.k]?.text.trim() ?? '';
+        if (v.isNotEmpty) extras[f.k] = v;
+      }
+      final customExtras = <String, String>{
+        for (final c in fs.customStudent)
+          if ((_c['c_${c.id}']?.text.trim() ?? '').isNotEmpty)
+            c.label: _c['c_${c.id}']!.text.trim(),
+      };
+      final res = await widget.api.createStudent({
+        // AUTO mode sends NO admissionNo — the server allots the next unique
+        // number (nextAdmissionNo). A client-side guess would be a fake number.
+        if (_manualAdm) 'admissionNo': _admissionNo,
         'fullName': _c['name']!.text.trim(),
         'rollNo': 0,
         'gender': _c['gender']?.text.trim().isNotEmpty == true
             ? _c['gender']!.text.trim()
             : 'Male',
-        'guardian': guardian,
+        'guardian': father.isNotEmpty ? father : mother,
         'bloodGroup': _c['blood']?.text.trim() ?? '',
         // §D-021: DOB derives the login password (DDMMYYYY); parentMobile is the login identifier.
         'dob': _c['dob']!.text.trim(),
         'parentMobile': phoneDigits(_c['pphone']?.text.trim() ?? ''),
         if (_classId != null) 'classId': _classId,
+        if (extras.isNotEmpty) 'profile': extras,
+        if (customExtras.isNotEmpty) 'customFields': customExtras,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Student added to the school record.')),
-      );
-      widget.onDone();
+      final adm = '${res['admissionNo'] ?? res['admission_no'] ?? '—'}';
+      final name = _c['name']!.text.trim();
+      final skipped = extras.length + customExtras.length;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          'Student added · $adm${name.isEmpty ? '' : ' ($name)'}. '
+          '${skipped == 0 ? 'All entered values were stored.' : '$skipped extra field(s) were sent but are not persisted by POST /school/students yet.'}',
+        ),
+        duration: const Duration(seconds: 6),
+      ));
+      if (andNext) {
+        // Prototype "Add & next": keep the screen open, clear the entry.
+        for (final c in _c.values) {
+          c.clear();
+        }
+        setState(() {
+          _classId = null;
+          _submitting = false;
+          _error = null;
+        });
+      } else {
+        widget.onDone();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -268,10 +346,11 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     );
   }
 
+  /// Prototype "Admission No. (Auto)" — read-only in AUTO mode (the server
+  /// allots it), editable in MANUAL mode.
   Widget _admnoField(FsField f) {
-    final fs = _fs ?? FormSettings.defaults();
     final cs = Theme.of(context).colorScheme;
-    if (fs.admn == 'auto') {
+    if (!_manualAdm) {
       return PrField(
         label: '${f.label} (Auto)',
         child: Container(
@@ -280,14 +359,14 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
             color: cs.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Text(_admissionNo(),
+          child: Text('Allotted by the server on save (ADM-<next number>)',
               style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
         ),
       );
     }
     return PrField(
       label: f.label,
-      required: f.req,
+      required: true,
       child: fsText(context, _ctrl('admno'), hint: 'ADM-0000', upper: true),
     );
   }
@@ -330,11 +409,20 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     );
   }
 
+  Widget _modeChip(String id, String label, IconData icon) => PrActionChip(
+        label,
+        icon: icon,
+        filled: _mode == id,
+        onTap: () => setState(() => _mode = id),
+      );
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final fs = _fs ?? FormSettings.defaults();
     final fields = fs.student;
+    final extras = _extraFieldLabels(fs, kStudentStoredKeys);
+    final multi = _mode == 'multi';
 
     Widget group(String title, IconData icon, List<String> keys) {
       final list = <FsField>[];
@@ -356,22 +444,37 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(
-          'Add a student to the school record. Only fields enabled in Form Settings (Students tab) are shown. '
-          'Name is UPPERCASE, parent names PROPER CASE, mobile/WhatsApp 10-digit. Admission No. is protected (C24).',
+          'Add a student to the school record. Fields shown here follow the Form Settings (Students tab). '
+          'Admission No. is protected (C24).',
           style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
+        // Prototype mode chips: Single Student | Multiple Entries.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _modeChip('single', 'Single Student', Icons.person_outline),
+            _modeChip('multi', 'Multiple Entries', Icons.group_add_outlined),
+            if (widget.onBulk != null)
+              PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
+                  onTap: widget.onBulk!),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (multi)
+          PrBanner(
+            icon: Icons.group_add_outlined,
+            child: Text(
+              'Multiple Entries: the form stays open after each save — use “Add & next”. '
+              'For a spreadsheet upload use Bulk import (CSV).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ),
         if (_error != null) ...[
-          PrError(message: _error!, onRetry: _submit),
+          PrError(message: _error!, onRetry: () => _submit(andNext: multi)),
           const SizedBox(height: 8),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
-              onTap: widget.onBulk ??
-                  () => showBlockedDialog(context, 'Bulk import',
-                      'Bulk import is the vendor/client capture flow (POST /clients/:clientId/imports/students). The school app has no import endpoint, so no students are imported. Add students one at a time with this form.')),
-        ),
         group('Profile Photo', Icons.account_circle_outlined, ['photo']),
         const SizedBox(height: 12),
         group('Mandatory Details', Icons.badge_outlined,
@@ -402,19 +505,54 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
             ],
           ),
         ],
+        if (extras.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: Text(
+              'Not persisted yet: POST /school/students stores only Admission No., Full name, '
+              'Class & section, Gender, Guardian (father name), Blood group, Date of birth and '
+              'Parent phone. ${extras.join(', ')} are sent as profile/customFields extras but the '
+              'school API drops them, so they are NOT saved (backend ask: extend CreateStudentDto).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
-        PrButton('Save student', icon: Icons.task_alt_outlined, onTap: _submitting ? null : _submit),
+        PrButton('Save student',
+            icon: Icons.task_alt_outlined,
+            onTap: _submitting ? null : () => _submit(andNext: false)),
+        if (multi) ...[
+          const SizedBox(height: 8),
+          PrButton('Add & next',
+              icon: Icons.add_outlined,
+              outlined: true,
+              onTap: _submitting ? null : () => _submit(andNext: true)),
+        ],
         const SizedBox(height: 8),
         PrButton('Cancel', onTap: widget.onDone, outlined: true),
         const SizedBox(height: 16),
       ],
     );
   }
+
+  /// Labels of the shown settings fields the write API does not store (drives
+  /// the honest "not persisted yet" banner).
+  List<String> _extraFieldLabels(FormSettings fs, Set<String> stored) => [
+        for (final f in fs.student)
+          if (f.on && !stored.contains(f.k)) f.label,
+      ];
 }
 
 /// NEW TEACHER / NEW STAFF onboarding form, driven by the Form Settings
-/// (Teachers / Staff tab) and the same rich formatting (UPPERCASE name,
-/// 10-digit phone, dropdowns for designation / role / department / blood group).
+/// (Teachers / Staff tab) — prototype `PR_screenNewMember`: the "Member Details"
+/// group (fields in settings order) + "Additional Details" custom fields + the
+/// Cancel / Save foot.
+///
+/// Submit = real `POST /school/teachers` / `POST /school/staff` (createRoleUser).
+/// That route REQUIRES email, phone and password (400 VALIDATION otherwise), so
+/// the form validates them and names the Form Settings toggle when the field is
+/// hidden.
 class NewMemberScreen extends StatefulWidget {
   const NewMemberScreen(
       {super.key,
@@ -451,6 +589,9 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
     super.initState();
     _loadClasses();
     _loadFs();
+    // Visible default password for the new login account (createRoleUser
+    // requires one); the admin can change it before saving.
+    _ctrl('password').text = 'Edumid@2026';
   }
 
   Future<void> _loadFs() async {
@@ -494,17 +635,50 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
   Future<void> _submit() async {
     final fs = _fs ?? FormSettings.defaults();
     final roleFields = _isTeacher ? fs.teacher : fs.staff;
+    final what = _isTeacher ? 'teacher' : 'staff member';
     if ((_c['name']?.text.trim() ?? '').isEmpty) {
       setState(() => _error = 'Full name is required.');
       return;
     }
+    // createRoleUser rejects a request without email/phone/password — check the
+    // real server rule here and name the Form Settings toggle when hidden.
+    for (final k in kMemberLoginKeys) {
+      final v = _c[k]?.text.trim() ?? '';
+      if (v.isNotEmpty) continue;
+      final f = _fsByKey(roleFields, k);
+      final label = f?.label ?? k;
+      setState(() => _error = f == null || !f.on
+          ? '$label is required to create the login account — turn it on in Form Settings (${_isTeacher ? 'Teachers' : 'Staff'} tab).'
+          : '$label is required to create the login account.');
+      return;
+    }
+    if (phoneDigits(_c['phone']?.text.trim() ?? '').length != 10) {
+      setState(() => _error = 'Mobile number must be 10 digits.');
+      return;
+    }
+    final email = _c['email']!.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'Email is not a valid address.');
+      return;
+    }
     for (final f in roleFields) {
-      if (f.on && f.req && !f.lock && f.k != 'classes' && f.k != 'empid' && f.k != 'staffid') {
+      if (f.on &&
+          f.req &&
+          !f.lock &&
+          f.k != 'classes' &&
+          f.k != 'empid' &&
+          f.k != 'staffid' &&
+          !kMemberLoginKeys.contains(f.k)) {
         if ((_c[f.k]?.text.trim() ?? '').isEmpty) {
           setState(() => _error = '${f.label} is required.');
           return;
         }
       }
+    }
+    final clsField = _fsByKey(roleFields, 'classes');
+    if (_isTeacher && clsField != null && clsField.on && clsField.req && _selectedClassIds.isEmpty) {
+      setState(() => _error = 'Assigned classes is required.');
+      return;
     }
     for (final c in (_isTeacher ? fs.customTeacher : fs.customStaff)) {
       if (c.on && c.req) {
@@ -519,13 +693,16 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       _error = null;
     });
     try {
+      final customExtras = <String, String>{
+        for (final c in (_isTeacher ? fs.customTeacher : fs.customStaff))
+          if ((_c['c_${c.id}']?.text.trim() ?? '').isNotEmpty)
+            c.label: _c['c_${c.id}']!.text.trim(),
+      };
       final body = <String, dynamic>{
         'fullName': _c['name']!.text.trim(),
-        'email': _c['email']?.text.trim() ?? '',
-        'phone': phoneDigits(_c['phone']?.text.trim() ?? ''),
-        'password': _c['password']?.text.trim().isNotEmpty == true
-            ? _c['password']!.text.trim()
-            : 'Edumid@2026',
+        'email': email,
+        'phone': phoneDigits(_c['phone']!.text.trim()),
+        'password': _c['password']!.text.trim(),
         'memberId': _c['empid']?.text.trim().isNotEmpty == true
             ? _c['empid']!.text.trim()
             : (_c['staffid']?.text.trim() ?? ''),
@@ -536,6 +713,7 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
         'address': _c['address']?.text.trim() ?? '',
         'emergencyContactName': _c['emergencyName']?.text.trim() ?? '',
         'emergencyContactPhone': phoneDigits(_c['emergencyPhone']?.text.trim() ?? ''),
+        if (customExtras.isNotEmpty) 'customFields': customExtras,
       };
       if (_isTeacher) {
         body['designation'] = _c['designation']?.text.trim() ?? '';
@@ -553,14 +731,18 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${_isTeacher ? 'Teacher' : 'Staff member'} added to the school record.'),
+        content: Text(
+          '${_isTeacher ? 'Teacher' : 'Staff member'} added · $email. '
+          '${customExtras.isEmpty ? 'Login account + profile fields stored.' : 'Login account + profile fields stored; ${customExtras.length} custom field(s) sent but not persisted by POST /school/${_isTeacher ? 'teachers' : 'staff'} yet.'}',
+        ),
+        duration: const Duration(seconds: 6),
       ));
       widget.onDone();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = 'Could not save. $e';
+        _error = 'Could not save the $what. $e';
       });
     }
   }
@@ -616,18 +798,18 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
     final fs = _fs ?? FormSettings.defaults();
     final fields = _fields();
     final blurb = _isTeacher
-        ? 'Add a faculty member to the school record. Only fields enabled in Form Settings (Teachers tab) are shown. '
-            'Employee ID is protected (C24). Name is UPPERCASE, phone 10-digit.'
-        : 'Add a non-teaching staff member to the school record. Only fields enabled in Form Settings (Staff tab) are shown. '
-            'Staff ID is protected (C24). Name is UPPERCASE, phone 10-digit.';
+        ? 'Add a faculty member to the school record. Fields shown here follow the Form Settings (Teachers tab). '
+            'Employee ID is protected (C24). Email, mobile and password create the login account.'
+        : 'Add a non-teaching staff member to the school record. Fields shown here follow the Form Settings (Staff tab). '
+            'Staff ID is protected (C24). Email, mobile and password create the login account.';
 
     final memberKeys = _isTeacher
-        ? ['empid', 'name', 'classes', 'subjects', 'phone', 'email']
-        : ['staffid', 'name', 'dept', 'phone'];
+        ? ['empid', 'name', 'classes', 'subjects', 'phone', 'email', 'password']
+        : ['staffid', 'name', 'dept', 'phone', 'email', 'password'];
     final qualKeys = _isTeacher
         ? ['designation', 'qualification', 'specialization', 'experience', 'dateOfJoining']
         : ['qualification', 'role', 'employmentType', 'workLocation', 'shift', 'experience', 'dateOfJoining'];
-    final addlKeys = ['bloodGroup', 'address', 'emergencyName', 'emergencyPhone', 'password'];
+    final addlKeys = ['bloodGroup', 'address', 'emergencyName', 'emergencyPhone'];
 
     Widget group(String title, IconData icon, List<String> keys) {
       final list = <FsField>[];
@@ -640,6 +822,14 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
     }
 
     final customs = fs.customForRole(widget.kind).where((c) => c.on).toList();
+    // Fields that are shown in Form Settings but this form does not place in a
+    // group (a stale/renamed saved list) are still rendered under Member
+    // Details, so no enabled field is ever silently dropped.
+    final placed = <String>{...memberKeys, ...qualKeys, ...addlKeys, 'photo'};
+    final rest = [
+      for (final f in fields)
+        if (f.on && !placed.contains(f.k)) f,
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -660,7 +850,8 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
         group('Profile Photo', Icons.account_circle_outlined, ['photo']),
         const SizedBox(height: 12),
         group('Member Details',
-            _isTeacher ? Icons.supervisor_account_outlined : Icons.work_outline, memberKeys),
+            _isTeacher ? Icons.supervisor_account_outlined : Icons.work_outline,
+            [...memberKeys, ...rest.map((f) => f.k)]),
         const SizedBox(height: 12),
         group(_isTeacher ? 'Qualification & Experience' : 'Employment Details',
             Icons.school_outlined, qualKeys),
@@ -681,6 +872,18 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
             ],
           ),
         ],
+        if (customs.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: Text(
+              'Not persisted yet: POST /school/${_isTeacher ? 'teachers' : 'staff'} stores the login '
+              'account (full name, email, mobile, password) and the profile fields (${_memberStoredLabels()}); '
+              'custom fields are sent as customFields extras but the school API drops them (backend ask).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         PrButton('Save ${_isTeacher ? 'teacher' : 'staff member'}',
             icon: Icons.task_alt_outlined, onTap: _submitting ? null : _submit),
@@ -690,4 +893,10 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       ],
     );
   }
+
+  String _memberStoredLabels() => _isTeacher
+      ? 'Employee ID, designation, qualification, specialization, experience, date of joining, '
+          'blood group, address, emergency contact, subjects, assigned classes'
+      : 'Staff ID, role, department, qualification, employment type, work location, shift, '
+          'experience, date of joining, blood group, address, emergency contact';
 }
