@@ -25,8 +25,12 @@ export class IdentifierLoginDto {
   @IsOptional() @IsString() @MaxLength(40)
   admissionNo?: string;
 
-  /** §D-021 vendor authenticator (optional; validated if supplied). */
-  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  /**
+   * §D-021 vendor authenticator (OPTIONAL). When supplied the account must be
+   * vendor-scoped (else 403 NOT_A_VENDOR) and the code must match its vendor
+   * (else 403 VENDOR_CODE_MISMATCH); a short/odd value is a mismatch, not a 400.
+   */
+  @IsOptional() @IsString() @MaxLength(40)
   vendorCode?: string;
 }
 

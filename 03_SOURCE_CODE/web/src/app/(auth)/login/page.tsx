@@ -19,6 +19,8 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
   const [showSchool, setShowSchool] = useState(false);
+  const [vendorCode, setVendorCode] = useState('');
+  const [showVendor, setShowVendor] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
@@ -48,6 +50,10 @@ export default function LoginPage() {
       setError('Please enter your School Code.');
       return;
     }
+    if (showVendor && !vendorCode.trim()) {
+      setError('Please enter your Vendor Code.');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -68,6 +74,7 @@ export default function LoginPage() {
         identifier: idVal,
         password,
         ...(showSchool && schoolCode.trim() ? { schoolCode: schoolCode.trim().toUpperCase() } : {}),
+        ...(showVendor && vendorCode.trim() ? { vendorCode: vendorCode.trim().toUpperCase() } : {}),
         ...(remember ? { persistentLogin: true } : {}),
       });
       const result = normalizeLogin(res);
@@ -137,6 +144,29 @@ export default function LoginPage() {
           </div>
         )}
 
+        {/* Vendor Code — §D-021: the vendor-scope authenticator for a Main
+            Vendor or Sub-Vendor account. Shown only when the user asks for it. */}
+        {showVendor && (
+          <div>
+            <label className="auth-label" htmlFor="vendorCode">
+              Vendor Code
+            </label>
+            <input
+              id="vendorCode"
+              className="auth-input uppercase"
+              placeholder="SV1001"
+              autoComplete="off"
+              value={vendorCode}
+              onChange={(e) => setVendorCode(e.target.value.toUpperCase())}
+              maxLength={40}
+              aria-invalid={error?.includes('Vendor Code') ? 'true' : 'false'}
+            />
+            <p className="auth-hint mt-1">
+              Main Vendor or Sub-Vendor code. Required for vendor accounts only.
+            </p>
+          </div>
+        )}
+
         {/* Mobile / User ID — §4.1 auto-detect */}
         <div>
           <label className="auth-label" htmlFor="identifier">
@@ -196,7 +226,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--on-surface-variant)]">
             <input
               type="checkbox"
@@ -206,13 +236,22 @@ export default function LoginPage() {
             />
             Remember this device
           </label>
-          <button
-            type="button"
-            className="auth-btn-text text-sm"
-            onClick={() => setShowSchool((v) => !v)}
-          >
-            {showSchool ? 'Hide School Code' : 'School login?'}
-          </button>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              type="button"
+              className="auth-btn-text text-sm"
+              onClick={() => setShowSchool((v) => !v)}
+            >
+              {showSchool ? 'Hide School Code' : 'School login?'}
+            </button>
+            <button
+              type="button"
+              className="auth-btn-text text-sm"
+              onClick={() => setShowVendor((v) => !v)}
+            >
+              {showVendor ? 'Hide Vendor Code' : 'Vendor login?'}
+            </button>
+          </div>
         </div>
 
         {error && (

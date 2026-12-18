@@ -8,6 +8,7 @@ import { SessionConfig } from '../../config/session.config';
 import { MfaConfig } from '../../config/mfa.config';
 import { generateTotpSecret, verifyTotp } from './totp';
 import { validatePassword, passwordMessage } from './identifier';
+import { assertVendorCode } from './vendor-identity';
 import { AuditService } from '../audit/audit.service';
 import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
@@ -467,6 +468,11 @@ export class AuthService {
       throw new UnauthorizedException({ code: 'NOT_VERIFIED', message: 'Verify email and phone first' });
     }
 
+    // §D-021 vendor authenticator (explicit owner-facing codes): the optional
+    // vendor code must belong to the account's own vendor. Checked only after the
+    // password + activation checks pass, and NO token is minted when it fails.
+    const vendor = await assertVendorCode(this.pool, user.owner_vendor_id, dto.vendorCode);
+
     const roleKey = await this.resolveRoleKey(user.id);
     const accessTtl = this.sessionConfig.accessTtlSeconds();
     const accessToken = await this.jwt.signAsync(
@@ -480,7 +486,15 @@ export class AuthService {
     );
 
     const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
+    return {
+      accessToken,
+      refreshToken,
+      role: roleKey,
+      userId: user.id,
+      clientId: user.client_id,
+      vendorKind: vendor.vendorKind,
+      vendorCode: vendor.vendorCode,
+    };
   }
 
   /** Create a session row with a hashed refresh token; returns plaintext refresh. */

@@ -9,6 +9,7 @@ import { DB_POOL } from '../db/db.module';
 import { SessionConfig } from '../../config/session.config';
 import { FlowsConfig } from '../../config/flows.config';
 import { OtpService, OtpPurpose } from './otp.service';
+import { assertVendorCode, resolveVendorIdentity } from './vendor-identity';
 import {
   normalizeIdentifier,
   normalizeMobile,
@@ -256,13 +257,24 @@ export class FlowsService {
   /** Mint the access + rotating refresh pair (same policy as AuthService.login). */
   private async mintTokens(user: ResolvedUser, meta: { ip?: string; userAgent?: string }) {
     const roleKey = await this.resolveRole(user.id);
+    // Vendor identity for the response (null for non-vendor accounts) so the
+    // client can route a main-vendor vs sub-vendor console without a second call.
+    const vendor = await resolveVendorIdentity(this.pool, user.owner_vendor_id);
     const accessTtl = this.sessionConfig.accessTtlSeconds();
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, role: roleKey, vendor: user.owner_vendor_id ?? null, client: user.client_id ?? null },
       { expiresIn: accessTtl },
     );
     const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
+    return {
+      accessToken,
+      refreshToken,
+      role: roleKey,
+      userId: user.id,
+      clientId: user.client_id,
+      vendorKind: vendor.vendorKind,
+      vendorCode: vendor.vendorCode,
+    };
   }
 
   private async createSession(userId: string, meta: { ip?: string; userAgent?: string }): Promise<string> {
@@ -291,7 +303,7 @@ export class FlowsService {
     schoolCode?: string,
     admissionNo?: string,
     vendorCode?: string,
-  ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
+  ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string; clientId: string | null; vendorKind: string | null; vendorCode: string | null } | { mfaRequired: true; challenge: string }> {
     // §4.2 step 2: rate limit before touching the DB. The lockout key is the
     // mobile/email identifier when supplied, else the (school_code, admission_no)
     // pair — so admission-only logins get per-student lockout, not a shared key.
@@ -362,11 +374,16 @@ export class FlowsService {
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     // §D-021 vendor authenticator (vendor-admin / vendor-staff): when a Vendor
-    // Code is supplied and the account is vendor-scoped (owner_vendor_id), the
-    // code MUST match the account's vendor. Same generic-invalid discipline.
-    if (!(await this.vendorScopeValid(user, vendorCode))) {
-      await this.recordFailure(lockKey);
-      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
+    // Code is supplied it MUST match the account's vendor; a non-vendor account
+    // supplying one is rejected. Explicit owner-facing codes (403) — no token is
+    // minted on either failure. Omitting the code changes nothing.
+    try {
+      await assertVendorCode(this.pool, user.owner_vendor_id, vendorCode);
+    } catch (err) {
+      // A wrong code counts as a failed credential (lockout unchanged); a
+      // non-vendor account supplying a code is not a credential guess.
+      if ((err as any)?.response?.code === 'VENDOR_CODE_MISMATCH') await this.recordFailure(lockKey);
+      throw err;
     }
     await this.clearFailures(lockKey);
 
@@ -527,7 +544,7 @@ export class FlowsService {
     schoolCode?: string,
     admissionNo?: string,
     vendorCode?: string,
-  ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
+  ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string; clientId: string | null; vendorKind: string | null; vendorCode: string | null } | { mfaRequired: true; challenge: string }> {
     const found = await this.lookupByIdentifier(identifier);
     if (!found) {
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });

@@ -41,6 +41,11 @@ const ROLE_DASHBOARD: Record<string, string> = {
 
 /** §4.2 route: single Membership → its dashboard; several → §13 selector. */
 export function routeAfterLogin(result: LoginResult): string {
+  // §D-021: a vendor account is routed by its vendor KIND before the role map —
+  // the backend resolves main_vendor vs sub_vendor for the verified account, so
+  // vendor_admin / vendor_staff seats land on the right console.
+  if (result.vendorKind === 'sub_vendor') return '/sub-vendor';
+  if (result.vendorKind === 'main_vendor') return '/vendor';
   const active = result.memberships.filter((m) => (m.status ?? 'active') !== 'pending');
   if (result.contextRequired || active.length > 1) return '/select-context';
   const role = result.role || active[0]?.role || 'dashboard';
@@ -63,6 +68,9 @@ export function loginErrorState(err: any): LoginBlockState {
   const code: string = err?.code || '';
   const status = err?.status || 0;
   const msg = (err?.message || '').toLowerCase();
+  // §D-021 vendor authenticator: a wrong vendor code, or a code supplied for a
+  // non-vendor account, is a normal credential rejection — never a crash.
+  if (code === 'VENDOR_CODE_MISMATCH' || code === 'NOT_A_VENDOR') return 'invalid';
   if (code === 'AUTH_LOCKED' || /lock/i.test(msg)) return 'locked';
   if (code === 'AUTH_SUSPENDED' || /suspend/i.test(msg)) return 'suspended';
   if (code === 'AUTH_PENDING' || /pending/i.test(msg) || /awaiting approval/i.test(msg)) return 'pending';
@@ -95,6 +103,13 @@ export const LOGIN_ERROR_TEXT: Record<LoginBlockState, { title: string; hint: st
  */
 export function loginErrorText(state: LoginBlockState, err?: any): string {
   if (state === 'locked') return lockedMessage(err);
+  // §D-021: name the vendor-code problem instead of the generic invalid line.
+  if (err?.code === 'VENDOR_CODE_MISMATCH') {
+    return 'Vendor Code does not match this account. Check the code and try again.';
+  }
+  if (err?.code === 'NOT_A_VENDOR') {
+    return 'This account is not a vendor account. Clear the Vendor Code to sign in normally.';
+  }
   return LOGIN_ERROR_TEXT[state].title;
 }
 

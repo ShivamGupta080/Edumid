@@ -97,20 +97,25 @@ export const api = {
    * which is not built yet; until then non-email identifiers are rejected
    * client-side with a clear message rather than silently mis-sent.
    * `schoolCode` narrows the lookup server-side (§4.1) — sent only when present.
+   * `vendorCode` is the §D-021 vendor authenticator for vendor-admin /
+   * vendor-staff accounts (main vendor or sub-vendor) — sent only when present;
+   * the backend answers 403 VENDOR_CODE_MISMATCH / NOT_A_VENDOR on a bad code.
    */
   login: (body: {
     email?: string;
     identifier?: string;
     password: string;
     schoolCode?: string;
+    vendorCode?: string;
     persistentLogin?: boolean;
   }) =>
     request<LoginResponse>('/auth/login', {
       method: 'POST',
       json: {
-        // Backend DTO today: { email, password, persistentLogin? }
+        // Backend DTO: { email|identifier, password, schoolCode?, vendorCode?, persistentLogin? }
         email: body.email ?? body.identifier,
         password: body.password,
+        ...(body.vendorCode ? { vendorCode: body.vendorCode } : {}),
         ...(body.persistentLogin ? { persistentLogin: true } : {}),
       },
     }),
@@ -813,6 +818,10 @@ export interface LoginResponse {
   mfaChallenge?: string;
   /** When the account must enrol MFA before it can sign in. */
   mfaRequired?: boolean;
+  /** §D-021 vendor authenticator: 'main_vendor' | 'sub_vendor' | null. */
+  vendorKind?: string | null;
+  /** The vendor code bound to this account (vendors.vendor_code), if any. */
+  vendorCode?: string | null;
   /** Spec §18 envelope: { ok, code, message, data, requestId }. */
   ok?: boolean;
   code?: string;
@@ -828,6 +837,8 @@ export interface LoginResponse {
     mfaChallenge?: string;
     mfaRequired?: boolean;
     status?: string;
+    vendorKind?: string | null;
+    vendorCode?: string | null;
   };
 }
 
@@ -842,6 +853,10 @@ export interface LoginResult {
   mfaChallenge?: string;
   mfaRequired: boolean;
   status?: string;
+  /** 'main_vendor' | 'sub_vendor' | null — routes the vendor to its console. */
+  vendorKind?: string | null;
+  /** The vendor code bound to this account, when the account is vendor-scoped. */
+  vendorCode?: string | null;
 }
 
 /** Collapse the flat / envelope login shapes into one consistent result. */
@@ -858,6 +873,8 @@ export function normalizeLogin(res: LoginResponse): LoginResult {
     mfaChallenge: res.mfaChallenge ?? d.mfaChallenge,
     mfaRequired: res.mfaRequired ?? d.mfaRequired ?? false,
     status: d.status,
+    vendorKind: res.vendorKind ?? d.vendorKind ?? null,
+    vendorCode: res.vendorCode ?? d.vendorCode ?? null,
   };
 }
 

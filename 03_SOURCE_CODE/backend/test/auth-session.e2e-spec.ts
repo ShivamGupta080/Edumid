@@ -244,4 +244,106 @@ describe('Login + rotating refresh (e2e)', () => {
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_INVALID');
   });
+
+  // ─── §D-021 Vendor Code authenticator (explicit 403 codes) ───────────────────
+
+  /**
+   * Seed (or reuse) the sub-vendor SV1001 and an active vendor-scoped account on
+   * it. ON CONFLICT keeps the test idempotent when the demo DB already has SV1001.
+   */
+  async function seedSubVendorUser(email: string): Promise<string> {
+    const hash = await argon2.hash(password);
+    const v = await pool.query(
+      `INSERT INTO vendors (vendor_code, name, kind) VALUES ('SV1001','Sub Vendor 1001','sub_vendor')
+       ON CONFLICT (vendor_code) DO UPDATE SET kind = 'sub_vendor', deleted_at = NULL
+       RETURNING id`,
+    );
+    const vendorId = v.rows[0].id;
+    const u = await pool.query(
+      `INSERT INTO users (email, phone, password_hash, full_name, status, email_verified, phone_verified, owner_vendor_id)
+       VALUES ($1,$2,$3,'Sub Vendor User','active',TRUE,TRUE,$4) RETURNING id`,
+      [email, uniquePhone(), hash, vendorId],
+    );
+    const userId = u.rows[0].id;
+    const role = await pool.query("SELECT id FROM roles WHERE key = 'sub_vendor'");
+    const roleId = role.rows[0]?.id
+      ?? (await pool.query("INSERT INTO roles (key, name, is_system) VALUES ('sub_vendor','Sub Vendor',TRUE) RETURNING id")).rows[0].id;
+    await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, roleId]);
+    return userId;
+  }
+
+  /** Seed an active account with NO vendor (owner_vendor_id NULL). */
+  async function seedNonVendorUser(email: string): Promise<string> {
+    const hash = await argon2.hash(password);
+    const u = await pool.query(
+      `INSERT INTO users (email, phone, password_hash, full_name, status, email_verified, phone_verified)
+       VALUES ($1,$2,$3,'No Vendor User','active',TRUE,TRUE) RETURNING id`,
+      [email, uniquePhone(), hash],
+    );
+    const userId = u.rows[0].id;
+    const role = await pool.query("SELECT id FROM roles WHERE key = 'sub_vendor'");
+    const roleId = role.rows[0]?.id
+      ?? (await pool.query("INSERT INTO roles (key, name, is_system) VALUES ('sub_vendor','Sub Vendor',TRUE) RETURNING id")).rows[0].id;
+    await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, roleId]);
+    return userId;
+  }
+
+  it('vendor code: correct code → 200 with vendorKind + vendorCode', async () => {
+    const email = `vc-ok-${Date.now()}@test.com`;
+    await seedSubVendorUser(email);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/identifier')
+      .send({ identifier: email, password, vendorCode: 'sv1001' }); // case-insensitive
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBeTruthy();
+    expect(res.body.vendorKind).toBe('sub_vendor');
+    expect(res.body.vendorCode).toBe('SV1001');
+  });
+
+  it('vendor code: wrong code → 403 VENDOR_CODE_MISMATCH, no token', async () => {
+    const email = `vc-bad-${Date.now()}@test.com`;
+    await seedSubVendorUser(email);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/identifier')
+      .send({ identifier: email, password, vendorCode: 'SV9999' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('VENDOR_CODE_MISMATCH');
+    expect(res.body.accessToken).toBeUndefined();
+    expect(res.body.refreshToken).toBeUndefined();
+  });
+
+  it('vendor code: omitted → 200 (backward compatible), identity still returned', async () => {
+    const email = `vc-none-${Date.now()}@test.com`;
+    await seedSubVendorUser(email);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/identifier')
+      .send({ identifier: email, password });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBeTruthy();
+    expect(res.body.vendorKind).toBe('sub_vendor');
+    expect(res.body.vendorCode).toBe('SV1001');
+  });
+
+  it('vendor code: non-vendor account + code → 403 NOT_A_VENDOR, no token', async () => {
+    const email = `vc-nonvend-${Date.now()}@test.com`;
+    await seedNonVendorUser(email);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/identifier')
+      .send({ identifier: email, password, vendorCode: 'SV1001' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('NOT_A_VENDOR');
+    expect(res.body.accessToken).toBeUndefined();
+  });
+
+  it('vendor code: legacy email login (POST /auth/login) returns the vendor identity', async () => {
+    const email = `vc-legacy-${Date.now()}@test.com`;
+    await seedSubVendorUser(email);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password, vendorCode: 'SV1001' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBeTruthy();
+    expect(res.body.vendorKind).toBe('sub_vendor');
+    expect(res.body.vendorCode).toBe('SV1001');
+  });
 });
