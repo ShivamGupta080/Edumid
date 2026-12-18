@@ -18,11 +18,11 @@ export default function LoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
+  const [admissionNo, setAdmissionNo] = useState('');
   const [showSchool, setShowSchool] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [block, setBlock] = useState<LoginBlockState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,24 +51,15 @@ export default function LoginPage() {
 
     setBusy(true);
     try {
-      // §4.2 — the backend resolves role/context; never a role from this form.
-      // Today's /auth/login contract accepts an email identifier only. A mobile
-      // or User-ID identifier has no server lookup yet (§4.2) — surface the demo
-      // limitation honestly instead of sending a payload the backend rejects.
-      if (!/@/.test(idVal)) {
-        setBlock('invalid');
-        setError(
-          'Mobile / User-ID sign-in is being wired to the backend (demo). ' +
-            'Enter your registered email to sign in now.',
-        );
-        setBusy(false);
-        return;
-      }
+      // §4.2 — the backend resolves role/context from the identifier; never a
+      // role from this form. The backend's identifier lookup accepts a mobile
+      // number, a User ID (email) or an admission-number pair (D-021), so the
+      // detected value is sent as-is and the server decides.
       const res = await api.login({
         identifier: idVal,
         password,
         ...(showSchool && schoolCode.trim() ? { schoolCode: schoolCode.trim().toUpperCase() } : {}),
-        ...(remember ? { persistentLogin: true } : {}),
+        ...(showSchool && admissionNo.trim() ? { admissionNo: admissionNo.trim() } : {}),
       });
       const result = normalizeLogin(res);
       window.sessionStorage.setItem('edumid.token', result.accessToken);
@@ -114,27 +105,49 @@ export default function LoginPage() {
   return (
     <AuthShell title="Secure Login" subtitle="Sign in to continue to your EdumID account">
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-        {/* School Code — §4.1: conditional. Shown for school-scoped routes;
-            not required for Primary Owner / Super Admin / vendors. */}
+        {/* School Code + Admission Number — §4.1/D-021: school-scoped only.
+            Students sign in with mobile + School Code + Admission Number; other
+            school roles need the code alone. Not required for Primary Owner /
+            Super Admin / vendors. */}
         {showSchool && (
-          <div>
-            <label className="auth-label" htmlFor="schoolCode">
-              School Code
-            </label>
-            <input
-              id="schoolCode"
-              className="auth-input uppercase"
-              placeholder="Enter School Code"
-              autoComplete="off"
-              value={schoolCode}
-              onChange={(e) => setSchoolCode(e.target.value.toUpperCase())}
-              maxLength={10}
-              aria-invalid={error?.includes('School Code') ? 'true' : 'false'}
-            />
-            <p className="auth-hint mt-1">
-              4–10 alphanumeric characters. Required for school-linked roles on a school-scoped route.
-            </p>
-          </div>
+          <>
+            <div>
+              <label className="auth-label" htmlFor="schoolCode">
+                School Code
+              </label>
+              <input
+                id="schoolCode"
+                className="auth-input uppercase"
+                placeholder="Enter School Code"
+                autoComplete="off"
+                value={schoolCode}
+                onChange={(e) => setSchoolCode(e.target.value.toUpperCase())}
+                maxLength={10}
+                aria-invalid={error?.includes('School Code') ? 'true' : 'false'}
+              />
+              <p className="auth-hint mt-1">
+                4–10 alphanumeric characters. Required for school-linked roles on a school-scoped route.
+              </p>
+            </div>
+
+            <div>
+              <label className="auth-label" htmlFor="admissionNo">
+                Admission Number <span className="text-[var(--on-surface-variant)]">(students)</span>
+              </label>
+              <input
+                id="admissionNo"
+                className="auth-input"
+                placeholder="Enter Admission Number"
+                autoComplete="off"
+                value={admissionNo}
+                onChange={(e) => setAdmissionNo(e.target.value)}
+                maxLength={24}
+              />
+              <p className="auth-hint mt-1">
+                Student login = Mobile + School Code + Admission Number (D-021). Leave blank for other roles.
+              </p>
+            </div>
+          </>
         )}
 
         {/* Mobile / User ID — §4.1 auto-detect */}
@@ -196,16 +209,11 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--on-surface-variant)]">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            Remember this device
-          </label>
+        {/* No "Remember this device" toggle: the backend LoginDto carries
+            `persistentLogin` but auth/flows never read it (session length is
+            fixed by SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL), so the toggle was a
+            no-op. Removed rather than shipped as a fake control. */}
+        <div className="flex items-center justify-end">
           <button
             type="button"
             className="auth-btn-text text-sm"
