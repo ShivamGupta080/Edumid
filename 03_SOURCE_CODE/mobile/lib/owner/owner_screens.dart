@@ -896,10 +896,68 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
   final Set<String> _selectedProofIds = {};
   bool _bulkBusy = false;
 
+  /// Live R-2 delegation ledger (`GET /school/delegations`) — the proofs header
+  /// names the ACTIVE proof.approve delegate, or states honestly that the Owner
+  /// is the final approver. Never a sample name (A1 honesty fix).
+  List<dynamic> _delegations = const [];
+  bool _delegLoaded = false;
+  String? _delegError;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadDelegations();
+  }
+
+  /// Active delegations only (is_active AND not expired) — same shape the
+  /// Principal proofs screen reads, no invented row.
+  List<Map> get _activeDelegations {
+    final now = DateTime.now();
+    return _delegations.whereType<Map>().where((d) {
+      if (d['is_active'] != true) return false;
+      final exp = d['expires_at'];
+      if (exp is String && exp.isNotEmpty) {
+        final dt = DateTime.tryParse(exp);
+        if (dt != null && dt.isBefore(now)) return false;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
+  Future<void> _loadDelegations() async {
+    try {
+      final rows = await widget.api.schoolDelegations();
+      if (!mounted) return;
+      setState(() {
+        _delegations = rows;
+        _delegLoaded = true;
+        _delegError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _delegLoaded = true;
+        _delegError =
+            'Could not read the delegation ledger (GET /school/delegations).';
+      });
+    }
+  }
+
+  /// The prototype's "Default final approver" line, built ONLY from live rows.
+  String get _approverLine {
+    if (_delegError != null) {
+      return 'You are the final approver (C36). $_delegError';
+    }
+    if (!_delegLoaded) return 'Reading the delegation ledger…';
+    final active = _activeDelegations;
+    if (active.isEmpty) {
+      return 'You are the final approver (C36). No proof.approve delegation is active.';
+    }
+    final who = active
+        .map((d) => '${d['delegate_name'] ?? '—'} (${d['authority'] ?? '—'})')
+        .join(', ');
+    return 'You are the final approver (C36). Active delegation: $who.';
   }
 
   Future<void> _load() async {
@@ -983,6 +1041,24 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
       builder: (context, items) {
         return SingleChildScrollView(
           child: Column(children: [
+            // Live approver line (GET /school/delegations): names the ACTIVE
+            // proof.approve delegate, or says honestly that you are the final
+            // approver. No hardcoded delegate name (A1 honesty fix).
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Icon(Icons.verified_user_outlined,
+                      size: 18, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(_approverLine,
+                        style: const TextStyle(fontSize: M3Type.listSub)),
+                  ),
+                ]),
+              ),
+            ),
             Card(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Padding(

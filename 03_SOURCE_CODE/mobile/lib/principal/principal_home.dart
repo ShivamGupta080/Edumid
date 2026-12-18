@@ -344,148 +344,20 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
-  /// Class wise summary — the prototype's `PR_classSummary()` table:
+  /// Class wise summary — the prototype's `PR_classSummary()` panel:
   /// Class · Total · With photo · Without photo · Incomplete · In printing ·
-  /// Delivered · Actions. Every cell is derived from live rows: the class list
-  /// (`GET /school/classes`) + each student's BW2 `cardStage`
-  /// ({photoUploaded, dataComplete, sentForPrinting, deliveredToSchool}).
-  /// A stage the read does not carry renders `—` (never a guessed 0); the
-  /// Actions chevron opens that class's roster.
-  Widget _classSummary(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final live = classes
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-    if (live.isEmpty) {
-      return SectionCard(
-        flat: false,
-        padding: const EdgeInsets.all(20),
-        children: [
-          Icon(Icons.menu_book_outlined, color: cs.onSurfaceVariant),
-          const SizedBox(height: 8),
-          Text(
-            loading ? 'Loading classes…' : 'No classes yet',
-            style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Add a class from the Classes screen and it appears here.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
-          ),
-        ],
+  /// Delivered · Actions, plus its "Search by class name" box, the 5 stage
+  /// chips and the TOTAL row under the table. Every cell is derived from live
+  /// rows: the class list (`GET /school/classes`) + each student's BW2
+  /// `cardStage` ({photoUploaded, dataComplete, sentForPrinting,
+  /// deliveredToSchool}). A stage the read does not carry renders `—` (never a
+  /// guessed 0); the Actions chevron opens that class's roster.
+  Widget _classSummary(BuildContext context) => _ClassSummaryTable(
+        classes: classes,
+        students: students,
+        loading: loading,
+        onOpenClass: onOpenClass,
       );
-    }
-
-    final rows = students.whereType<Map>().toList(growable: false);
-    bool stage(Map m, String k) {
-      final s = m['cardStage'];
-      return s is Map && s[k] == true;
-    }
-
-    const wClass = 112.0, wNum = 64.0, wAct = 52.0;
-
-    Widget head(String t, double w, {bool left = false}) => SizedBox(
-          width: w,
-          child: Text(t,
-              textAlign: left ? TextAlign.left : TextAlign.center,
-              style: TextStyle(
-                  fontSize: M3Type.tiny,
-                  fontWeight: FontWeight.w700,
-                  color: cs.onSurfaceVariant)),
-        );
-
-    Widget numCell(int? v, double w) => SizedBox(
-          width: w,
-          child: Text(v == null ? '—' : '$v',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: M3Type.small,
-                  fontWeight: FontWeight.w600,
-                  color: v == 0
-                      ? cs.onSurfaceVariant.withOpacity(0.55)
-                      : cs.onSurface)),
-        );
-
-    Widget rowFor(Map<String, dynamic> c) {
-      final mine =
-          rows.where((s) => '${s['classId']}' == '${c['id']}').toList(growable: false);
-      // No student rows loaded -> the stage columns are honestly unknown (`—`).
-      final known = students.isNotEmpty;
-      int? count(bool Function(Map) f) => known ? mine.where(f).length : null;
-      final name = '${c['name'] ?? '—'}';
-      final scope = '${c['classScope'] ?? ''}';
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            SizedBox(
-              width: wClass,
-              child: Text(scope.isEmpty ? name : '$name · $scope',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: M3Type.small,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface)),
-            ),
-            numCell(count((_) => true), wNum),
-            numCell(count((s) => stage(s, 'photoUploaded')), wNum),
-            numCell(count((s) => !stage(s, 'photoUploaded')), wNum),
-            numCell(count((s) => !stage(s, 'dataComplete')), wNum),
-            numCell(count((s) => stage(s, 'sentForPrinting')), wNum),
-            numCell(count((s) => stage(s, 'deliveredToSchool')), wNum),
-            SizedBox(
-              width: wAct,
-              child: IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: 'Open $name roster',
-                icon: Icon(Icons.chevron_right, size: 18, color: cs.primary),
-                onPressed: onOpenClass == null ? null : () => onOpenClass!(c),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return SectionCard(
-      flat: false,
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (students.isEmpty && !loading)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'GET /school/students returned no rows, so the stage columns show — '
-              'instead of a guessed 0.',
-              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
-            ),
-          ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                head('Class', wClass, left: true),
-                head('Total', wNum),
-                head('With photo', wNum),
-                head('Without photo', wNum),
-                head('Incomplete', wNum),
-                head('In printing', wNum),
-                head('Delivered', wNum),
-                head('Actions', wAct),
-              ]),
-              Divider(height: 12, color: cs.outlineVariant),
-              for (final c in live) rowFor(c),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 
   /// Quick actions — SAME-TO-SAME as the approved prototype
   /// (`principal_quick_actions_prototype.html`, `QA_ACTIONS`): the 11 wired
@@ -881,6 +753,328 @@ class PrincipalHomeScreen extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// BW2 `cardStage` flag of one student row (`true` only when the read says so).
+bool _stageFlag(Map m, String k) {
+  final s = m['cardStage'];
+  return s is Map && s[k] == true;
+}
+
+/// One class's class-wise numbers. `null` = the read did not carry that stage,
+/// which renders the honest `—` (never a guessed 0).
+class _ClassStat {
+  _ClassStat(Map<String, dynamic> c, List<Map> rows, bool known) : cls = c {
+    final mine = rows
+        .where((s) => '${s['classId']}' == '${c['id']}')
+        .toList(growable: false);
+    int? count(bool Function(Map) f) => known ? mine.where(f).length : null;
+    total = count((_) => true);
+    withPhoto = count((s) => _stageFlag(s, 'photoUploaded'));
+    withoutPhoto = count((s) => !_stageFlag(s, 'photoUploaded'));
+    incomplete = count((s) => !_stageFlag(s, 'dataComplete'));
+    printing = count((s) => _stageFlag(s, 'sentForPrinting'));
+    delivered = count((s) => _stageFlag(s, 'deliveredToSchool'));
+  }
+
+  final Map<String, dynamic> cls;
+  late final int? total;
+  late final int? withPhoto;
+  late final int? withoutPhoto;
+  late final int? incomplete;
+  late final int? printing;
+  late final int? delivered;
+
+  String get name => '${cls['name'] ?? '—'}';
+  String get scope => '${cls['classScope'] ?? ''}';
+  String get label => scope.isEmpty ? name : '$name · $scope';
+}
+
+/// The prototype's class-wise summary panel (`PR_classSummary()`), with the
+/// three affordances the first build was missing:
+///
+///   * the "Search by class name" box (`.cws-search`) — filters the live class
+///     rows by class name,
+///   * the 5 stage chips (`.cws-chips`): All · Complete photo · Photo pending ·
+///     Incomplete data · In printing, filtering exactly like the prototype's
+///     `pass()` predicate,
+///   * the TOTAL row (`.cws-tr-total`) under the table: each column's sum over
+///     the full school class list (the prototype's `T`), with `—` for a column
+///     the read does not carry.
+class _ClassSummaryTable extends StatefulWidget {
+  const _ClassSummaryTable({
+    required this.classes,
+    required this.students,
+    required this.loading,
+    this.onOpenClass,
+  });
+
+  final List<dynamic> classes;
+  final List<dynamic> students;
+  final bool loading;
+  final void Function(Map<String, dynamic> cls)? onOpenClass;
+
+  @override
+  State<_ClassSummaryTable> createState() => _ClassSummaryTableState();
+}
+
+class _ClassSummaryTableState extends State<_ClassSummaryTable> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+  String _filter = 'all';
+
+  /// Prototype chips, same ids + labels (`PR_classSummary` `chip(...)` calls).
+  static const List<(String, String)> _filters = [
+    ('all', 'All'),
+    ('photo', 'Complete photo'),
+    ('nophoto', 'Photo pending'),
+    ('incomplete', 'Incomplete data'),
+    ('printing', 'In printing'),
+  ];
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The prototype's `pass(r)` predicate, verbatim: an unknown (`—`) stage
+  /// cannot satisfy a numeric condition, so it drops out of that filter.
+  bool _pass(_ClassStat s) {
+    switch (_filter) {
+      case 'photo':
+        return s.withoutPhoto == 0;
+      case 'nophoto':
+        return (s.withoutPhoto ?? 0) > 0;
+      case 'incomplete':
+        return (s.incomplete ?? 0) > 0;
+      case 'printing':
+        return (s.printing ?? 0) > 0;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final live = widget.classes
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    if (live.isEmpty) {
+      return SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Icon(Icons.menu_book_outlined, color: cs.onSurfaceVariant),
+          const SizedBox(height: 8),
+          Text(
+            widget.loading ? 'Loading classes…' : 'No classes yet',
+            style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Add a class from the Classes screen and it appears here.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+        ],
+      );
+    }
+
+    final rows = widget.students.whereType<Map>().toList(growable: false);
+    final known = widget.students.isNotEmpty;
+    final stats = [for (final c in live) _ClassStat(c, rows, known)];
+
+    final q = _query.trim().toLowerCase();
+    final visible = stats
+        .where((s) => (q.isEmpty || s.label.toLowerCase().contains(q)) && _pass(s))
+        .toList(growable: false);
+
+    /// Column sum over the FULL school class list (prototype `T`), `—` when the
+    /// read carries no stage data at all.
+    int? sum(int? Function(_ClassStat) f) {
+      final vals = stats.map(f).whereType<int>().toList(growable: false);
+      if (vals.isEmpty) return null;
+      return vals.fold<int>(0, (a, b) => a + b);
+    }
+
+    const wClass = 112.0, wNum = 64.0, wAct = 52.0;
+
+    Widget head(String t, double w, {bool left = false}) => SizedBox(
+          width: w,
+          child: Text(t,
+              textAlign: left ? TextAlign.left : TextAlign.center,
+              style: TextStyle(
+                  fontSize: M3Type.tiny,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurfaceVariant)),
+        );
+
+    Widget numCell(int? v, double w, {Color? color, FontWeight? weight}) =>
+        SizedBox(
+          width: w,
+          child: Text(v == null ? '—' : '$v',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: weight ?? FontWeight.w600,
+                  color: color ??
+                      (v == 0
+                          ? cs.onSurfaceVariant.withOpacity(0.55)
+                          : cs.onSurface))),
+        );
+
+    Widget rowFor(_ClassStat s) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            SizedBox(
+              width: wClass,
+              child: Text(s.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            numCell(s.total, wNum),
+            numCell(s.withPhoto, wNum),
+            numCell(s.withoutPhoto, wNum),
+            numCell(s.incomplete, wNum),
+            numCell(s.printing, wNum),
+            numCell(s.delivered, wNum),
+            SizedBox(
+              width: wAct,
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: 'Open ${s.name} roster',
+                icon: Icon(Icons.chevron_right, size: 18, color: cs.primary),
+                onPressed: widget.onOpenClass == null
+                    ? null
+                    : () => widget.onOpenClass!(s.cls),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final totalRow = Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: wClass,
+            child: Text('TOTAL',
+                style: TextStyle(
+                    fontSize: M3Type.tiny,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onPrimaryContainer)),
+          ),
+          numCell(sum((s) => s.total), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          numCell(sum((s) => s.withPhoto), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          numCell(sum((s) => s.withoutPhoto), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          numCell(sum((s) => s.incomplete), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          numCell(sum((s) => s.printing), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          numCell(sum((s) => s.delivered), wNum,
+              color: cs.onPrimaryContainer, weight: FontWeight.w800),
+          const SizedBox(width: wAct),
+        ],
+      ),
+    );
+
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (widget.students.isEmpty && !widget.loading)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'GET /school/students returned no rows, so the stage columns show — '
+              'instead of a guessed 0 (and the stage filters match nothing).',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+            ),
+          ),
+        TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: 'Search by class name',
+            prefixIcon: const Icon(Icons.search, size: 20),
+            isDense: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(999)),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final f in _filters) ...[
+                ChoiceChip(
+                  label: Text(f.$2),
+                  selected: _filter == f.$1,
+                  onSelected: (_) => setState(() => _filter = f.$1),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                head('Class', wClass, left: true),
+                head('Total', wNum),
+                head('With photo', wNum),
+                head('Without photo', wNum),
+                head('Incomplete', wNum),
+                head('In printing', wNum),
+                head('Delivered', wNum),
+                head('Actions', wAct),
+              ]),
+              Divider(height: 12, color: cs.outlineVariant),
+              if (visible.isEmpty)
+                SizedBox(
+                  width: wClass + wNum * 6 + wAct,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text('No class matches.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            color: cs.onSurfaceVariant)),
+                  ),
+                )
+              else
+                for (final s in visible) rowFor(s),
+              const SizedBox(height: 4),
+              totalRow,
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -28,8 +28,9 @@ class OData {
   static const String session = '2026-27';
   static const String campus = 'Main Campus';
   static const String campusId = 'GVPS_1';
-  static const String delegation =
-      'Proof approval delegated to Ms. S. Iyer (Vice Principal)';
+  // NOTE: there is no `delegation` sample string here. Proof-approval delegation
+  // is read LIVE from `GET /school/delegations` in [OwnerProofsScreen] — a
+  // hardcoded "delegated to <name>" line is a fake claim (A1 honesty fix).
 
   // ---- RBAC capability layer (top-level Owner). The platform super_admin
   // bypasses per-key permission checks (PermissionsGuard) and holds a platform
