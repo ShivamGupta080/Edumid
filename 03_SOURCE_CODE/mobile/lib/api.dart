@@ -2144,11 +2144,6 @@ class Api {
   Future<Map<String, dynamic>> vendorTickets() =>
       _vendorEnvelope('/vendor/tickets');
 
-  /// GET /vendor/print-jobs — the vendor's REAL print production orders.
-  /// `data:null` + `meta.reason` (no_print_jobs) = honest-empty.
-  Future<Map<String, dynamic>> vendorPrintJobs() =>
-      _vendorEnvelope('/vendor/print-jobs');
-
   /// POST /proofs/:proofId/review — record a proof review decision.
   /// Vendor-scoped (photos/templates.controller `@RequireScope('vendor')`, no
   /// permission key). `decision` is `approved` | `changes_requested`; `remarks`
@@ -2211,5 +2206,30 @@ class Api {
     }
     throw Exception(
         'designer/proof-queue ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /api/proofs/:id/review — the DESIGNER review decision (BW3 · matrix
+  /// DS2). `decision` is `approve` | `reject`; `note` is optional. This is the
+  /// design-module route (design_proof_revisions), NOT the photo-proof route
+  /// `POST /proofs/:id/review` that [reviewProof] calls. `approve` runs the
+  /// same transition as proof lock (status `locked`, instance `proof_locked`);
+  /// `reject` sets status `rejected` + the note. Server errors surface
+  /// verbatim: 400 VALIDATION (bad decision), 400 ALREADY_REJECTED / 400
+  /// ALREADY_LOCKED (state), 403 NOT_AUTHORISED (non-vendor role), 404
+  /// PROOF_NOT_FOUND (another vendor's school → empty-not-leak).
+  Future<Map<String, dynamic>> designerReviewProof(String proofId,
+          {required String decision, String? note}) async {
+    final r = await _post('/api/proofs/$proofId/review', {
+      'decision': decision,
+      if (note != null && note.isNotEmpty) 'note': note,
+    });
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final j = jsonDecode(r.body);
+      final data = j is Map ? j['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (j is Map) return Map<String, dynamic>.from(j);
+    }
+    throw Exception(
+        'api/proofs/$proofId/review ${r.statusCode} ${_errText(r)}');
   }
 }

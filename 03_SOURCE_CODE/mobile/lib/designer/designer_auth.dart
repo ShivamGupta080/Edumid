@@ -1,21 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../m3/m3_theme.dart' show M3Type;
-import 'designer_data.dart';
 
-/// The prototype's `D_ME` demo credentials — used ONLY to validate the two
-/// identifier fields (registered mobile + Vendor/Admin code) the same way the
-/// prototype's `D_authCheckIdentity` does. This is sample data, never a real
-/// credential store; the app is already authenticated via the global server
-/// login and every submit honest-blocks (no in-app re-auth endpoint).
-const String _demoMobileRaw = '9810021042';
-const String _demoOrgCode = 'VD-1042';
-
-/// Returns null when both identifier fields match the demo record, else a
-/// SPECIFIC error naming the wrong field — never a generic 'record not found'.
+/// Validates the two identifier fields (registered mobile + Vendor/Admin code)
+/// the same way the prototype's `D_authCheckIdentity` does, but against the
+/// FIELDS' format only — the prototype's hard-coded demo record
+/// (`9810021042` / `VD-1042`) was sample data and is gone. The app is already
+/// authenticated via the global server login, so every submit honest-blocks
+/// (no in-app re-auth endpoint exists).
 String? dsAuthCheckIdentity(String mobile, String orgCode) {
-  if (mobile.trim() != _demoMobileRaw) return 'Mobile number not found';
-  if (orgCode.trim() != _demoOrgCode) return 'Vendor/Admin code incorrect';
+  final m = mobile.trim();
+  if (!RegExp(r'^[0-9]{10}$').hasMatch(m)) return 'Mobile number not found';
+  if (orgCode.trim().isEmpty) return 'Vendor/Admin code incorrect';
   return null;
 }
 
@@ -167,8 +163,10 @@ class DsLoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final mob = TextEditingController(text: DesignerData.me.mobileRaw);
-    final org = TextEditingController(text: DesignerData.me.orgCode);
+    // No prefilled identity: the prototype's `D_ME` mobile / org code were
+    // sample data. The operator types the real values.
+    final mob = TextEditingController();
+    final org = TextEditingController();
     final pass = TextEditingController();
     var show = false;
 
@@ -260,8 +258,10 @@ class DsForgotScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mob = TextEditingController(text: DesignerData.me.mobileRaw);
-    final org = TextEditingController(text: DesignerData.me.orgCode);
+    // No prefilled identity: the prototype's `D_ME` mobile / org code were
+    // sample data. The operator types the real values.
+    final mob = TextEditingController();
+    final org = TextEditingController();
     return DsAuthShell(
       title: 'Reset password',
       subtitle: 'Verify your registered mobile + Vendor/Admin code',

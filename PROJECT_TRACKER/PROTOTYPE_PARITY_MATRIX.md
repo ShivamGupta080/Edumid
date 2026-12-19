@@ -75,8 +75,8 @@
 | School Coordinator | CO3 | Send for print (card) | OWN_CAMPUS | YES · sendForPrinting@261 | DONE-VERIFIED | POST /school/students/:id/send-print | JWT + SEND_FOR_PRINTING_ROLES |
 | School Coordinator | CO4 | Corrections (review) | OWN_CAMPUS | YES · GET /school/corrections | IN PROGRESS | GET /school/corrections | JWT + client scope |
 | School Coordinator | CO5 | Teacher-at-fault sign-off (higher authority) | OWN_CAMPUS | YES · POST /corrections/:id/teacher-approve | IN PROGRESS | POST /corrections/:id/teacher-approve | JWT + client scope; D1/D9 |
-| Designer | DS1 | Proof queue | VENDOR-scoped | YES · GET /designer/proof-queue | IN PROGRESS | GET /designer/proof-queue | JWT + vendor scope |
-| Designer | DS2 | Proof review / lock | VENDOR-scoped | YES · POST /proofs/:id/review | IN PROGRESS | POST /proofs/:id/review | JWT + vendor scope |
+| Designer | DS1 | Proof queue | VENDOR-scoped | YES · designerProofQueue@2199 · GET /designer/proof-queue | DONE-VERIFIED (live :3110, designer role: 200 `{data:[],meta:{count:0}}` honest-empty; after one generated proof 200 `{count:1}` with proofId/designName/schoolName/version/submittedAt/slaDueAt; anon 401) | GET /designer/proof-queue | JWT + vendor scope |
+| Designer | DS2 | Proof review / lock | VENDOR-scoped | YES · designerReviewProof@2220 · POST /api/proofs/:id/review | DONE-VERIFIED (live: approve 200 `{decision:"approve",status:"locked",immutable:true}` + DB status locked; bad decision 400 VALIDATION; unknown proof 404 PROOF_NOT_FOUND; /school/students 403) | POST /proofs/:id/review | JWT + vendor scope |
 | Operator | OP1 | Print jobs | VENDOR-scoped | YES · GET /operator/print-jobs | IN PROGRESS | GET /operator/print-jobs | JWT + vendor scope |
 | Operator | OP2 | Start printing | VENDOR-scoped | YES · POST /production-jobs/:jobId/start-printing | IN PROGRESS | POST /production-jobs/:jobId/start-printing | JWT + vendor scope |
 | Operator | OP3 | Stage assign / progress | VENDOR-scoped | YES · POST /ops/stages/:assignmentId/progress | IN PROGRESS | POST /ops/stages/:assignmentId/progress | JWT + vendor scope |
