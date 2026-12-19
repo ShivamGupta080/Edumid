@@ -264,6 +264,9 @@ class _HomeHostState extends State<_HomeHost> {
   List<dynamic> _proofs = const [];
   List<dynamic> _classes = const [];
   List<dynamic> _verify = const [];
+  List<dynamic> _notifs = const [];
+  List<dynamic> _timetable = const [];
+  List<dynamic> _students = const [];
 
   @override
   void initState() {
@@ -271,12 +274,20 @@ class _HomeHostState extends State<_HomeHost> {
     _load();
   }
 
+  /// Live home payload from the TEACHER contract only:
+  /// `/school/overview` (identity) + `/teacher/students` + `/teacher/proof-queue`
+  /// + `/teacher/classes` + `/teacher/verify-queue` + `/teacher/notifications`
+  /// + `/teacher/timetable`. The old call was `/school/classes` (a PRINCIPAL
+  /// route) → 403 for a teacher token, so every count silently fell back to the
+  /// [TData] sample. Counts are now the live list lengths (0 = honest empty).
   Future<void> _load() async {
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
     List<dynamic> pf = const [];
     List<dynamic> cl = const [];
     List<dynamic> vf = const [];
+    List<dynamic> nf = const [];
+    List<dynamic> tt = const [];
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
@@ -285,22 +296,37 @@ class _HomeHostState extends State<_HomeHost> {
     try {
       st = await widget.api.teacherStudents();
     } catch (_) {
-      // students: best-effort; fall back to TData.
+      // students: best-effort; empty = honest empty.
     }
     try {
       pf = await widget.api.teacherProofQueue();
     } catch (_) {
-      // proofs: best-effort; fall back to TData.
+      // proofs: best-effort; empty = honest empty.
     }
     try {
-      cl = await widget.api.schoolClasses();
+      cl = await widget.api.teacherClasses();
     } catch (_) {
-      // classes: best-effort; fall back to TData.
+      // classes: best-effort; empty = honest empty.
     }
     try {
       vf = await widget.api.teacherVerifyQueue();
     } catch (_) {
-      // verify: best-effort; fall back to TData.
+      // verify: best-effort; empty = honest empty.
+    }
+    try {
+      final n = await widget.api.teacherNotifications();
+      final d = n['data'];
+      final list = d is Map ? d['notifications'] : d;
+      if (list is List) nf = list;
+    } catch (_) {
+      // notifications: best-effort; empty = honest empty.
+    }
+    try {
+      final t = await widget.api.teacherTimetable();
+      final d = t['data'];
+      if (d is List) tt = d;
+    } catch (_) {
+      // timetable: best-effort; empty = honest empty.
     }
     if (!mounted) return;
     widget.onLive(st, pf, cl);
@@ -309,15 +335,17 @@ class _HomeHostState extends State<_HomeHost> {
       _proofs = pf;
       _classes = cl;
       _verify = vf;
+      _notifs = nf;
+      _timetable = tt;
+      _students = st;
     });
   }
 
-  int get _attPending =>
-      _classes.isEmpty ? TData.assignedClasses.length : _classes.length;
-  int get _verPending =>
-      _verify.isEmpty ? TData.verifyQueue.length : _verify.length;
-  int get _proofPending =>
-      _proofs.isEmpty ? TData.proofQueue.length : _proofs.length;
+  /// Live counts only — the [TData] sample lengths are never substituted, so a
+  /// teacher with no assigned class sees 0, not 'Priya Verma's 2 classes'.
+  int get _attPending => _classes.length;
+  int get _verPending => _verify.length;
+  int get _proofPending => _proofs.length;
 
   @override
   Widget build(BuildContext context) {
@@ -330,6 +358,10 @@ class _HomeHostState extends State<_HomeHost> {
         proofPending: _proofPending,
         live: _overview != null,
         overview: _overview,
+        classes: _classes,
+        students: _students,
+        notifs: _notifs,
+        timetable: _timetable,
       ),
     );
   }

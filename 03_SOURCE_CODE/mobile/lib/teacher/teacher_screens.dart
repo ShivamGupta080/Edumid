@@ -761,12 +761,30 @@ class TeacherClassesScreen extends StatelessWidget {
     final m = (c is Map) ? c.cast<String, dynamic>() : <String, dynamic>{};
     final cls = '${m['cls'] ?? m['name'] ?? m['classScope'] ?? '\u2014'}'
         .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
-    final sec = '${m['sec'] ?? '\u2014'}';
-    final total = '${m['total'] ?? '\u2014'}';
-    final att = '${m['attendance'] ?? 'Pending'}';
-    final photos = '${m['photos'] ?? '\u2014'}';
-    final verification = '${m['verification'] ?? '\u2014'}';
-    final proof = '${m['proof'] ?? '\u2014'}';
+    // Live `GET /teacher/classes` projects name / students / withPhoto /
+    // verified / markedToday / proofStatus / classScope; the prototype's
+    // per-class workflow pills are DERIVED from those real counts (never a
+    // sample string).
+    final sec = '${m['sec'] ?? m['classScope'] ?? '\u2014'}';
+    final total = '${m['total'] ?? m['students'] ?? '\u2014'}';
+    final withPhoto = int.tryParse('${m['withPhoto'] ?? ''}');
+    final verified = int.tryParse('${m['verified'] ?? ''}');
+    final n = int.tryParse('${m['students'] ?? ''}');
+    String derive(String fallbackKey, int? done, {String doneWord = 'Complete'}) {
+      final live = m[fallbackKey];
+      if (live != null) return '$live';
+      if (done == null || n == null || n == 0) return '\u2014';
+      return done >= n ? doneWord : 'Pending';
+    }
+
+    final att = '${m['attendance'] ?? ''}'.isEmpty
+        ? ((int.tryParse('${m['markedToday'] ?? ''}') ?? 0) > 0
+            ? 'Completed'
+            : 'Pending')
+        : '${m['attendance']}';
+    final photos = derive('photos', withPhoto);
+    final verification = derive('verification', verified);
+    final proof = '${m['proof'] ?? m['proofStatus'] ?? '\u2014'}';
     final classTeacher = '${m['classTeacher'] ?? '\u2014'}';
     final subjectTeacher = '${m['subjectTeacher'] ?? '\u2014'}';
 
@@ -1075,6 +1093,37 @@ class _TeacherStudentDetailScreenState
   String? _error;
   bool _busy = false;
 
+  /// BW3 card-events history for this student (GET /teacher/students/:id/
+  /// card-events — class-scoped server-side, foreign → 404). Rendered as the
+  /// prototype's "ID-card production" journey + Activity timeline; empty = the
+  /// honest 'no activity recorded yet' line, never a sample stage.
+  List<dynamic> _events = const [];
+  bool _evLoading = true;
+  String? _evError;
+
+  /// The prototype's 8 production stages (`T_STAGES` in the teacher prototype).
+  static const List<List<String>> _stages = [
+    ['Data', 'Data Received'],
+    ['Edited', 'Profile Edited'],
+    ['Photo', 'Photo Added'],
+    ['Sent', 'Sent for Print'],
+    ['Printing', 'Printing Started'],
+    ['Dispatched', 'Dispatched by Vendor'],
+    ['Delivered', 'Delivered by Vendor'],
+    ['Received', 'Received at School'],
+  ];
+
+  /// Backend `card_events.stage` (data|photo|send_print|receipt|reprint|
+  /// correction|status) → the prototype's 8-step index. The other values are
+  /// ACTIVITY (reprint / correction / status), not production stages.
+  static int? _stageIndexFor(String stage) => switch (stage) {
+        'data' => 0,
+        'photo' => 2,
+        'send_print' => 3,
+        'receipt' => 7,
+        _ => null,
+      };
+
   String get _id => widget.studentId;
 
   /// POST /teacher/students/:id/verify — real class-scoped verification.
@@ -1135,6 +1184,7 @@ class _TeacherStudentDetailScreenState
             ? 'Student $_id was not found in the live school roster.'
             : null;
       });
+      if (found != null) await _loadEvents();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -1142,6 +1192,192 @@ class _TeacherStudentDetailScreenState
         _error = 'Could not load the student. Check your connection and retry.';
       });
     }
+  }
+
+  Future<void> _loadEvents() async {
+    final api = widget.api;
+    if (api == null) {
+      if (mounted) setState(() => _evLoading = false);
+      return;
+    }
+    if (mounted) setState(() => _evLoading = true);
+    try {
+      final rows = await api.teacherCardEvents(_id);
+      if (!mounted) return;
+      setState(() {
+        _events = rows;
+        _evLoading = false;
+        _evError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _evLoading = false;
+        _evError = '$e';
+      });
+    }
+  }
+
+  String _when(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)} ${_month(d.month)} ${d.year} \u00b7 '
+        '${two(d.hour)}:${two(d.minute)}';
+  }
+
+  static String _month(int m) => const [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ][((m - 1).clamp(0, 11)).toInt()];
+
+  /// Human label for an activity row: production stages use the prototype's
+  /// stage names, the rest (reprint / correction / status) read as activity.
+  static String _eventLabel(String stage) => switch (stage) {
+        'data' => 'Data received',
+        'photo' => 'Photo added',
+        'send_print' => 'Sent for print',
+        'receipt' => 'Received at school',
+        'reprint' => 'Reprint',
+        'correction' => 'Correction',
+        'status' => 'Status update',
+        _ => stage.isEmpty ? '\u2014' : stage,
+      };
+
+  /// "ID-card production" journey (prototype `T_journeyBlock`): current stage +
+  /// `X/8 · NN%` + the 8-step rail, then the append-only Activity timeline
+  /// (newest first). All rows are the real `card_events` rows.
+  Widget _journey(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_evLoading) {
+      return const Padding(padding: EdgeInsets.all(8), child: PrSkeletonList());
+    }
+    if (_evError != null) {
+      return PrError(message: 'Card activity failed: $_evError',
+          onRetry: _loadEvents);
+    }
+    int? cur;
+    for (final e in _events) {
+      if (e is! Map) continue;
+      final i = _stageIndexFor('${e['stage'] ?? ''}');
+      if (i != null && (cur == null || i > cur)) cur = i;
+    }
+    final steps = cur == null ? 0 : cur + 1;
+    final pct = (steps / _stages.length * 100).round();
+    return SectionCard(
+      flat: false,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.assignment_outlined, size: 22, color: cs.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      cur == null
+                          ? 'Card journey'
+                          : 'Current stage \u00b7 '
+                              '${_stages[cur][1]} \u00b7 '
+                              '$steps/${_stages.length} \u00b7 $pct%',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text(
+                      'Delivered \u2260 complete \u2014 the journey completes only '
+                      'at Received at School (C26).',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (cur != null) ...{
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < _stages.length; i++)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: i < cur
+                        ? cs.primaryContainer
+                        : i == cur
+                            ? cs.primary
+                            : cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(_stages[i][0],
+                      style: TextStyle(
+                          fontSize: M3Type.tiny,
+                          fontWeight: FontWeight.w600,
+                          color: i < cur
+                              ? cs.onPrimaryContainer
+                              : i == cur
+                                  ? cs.onPrimary
+                                  : cs.onSurfaceVariant)),
+                ),
+            ],
+          ),
+        },
+        const SizedBox(height: 12),
+        Text('Activity',
+            style: TextStyle(
+                fontSize: M3Type.listSub,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface)),
+        const SizedBox(height: 6),
+        if (_events.isEmpty)
+          Text('No card activity recorded yet for this student.',
+              style:
+                  TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+        else
+          for (final e in _events)
+            if (e is Map)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.history,
+                        size: 16, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${_eventLabel('${e['stage'] ?? ''}')} '
+                              '\u00b7 ${e['status'] ?? '\u2014'}',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface)),
+                          Text(
+                              '${_when('${e['created_at'] ?? ''}')}'
+                              '${'${e['note'] ?? ''}'.isEmpty ? '' : ' \u00b7 ${e['note']}'}',
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        const SizedBox(height: 6),
+        Text('Append-only event history \u00b7 newest first.',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+      ],
+    );
   }
 
   Future<void> _edit() async {
@@ -1402,6 +1638,8 @@ class _TeacherStudentDetailScreenState
                   'Not permitted', err: true),
             ],
           ),
+          SectionHead('ID-card production', marginTop: 18),
+          _journey(context),
           const SizedBox(height: 16),
           PrButton('Edit',
               icon: Icons.edit_outlined,

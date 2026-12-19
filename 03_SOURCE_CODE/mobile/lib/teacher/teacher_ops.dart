@@ -65,7 +65,7 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
     final api = widget.api;
     if (api == null) return;
     try {
-      final list = await api.schoolClasses();
+      final list = await api.teacherClasses();
       if (!mounted) return;
       setState(() {
         _classes = list;
@@ -1274,6 +1274,50 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   String? _exportMsg;
   bool _exporting = false;
 
+  Map<String, dynamic>? _data;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE aggregates: GET /teacher/reports (real `students` + `proofs` +
+  /// `correction_requests` counts, class-scoped server-side). The screen used to
+  /// render the [TData] sample classes/deadlines — that sample is gone; an empty
+  /// class list is reported as empty, and deadlines come from the endpoint's own
+  /// `data.deadlines` with `meta.deadlinesAvailable:false` naming the reason.
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await api.teacherReports();
+      if (!mounted) return;
+      setState(() {
+        _data = d;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the reports. $e';
+      });
+    }
+  }
+
   /// REAL export (C28): GET /school/reports/export?format=csv via
   /// [Api.exportSchoolReportsCsv]. The server's CSV is written to a temp file
   /// (so it can be opened/sent) and its real length is reported — the same
@@ -1312,16 +1356,35 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final classes = TData.assignedClasses;
-    return ListView(
+    final d = (_data?['data'] is Map)
+        ? Map<String, dynamic>.from(_data!['data'] as Map)
+        : <String, dynamic>{};
+    final meta = (_data?['meta'] is Map)
+        ? Map<String, dynamic>.from(_data!['meta'] as Map)
+        : <String, dynamic>{};
+    final perClass =
+        (d['perClass'] is List) ? (d['perClass'] as List) : const <dynamic>[];
+    final deadlines =
+        (d['deadlines'] is List) ? (d['deadlines'] as List) : const <dynamic>[];
+    final deadlinesOk = meta['deadlinesAvailable'] == true;
+    String n(String k) => '${d[k] ?? 0}';
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Reports',
-            trailing: StatusChip('${classes.length} classes', dot: true)),
-        Text('Per-class completeness and workflow status for your assigned '
-            'classes.',
+            trailing: StatusChip('${perClass.length} classes', dot: true)),
+        Text('Class-level reports for your assigned classes only.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
         SectionCard(
           children: [
             PrButton('Export CSV',
@@ -1333,17 +1396,96 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                   style: TextStyle(
                       fontSize: M3Type.small, color: cs.primary)),
             ],
-            for (var i = 0; i < classes.length; i++)
-              _classRow(context, classes[i], i),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _reportCard(context, Icons.groups_outlined, 'Students in scope',
+            n('studentsInScope'), 'Assigned classes only'),
+        _reportCard(context, Icons.photo_camera_outlined, 'Missing photos',
+            n('missingPhotos'), 'Need recapture / upload'),
+        _reportCard(context, Icons.fact_check_outlined,
+            'Verification pending', n('unverified'), 'Awaiting teacher review'),
+        _reportCard(context, Icons.badge_outlined, 'Correction requests',
+            n('correctionsPending'), 'Proof/data corrections open'),
+        SectionHead('Class completeness', marginTop: 16),
+        SectionCard(
+          children: [
+            if (perClass.isEmpty)
+              Text('No students in your assigned classes yet.',
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      color: cs.onSurfaceVariant))
+            else
+              for (var i = 0; i < perClass.length; i++)
+                _classRow(context, perClass[i], i),
           ],
         ),
         SectionHead('Project deadlines', marginTop: 16),
         SectionCard(
           children: [
-            for (final d in TData.deadlines) _deadlineRow(context, d),
+            if (deadlines.isEmpty)
+              Text(
+                  deadlinesOk
+                      ? 'No project deadline is set right now.'
+                      : 'No deadline table exists yet on the server '
+                          '(${meta['deadlinesReason'] ?? 'unavailable'}) — '
+                          'deadlines cannot be listed.',
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      color: cs.onSurfaceVariant))
+            else
+              for (final dl in deadlines)
+                if (dl is Map)
+                  _deadlineRow(context, dl.cast<String, dynamic>()),
           ],
         ),
+        const SizedBox(height: 14),
+        Text('Reports are read-only; corrections are handled from Students '
+            'or Verify.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
+      ),
+    );
+  }
+
+  /// One aggregate card (prototype `report(icon, label, val, sub)`).
+  Widget _reportCard(BuildContext context, IconData icon, String label,
+      String value, String sub) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SectionCard(
+        flat: true,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 22, color: cs.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    Text(sub,
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Text(value,
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1354,32 +1496,40 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Class ${c['cls']}-${c['sec']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-              ),
-              PrPill('${c['verification']}'),
-            ],
+          Expanded(
+            child: Text(_classLabel(c),
+                style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
           ),
-          const SizedBox(height: 8),
-          _bar(context, 'Photos', '${c['photos']}', 80, i),
-          const SizedBox(height: 6),
-          _bar(context, 'Verification', '${c['verification']}',
-              '${c['verification']}' == 'Complete' ? 100 : 40, i + 1),
-          const SizedBox(height: 6),
-          _bar(context, 'Proof', '${c['proof']}',
-              '${c['proof']}' == 'Approved' ? 100 : 50, i + 2),
+          Expanded(
+            child: PrProgress(
+                value: (num.tryParse('${c['completeness'] ?? 0}') ?? 0)
+                    .toDouble()),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 44,
+            child: Text('${c['completeness'] ?? 0}%',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
         ],
       ),
     );
+  }
+
+  /// Live `perClass.name` is the real `classes.name`; strip a leading 'Class '
+  /// so the row reads 'Class 10A' exactly like the prototype's repRow.
+  static String _classLabel(Map<String, dynamic> c) {
+    final n = '${c['name'] ?? c['classId'] ?? '\u2014'}';
+    final s = n.replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+    final students = c['students'];
+    return students == null ? 'Class $s' : 'Class $s \u00b7 $students students';
   }
 
   Widget _bar(BuildContext context, String label, String status, int pct, int tone) {
@@ -2152,7 +2302,7 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
     final api = widget.api;
     if (api == null) return;
     try {
-      final list = await api.schoolClasses();
+      final list = await api.teacherClasses();
       if (!mounted) return;
       setState(() {
         _classes = list;
