@@ -32,6 +32,13 @@ export class StudentController {
     return this.student.events();
   }
 
+  /** GET /api/student/notices — school notices addressed to the caller (own class/self). */
+  @Get('notices')
+  @RequireScope('client')
+  async notices(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.notices(req.user, studentId);
+  }
+
   /** GET /api/student/documents — the caller's OWN school documents (real rows). */
   @Get('documents')
   @RequireScope('client')

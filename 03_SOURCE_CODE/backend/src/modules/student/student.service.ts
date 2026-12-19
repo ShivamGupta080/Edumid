@@ -175,6 +175,53 @@ export class StudentService {
   }
 
   /**
+   * GET /api/student/notices — the school notices addressed to THIS student.
+   *
+   * Real `notices` rows (migration 0061 targeting): a notice is visible when it
+   * is a full-school broadcast, OR its `target_scope='student'` names this
+   * student, OR its `target_scope='class'` names the student's own class.
+   * `teacher`/`staff`-scoped notices are never returned to a student. Own-record
+   * only (a student resolves to their own record; `?student_id` is refused by
+   * `resolveStudentId`), and tenant-bounded to the caller's own campus.
+   */
+  async notices(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client!;
+    const r = await this.pool.query(
+      `SELECT n.id, n.title, n.body, n.created_at, n.read_at, n.target_scope,
+              n.attachments, n.push_enabled, n.voice_call_enabled
+         FROM notices n
+         JOIN students s ON s.id = $2 AND s.client_id = $1 AND s.deleted_at IS NULL
+        WHERE n.client_id = $1 AND n.deleted_at IS NULL
+          AND (
+            n.target_scope = 'full_school'
+            OR (n.target_scope = 'student' AND $2::text = ANY(n.target_ids))
+            OR (n.target_scope = 'class' AND s.class_id::text = ANY(n.target_ids))
+          )
+        ORDER BY n.created_at DESC`,
+      [clientId, studentId],
+    );
+    const rows = r.rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      createdAt: n.created_at,
+      readAt: n.read_at ?? null,
+      targetScope: n.target_scope ?? 'full_school',
+      attachments: n.attachments ?? [],
+      pushEnabled: n.push_enabled ?? false,
+      voiceCallEnabled: n.voice_call_enabled ?? false,
+    }));
+    return {
+      data: rows,
+      meta: rows.length
+        ? { available: true, count: rows.length }
+        : { available: false, reason: 'no-notices' },
+    };
+  }
+
+  /**
    * GET /api/student/documents — the student's school-permissioned documents.
    *
    * Real `student_documents` rows (migration 0046), own-record isolated and

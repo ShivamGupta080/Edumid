@@ -129,8 +129,11 @@ export class CardsService {
     // documented null (empty-not-leak), not a pg 22P02 500.
     if (!this.isUuid(studentId) || !this.isUuid(clientId)) return null;
     const st = await this.pool.query(
-      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
-       FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.profile, s.custom_fields,
+              s.class_id, c.name AS class_name
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+      WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL`,
       [studentId, clientId],
     );
     if (!st.rows.length) return null;
@@ -181,8 +184,11 @@ export class CardsService {
     // D-64a: same defence-in-depth contract as getCardBundle.
     if (!this.isUuid(studentId) || !this.isUuid(clientId)) return null;
     const st = await this.pool.query(
-      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
-       FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.profile, s.custom_fields,
+              s.class_id, c.name AS class_name
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+      WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL`,
       [studentId, clientId],
     );
     if (!st.rows.length) return null;
@@ -216,11 +222,20 @@ export class CardsService {
    * student has no approved photo.
    */
   private composeCard(design: any, student: any, photoUrl: string | null, qrLink: string | null) {
-    const fieldsMap = (design?.fields ?? {}) as Record<string, any>;
+    // A Design-Studio catalog design (migration 0072/0073) carries the LOOK
+    // (background/accent/category) and usually no `fields` layout. Rendering
+    // such a design produced an EMPTY card (fields: [], photo: null) on the
+    // student/parent ID-card screen. Fall back to the canonical 1050x675 field
+    // layout (DEFAULT_DESIGN, the same one ensureDefaultTemplate seeds) while
+    // keeping the design's own colours/size — never a blank card.
+    const designFields = (design?.fields ?? {}) as Record<string, any>;
+    const fieldsMap = Object.keys(designFields).length ? designFields : DEFAULT_DESIGN.fields;
     const profile = (student.profile ?? {}) as Record<string, any>;
     const custom = (student.custom_fields ?? {}) as Record<string, any>;
+    // The class lives on `students.class_id` → `classes.name`, not inside the
+    // profile JSONB; without it the card's class box rendered empty.
     const classLabel =
-      profile.class_name ?? profile.grade ?? custom.class ?? custom.class_name ?? custom.grade ?? '';
+      student.class_name ?? profile.class_name ?? profile.grade ?? custom.class ?? custom.class_name ?? custom.grade ?? '';
     const values: Record<string, string> = {
       name: student.full_name ?? '',
       roll_no: student.roll_no != null ? String(student.roll_no) : '',

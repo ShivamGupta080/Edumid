@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { ParentService } from './parent.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 
@@ -16,6 +16,13 @@ export class ParentController {
   @RequireScope('client')
   async profile(@Req() req: any) {
     return this.parent.profile(req.user);
+  }
+
+  /** GET /api/parent/wards/:id/profile — the child's own record (ward-scoped). */
+  @Get('wards/:id/profile')
+  @RequireScope('client')
+  async wardProfile(@Req() req: any, @Param('id') id: string) {
+    return this.parent.wardProfile(req.user, id);
   }
 
   /** GET /api/parent/transport — the parent's OWN children's bus (safeguard 3). */

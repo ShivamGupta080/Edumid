@@ -74,8 +74,9 @@ export class StudentIdentityService {
           `SELECT s.id FROM students s
              JOIN users u ON u.id = $3
             WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
-              AND NULLIF(u.phone, '') IS NOT NULL
-              AND s.custom_fields->>'parent_phone' = u.phone`,
+              AND (s.parent_user_id = u.id
+                   OR (NULLIF(u.phone, '') IS NOT NULL
+                       AND s.custom_fields->>'parent_phone' = u.phone))`,
           [requested, cid, user.sub],
         );
         return w.rows[0]?.id ?? null;
@@ -304,16 +305,16 @@ export class StudentIdentityService {
     }
     const u = await this.pool.query(`SELECT phone FROM users WHERE id = $1`, [user.sub]);
     const phone = (u.rows[0]?.phone ?? '') as string;
-    if (!phone) return { data: { wards: [] } };
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.status,
               c.name AS class_name, s.class_id
          FROM students s
          LEFT JOIN classes c ON c.id = s.class_id
         WHERE s.client_id = $1 AND s.deleted_at IS NULL
-          AND s.custom_fields->>'parent_phone' = $2
+          AND (s.parent_user_id = $3
+               OR ($2 <> '' AND s.custom_fields->>'parent_phone' = $2))
         ORDER BY s.full_name`,
-      [user.client, phone],
+      [user.client, phone, user.sub],
     );
     return {
       data: {

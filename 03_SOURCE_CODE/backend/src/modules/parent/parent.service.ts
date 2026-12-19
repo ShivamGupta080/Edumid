@@ -1,4 +1,4 @@
-import { Inject, Injectable, ForbiddenException } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -22,7 +22,16 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 export class ParentService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
-  /** Resolve the caller's ward ids by phone (parent role only). */
+  /**
+   * Resolve the caller's ward ids (parent role only).
+   *
+   * Two accepted predicates (migration 0074): the school-managed
+   * `students.parent_user_id` link, OR the legacy phone contract
+   * `students.custom_fields->>'parent_phone' = users.phone`. The phone alone
+   * cannot represent a parent whose mobile is already held by the child's own
+   * login account (`users.phone` is UNIQUE and D-021 puts the parent mobile on
+   * the student's account), which is why the parent app came up empty.
+   */
   private async wardIds(user: AuthedUser): Promise<string[]> {
     if (!user?.client) throw new ForbiddenException({ code: 'SCOPE', message: 'School scope required' });
     if (user.role !== 'parent') {
@@ -30,12 +39,12 @@ export class ParentService {
     }
     const u = await this.pool.query(`SELECT phone FROM users WHERE id = $1`, [user.sub]);
     const phone = (u.rows[0]?.phone ?? '') as string;
-    if (!phone) return [];
     const r = await this.pool.query(
       `SELECT s.id FROM students s
         WHERE s.client_id = $1 AND s.deleted_at IS NULL
-          AND s.custom_fields->>'parent_phone' = $2`,
-      [user.client, phone],
+          AND (s.parent_user_id = $3
+               OR ($2 <> '' AND s.custom_fields->>'parent_phone' = $2))`,
+      [user.client, phone, user.sub],
     );
     return r.rows.map((x) => x.id);
   }
@@ -148,19 +157,90 @@ export class ParentService {
     return { data: [], meta: { available: false, reason: 'no-calendar-table' } };
   }
 
-  /** GET /api/parent/notices — the school's notices. */
+  /** GET /api/parent/notices — the school's notices addressed to this family. */
   async notices(user: AuthedUser) {
+    const wards = await this.wardIds(user);
+    // No ward resolved (phone not linked yet) → only full-school broadcasts, so
+    // the parent still sees the school's announcements but never a
+    // class/student-targeted notice that is not their family's.
+    const wardList = wards.length ? wards : [];
     const r = await this.pool.query(
-      `SELECT id, title, body, created_by, created_at
-         FROM notices
-        WHERE client_id = $1 AND deleted_at IS NULL
-        ORDER BY created_at DESC`,
-      [user.client],
+      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.target_scope, n.attachments,
+              n.push_enabled, n.voice_call_enabled
+         FROM notices n
+        WHERE n.client_id = $1 AND n.deleted_at IS NULL
+          AND (
+            n.target_scope = 'full_school'
+            OR (n.target_scope = 'student' AND n.target_ids && $2::text[])
+            OR (n.target_scope = 'class' AND EXISTS (
+                  SELECT 1 FROM students s
+                   WHERE s.id = ANY($2::uuid[]) AND s.client_id = $1
+                     AND s.deleted_at IS NULL AND s.class_id::text = ANY(n.target_ids)))
+          )
+        ORDER BY n.created_at DESC`,
+      [user.client, wardList],
     );
     return { data: r.rows.map((n) => ({
       id: n.id, title: n.title, body: n.body,
       createdBy: n.created_by, createdAt: n.created_at,
+      targetScope: n.target_scope ?? 'full_school',
+      attachments: n.attachments ?? [],
+      pushEnabled: n.push_enabled ?? false,
+      voiceCallEnabled: n.voice_call_enabled ?? false,
     })) };
+  }
+
+  /**
+   * GET /api/parent/wards/:id/profile — the child's OWN student record as the
+   * parent may see it (the parent app's "Ward Dashboard → Details" table:
+   * name, admission, class, roll, DOB, gender, blood group, guardian, address).
+   *
+   * Ward-scoped: the id MUST resolve through the same phone-bound ward set, so
+   * a parent can never read another family's child (404, never 403 — no id
+   * oracle) and never another school's data (client_id bound). This is the
+   * parent-side replacement for `GET /student/profile?student_id=`, which D-88
+   * deliberately refuses to parents.
+   */
+  async wardProfile(user: AuthedUser, wardId: string) {
+    const wards = await this.wardIds(user);
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(wardId) || !wards.includes(wardId)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.profile, s.custom_fields,
+              s.status, s.class_id, c.name AS class_name,
+              (s.photo_asset_id IS NOT NULL) AS has_photo
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL`,
+      [wardId, user.client],
+    );
+    const s = r.rows[0];
+    if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const p = (s.profile ?? {}) as Record<string, any>;
+    return {
+      data: {
+        id: s.id,
+        fullName: s.full_name,
+        admissionNo: s.admission_no,
+        rollNo: s.roll_no,
+        classId: s.class_id,
+        className: s.class_name,
+        status: s.status,
+        hasPhoto: !!s.has_photo,
+        // Flat, prototype-shaped detail table (ward-dash "Details").
+        dob: p.dob ?? null,
+        gender: p.gender ?? null,
+        bloodGroup: p.bloodGroup ?? p.blood_group ?? null,
+        address: p.address ?? null,
+        father: p.fatherName ?? p.guardian ?? null,
+        mother: p.motherName ?? null,
+        validTill: (s.custom_fields ?? {}).valid_till ?? (s.custom_fields ?? {}).validity ?? null,
+        profile: p,
+        customFields: s.custom_fields ?? {},
+      },
+    };
   }
 
   /** GET /api/parent/id-card-status — wards' photo/card availability. */
