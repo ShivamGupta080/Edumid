@@ -23,11 +23,75 @@ class _MockApi implements Api {
     this.projects = const [],
     this.proofs = const [],
     this.stages = const {},
+    this.designProjects = const [],
+    this.designs = const [],
+    this.selection = const [],
+    this.alloc = const [],
+    this.rules = const [],
+    this.validation = const {},
   });
 
   List<dynamic> classes;
   List<dynamic> projects;
   List<dynamic> proofs;
+
+  /// PR3 Design & Proof Studio (school-design.controller.ts routes).
+  List<dynamic> designProjects;
+  List<dynamic> designs;
+  List<dynamic> selection;
+  List<dynamic> alloc;
+  List<dynamic> rules;
+  Map<String, dynamic> validation;
+
+  /// PUT /school/design-selection recorder.
+  final List<Map<String, String>> selectionPuts = [];
+  final List<Map<String, dynamic>> rulePosts = [];
+
+  @override
+  Future<List<dynamic>> schoolDesignProjects() async => designProjects;
+
+  @override
+  Future<List<dynamic>> schoolDesigns() async => designs;
+
+  @override
+  Future<List<dynamic>> schoolDesignSelection({String? projectId}) async =>
+      selection;
+
+  @override
+  Future<Map<String, dynamic>> setSchoolDesignSelection(
+      {required String projectId, required String designId}) async {
+    selectionPuts.add({'projectId': projectId, 'designId': designId});
+    return <String, dynamic>{'project_id': projectId, 'design_id': designId};
+  }
+
+  @override
+  Future<List<dynamic>> schoolDesignAllocation({String? cls, String? projectId}) async =>
+      alloc;
+
+  @override
+  Future<List<dynamic>> schoolDesignRules(String projectId) async => rules;
+
+  @override
+  Future<Map<String, dynamic>> createDesignRule({
+    required String projectId,
+    required String designId,
+    required String field,
+    required String op,
+    List<String> values = const [],
+  }) async {
+    rulePosts.add({
+      'projectId': projectId,
+      'designId': designId,
+      'field': field,
+      'op': op,
+      'values': values,
+    });
+    return <String, dynamic>{'id': 'r-new'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> validateDesignProject(String projectId) async =>
+      validation;
 
   final List<Map<String, dynamic>> studentBodies = [];
   final List<Map<String, dynamic>> teacherBodies = [];
@@ -460,21 +524,23 @@ void main() {
 
   group('studio (row 3) — real projects + real proofs', () {
     testWidgets('projects step is live and the step list is the prototype\'s', (tester) async {
-      final api = _MockApi(projects: [
+      final api = _MockApi(designProjects: [
         {
-          'id': 'p1', 'name': 'Annual ID Cards', 'productKind': 'id_card',
-          'isGlobal': false, 'versionCount': 3, 'latestVersion': 3,
-          'updatedAt': '2026-12-18T10:00:00Z',
+          'id': 'p1', 'name': 'Annual ID Cards', 'scope': 'All campuses · Students',
+          'designCount': 2, 'status': 'draft', 'due': null, 'stat': '6 cards',
+          'locked': false,
         },
       ]);
       await pump(tester, StudioScreen(api: api), size: const Size(2600, 2400));
 
       expect(find.text('Design & Proof Studio'), findsOneWidget);
-      expect(find.text('v3'), findsWidgets);
+      expect(find.text('Draft'), findsWidgets);
       expect(find.text('Annual ID Cards'), findsOneWidget);
-      expect(find.text('3 versions'), findsOneWidget);
-      // Card volume is not in the payload → honest dash.
-      expect(find.text('Estimated volume · —'), findsOneWidget);
+      expect(find.text('2 designs'), findsOneWidget);
+      expect(find.text('All campuses · Students'), findsOneWidget);
+      // Real volume from the payload + an honest dash for the absent due date.
+      expect(find.text('Estimated volume · 6 cards'), findsOneWidget);
+      expect(find.text('Due —'), findsOneWidget);
       // Prototype sub-nav labels.
       for (final label in ['Project', 'Design library', 'Instances (W-06)', 'Assignments',
         'Allocation', 'Validation', 'Proofs', 'Approve & lock', 'Change requests',
@@ -486,8 +552,8 @@ void main() {
     testWidgets('proofs step reads GET /school/proofs and signs off through the real POST',
         (tester) async {
       final api = _MockApi(
-        projects: [
-          {'id': 'p1', 'name': 'Annual ID Cards', 'versionCount': 1, 'latestVersion': 1},
+        designProjects: [
+          {'id': 'p1', 'name': 'Annual ID Cards', 'designCount': 1, 'stat': '6 cards'},
         ],
         proofs: [
           {'id': 'pr-1', 'status': 'pending', 'version': 2, 'createdAt': '2026-12-17T09:00:00Z'},
@@ -514,56 +580,75 @@ void main() {
     });
 
     testWidgets(
-        'a step body renders the REAL stage row from GET /school/projects/:id/stages',
+        'the designs step lists the real catalog and PUTs the tenant-wide selection',
         (tester) async {
       final api = _MockApi(
-        projects: [
-          {'id': 'p1', 'name': 'Annual ID Cards', 'versionCount': 1, 'latestVersion': 1},
+        designProjects: [
+          {'id': 'p1', 'name': 'Annual ID Cards', 'designCount': 0, 'stat': '6 cards'},
         ],
-        stages: {
-          'kind': 'template',
-          'stages': [
-            {'key': 'designs', 'label': 'Designs', 'status': 'done', 'count': 1, 'latest': 1},
+        designs: [
+          {
+            'id': 'd1', 'name': 'Eco Green', 'cat': 'Standard',
+            'desc': 'Fresh green identity design', 'color': '#219b79',
+          },
+          {
+            'id': 'd2', 'name': 'Classic Blue', 'cat': 'Standard',
+            'desc': 'Clean geometric school identity', 'color': '#315efb',
+          },
+        ],
+      );
+      await pump(tester, StudioScreen(api: api), size: const Size(2600, 2400));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Design library'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Eco Green'), findsWidgets);
+      expect(find.text('Classic Blue'), findsWidgets);
+      // No default design — nothing is selected until the Principal picks one.
+      expect(find.text('0 selected'), findsOneWidget);
+
+      await tester.tap(find.text('Select').first);
+      await tester.pumpAndSettle();
+      expect(api.selectionPuts.single, {'projectId': 'p1', 'designId': 'd1'},
+          reason: 'PUT /school/design-selection with the picked design');
+      expect(find.textContaining('whole school (tenant)'), findsWidgets);
+    });
+
+    testWidgets('the approval step disables the lock until the gate is met',
+        (tester) async {
+      final api = _MockApi(
+        designProjects: [
+          {'id': 'p1', 'name': 'Annual ID Cards', 'designCount': 1, 'stat': '6 cards'},
+        ],
+        validation: {
+          'projectId': 'p1',
+          'checks': [
             {
-              'key': 'allocation',
-              'label': 'Allocation',
-              'status': 'not_available',
-              'reason': 'Per-class allocation has no school-scoped read yet',
+              'key': 'no-default-design',
+              'label': 'At least one design selected for the project',
+              'pass': true,
+              'detail': '',
+            },
+            {
+              'key': 'no-conflicts',
+              'label': 'No student allocation conflicts',
+              'pass': false,
+              'detail': '1 conflicts',
             },
           ],
-          '_meta': {'stagesAvailable': 8, 'stagesTotal': 9},
+          'allPass': false,
         },
       );
       await pump(tester, StudioScreen(api: api), size: const Size(2600, 2400));
-      expect(api.stageCalls, ['p1'],
-          reason: 'the SELECTED project drives the stages read');
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Design library'));
-      await tester.pumpAndSettle();
-      expect(find.text('Records 1'), findsOneWidget,
-          reason: 'the stage row\'s own count, not a placeholder');
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.textContaining('8 of 9 stages'), findsOneWidget);
-      expect(find.textContaining('not tracked on mobile'), findsNothing,
-          reason: 'a stage with a real source is no longer "not tracked"');
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Allocation'));
-      await tester.pumpAndSettle();
-      expect(find.text('Not available'), findsOneWidget);
-      expect(find.textContaining('no school-scoped read yet'), findsOneWidget,
-          reason: 'the server\'s own not_available reason is shown verbatim');
-    });
-
-    testWidgets('a step with no reachable endpoint is honest and names the permission',
-        (tester) async {
-      final api = _MockApi();
-      await pump(tester, StudioScreen(api: api), size: const Size(2600, 2400));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Design library'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Approve & lock'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Design library — not tracked on mobile'), findsOneWidget);
-      expect(find.textContaining('design.list'), findsOneWidget);
-      expect(find.textContaining('no progress here'), findsOneWidget);
+      expect(find.text('Pre-lock requirements'), findsOneWidget);
+      expect(find.text('No student allocation conflicts'), findsOneWidget);
+      expect(find.text('1 conflicts'), findsOneWidget,
+          reason: 'the server detail is shown verbatim');
+      expect(find.textContaining('Lock disabled — resolve first'), findsOneWidget);
+      expect(find.textContaining('no-conflicts'), findsNothing,
+          reason: 'the human label is shown, never the raw key');
     });
   });
 }

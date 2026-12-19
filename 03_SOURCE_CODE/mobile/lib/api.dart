@@ -2481,6 +2481,249 @@ class Api {
     throw Exception(
         'studentCardPayload $studentId ${r.statusCode} ${_errText(r)}');
   }
+
+  // ============ Design & Proof Studio (PR3) — school-scoped ============
+  // APPEND-ONLY block (2026-12-20). Every path here is the LIVE
+  // `school-design.controller.ts` route (probed on :3100), never the
+  // prototype's fake `api.js`. Reads are reader-scoped (principal/teacher/
+  // staff); the writes are authority-only SERVER-side, so teacher/staff get
+  // 403 NOT_AUTHORISED and a locked project gets 403 PROJECT_LOCKED.
+
+  /// GET /school/design-projects — the school's card projects:
+  /// `[{id,name,scope,designCount,status,due,stat,locked}]`.
+  Future<List<dynamic>> schoolDesignProjects() =>
+      _schoolList('/school/design-projects');
+
+  /// GET /school/designs — the tenant's design catalog
+  /// `[{id,name,cat,desc,color,previewUrl}]`.
+  Future<List<dynamic>> schoolDesigns() => _schoolList('/school/designs');
+
+  /// GET /school/design-selection[?projectId=] — the tenant-wide selection,
+  /// one per project: `[{projectId,designId,designName,projectName,scope}]`.
+  Future<List<dynamic>> schoolDesignSelection({String? projectId}) =>
+      _schoolList('/school/design-selection'
+          '${(projectId ?? '').isEmpty ? '' : '?projectId=$projectId'}');
+
+  /// PUT /school/design-selection `{projectId, designId}` — ONE design per
+  /// project, applied to the whole tenant. Throws [StudioApiException] with
+  /// code `PROJECT_LOCKED` when the project is locked (change-request only).
+  Future<Map<String, dynamic>> setSchoolDesignSelection({
+    required String projectId,
+    required String designId,
+  }) async {
+    final r = await _put('/school/design-selection',
+        {'projectId': projectId, 'designId': designId});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// GET /school/design-rules?projectId= — the project's assignment rules
+  /// `[{id,designId,field,op,values}]` (op: in|eq|neq|has|empty).
+  Future<List<dynamic>> schoolDesignRules(String projectId) =>
+      _schoolList('/school/design-rules?projectId=$projectId');
+
+  /// POST /school/design-rules `{projectId,designId,field,op,values}` — one
+  /// single-field rule. 400 `INVALID_RULE_FIELD` when the field is not in the
+  /// students Form Settings document.
+  Future<Map<String, dynamic>> createDesignRule({
+    required String projectId,
+    required String designId,
+    required String field,
+    required String op,
+    List<String> values = const [],
+  }) async {
+    final r = await _post('/school/design-rules', {
+      'projectId': projectId,
+      'designId': designId,
+      'field': field,
+      'op': op,
+      'values': values,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// DELETE /school/design-rules/:id — soft delete; true on 2xx.
+  Future<bool> deleteDesignRule(String ruleId) =>
+      _schoolDelete('/school/design-rules/$ruleId');
+
+  /// GET /school/design-allocation?class=&projectId= — one row per student:
+  /// `{studentId,name,admno,class,designId,designName,source,conflictWith[]}`
+  /// where source is `Rule` | `Selection` | `Conflict` | `Unassigned`.
+  Future<List<dynamic>> schoolDesignAllocation({String? cls, String? projectId}) {
+    final q = <String>[
+      if ((cls ?? '').isNotEmpty) 'class=${Uri.encodeComponent(cls!)}',
+      if ((projectId ?? '').isNotEmpty) 'projectId=$projectId',
+    ];
+    return _schoolList(
+        '/school/design-allocation${q.isEmpty ? '' : '?${q.join('&')}'}');
+  }
+
+  /// POST /school/design-projects/:id/validate — the real checklist:
+  /// `{projectId, checks:[{key,label,pass,detail}], allPass}`.
+  Future<Map<String, dynamic>> validateDesignProject(String projectId) async {
+    final r = await _post('/school/design-projects/$projectId/validate', {});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// POST /school/design-projects/:id/lock — the lock gate: the server
+  /// re-runs the validation checks AND requires the three Principal
+  /// confirmations. A 400 carries code `LOCK_GATE_FAILED` with `failing[]`
+  /// (check keys + `confirm.source|photos|layout`) → [StudioApiException].
+  Future<Map<String, dynamic>> lockDesignProject(
+    String projectId, {
+    required bool source,
+    required bool photos,
+    required bool layout,
+  }) async {
+    final r = await _post('/school/design-projects/$projectId/lock', {
+      'confirmations': {'source': source, 'photos': photos, 'layout': layout},
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// GET /school/design-change-requests[?projectId=] — change requests
+  /// `[{id,project_id,design_id,reason,status,decision_note,created_at,...}]`.
+  Future<List<dynamic>> schoolDesignChanges({String? projectId}) =>
+      _schoolList('/school/design-change-requests'
+          '${(projectId ?? '').isEmpty ? '' : '?projectId=$projectId'}');
+
+  /// POST /school/design-change-requests `{projectId, designId?, reason}`.
+  Future<Map<String, dynamic>> raiseDesignChange({
+    required String projectId,
+    String? designId,
+    required String reason,
+  }) async {
+    final r = await _post('/school/design-change-requests', {
+      'projectId': projectId,
+      if ((designId ?? '').isNotEmpty) 'designId': designId,
+      'reason': reason,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// POST /school/design-change-requests/:id/decide
+  /// `{decision: 'approve'|'reject', note?}` — authority-only.
+  Future<Map<String, dynamic>> decideDesignChange(String changeId,
+      String decision,
+      {String? note}) async {
+    final r = await _post('/school/design-change-requests/$changeId/decide', {
+      'decision': decision,
+      if ((note ?? '').isNotEmpty) 'note': note,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+
+  /// GET /school/design-history?projectId= — audit trail
+  /// `[{at,actor,action,detail}]` (newest first).
+  Future<List<dynamic>> schoolDesignHistory({String? projectId}) =>
+      _schoolList('/school/design-history'
+          '${(projectId ?? '').isEmpty ? '' : '?projectId=$projectId'}');
+
+  /// The proof-reading PDF route as an ABSOLUTE url. Principal:
+  /// `/school/proof-reading/:projectId/pdf`, teacher: `/teacher/proof-reading/…`
+  /// (the teacher route 403s `CLASS_SCOPE` for a class that is not theirs).
+  String proofReadingPdfUrl(String projectId,
+      {String? cls, bool teacher = false}) {
+    final base = teacher ? '/teacher/proof-reading' : '/school/proof-reading';
+    final q = (cls ?? '').isEmpty
+        ? ''
+        : '?class=${Uri.encodeComponent(cls!)}';
+    return '$baseUrl$base/$projectId/pdf$q';
+  }
+
+  /// GET /school/proof-reading/:projectId/pdf?class= — the REAL generated PDF
+  /// (~19 KB, pdfkit, the school's own student data). Throws
+  /// [StudioApiException] (`CLASS_SCOPE` / `PROJECT_NOT_FOUND`) — never a fake
+  /// file. Returns the raw bytes for the caller to open/download.
+  Future<Uint8List> proofReadingPdf(String projectId,
+      {String? cls, bool teacher = false}) async {
+    final r = await _get(proofReadingPdfUrl(projectId, cls: cls, teacher: teacher)
+        .substring(baseUrl.length));
+    if (r.statusCode == 200) return r.bodyBytes;
+    throw StudioApiException.fromResponse(r.body, r.statusCode);
+  }
+}
+
+/// A 4xx from the Design & Proof Studio routes. `code` is the server's own
+/// code (`LOCK_GATE_FAILED`, `PROJECT_LOCKED`, `NOT_AUTHORISED`,
+/// `INVALID_RULE_FIELD`, `CLASS_SCOPE`, `PROJECT_NOT_FOUND`, `VALIDATION`).
+/// [failing] carries the lock gate's failing keys so the screen can highlight
+/// exactly the row the server rejected.
+class StudioApiException implements Exception {
+  StudioApiException({
+    required this.statusCode,
+    required this.code,
+    required this.message,
+    this.failing = const [],
+  });
+
+  final int statusCode;
+  final String code;
+  final String message;
+  final List<String> failing;
+
+  bool get isLockGateFailed => code == 'LOCK_GATE_FAILED';
+  bool get isProjectLocked => code == 'PROJECT_LOCKED';
+  bool get isNotAuthorised => code == 'NOT_AUTHORISED' || statusCode == 403;
+  bool get isClassScope => code == 'CLASS_SCOPE';
+
+  factory StudioApiException.fromResponse(String body, int status) {
+    var code = '';
+    var message = '';
+    var failing = <String>[];
+    try {
+      final j = jsonDecode(body);
+      if (j is Map) {
+        code = '${j['code'] ?? ''}';
+        message = '${j['message'] ?? j['error'] ?? ''}';
+        final raw = j['failing'];
+        if (raw is List) failing = raw.map((e) => '$e').toList();
+      }
+    } catch (_) {
+      // A non-JSON body (e.g. a PDF error page) still surfaces the status.
+    }
+    return StudioApiException(
+        statusCode: status, code: code, message: message, failing: failing);
+  }
+
+  @override
+  String toString() =>
+      '${code.isEmpty ? 'HTTP $statusCode' : code}${message.isEmpty ? '' : ' — $message'}';
 }
 
 /// A 400 body from POST /school/students/:id/send-print. `code` is

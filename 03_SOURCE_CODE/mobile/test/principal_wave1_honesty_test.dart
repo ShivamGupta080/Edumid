@@ -21,6 +21,7 @@ class _MockApi implements Api {
     this.projects = const [],
     this.catalogRows = const [],
     this.placedOrder = const {},
+    this.designProjects = const [],
   });
 
   List<dynamic> orders;
@@ -29,6 +30,9 @@ class _MockApi implements Api {
   List<dynamic> projects;
   List<dynamic> catalogRows;
   Map<String, dynamic> placedOrder;
+
+  /// PR3 Design & Proof Studio: GET /school/design-projects.
+  List<dynamic> designProjects;
 
   // checkout recorder (row 39)
   List<Map<String, dynamic>>? lastOrderItems;
@@ -51,6 +55,9 @@ class _MockApi implements Api {
 
   @override
   Future<List<dynamic>> schoolProjects() async => projects;
+
+  @override
+  Future<List<dynamic>> schoolDesignProjects() async => designProjects;
 
   @override
   Future<List<dynamic>> catalog() async => catalogRows;
@@ -303,19 +310,20 @@ void main() {
     });
   });
 
-  group('studio (row 3) — GET /school/projects, no static samples', () {
-    testWidgets('renders live design templates', (tester) async {
-      await pump(tester, StudioScreen(api: _MockApi(projects: [
+  group('studio (row 3) — GET /school/design-projects, no static samples', () {
+    testWidgets('renders live design projects', (tester) async {
+      await pump(tester, StudioScreen(api: _MockApi(designProjects: [
         {
-          'id': 't1', 'name': 'Navy Crest Master', 'productKind': 'id_card',
-          'isGlobal': false, 'versionCount': 3, 'latestVersion': 3,
-          'updatedAt': '2026-12-12T09:00:00Z',
+          'id': 'p1', 'name': 'Navy Crest ID Card', 'scope': 'All campuses · Students',
+          'designCount': 1, 'status': 'draft', 'due': '2026-12-15',
+          'stat': '6 cards', 'locked': false,
         },
       ])));
 
-      expect(find.text('Navy Crest Master'), findsOneWidget);
-      expect(find.text('3 versions'), findsOneWidget);
-      expect(find.textContaining('Updated 2026-12-12'), findsOneWidget);
+      expect(find.text('Navy Crest ID Card'), findsOneWidget);
+      expect(find.text('1 designs'), findsOneWidget);
+      expect(find.text('Due 2026-12-15'), findsOneWidget);
+      expect(find.text('Estimated volume · 6 cards'), findsOneWidget);
       // The static sample projects must be gone.
       expect(find.text('Annual ID Card 2026–27'), findsNothing);
       expect(find.textContaining('2,140 cards'), findsNothing);
