@@ -238,8 +238,7 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
               const SizedBox(height: 12),
               PrProgress(value: summary[i].$4.toDouble()),
               const SizedBox(height: 8),
-              Text('Present ${summary[i].$5} \u00b7 Absent ${summary[i].$6} \u00b7 '
-                  'Late ${summary[i].$7}',
+              Text('Marked today ${summary[i].$5} of ${summary[i].$3} students',
                   style: TextStyle(
                       fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             ],
@@ -326,26 +325,25 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
     );
   }
 
-  List<(String, String, int, int, int, int, int)> _attSummary() {
-    // (class, status, total, pct, present, absent, late) — derived from TData.
+  List<(String, String, int, int, int)> _attSummary() {
+    // (class, status, total, pct, markedToday) — LIVE from GET /teacher/classes
+    // (name / students / markedToday). Present/absent/late splits are NOT
+    // projected by that endpoint, so the row states the marked count instead of
+    // inventing an 85/10/5 split from the old TData sample.
     return [
-      for (final c in TData.assignedClasses)
+      for (final c in _classes)
         () {
-          final total =
-              int.tryParse('${c['total'] ?? 0}') ?? 0;
-          final status = '${c['attendance'] ?? 'Pending'}';
-          final done = status == 'Completed';
-          final present = done ? (total * 0.85).round() : total;
-          final absent = done ? (total * 0.10).round() : 0;
-          final late = done ? (total * 0.05).round() : 0;
+          final total = int.tryParse('${c['students'] ?? 0}') ?? 0;
+          final marked = int.tryParse('${c['markedToday'] ?? 0}') ?? 0;
+          final done = marked > 0;
+          final name = '${c['name'] ?? c['classScope'] ?? c['id'] ?? '\u2014'}'
+              .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
           return (
-            'Class ${c['cls']}-${c['sec']}',
-            status,
+            'Class $name',
+            done ? 'Completed' : 'Pending',
             total,
             done ? 100 : 0,
-            present,
-            absent,
-            late,
+            marked,
           );
         }(),
     ];
@@ -1609,14 +1607,10 @@ class TeacherSupportScreen extends StatefulWidget {
 }
 
 class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
-  /// The teacher's tickets. Seeded from [TData.tickets] (sample) so the screen
-  /// renders before the API answers; replaced by the REAL list from
-  /// GET /teacher/tickets when that fetch succeeds. A ticket raised via POST
-  /// /complaints is inserted at the top so it is visible without a refetch.
-  /// Sample rows are clearly the fallback; the raised ticket is the real
-  /// backend response.
-  final List<Map<String, dynamic>> _tickets = List<Map<String, dynamic>>.from(
-      TData.tickets);
+  /// The teacher's tickets. Starts EMPTY (honest) and is filled by the REAL
+  /// list from GET /teacher/tickets. A ticket raised via POST /complaints is
+  /// inserted at the top so it is visible without a refetch.
+  final List<Map<String, dynamic>> _tickets = <Map<String, dynamic>>[];
 
   @override
   void initState() {
@@ -1886,20 +1880,22 @@ class TeacherProductsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final products = TData.products;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Product Gallery',
-            trailing: StatusChip('${products.length} SKUs', dot: true)),
+            trailing: StatusChip('0 SKUs', dot: true)),
         Text('Browse EdumID products for your students and raise an order '
             'enquiry.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (var i = 0; i < products.length; i++) ...[
-          _productCard(context, products[i], i),
-          const SizedBox(height: 12),
-        ],
+        PrBanner(
+          icon: Icons.storefront_outlined,
+          child: Text(
+              'No product catalogue endpoint exists yet for the teacher scope '
+              '(backend ask: GET /products). Nothing is listed, so no sample '
+              'product can be mistaken for a real one.'),
+        ),
       ],
     );
   }
@@ -1998,17 +1994,33 @@ class TeacherProductScreen extends StatelessWidget {
   const TeacherProductScreen({super.key, required this.productId});
   final int productId;
 
-  Map<String, dynamic> get _p {
+  /// No product catalogue endpoint exists (backend ask: GET /products), so an
+  /// unknown id resolves to null and the screen says so — the old code silently
+  /// fell back to the first SAMPLE product.
+  Map<String, dynamic>? get _p {
     for (final p in TData.products) {
       if (p['id'] == productId) return p;
     }
-    return TData.products.first;
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final p = _p;
+    if (p == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          PrEmpty(
+            icon: Icons.storefront_outlined,
+            title: 'Product not available',
+            sub: 'No product catalogue endpoint exists yet (backend ask: '
+                'GET /products), so this product cannot be loaded.',
+          ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -2073,7 +2085,8 @@ class TeacherProductScreen extends StatelessWidget {
         SectionCard(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Students in your classes: ${TData.inScope.length}',
+            Text('Enquiry for your assigned classes (no count is projected by '
+                'the teacher contract).',
                 style: TextStyle(
                     fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
@@ -2565,7 +2578,7 @@ class TeacherSmsSendScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Send SMS',
-            trailing: StatusChip('${TData.inScope.length} students', dot: true)),
+            trailing: StatusChip('Assigned classes', dot: true)),
         Text('Send an SMS to guardians of students in your assigned classes.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
@@ -2587,7 +2600,7 @@ class TeacherSmsSendScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Estimated ${TData.inScope.length} recipients',
+            Text('Recipients: guardians of students in your assigned classes',
                 style: TextStyle(
                     fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
@@ -2791,6 +2804,28 @@ class _TeacherNoticeNewScreenState extends State<TeacherNoticeNewScreen> {
   final _bodyCtrl = TextEditingController();
   bool _posting = false;
 
+  /// The caller's assigned classes from GET /teacher/classes — the chips are
+  /// informational scope, so no TData sample class is listed.
+  List<dynamic> _classes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  Future<void> _loadClasses() async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final list = await api.teacherClasses();
+      if (!mounted) return;
+      setState(() => _classes = list);
+    } catch (_) {
+      // best-effort; no chip is shown rather than a sample class
+    }
+  }
+
   @override
   void dispose() {
     _titleCtrl.dispose();
@@ -2885,8 +2920,11 @@ class _TeacherNoticeNewScreenState extends State<TeacherNoticeNewScreen> {
             Wrap(
               spacing: 8,
               children: [
-                for (final c in TData.classes)
-                  M3Chip('Class $c', selected: true),
+                for (final c in _classes)
+                  if (c is Map)
+                    M3Chip(
+                        'Class ${'${c['name'] ?? c['classScope'] ?? c['id'] ?? ''}'.replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '')}',
+                        selected: true),
               ],
             ),
             const SizedBox(height: 12),

@@ -24,6 +24,8 @@ export interface CardEventInput {
   status?: string;
   actorId?: string | null;
   note?: string | null;
+  /** Stage-specific structured metadata (e.g. send_print clarifications). */
+  meta?: Record<string, unknown> | null;
 }
 
 @Injectable()
@@ -35,14 +37,25 @@ export class CardEventsService {
   /** Append ONE card event. Never throws. */
   async recordCardEvent(e: CardEventInput): Promise<void> {
     if (!e?.studentId || !e?.clientId) return;
+    const meta = e.meta ? JSON.stringify(e.meta) : null;
     try {
       await this.pool.query(
-        `INSERT INTO card_events (student_id, client_id, stage, status, actor_id, note)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [e.studentId, e.clientId, e.stage, e.status ?? 'done', e.actorId ?? null, e.note ?? null],
+        `INSERT INTO card_events (student_id, client_id, stage, status, actor_id, note, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+        [e.studentId, e.clientId, e.stage, e.status ?? 'done', e.actorId ?? null, e.note ?? null, meta],
       );
     } catch (err) {
       this.log.warn(`card_events insert failed for ${e.studentId}: ${(err as Error)?.message}`);
+      // Pre-0071 database (no `meta` column): keep the history row, drop the meta.
+      try {
+        await this.pool.query(
+          `INSERT INTO card_events (student_id, client_id, stage, status, actor_id, note)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [e.studentId, e.clientId, e.stage, e.status ?? 'done', e.actorId ?? null, e.note ?? null],
+        );
+      } catch (err2) {
+        this.log.warn(`card_events retry failed for ${e.studentId}: ${(err2 as Error)?.message}`);
+      }
     }
   }
 

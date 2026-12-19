@@ -116,6 +116,21 @@ const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
 const SEND_FOR_PRINTING_ROLES = ['teacher', 'staff', 'vice_principal', 'school_coordinator', 'school_admin', 'super_principal'] as const;
 
 /**
+ * OWNER RULE (2026-12-20) — who may release an INCOMPLETE record with written
+ * clarifications: "principal, vice principal, co-ordinator bhej sakte hain, par
+ * har blank required field ke liye clarification dena hoga".
+ * school_admin = Principal, super_principal = Super Principal (Principal-
+ * equivalent, §20.6), vice_principal = Vice Principal, school_coordinator =
+ * Co-ordinator. `admin` is the platform admin; `super_admin` (Owner) is admitted
+ * by the isSuperAdmin() bypass. Everything else that can reach send-print
+ * (teacher, staff) is NON-authority: rule 1 blocks the release outright.
+ * These are the EXISTING role names in this codebase — no new role invented.
+ */
+const PRINT_CLARIFICATION_AUTHORITY_ROLES = [
+  'school_admin', 'super_principal', 'vice_principal', 'school_coordinator', 'admin',
+] as const;
+
+/**
  * Client-scoped school data for SCHOOL roles (Principal=school_admin,
  * vice_principal, super_principal). Every query is scoped to the caller's OWN
  * school via the `client` claim on the verified token (never a body/query id —
@@ -179,7 +194,15 @@ export class SchoolDataService {
     );
     const row = r.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    return { data: await this.forms.buildStudentCardPayload(row.client_id, row) };
+    const payload = await this.forms.buildStudentCardPayload(row.client_id, row);
+    return {
+      data: {
+        ...payload,
+        /** Owner rule 2 (2026-12-20): the recorded reasons for any blank
+         *  required field this record was released with. */
+        clarifications: await this.loadClarifications([row.client_id], studentId),
+      },
+    };
   }
 
   /** Resolve the caller's own live school id (empty-not-leak if none). */
@@ -533,6 +556,16 @@ export class SchoolDataService {
               s.print_release_status,
               s.user_id,
               s.profile_locked_at,
+              -- Owner rule 3 (2026-12-20) — the PR5 list's "Reprinted" filter:
+              -- a REAL reprint request for this student OR a reprint/correction
+              -- card event. Derived from the sources, never fabricated.
+              (SELECT COUNT(*)::int FROM card_events ce
+                WHERE ce.student_id = s.id AND ce.client_id = s.client_id
+                  AND ce.stage IN ('reprint','correction')) AS reprint_count,
+              (EXISTS(SELECT 1 FROM reprint_requests rr WHERE rr.original_student_id = s.id)
+               OR EXISTS(SELECT 1 FROM card_events ce
+                          WHERE ce.student_id = s.id AND ce.client_id = s.client_id
+                            AND ce.stage IN ('reprint','correction'))) AS is_reprinted,
               COALESCE(s.profile->>'gender', '')        AS gender,
               COALESCE(s.profile->>'guardian', '')      AS guardian,
               COALESCE(s.profile->>'bloodGroup', '')    AS blood_group,
@@ -613,6 +646,9 @@ export class SchoolDataService {
         /** BW3 item 2 — "Prevent further edits once verified". */
         locked: s.profile_locked_at !== null,
         lockedAt: s.profile_locked_at ?? null,
+        /** Owner rule 3 (2026-12-20) — PR5 "Reprinted" filter inputs. */
+        isReprinted: s.is_reprinted === true,
+        reprintCount: Number(s.reprint_count ?? 0),
         // Per-student ID-card stage (C28 honest). data/photo/printing come from
         // real per-student sources. proofApproved (Phase 2), deliveredToSchool
         // and schoolReceiptConfirmed (G2) are DERIVED from real class→project
@@ -765,6 +801,8 @@ export class SchoolDataService {
           deliveredToSchool: s.delivered_to_school === true,
           schoolReceiptConfirmed: s.school_receipt_confirmed === true,
         },
+        /** Owner rule 2 (2026-12-20) — the persisted send-print clarifications. */
+        clarifications: await this.loadClarifications(campuses, studentId),
         timeline,
       },
     };
@@ -2529,20 +2567,69 @@ export class SchoolDataService {
    * A school-side role releases ONE student's ID-card data for printing. The
    * vendor card build is denied until this is set (cards.buildCard gate);
    * defaults to 'not_sent'. Teacher is class-scoped (matrix §6).
+   *
+   * OWNER RULES (2026-12-20) — the release is validated SERVER-SIDE against the
+   * school's own Form Settings document (`required:true && show:true` fields with
+   * a blank value in the record):
+   *  1. a NON-authority role (teacher / staff / anything not in
+   *     PRINT_CLARIFICATION_AUTHORITY_ROLES) may not release an incomplete
+   *     record at all → 400 REQUIRED_FIELDS_MISSING, even if it sends
+   *     clarifications (no bypass);
+   *  2. an AUTHORITY role (Principal / Super Principal / Vice Principal /
+   *     Co-ordinator / Owner) may release it ONLY with one clarification per
+   *     blank required field → otherwise 400 CLARIFICATION_REQUIRED; the
+   *     clarifications are persisted in `card_print_clarifications` (migration
+   *     0071) and echoed in the `send_print` card event's metadata.
    */
-  async sendForPrinting(user: AuthedUser, studentId: string) {
+  async sendForPrinting(user: AuthedUser, studentId: string, dto?: SendPrintDto) {
     const allowed = await this.resolveReadCampuses(user);
     if (!this.isSuperAdmin(user) && !(SEND_FOR_PRINTING_ROLES as readonly string[]).includes(user.role)) {
       throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'You are not permitted to send students for printing' });
     }
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const s = await this.pool.query(
-      `SELECT id, class_id, client_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      `SELECT s.id, s.class_id, s.client_id, s.admission_no, s.full_name, s.roll_no,
+              s.profile, s.custom_fields, c.name AS class_name
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL`,
       [studentId, allowed],
     );
     const student = s.rows[0];
     if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     await this.assertTeacherClassScope(user, student.class_id ?? null);
+
+    // ── Owner rules 1+2: the required-field gate (never client-trusted) ──────
+    const missing = await this.missingRequiredFields(student);
+    const isAuthority =
+      this.isSuperAdmin(user) || (PRINT_CLARIFICATION_AUTHORITY_ROLES as readonly string[]).includes(user.role);
+    let clarifications: { fieldKey: string; label: string; reason: string }[] = [];
+    if (missing.length) {
+      if (!isAuthority) {
+        // Rule 1: teacher / staff / any non-authority role cannot release an
+        // incomplete record. A clarification does NOT unlock this.
+        throw new BadRequestException({
+          code: 'REQUIRED_FIELDS_MISSING',
+          message:
+            'This record is missing required fields; only the Principal, Vice Principal or Co-ordinator can send it with clarifications',
+          fields: missing,
+        });
+      }
+      const supplied = this.validateClarifications(dto?.clarifications);
+      const byKey = new Map<string, string>();
+      for (const c of supplied) if (!byKey.has(c.fieldKey)) byKey.set(c.fieldKey, c.reason);
+      const unanswered = missing.filter((f) => !byKey.has(f.key));
+      if (unanswered.length) {
+        // Rule 2: every blank required field needs its own reason.
+        throw new BadRequestException({
+          code: 'CLARIFICATION_REQUIRED',
+          message: 'Every missing required field needs a clarification before this record can be sent for printing',
+          fields: unanswered,
+        });
+      }
+      clarifications = missing.map((f) => ({ fieldKey: f.key, label: f.label, reason: byKey.get(f.key) as string }));
+    }
+
     await this.pool.query(
       `UPDATE students SET print_release_status='sent', sent_for_printing_by=$1, sent_for_printing_at=now()
        WHERE id = $2 AND client_id = ANY($3::uuid[])`,
@@ -2552,8 +2639,17 @@ export class SchoolDataService {
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
       [user.sub, 'cards.sent_for_printing', `student:${studentId}`, String(student.client_id),
-       JSON.stringify({ via: 'school_side' })],
+       JSON.stringify({ via: 'school_side', clarifications })],
     );
+    // Persist the clarifications (append-only; read back by tracking / card-payload).
+    for (const c of clarifications) {
+      await this.pool.query(
+        `INSERT INTO card_print_clarifications
+           (client_id, student_id, field_key, field_label, reason, actor_user_id, actor_role)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [student.client_id, studentId, c.fieldKey, c.label, c.reason, user.sub, user.role],
+      );
+    }
     // BW3 item 1: send-print is a card stage change → append the history row.
     await this.recordCardEvent({
       studentId,
@@ -2561,9 +2657,124 @@ export class SchoolDataService {
       stage: 'send_print',
       status: 'sent',
       actorId: user.sub,
-      note: 'sent for printing',
+      note: clarifications.length
+        ? `sent for printing with ${clarifications.length} clarification(s)`
+        : 'sent for printing',
+      meta: { clarifications },
     });
-    return { data: { id: studentId, print_release_status: 'sent' } };
+    return {
+      data: {
+        id: studentId,
+        print_release_status: 'sent',
+        /** Blank required fields at send time (empty on a complete record). */
+        missingRequired: missing,
+        clarifications,
+      },
+    };
+  }
+
+  /**
+   * The record's BLANK required fields, resolved from the school's Form Settings
+   * `students` document (owner ruling 2026-12-19: that document is the single
+   * source of truth). Only `show:true && required:true` fields count; a value of
+   * null / '' / whitespace-only is blank. Same value mapping as the card payload
+   * (`buildStudentCardPayload`), so send-print and the printed card can never
+   * disagree about what is missing.
+   */
+  private async missingRequiredFields(student: {
+    id: string;
+    client_id: string;
+    admission_no: string | null;
+    full_name: string | null;
+    roll_no: string | null;
+    class_name: string | null;
+    profile: any;
+    custom_fields: any;
+  }): Promise<{ key: string; label: string }[]> {
+    const payload = await this.forms.buildStudentCardPayload(student.client_id, student);
+    const out: { key: string; label: string }[] = [];
+    for (const f of payload.fields) {
+      if (f.required && this.isBlankValue(f.value)) out.push({ key: f.key, label: f.label });
+    }
+    for (const c of payload.custom) {
+      if (c.required && this.isBlankValue(c.value)) out.push({ key: c.key, label: c.label });
+    }
+    return out;
+  }
+
+  /** null / undefined / '' / whitespace-only / empty array = blank. */
+  private isBlankValue(v: unknown): boolean {
+    if (v === null || v === undefined) return true;
+    if (typeof v === 'string') return v.trim() === '';
+    if (Array.isArray(v)) return v.length === 0;
+    return false;
+  }
+
+  /**
+   * Validate the send-print `clarifications` body: every entry needs a non-empty
+   * `fieldKey` and a `reason` of 3–500 characters (owner rule: a clarification
+   * must actually say why the field is not printed). Anything else → 400
+   * VALIDATION. An absent/empty list is valid (a complete record needs none).
+   */
+  private validateClarifications(input: unknown): { fieldKey: string; reason: string }[] {
+    if (input === undefined || input === null) return [];
+    if (!Array.isArray(input)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'clarifications must be an array of {fieldKey, reason}',
+      });
+    }
+    return input.map((raw: any, i: number) => {
+      const fieldKey = typeof raw?.fieldKey === 'string' ? raw.fieldKey.trim() : '';
+      const reason = typeof raw?.reason === 'string' ? raw.reason.trim() : '';
+      if (!fieldKey || fieldKey.length > 64) {
+        throw new BadRequestException({
+          code: 'VALIDATION',
+          message: `clarifications[${i}].fieldKey is required (max 64 chars)`,
+        });
+      }
+      if (reason.length < 3 || reason.length > 500) {
+        throw new BadRequestException({
+          code: 'VALIDATION',
+          message: `clarifications[${i}].reason must be 3–500 characters`,
+        });
+      }
+      return { fieldKey, reason };
+    });
+  }
+
+  /**
+   * The persisted send-print clarifications of ONE student (migration 0071),
+   * campus-scoped. Defensive: a pre-0071 database returns an empty list rather
+   * than breaking the whole tracking / card-payload read.
+   */
+  private async loadClarifications(
+    clientIds: string[],
+    studentId: string,
+  ): Promise<{ fieldKey: string; label: string | null; reason: string; actor: string | null; actorRole: string | null; createdAt: string }[]> {
+    try {
+      const r = await this.pool.query(
+        `SELECT c.field_key, c.field_label, c.reason, c.actor_role, u.full_name AS actor_name, c.created_at
+           FROM card_print_clarifications c
+           LEFT JOIN users u ON u.id = c.actor_user_id
+          WHERE c.student_id = $1 AND c.client_id = ANY($2::uuid[])
+          ORDER BY c.created_at ASC, c.id ASC
+          LIMIT 200`,
+        [studentId, clientIds],
+      );
+      return (r?.rows ?? []).map((x: any) => ({
+        fieldKey: x.field_key,
+        label: x.field_label ?? null,
+        reason: x.reason,
+        actor: x.actor_name ?? x.actor_role ?? null,
+        actorRole: x.actor_role ?? null,
+        createdAt: x.created_at,
+      }));
+    } catch {
+      // Pre-0071 database (no card_print_clarifications table): the read must not
+      // break — an empty list is the honest answer.
+      return [];
+    }
   }
 
   // ─────────────── BW3 item 1 — Card Status History ───────────────
@@ -3502,6 +3713,19 @@ export interface LinkStudentUserDto {
 export interface DecideRequestDto {
   decision?: 'approve' | 'reject';
   note?: string;
+}
+
+/**
+ * POST /school/students/:id/send-print (owner rules 2026-12-20) — a school-side
+ * release of ONE student's ID-card data. `clarifications` is required for an
+ * AUTHORITY role (Principal / Super Principal / VP / Co-ordinator / Owner) when
+ * the record still has blank `required:true && show:true` Form Settings fields:
+ * one `{fieldKey, reason}` per blank field (reason 3–500 chars). A non-authority
+ * role (teacher / staff) can never release an incomplete record, with or without
+ * clarifications.
+ */
+export interface SendPrintDto {
+  clarifications?: { fieldKey: string; reason: string }[];
 }
 
 /** Map a MIME type to a file extension for stored self-service uploads. */

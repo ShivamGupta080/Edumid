@@ -17,6 +17,7 @@ import {
   SaveParentLinkDto,
   LinkStudentUserDto,
   DecideRequestDto,
+  SendPrintDto,
 } from './school-data.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -207,13 +208,19 @@ export class SchoolDataController {
    *  releases ONE student's ID-card data for printing. This is the explicit
    *  school release that the vendor card build gate (cards.buildCard) requires;
    *  defaults to 'not_sent' so nothing reaches the vendor before it. Teacher is
-   *  class-scoped (service enforces matrix §6). */
+   *  class-scoped (service enforces matrix §6).
+   *
+   *  Owner rules (2026-12-20): the server resolves the blank `required:true &&
+   *  show:true` Form Settings fields itself. A non-authority role (teacher /
+   *  staff) gets 400 REQUIRED_FIELDS_MISSING; an authority role (Principal / Super
+   *  Principal / VP / Co-ordinator / Owner) must send one `{fieldKey, reason}`
+   *  clarification per blank field or gets 400 CLARIFICATION_REQUIRED. */
   @Post('students/:id/send-print')
   @HttpCode(HttpStatus.OK)
   @RequireScope('client')
   @RequirePermission('student.card.send_print')
-  async sendStudentForPrinting(@Req() req: any, @Param('id') id: string) {
-    return this.schoolData.sendForPrinting(req.user as AuthedUser, id);
+  async sendStudentForPrinting(@Req() req: any, @Param('id') id: string, @Body() dto: SendPrintDto) {
+    return this.schoolData.sendForPrinting(req.user as AuthedUser, id, dto ?? {});
   }
 
   /** BW3 item 1 — GET /school/students/:id/card-events: append-only per-student

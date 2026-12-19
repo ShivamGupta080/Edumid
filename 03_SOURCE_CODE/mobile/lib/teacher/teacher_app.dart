@@ -174,11 +174,15 @@ class _TeacherAppState extends State<TeacherApp> {
       };
 
   void _onLive(List<dynamic> students, List<dynamic> proofs,
-      List<dynamic> classes) {
-    _liveStudents = students;
-    _liveProofs = proofs;
-    _liveClasses = classes;
-    _liveFetched = true;
+      List<dynamic> classes, int unread) {
+    if (!mounted) return;
+    setState(() {
+      _unread = unread;
+      _liveStudents = students;
+      _liveProofs = proofs;
+      _liveClasses = classes;
+      _liveFetched = true;
+    });
   }
 
   void _openStudent(String id) {
@@ -234,7 +238,7 @@ class _TeacherAppState extends State<TeacherApp> {
         onMoreSelected: _go,
         moreDestinations: _moreSheet,
         moreTitle: 'More',
-        unreadCount: TData.unreadCount(),
+        unreadCount: _unread,
         onNotifications: () => _go('notifications'),
       ),
     );
@@ -253,7 +257,7 @@ class _HomeHost extends StatefulWidget {
   });
   final Api api;
   final ValueChanged<String> onOpen;
-  final void Function(List<dynamic>, List<dynamic>, List<dynamic>) onLive;
+  final void Function(List<dynamic>, List<dynamic>, List<dynamic>, int) onLive;
 
   @override
   State<_HomeHost> createState() => _HomeHostState();
@@ -288,6 +292,7 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> vf = const [];
     List<dynamic> nf = const [];
     List<dynamic> tt = const [];
+    int unread = 0;
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
@@ -318,6 +323,7 @@ class _HomeHostState extends State<_HomeHost> {
       final d = n['data'];
       final list = d is Map ? d['notifications'] : d;
       if (list is List) nf = list;
+      if (d is Map) unread = int.tryParse('${d['unread'] ?? 0}') ?? 0;
     } catch (_) {
       // notifications: best-effort; empty = honest empty.
     }
@@ -329,7 +335,7 @@ class _HomeHostState extends State<_HomeHost> {
       // timetable: best-effort; empty = honest empty.
     }
     if (!mounted) return;
-    widget.onLive(st, pf, cl);
+    widget.onLive(st, pf, cl, unread);
     setState(() {
       _overview = ov;
       _proofs = pf;
