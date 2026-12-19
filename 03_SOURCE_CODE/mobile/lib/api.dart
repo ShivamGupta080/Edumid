@@ -420,6 +420,47 @@ class Api {
     throw Exception('studentTracking ${r.statusCode}');
   }
 
+  /// BW3 item 3 — POST /school/students/:id/parent-link `{expiresInDays?}`:
+  /// mints the signed, expiring parent-profile link for ONE student of the
+  /// caller's OWN school (school-data.controller.ts:224, service :2647).
+  /// Returns `{token, url, expiresAt, studentId, studentName}`; a student with
+  /// no parent contact on file answers 409 PARENT_CONTACT_MISSING — surfaced
+  /// here with the server message, never a fabricated token.
+  Future<Map<String, dynamic>> studentParentLink(String studentId,
+          {int expiresInDays = 7}) async {
+    const path = '/school/students';
+    try {
+      return await _schoolPost('$path/$studentId/parent-link',
+          <String, dynamic>{'expiresInDays': expiresInDays});
+    } on Exception catch (e) {
+      // Surface the server's own reason (e.g. 409 PARENT_CONTACT_MISSING) —
+      // never a fabricated token, never a swallowed failure.
+      throw Exception(
+          e.toString().replaceFirst('Exception: ', '').replaceFirst(
+              '$path/$studentId/parent-link ', ''));
+    }
+  }
+
+  /// BW3 item 2 — PATCH /school/students/:id/lock `{locked, reason?}`:
+  /// "Prevent further edits once verified" (school-data.controller.ts:216,
+  /// service :2581). Returns `{id, locked, lockedAt, lockedBy, message}`. Once
+  /// locked, PATCH /school/students/:id answers 409 PROFILE_LOCKED.
+  Future<Map<String, dynamic>> setStudentProfileLock(String studentId,
+      bool locked,
+      {String? reason}) async {
+    final r = await _patch('/school/students/$studentId/lock', <String, dynamic>{
+      'locked': locked,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw Exception('setStudentProfileLock ${r.statusCode} ${_errText(r)}');
+  }
+
   /// Push offline-collected records (idempotent upsert, C43/C68).
   Future<List<dynamic>> syncStudents(String clientId, List<Map<String, dynamic>> records) async {
     final r = await _post('/sync/students', {'client_id': clientId, 'records': records});

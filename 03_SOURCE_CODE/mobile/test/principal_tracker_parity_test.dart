@@ -93,6 +93,37 @@ class _FakeApi extends Api {
   Future<Map<String, dynamic>> sendForPrinting(String id) async =>
       <String, dynamic>{'ok': true};
 
+  final List<String> parentLinkCalls = <String>[];
+  final List<Map<String, dynamic>> lockCalls = <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> studentParentLink(String studentId,
+      {int expiresInDays = 7}) async {
+    parentLinkCalls.add(studentId);
+    return <String, dynamic>{
+      'token': 'tok-abc',
+      'url': '/api/v1/public/parent-profile/tok-abc',
+      'expiresAt': '2026-12-26T00:00:00.000Z',
+      'studentId': studentId,
+      'studentName': 'Amit Verma',
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> setStudentProfileLock(String studentId,
+      bool locked,
+      {String? reason}) async {
+    lockCalls.add(<String, dynamic>{'id': studentId, 'locked': locked});
+    return <String, dynamic>{
+      'id': studentId,
+      'locked': locked,
+      'lockedAt': locked ? '2026-12-19T00:00:00.000Z' : null,
+      'message': locked
+          ? 'Prevent further edits once verified'
+          : 'Profile unlocked — edits allowed',
+    };
+  }
+
   @override
   Future<Map<String, dynamic>> updateStudent(
           String id, Map<String, dynamic> body) async =>
@@ -474,10 +505,21 @@ void main() {
     expect(find.text('Sort by'), findsOneWidget);
     expect(find.text('Filter by stage'), findsOneWidget);
 
-    // Live counts over the real roster: 4 total, 1 received, 2 delivered.
+    // Live counts over the real roster (FINAL 8-key set, idcard_data.js:90-99):
+    // 4 total · 2 incomplete · 1 not printed · 1 printing · 1 in transit ·
+    // 3 not received · 1 received; Printing Done has no per-student source → '—'.
     expect(find.text('All · 4'), findsOneWidget);
+    expect(find.text('Incomplete · 2'), findsOneWidget);
+    expect(find.text('Not Printed · 1'), findsOneWidget);
+    expect(find.text('Printing · 1'), findsOneWidget);
+    expect(find.text('Printing Done · \u2014'), findsOneWidget);
+    expect(find.text('In Transit · 1'), findsOneWidget);
+    expect(find.text('Not Received · 3'), findsOneWidget);
     expect(find.text('Received · 1'), findsOneWidget);
-    expect(find.text('Delivered · 2'), findsOneWidget);
+    // The superseded tracker_mobile set is gone.
+    expect(find.textContaining('Active'), findsNothing);
+    expect(find.textContaining('Inactive'), findsNothing);
+    expect(find.textContaining('Delivered · '), findsNothing);
     expect(find.text('Detail view: OFF'), findsOneWidget);
 
     // "Name (A–Z)" really re-orders (smart floats incomplete first).
@@ -596,8 +638,8 @@ void main() {
     expect(api.reprintCalls.single['quantity'], 1);
   });
 
-  testWidgets('Share sheet: parent link / download link / Lock Profile are '
-      'blocked; Card Status History is REAL', (tester) async {
+  testWidgets('Share sheet: parent link + Lock Profile are LIVE (BW3), '
+      'download link stays honest', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
     await boot(tester, api);
@@ -611,14 +653,33 @@ void main() {
     expect(find.text('Editable Parent Profile Link'), findsOneWidget);
     expect(find.text('Mobile App Download Link'), findsOneWidget);
     expect(find.text('Lock Profile'), findsOneWidget);
-    expect(find.textContaining('Prevent further edits once verified'),
-        findsOneWidget);
+    expect(find.text('Prevent further edits once verified'), findsOneWidget);
     expect(find.text('Card Status History (visible to parents)'), findsOneWidget);
 
     // REAL stamps from GET /school/students/:id/tracking. Three events land in
     // the same minute → three identical stamps (stages 1/3/4).
     expect(api.trackingCalledFor, isNotEmpty);
     expect(find.text('17-DEC-2026 07:00'), findsNWidgets(3));
+
+    // F2 — no fake token: the link only appears after the REAL POST.
+    expect(find.text('Create link'), findsOneWidget);
+    await tester.tap(find.text('Create link'));
+    await tester.pumpAndSettle();
+    expect(api.parentLinkCalls, ['s2']);
+    expect(
+        find.text('https://edumid-production.up.railway.app'
+            '/api/v1/public/parent-profile/tok-abc'),
+        findsOneWidget);
+
+    // F3 — the toggle calls the REAL PATCH and shows the server's message.
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(api.lockCalls, [
+      {'id': 's2', 'locked': true}
+    ]);
+    expect(find.text('Prevent further edits once verified'), findsNWidgets(2),
+        reason: 'subtitle + the real server message snackbar');
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
 
   testWidgets('Popup logistics block: Courier / AWB / Handed over by / Received '

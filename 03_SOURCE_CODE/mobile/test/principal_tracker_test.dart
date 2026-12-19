@@ -158,25 +158,37 @@ void main() {
     expect(find.text('Amit Verma'), findsOneWidget);
   });
 
-  testWidgets('Filter chips: Active / Inactive scope the live roster', (tester) async {
+  testWidgets('Filter chips: Incomplete / Not Printed scope the live roster '
+      '(FINAL 8-key set, idcard_data.js:90-99)', (tester) async {
     setSurface(tester);
     final api = _FakeApi(roster());
     await tester.pumpWidget(screen(api));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // Tap "Active" chip.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Active'));
+    // The superseded Active / Inactive chips are gone (tracker_mobile.html:756).
+    expect(find.widgetWithText(ChoiceChip, 'Active'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Inactive'), findsNothing);
+    for (final l in [
+      'All', 'Incomplete', 'Not Printed', 'Printing', 'Printing Done',
+      'In Transit', 'Not Received', 'Received',
+    ]) {
+      expect(find.widgetWithText(ChoiceChip, l), findsOneWidget, reason: l);
+    }
+
+    // "Incomplete" → Priya (complete) drops out, Amit + Rahul stay.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Incomplete'));
     await tester.pumpAndSettle();
     expect(find.text('Rahul Gupta'), findsOneWidget);
-    expect(find.text('Priya Sharma'), findsOneWidget);
-    expect(find.text('Amit Verma'), findsNothing);
-
-    // Tap "Inactive" chip.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Inactive'));
-    await tester.pumpAndSettle();
     expect(find.text('Amit Verma'), findsOneWidget);
-    expect(find.text('Rahul Gupta'), findsNothing);
+    expect(find.text('Priya Sharma'), findsNothing);
+
+    // "Not Printed" (stage < 4) → only Rahul (stage 1); Amit is stage 7.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Not Printed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rahul Gupta'), findsOneWidget);
+    expect(find.text('Amit Verma'), findsNothing);
+    expect(find.text('Priya Sharma'), findsNothing);
   });
 
   testWidgets('Class scope (classFilter) shows only that class', (tester) async {
@@ -326,6 +338,8 @@ void main() {
     expect(find.text('Rahul Gupta'), findsOneWidget);
 
     // Tap the "Received" stage filter (G4) — shows only schoolReceiptConfirmed.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Received'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Received'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
@@ -335,12 +349,15 @@ void main() {
     expect(find.text('Amit Verma'), findsNothing);
     expect(find.text('Rahul Gupta'), findsNothing);
 
-    // Delivered filter (G4) shows Priya + Amit (delivered true), not Rahul.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Delivered'));
+    // In Transit (TRANSIT | DELIVERED, final idcard_data.js:96) — Amit is
+    // delivered-not-received; Priya is already received, so she drops out.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'In Transit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'In Transit'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    expect(find.text('Priya Sharma'), findsOneWidget);
     expect(find.text('Amit Verma'), findsOneWidget);
+    expect(find.text('Priya Sharma'), findsNothing);
     expect(find.text('Rahul Gupta'), findsNothing);
   });
 

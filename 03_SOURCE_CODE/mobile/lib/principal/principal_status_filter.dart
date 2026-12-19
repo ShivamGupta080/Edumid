@@ -475,6 +475,10 @@ class _StatusFilterScreenState extends State<StatusFilterScreen> {
 
   /// Live card-status predicate derived ONLY from the honest `cardStage`
   /// booleans (C28: never fabricate). G2: delivered != receipt confirmed.
+  /// The stage keys are the SAME 8 used by the ID-Card Tracker
+  /// (`FILTERS`, idcard_data.js:90-99) so both screens speak one vocabulary;
+  /// the rows this screen renders stay its own prototype's six
+  /// (principal_app_prototype.html:4139).
   bool _statusPredicate(String key, Map<String, dynamic> m) {
     final cs = _cardStage(m);
     bool f(String k) => cs[k] == true;
@@ -489,6 +493,17 @@ class _StatusFilterScreenState extends State<StatusFilterScreen> {
         return f('sentForPrinting') && !f('deliveredToSchool');
       case 'delivered':
         return f('deliveredToSchool');
+      // Tracker vocabulary (F1) — same keys, same meanings.
+      case 'notprinted':
+        return !f('sentForPrinting');
+      case 'printdone':
+        return false; // no per-student production source (C28, per-batch)
+      case 'transit':
+        return f('deliveredToSchool') && !f('schoolReceiptConfirmed');
+      case 'notreceived':
+        return !f('schoolReceiptConfirmed');
+      case 'received':
+        return f('schoolReceiptConfirmed');
       default:
         return true;
     }

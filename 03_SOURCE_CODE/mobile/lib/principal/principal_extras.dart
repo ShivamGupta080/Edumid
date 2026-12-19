@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
@@ -551,6 +552,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     super.initState();
     _load();
     _loadShipments();
+    _restoreFilter();
   }
 
   /// GET /client/shipments — the school's own deliveries (real shipment source
@@ -1168,22 +1170,15 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     final list = _items.where((raw) {
       final m = (raw as Map).cast<String, dynamic>();
       String s(dynamic v) => (v == null) ? '' : v.toString();
-      final st = s(m['status']).toLowerCase();
-      if (_filter == 'active' && st != 'active') return false;
-      if (_filter == 'inactive' && st == 'active') return false;
-      // G4 (spec §5/prototype filters 8): stage filters map to REAL per-student
-      // cardStage keys only. Printing / Printing-Done / In-Transit are omitted —
-      // production & transit have no per-student source (C28, per-batch), so a
-      // per-student filter for them would be fabricated.
-      final csMap = (m['cardStage'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
-      bool stageTrue(String k) => csMap[k] == true;
-      if (_filter == 'incomplete' && (stageTrue('dataComplete') && stageTrue('photoUploaded'))) return false;
-      if (_filter == 'notprinted' && stageTrue('sentForPrinting')) return false;
-      if (_filter == 'delivered' && !stageTrue('deliveredToSchool')) return false;
-      if (_filter == 'received' && !stageTrue('schoolReceiptConfirmed')) return false;
+      // FINAL 8-key stage filter set (idcard_data.js:90-99) — one predicate
+      // shared by the chips, the sheet and the empty state.
+      if (!_stagePredicate(_filter, m)) return false;
       // Prototype "Need action" toggle (`data-tog="need"`): only cards with an
       // unmet field stay visible.
-      if (_needOnly && cardJourney(csMap).missing == 0) return false;
+      if (_needOnly &&
+          cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>())
+                  .missing ==
+              0) return false;
       final cf = _classFilter ?? widget.classFilter;
       if (cf != null && cf.isNotEmpty && s(m['classId']) != cf) return false;
       if (q.isEmpty) return true;
@@ -1463,26 +1458,17 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   Widget _chips(BuildContext context, ColorScheme cs) {
-    // G4 (spec §5/prototype filters 8): status + real-backed stage filters.
-    // Printing / Printing-Done / In-Transit omitted (no per-student source, C28).
-    const filters = [
-      ('all', 'All'),
-      ('active', 'Active'),
-      ('inactive', 'Inactive'),
-      ('incomplete', 'Incomplete'),
-      ('notprinted', 'Not Printed'),
-      ('delivered', 'Delivered'),
-      ('received', 'Received'),
-    ];
+    // The FINAL 8-key stage filter set (idcard_data.js:90-99) — the same list
+    // the Sort & Filter sheet and the empty state use.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final f in filters) ...[
+          for (final f in _stageFilters) ...[
             ChoiceChip(
               label: Text(f.$2),
               selected: _filter == f.$1,
-              onSelected: (_) => setState(() => _filter = f.$1),
+              onSelected: (_) => _pickFilter(f.$1),
             ),
             const SizedBox(width: 8),
           ],
@@ -1594,21 +1580,48 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
   String get _sortLabel => _sorts[_sort] ?? 'Sort by';
 
-  /// Prototype stage-filter list with live counts (`countFor`), in the
-  /// prototype's own order.
+  /// `FILTERS` (idcard_data.js:90-99) — the owner-declared FINAL stage-filter
+  /// set: 8 keys with live counts (`countFor`). `Active` / `Inactive` /
+  /// `Delivered` come from the SUPERSEDED tracker_mobile.html:756-764 and are
+  /// not in the final file.
   static const List<(String, String)> _stageFilters = [
     ('all', 'All'),
-    ('active', 'Active'),
-    ('inactive', 'Inactive'),
     ('incomplete', 'Incomplete'),
     ('notprinted', 'Not Printed'),
-    ('delivered', 'Delivered'),
+    ('printing', 'Printing'),
+    ('printdone', 'Printing Done'),
+    ('transit', 'In Transit'),
+    ('notreceived', 'Not Received'),
     ('received', 'Received'),
   ];
 
+  /// Prototype `FILTERS[].test` over one live roster row, derived ONLY from the
+  /// honest `cardStage` flags (cardJourney stage/kind) — never fabricated:
+  ///   incomplete  INCOMPLETE | NOPHOTO | missing>0 → missing > 0
+  ///   notprinted  stage < 4 · printing PRINTING · printdone PRINTDONE
+  ///   transit     TRANSIT | DELIVERED · notreceived stage < 8
+  ///   received    stage == 8
+  /// PRINTDONE has no per-student source (C28 — production is per-batch), so the
+  /// row stays (prototype) and its count renders an honest '—'.
+  bool _stagePredicate(String f, Map<String, dynamic> m) {
+    final j = cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>());
+    return switch (f) {
+      'incomplete' => j.missing > 0,
+      'notprinted' => j.stage < 4,
+      'printing' => j.kind == 'printing',
+      'printdone' => false,
+      'transit' => j.kind == 'delivered',
+      'notreceived' => j.stage < 8,
+      'received' => j.stage == 8,
+      _ => true,
+    };
+  }
+
   /// Live count for a stage filter over the current query + class scope
   /// (prototype `countFor`). Ignores the active stage filter itself.
-  int _countFor(String f) {
+  /// null → no per-student source (Printing Done) → the caller renders '—'.
+  int? _countFor(String f) {
+    if (f == 'printdone') return null;
     final q = _query.trim().toLowerCase();
     final cf = _classFilter ?? widget.classFilter;
     var n = 0;
@@ -1622,26 +1635,42 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             s(m['rollNo']).toLowerCase().contains(q);
         if (!hit) continue;
       }
-      final csMap =
-          (m['cardStage'] as Map?)?.cast<String, dynamic>() ?? const {};
-      bool t(String k) => csMap[k] == true;
-      final ok = switch (f) {
-        'active' => s(m['status']).toLowerCase() == 'active',
-        'inactive' => s(m['status']).toLowerCase() != 'active',
-        'incomplete' => !(t('dataComplete') && t('photoUploaded')),
-        'notprinted' => !t('sentForPrinting'),
-        'delivered' => t('deliveredToSchool'),
-        'received' => t('schoolReceiptConfirmed'),
-        _ => true,
-      };
-      if (ok) n++;
+      if (_stagePredicate(f, m)) n++;
     }
     return n;
   }
 
+  /// Remembered stage filter — the prototype persists it in
+  /// `localStorage['edumid.stage']` (idcard_tracking_final.html:1477).
+  static const String _stagePrefsKey = 'edumid.stage';
+
+  void _pickFilter(String f) {
+    setState(() => _filter = f);
+    _rememberFilter(f);
+  }
+
+  Future<void> _rememberFilter(String f) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_stagePrefsKey, f);
+    } catch (_) {/* storage unavailable — the view still filters */}
+  }
+
+  /// Restore the remembered filter, dropping a stale key that is no longer in
+  /// the final 8-key set (prototype idcard_list.js:17 → falls back to All).
+  Future<void> _restoreFilter() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final saved = p.getString(_stagePrefsKey);
+      if (!mounted || saved == null || saved == _filter) return;
+      if (!_stageFilters.any((f) => f.$1 == saved)) return;
+      setState(() => _filter = saved);
+    } catch (_) {}
+  }
+
   /// Prototype "Sort & Filter" sheet: Sort by (6 options) + Filter by stage
-  /// (7 options with live counts) + the Detail view toggle + Show all cards.
-  /// Everything here is a client-side view over the LIVE roster.
+  /// (the FINAL 8 options with live counts) + the Detail view toggle + Show all
+  /// cards. Everything here is a client-side view over the LIVE roster.
   Future<void> _sortFilterSheet() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -1705,9 +1734,14 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 for (final (key, label) in _stageFilters)
                   _sheetOption(
                     cs,
-                    label: '$label · ${_countFor(key)}',
+                    label: _countFor(key) == null
+                        ? '$label \u00b7 \u2014'
+                        : '$label \u00b7 ${_countFor(key)}',
                     selected: _filter == key,
-                    onTap: () => set(() => _filter = key),
+                    onTap: () {
+                      set(() => _filter = key);
+                      _rememberFilter(key);
+                    },
                   ),
                 const SizedBox(height: 8),
                 SwitchListTile(
@@ -2074,13 +2108,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
               onTap: () => _lostReprint(m)),
       ] else if (j.stage >= 5) ...[
         // Printed / transit / delivered → the per-status primary (cardAction).
-        if (j.status == 'PRINTING' && canCard(_role, 'markdone'))
-          _wbtn(cs, 'Mark Done', Icons.check, const Color(0xFF4CAF50)),
-        if (j.status == 'PRINTDONE' && canCard(_role, 'sendtransit'))
-          _wbtn(cs, 'Send Transit', Icons.send, const Color(0xFF4CAF50)),
-        if (j.status == 'TRANSIT' && canCard(_role, 'markdelivered'))
-          _wbtn(cs, 'Mark Delivered', Icons.local_shipping,
-              const Color(0xFF4CAF50)),
+        // F5: Mark Done (PRINTING) / Send Transit (PRINTDONE) / Mark Delivered
+        // (TRANSIT) are VENDOR-only in the prototype (ROLE_GRANTS: vendor =
+        // sendtransit + markdelivered, final 804-812) and their real routes are
+        // vendor/order-scoped (POST /orders/:orderId/dispatch, delivery). No
+        // school role holds those grants, so the un-wired buttons are REMOVED
+        // instead of shipping a dead control. Only Mark Received stays.
         if (j.status == 'DELIVERED' && canCard(_role, 'markreceived'))
           _wbtn(cs, 'Mark Received', Icons.check, const Color(0xFF4CAF50),
               onTap: () => _markReceived(m)),
@@ -2734,10 +2767,20 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         ),
       );
     }
+    // F5 — only the reachable, wired primaries remain. Mark Done / Send Transit
+    // / Mark Delivered are vendor-only (ROLE_GRANTS final 804-812) with
+    // vendor/order-scoped routes, so no school role can reach them; shipping an
+    // unreachable button + a blocked dialog for it was dead code.
+    if (j.stage == 4) {
+      // Sent for print, not printed → owner ruling: Request Edit only (the ⋮
+      // menu carries it), no primary action here.
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Text('View-only (C28)',
+            style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+      );
+    }
     final (act, label, icon, granted) = switch (j.status) {
-      'PRINTING' => ('markdone', 'MARK DONE', Icons.check, canCard(_role, 'markdone')),
-      'PRINTDONE' => ('sendtransit', 'SEND TRANSIT', Icons.send, canCard(_role, 'sendtransit')),
-      'TRANSIT' => ('markdelivered', 'MARK DELIVERED', Icons.local_shipping, canCard(_role, 'markdelivered')),
       'DELIVERED' => ('markreceived', 'MARK RECEIVED', Icons.check, canCard(_role, 'markreceived')),
       _ => ('sendprint', 'SEND PRINT', Icons.send, canCard(_role, 'sendprint')),
     };
@@ -2761,12 +2804,6 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                   _sendForPrinting(m);
                 case 'markreceived':
                   _markReceived(m);
-                case 'markdone':
-                  _showVendorAction(act);
-                case 'sendtransit':
-                  _showVendorAction(act);
-                case 'markdelivered':
-                  _showVendorAction(act);
               }
             },
       child: Container(
@@ -2793,22 +2830,6 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         ),
       ),
     );
-  }
-
-  /// Vendor-only workflow steps (markdone / sendtransit / markdelivered) —
-  /// not granted to a school role in ROLE_GRANTS, so a school caller never
-  /// reaches a dead tap: the honest C22 reason is stated.
-  void _showVendorAction(String act) {
-    final label = switch (act) {
-      'markdone' => 'Mark Done',
-      'sendtransit' => 'Send Transit',
-      _ => 'Mark Delivered',
-    };
-    showHonestBlocked(context,
-        title: label,
-        body: 'BLOCKED_SCOPE: this production/dispatch step is the VENDOR '
-            'action (C22/C73 — vendor FE owns POST /orders/:orderId/*). '
-            'The school app advances its own steps: Send Print, Mark Received.');
   }
 
   /// 8-segment progress bar (prototype `.bar` final 171-177): segments
@@ -4216,6 +4237,25 @@ class _CardShareSheetState extends State<CardShareSheet> {
   bool _loading = true;
   bool _failed = false;
 
+  // F2 — Editable Parent Profile Link (BW3 LIVE: POST /school/students/:id/
+  // parent-link). `_linkUrl` is the REAL minted url from the server response.
+  final TextEditingController _linkCtl = TextEditingController();
+  String? _linkUrl;
+  String? _linkErr;
+  bool _linkBusy = false;
+  bool _linkEditing = false;
+
+  // F3 — Lock Profile (BW3 LIVE: PATCH /school/students/:id/lock). Seeded from
+  // the roster row's own `locked` flag (backend service :571).
+  late bool _locked = widget.student['locked'] == true;
+  bool _lockBusy = false;
+
+  @override
+  void dispose() {
+    _linkCtl.dispose();
+    super.dispose();
+  }
+
   /// Stage number for a tracking event type (only real per-student events).
   static const Map<String, int> _stageOf = {
     'data_recorded': 1,
@@ -4300,6 +4340,116 @@ class _CardShareSheetState extends State<CardShareSheet> {
     return out;
   }
 
+  // ── F2 · Editable Parent Profile Link (BW3 LIVE) ─────────────────────────
+
+  /// Absolute share url for the minted token: the server answers the relative
+  /// `/api/v1/public/parent-profile/<token>`, so it is rebased on the API origin.
+  String _absLink(Map<String, dynamic> r) {
+    final rel = (r['url'] ?? '').toString();
+    final token = (r['token'] ?? '').toString();
+    final base = widget.api.baseUrl;
+    if (rel.isEmpty) {
+      return token.isEmpty ? '' : '$base/public/parent-profile/$token';
+    }
+    if (rel.startsWith('http')) return rel;
+    final origin = Uri.tryParse(base)?.origin ?? base;
+    return '$origin$rel';
+  }
+
+  Future<void> _mintLink() async {
+    final id = (widget.student['id'] ?? '').toString();
+    if (id.isEmpty || _linkBusy) return;
+    setState(() {
+      _linkBusy = true;
+      _linkErr = null;
+    });
+    try {
+      final r = await widget.api.studentParentLink(id);
+      final url = _absLink(r);
+      if (!mounted) return;
+      setState(() {
+        _linkBusy = false;
+        _linkUrl = url.isEmpty ? null : url;
+        _linkCtl.text = url;
+        _linkErr = url.isEmpty ? 'The server returned no link.' : null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _linkBusy = false;
+        _linkErr = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _copyLink() async {
+    final text = _linkCtl.text.trim();
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Link copied')));
+  }
+
+  Future<void> _waLink() async {
+    final text = _linkCtl.text.trim();
+    if (text.isEmpty) return;
+    final ok = await openExternal(
+        'https://wa.me/?text=${Uri.encodeComponent(text)}');
+    if (!mounted || ok) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('WhatsApp could not open on this device — copy the link '
+            'and share it from your phone.'),
+        backgroundColor: Colors.orange));
+  }
+
+  /// The token url is minted server-side (HMAC, 7-day TTL) — a locally edited
+  /// string is NOT saved as a new link. Save keeps the typed value on the
+  /// clipboard so it can be shared; the honest note says so.
+  Future<void> _saveLink() async {
+    final text = _linkCtl.text.trim();
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('The link is empty — generate it first.'),
+          backgroundColor: Colors.orange));
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    setState(() => _linkEditing = false);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Link saved to clipboard — share it with the parent.')));
+  }
+
+  // ── F3 · Lock Profile (BW3 LIVE) ─────────────────────────────────────────
+
+  Future<void> _toggleLock() async {
+    final id = (widget.student['id'] ?? '').toString();
+    if (id.isEmpty || _lockBusy) return;
+    final next = !_locked;
+    setState(() => _lockBusy = true);
+    try {
+      final r = await widget.api.setStudentProfileLock(id, next);
+      if (!mounted) return;
+      setState(() {
+        _lockBusy = false;
+        _locked = r['locked'] is bool ? r['locked'] as bool : next;
+      });
+      final msg = (r['message'] ?? '').toString();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(msg.isEmpty
+              ? (_locked ? 'Profile locked — edits disabled' : 'Profile unlocked')
+              : msg)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _lockBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not ${next ? 'lock' : 'unlock'} the profile: '
+              '${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error));
+    }
+  }
+
   Widget _blockedRow(ColorScheme cs, IconData icon, String title, String body) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -4340,14 +4490,99 @@ class _CardShareSheetState extends State<CardShareSheet> {
             ],
           ),
           const SizedBox(height: 4),
-          _blockedRow(
-            cs,
-            Icons.link,
-            'Editable Parent Profile Link',
-            'No per-student parent-profile route exists yet (backend ask: '
-                'POST /school/students/:id/parent-link). The school-wide link '
-                'is GET/PUT /school/share-link — a different scope.',
-          ),
+          // Editable Parent Profile Link (final 1434-1436) — BW3 LIVE:
+          // POST /school/students/:id/parent-link → real signed url.
+          Text('Editable Parent Profile Link',
+              style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .4,
+                  color: cs.onSurfaceVariant)),
+          const SizedBox(height: 6),
+          if (_linkUrl == null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _linkErr ??
+                        'Generate the parent-profile link for this student.',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        color: _linkErr == null
+                            ? cs.onSurfaceVariant
+                            : cs.error),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _linkBusy ? null : _mintLink,
+                  icon: _linkBusy
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.link, size: 16),
+                  label: Text(_linkBusy ? 'Creating…' : 'Create link'),
+                ),
+              ],
+            ),
+          ] else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _linkCtl,
+                    readOnly: !_linkEditing,
+                    style: const TextStyle(fontSize: 11.5),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 10),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: 'Copy',
+                  onPressed: _copyLink,
+                  icon: const Icon(Icons.copy, size: 18),
+                ),
+                IconButton(
+                  tooltip: 'WhatsApp',
+                  color: const Color(0xFF25D366),
+                  onPressed: _waLink,
+                  icon: const Icon(Icons.chat, size: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() => _linkEditing = true);
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Edit the link, then Save')));
+                    },
+                    icon: const Icon(Icons.edit, size: 16),
+                    label: const Text('Edit Link'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _saveLink,
+                    icon: const Icon(Icons.check, size: 16),
+                    label: const Text('Save'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 4),
           _blockedRow(
             cs,
             Icons.android,
@@ -4355,13 +4590,21 @@ class _CardShareSheetState extends State<CardShareSheet> {
             'No published download route/asset exists, so there is no real URL '
                 'to share (backend/product ask).',
           ),
-          _blockedRow(
-            cs,
-            Icons.lock_outline,
-            'Lock Profile',
-            'Prevent further edits once verified — no lock route or per-student '
-                'lock column exists yet (backend ask: PATCH '
-                '/school/students/:id/lock).',
+          // Lock Profile (final 1439) — BW3 LIVE:
+          // PATCH /school/students/:id/lock {locked}; locked → edit answers
+          // 409 PROFILE_LOCKED.
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: _locked,
+            onChanged: _lockBusy ? null : (_) => _toggleLock(),
+            secondary: Icon(Icons.lock_outline, size: 20,
+                color: cs.onSurfaceVariant),
+            title: Text('Lock Profile',
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700)),
+            subtitle: Text('Prevent further edits once verified',
+                style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
           ),
           const SizedBox(height: 6),
           Text('Card Status History (visible to parents)',
