@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { SchoolDesignService } from './school-design.service';
+import { SchoolDesignService, classMatches, normalizeClass } from './school-design.service';
+import { STUDIO_CATALOG } from './school-design.catalog';
 
 /**
  * DESIGN & PROOF STUDIO (PR3) — school-scoped (2026-12-20).
@@ -63,7 +64,10 @@ function state() {
     metas: [] as any[],
     changes: [] as any[],
     audits: [] as any[],
+    // catalog: empty for the CID → listDesigns seeds it through ensureCatalog
+    templates: [] as any[],
     ruleSeq: 1,
+    tmplSeq: 1,
   };
 }
 
@@ -89,14 +93,54 @@ function pool(st: ReturnType<typeof state>) {
       return { rows: [{ client_id: CID }], rowCount: 1 };
     }
     if (sql.includes('FROM projects pr')) return { rows: [{ client_id: CID }], rowCount: 1 };
-    // templates (designs)
+    // templates (designs) — live catalog lives in st.templates (ensureCatalog seeds it)
+    if (sql.includes('SELECT count(*)::int AS n FROM templates t')) {
+      const names: string[] = params[1] ?? [];
+      const n = st.templates.filter((t) => t.client_id === params[0] && names.includes(t.name)).length;
+      return { rows: [{ n }], rowCount: 1 };
+    }
+    if (sql.includes('INSERT INTO templates')) {
+      const id = `dddddddd-1111-4222-8333-${String(300000000000 + st.tmplSeq++).padStart(12, '0')}`;
+      const row = { id, client_id: params[0], name: params[1], product_kind: 'student_id', catalog: true, created_at: `2026-12-20T00:00:0${st.templates.length}Z`, design_json: null as any };
+      st.templates.push(row);
+      return { rows: [{ id }], rowCount: 1 };
+    }
+    if (sql.includes('INSERT INTO template_versions')) {
+      const t = st.templates.find((x) => x.id === params[0]);
+      if (t) t.design_json = JSON.parse(params[1]);
+      return { rows: [], rowCount: 1 };
+    }
     if (sql.includes('FROM templates t')) {
-      return {
-        rows: [
-          { id: DESIGN, name: 'Default ID Card', product_kind: 'student_id', client_id: CID, design_json: { background: '#315efb', description: 'Clean identity' } },
-          { id: DESIGN2, name: 'Classic Blue', product_kind: 'student_id', client_id: CID, design_json: { background: '#4389ed' } },
-        ], rowCount: 2,
-      };
+      const campuses: string[] = Array.isArray(params[0]) ? params[0] : [params[0]];
+      const seeded = st.templates
+        .filter((t) => t.client_id === null || campuses.includes(t.client_id))
+        .sort((a, b) => Number(a.client_id !== null) - Number(b.client_id !== null));
+      // The 5 prototype designs always exist (0073 seeded them in production).
+      // A tenant that has not been seeded yet still sees them through
+      // ensureCatalog — the service seeds before this SELECT, so mirror that by
+      // returning the live rows plus any missing catalog names.
+      const have = new Set(seeded.map((t) => t.name));
+      const extra = STUDIO_CATALOG.filter((d) => !have.has(d.name)).map((d, i) => ({
+        id: `eeeeeeee-2222-4333-8444-${String(400000000000 + i).padStart(12, '0')}`,
+        name: d.name, product_kind: 'student_id', client_id: null,
+        design_json: { category: d.cat, description: d.desc, background: d.color },
+      }));
+      const rows = [
+        ...seeded.map((t) => ({ id: t.id, name: t.name, product_kind: t.product_kind, client_id: t.client_id, design_json: t.design_json })),
+        ...extra,
+      ];
+      return { rows, rowCount: rows.length };
+    }
+    if (sql.includes('SELECT id, name FROM templates WHERE id = ANY')) {
+      const ids: string[] = params[0] ?? [];
+      const rows = [
+        ...st.templates.filter((t) => ids.includes(t.id)),
+        ...STUDIO_CATALOG.map((d, i) => ({ id: `eeeeeeee-2222-4333-8444-${String(400000000000 + i).padStart(12, '0')}`, name: d.name })),
+        // legacy fixture ids used by older tests (DESIGN / DESIGN2)
+        { id: DESIGN, name: 'Doraemon Fun' },
+        { id: DESIGN2, name: 'Classic Blue' },
+      ].filter((t) => ids.includes(t.id));
+      return { rows, rowCount: rows.length };
     }
     if (sql.includes('FROM templates')) {
       if (params[0] === DESIGN || params[0] === DESIGN2) return { rows: [{ id: params[0] }], rowCount: 1 };
@@ -181,11 +225,11 @@ function pool(st: ReturnType<typeof state>) {
       return { rows: [{ version: m ? m.version : 1 }], rowCount: 1 };
     }
     // classes (scope validation / teacherOwnsClass) — filter by the passed ids
+    if (sql.includes('FROM user_classes')) {
+      // teacherOwnsClass: teacher is assigned "Class 10-A" (service normalizes in JS)
+      return { rows: [{ id: CLS_A, name: 'Class 10-A' }], rowCount: 1 };
+    }
     if (sql.includes('FROM classes') && sql.includes('WHERE')) {
-      if (sql.includes('FROM user_classes')) {
-        const cls = params[1];
-        return { rows: cls === 'Class 10-A' ? [{ id: CLS_A }] : [], rowCount: cls === 'Class 10-A' ? 1 : 0 };
-      }
       const ids = params[0] ?? [];
       const rows = [{ id: CLS_A, name: 'Class 10-A' }, { id: CLS_B, name: 'Class 10-B' }].filter((c) => !Array.isArray(ids) || ids.includes(c.id));
       return { rows, rowCount: rows.length };
@@ -196,16 +240,9 @@ function pool(st: ReturnType<typeof state>) {
     if (sql.includes('FROM classes')) {
       return { rows: [{ id: CLS_A, name: 'Class 10-A' }, { id: CLS_B, name: 'Class 10-B' }], rowCount: 2 };
     }
-    // user_classes (teacherOwnsClass) — handled above (WHERE + user_classes) but keep for safety
-    if (sql.includes('FROM user_classes')) {
-      const cls = params[1];
-      return { rows: cls === 'Class 10-A' ? [{ id: CLS_A }] : [], rowCount: cls === 'Class 10-A' ? 1 : 0 };
-    }
-    // students
+    // students — live service filters `?class=` in JS (classMatches), mock returns all
     if (sql.includes('FROM students s') || sql.includes('FROM students\n')) {
-      let rows = st.students.map((s) => ({ ...s }));
-      if (params && params[1] && typeof params[1] === 'string') rows = rows.filter((s) => s.class_name === params[1]);
-      return { rows, rowCount: rows.length };
+      return { rows: st.students.map((s) => ({ ...s })), rowCount: st.students.length };
     }
     // photo_assets
     if (sql.includes('FROM photo_assets')) return { rows: [], rowCount: 0 };
@@ -252,11 +289,49 @@ describe('SchoolDesignService — studio (PR3)', () => {
     expect(r.data[0]).toMatchObject({ id: PROJ, name: 'Annual ID Card', scope: 'All campuses · Students', designCount: 0, stat: '3 cards', locked: false });
   });
 
-  it('listDesigns returns catalog shape (id/name/cat/desc/color)', async () => {
+  it('listDesigns seeds + returns the 5 prototype designs (tenant first, category from design_json)', async () => {
     const st = state();
-    const r = await svc(st).listDesigns(principal);
-    expect(r.data[0]).toMatchObject({ id: DESIGN, name: 'Default ID Card', cat: 'Student ID', color: '#315efb' });
-    expect(r.data[0].previewUrl).toBeNull();
+    const s = svc(st);
+    const r = await s.listDesigns(principal);
+    expect(r.data.map((d: any) => d.name)).toEqual(['Doraemon Fun', 'Classic Blue', 'Pink Elegance', 'Eco Green', 'Royal Gold']);
+    expect(r.data[0]).toMatchObject({ cat: 'Cartoon', color: '#4389ed', desc: 'Playful illustrated identity for early years' });
+    expect(r.data[1]).toMatchObject({ cat: 'Standard', color: '#315efb' });
+    expect(r.data[4]).toMatchObject({ cat: 'Premium', color: '#bd8b32' });
+    // idempotent: a second read creates nothing
+    await s.listDesigns(principal);
+    expect(st.templates).toHaveLength(STUDIO_CATALOG.length);
+  });
+
+  it('ensureCatalog is a no-op once the tenant has all 5 designs', async () => {
+    const st = state();
+    const s = svc(st);
+    expect(await s.ensureCatalog(CID)).toBe(5);
+    expect(await s.ensureCatalog(CID)).toBe(0);
+  });
+
+  it('classMatches: "Class 10-A" ↔ "10-A" / "class 10a" / "X-A" / bare "10"', () => {
+    expect(normalizeClass('Class 10-A')).toBe('10-A');
+    expect(normalizeClass(' class 10a ')).toBe('10-A');
+    expect(classMatches('Class 10-A', '10-A')).toBe(true);
+    expect(classMatches('Class 10-A', 'class 10a')).toBe(true);
+    expect(classMatches('Class 10-A', 'X-A')).toBe(true);
+    expect(classMatches('Class 10-A', '10')).toBe(true);
+    expect(classMatches('Class 10-B', '10-A')).toBe(false);
+    expect(classMatches('Class 10-A', undefined)).toBe(true); // no filter → everyone
+  });
+
+  it('allocation ?class= normalizes all three variants and returns the roster rows', async () => {
+    const st = state();
+    const s = svc(st);
+    await s.setSelection(principal, { projectId: PROJ, designId: DESIGN, scope: {} });
+    for (const v of ['10-A', 'Class 10-A', 'X-A']) {
+      const a = await s.allocation(principal, v);
+      expect(a.data).toHaveLength(2); // s1 + s2 are Class 10-A
+      expect(a.data.every((x: any) => x.class === 'Class 10-A')).toBe(true);
+      expect(a.data[0]).toMatchObject({ designId: DESIGN, designName: 'Doraemon Fun', source: 'Selection' });
+    }
+    const all = await s.allocation(principal);
+    expect(all.data).toHaveLength(3); // no class → all students
   });
 
   it('PUT design-selection is tenant-wide: one active per project, upsert', async () => {
@@ -385,6 +460,30 @@ describe('SchoolDesignService — studio (PR3)', () => {
     expect(buf.subarray(0, 5).toString()).toBe('%PDF-');
     // the unit mock has a small student set; the live probe (real 6-student + 28-field doc) is the > 5KB evidence
     expect(buf.length).toBeGreaterThan(2 * 1024);
+  });
+
+  it('proof-reading PDF ?class= "10-A" (normalized) contains the student name + admno', async () => {
+    const st = state();
+    const s = svc(st);
+    // pdfkit writes text as hex strings inside the (uncompressed) content
+    // stream — decode those back to ASCII for the assertion.
+    const pdfText = (buf: Buffer): string => {
+      let out = '';
+      for (const m of buf.toString('latin1').matchAll(/<([0-9a-fA-F]+)>/g)) {
+        const hex = m[1];
+        if (hex.length % 2) continue;
+        out += Buffer.from(hex, 'hex').toString('latin1');
+      }
+      return out;
+    };
+    for (const v of ['10-A', 'class 10a', 'X-A']) {
+      const text = pdfText(await s.proofReadingPdf(principal, PROJ, v));
+      expect(text).toContain('Aarav');
+      expect(text).toContain('ADM-1');
+      expect(text).not.toContain('Kabir'); // Class 10-B filtered out
+    }
+    const all = pdfText(await s.proofReadingPdf(principal, PROJ));
+    expect(all).toContain('Kabir'); // no filter → all students
   });
 
   it('teacher own class → 200 PDF; other class → 403 CLASS_SCOPE', async () => {

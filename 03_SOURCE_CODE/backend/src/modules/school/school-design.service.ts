@@ -11,6 +11,7 @@ import { DB_POOL } from '../db/db.module';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import PDFDocument from 'pdfkit';
+import { STUDIO_CATALOG, catalogDesignJson } from './school-design.catalog';
 
 /**
  * DESIGN & PROOF STUDIO (PR3) — school-scoped (2026-12-20).
@@ -34,6 +35,41 @@ const STUDIO_AUTHORITY_ROLES = [
 ] as const;
 const STUDIO_READER_ROLES = ['teacher', 'staff'] as const;
 const RULE_OPS = ['in', 'eq', 'neq', 'has', 'empty'] as const;
+
+/**
+ * Class-name normalization — the roster stores names like "Class 10-A" while
+ * clients send "10-A", "class 10a" or "X-A". Strip the `Class` prefix, upper-
+ * case, collapse separators and map Roman numerals (the prototype's PG..12th
+ * ladder) so all three variants match the stored value.
+ */
+const ROMAN: Record<string, string> = {
+  I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6', VII: '7', VIII: '8', IX: '9', X: '10', XI: '11', XII: '12',
+};
+export function normalizeClass(name: string | null | undefined): string {
+  let s = String(name ?? '').trim().toUpperCase();
+  s = s.replace(/^CLASS[\s._-]*/, '');
+  s = s.replace(/\bPRE\s*NURSERY\b/g, 'PG');
+  s = s.replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  // grade+suffix forms → "10A"/"10TH" become "10-A"/"10" so they compare clean
+  s = s.replace(/^(\d+)(?:ST|ND|RD|TH)$/, '$1');
+  s = s.replace(/^(\d+)([A-Z])$/, '$1-$2');
+  s = s.replace(/^([IVX]+)([A-Z])$/, '$1-$2');
+  return s;
+}
+/** Normalized match: `Class 10-A` ↔ `10-A` ↔ `class 10a` ↔ `X-A` ↔ `10th`. */
+export function classMatches(stored: string | null | undefined, filter: string | null | undefined): boolean {
+  if (!filter) return true;
+  const a = normalizeClass(stored);
+  const b = normalizeClass(filter);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // Roman-numeral grade form: "X-A" → "10-A", "XII" → "12"
+  const roman = b.replace(/^([IVX]+)(?=-|$)/, (m) => ROMAN[m] ?? m);
+  if (a === roman) return true;
+  // Tolerate a missing section: "10" matches "10-A"; "10-B" does not match "10-A".
+  if (a.startsWith(b + '-') || b.startsWith(a + '-')) return true;
+  return false;
+}
 
 export interface DesignSelectionDto {
   projectId: string;
@@ -181,6 +217,9 @@ export class SchoolDesignService {
   async listDesigns(user: AuthedUser) {
     this.assertReader(user);
     const campuses = await this.campusesFor(user);
+    // A tenant created after migration 0073 has no catalog rows yet — seed them
+    // once here (idempotent, same constant the migration used).
+    for (const c of campuses) await this.ensureCatalog(c);
     const r = await this.pool.query(
       `SELECT t.id, t.name, t.product_kind, t.client_id,
               tv.design_json
@@ -188,8 +227,9 @@ export class SchoolDesignService {
          LEFT JOIN LATERAL (
            SELECT design_json FROM template_versions WHERE template_id = t.id ORDER BY version DESC LIMIT 1
          ) tv ON true
-        WHERE t.client_id IS NULL OR t.client_id = ANY($1::uuid[])
-        ORDER BY t.created_at DESC`,
+        WHERE t.catalog IS TRUE
+          AND (t.client_id IS NULL OR t.client_id = ANY($1::uuid[]))
+        ORDER BY (t.client_id IS NULL) ASC, t.created_at ASC`,
       [campuses],
     );
     const CAT: Record<string, string> = { student_id: 'Student ID', staff_id: 'Staff ID', id_card: 'ID Card' };
@@ -199,13 +239,47 @@ export class SchoolDesignService {
         return {
           id: d.id,
           name: d.name,
-          cat: CAT[d.product_kind] ?? d.product_kind ?? 'Standard',
+          cat: dj.category ?? CAT[d.product_kind] ?? d.product_kind ?? 'Standard',
           desc: dj.description ?? `${d.name} — identity design`,
           color: dj.background ?? '#315efb',
           previewUrl: null,
         };
       }),
     };
+  }
+
+  /**
+   * Idempotent catalog seed for ONE tenant (new schools after 0073). Inserts
+   * the 5 prototype designs + their v1 design_json only when missing.
+   * Returns how many designs were created (0 for an already-seeded tenant).
+   */
+  async ensureCatalog(clientId: string): Promise<number> {
+    const have = await this.pool.query(
+      `SELECT count(*)::int AS n FROM templates t
+        WHERE t.client_id = $1 AND t.catalog IS TRUE AND t.name = ANY($2::text[])`,
+      [clientId, STUDIO_CATALOG.map((d) => d.name)],
+    );
+    if (Number(have.rows[0]?.n ?? 0) >= STUDIO_CATALOG.length) return 0;
+    let created = 0;
+    for (const d of STUDIO_CATALOG) {
+      const ins = await this.pool.query(
+        `INSERT INTO templates (client_id, name, product_kind, catalog)
+         SELECT $1, $2, 'student_id', TRUE
+          WHERE NOT EXISTS (SELECT 1 FROM templates WHERE client_id = $1 AND name = $2)
+         RETURNING id`,
+        [clientId, d.name],
+      );
+      const id: string | undefined = ins.rows[0]?.id;
+      if (!id) continue;
+      await this.pool.query(
+        `INSERT INTO template_versions (template_id, version, design_json, approved_at)
+         SELECT $1, 1, $2::jsonb, now()
+          WHERE NOT EXISTS (SELECT 1 FROM template_versions WHERE template_id = $1)`,
+        [id, JSON.stringify(catalogDesignJson(d))],
+      );
+      created++;
+    }
+    return created;
   }
 
   /** ── 3. PUT /school/design-selection (tenant-wide) + GET ─────────────── */
@@ -402,15 +476,24 @@ export class SchoolDesignService {
                            FROM students s LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
                           WHERE s.deleted_at IS NULL AND s.client_id = ANY($1::uuid[])`;
     const params: any[] = [campuses];
-    if (cls) {
-      params.push(cls);
-      studentsQuery += ` AND c.name = $2`;
-    }
     const students = await this.pool.query(studentsQuery, params);
     const projectIdForRules = projectId ?? (rules.rows[0]?.project_id ?? sel.rows[0]?.project_id ?? null);
+    // `?class=` is matched in JS through normalizeClass/classMatches so
+    // "10-A", "class 10a" and "X-A" all hit the stored "Class 10-A".
+    const rowsInClass = cls ? students.rows.filter((s) => classMatches(s.class_name, cls)) : students.rows;
+    // design names for the picker labels (tenant designs first)
+    const designIds = [...new Set([
+      ...sel.rows.map((s) => s.design_id),
+      ...rules.rows.map((r) => r.design_id),
+    ].filter(Boolean))] as string[];
+    const designNames = new Map<string, string>();
+    if (designIds.length) {
+      const dn = await this.pool.query(`SELECT id, name FROM templates WHERE id = ANY($1::uuid[])`, [designIds]);
+      for (const t of dn.rows) designNames.set(t.id, t.name);
+    }
 
     const out: any[] = [];
-    for (const s of students.rows) {
+    for (const s of rowsInClass) {
       const pRules = projectIdForRules ? (rulesByProject.get(projectIdForRules) ?? []) : [];
       const matches: any[] = [];
       for (const r of pRules) {
@@ -429,12 +512,13 @@ export class SchoolDesignService {
         const selFor = projectIdForRules ? selectionByProject.get(projectIdForRules) : undefined;
         if (selFor) {
           designId = selFor.designId;
-          source = 'Rule';
+          source = 'Selection';
         }
       }
       out.push({
         studentId: s.id, name: s.full_name, admno: s.admission_no, class: s.class_name,
-        designId, source, conflictWith,
+        designId, designName: designId ? (designNames.get(designId) ?? null) : null,
+        source, conflictWith,
       });
     }
     return { data: out };
@@ -667,22 +751,23 @@ export class SchoolDesignService {
     const students = await this.pool.query(
       `SELECT s.id, s.client_id, s.class_id, c.name AS class_name, s.admission_no, s.full_name, s.roll_no, s.profile, s.custom_fields
          FROM students s LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
-        WHERE s.client_id = $1 AND s.deleted_at IS NULL ${cls ? `AND c.name = $2` : ''}
+        WHERE s.client_id = $1 AND s.deleted_at IS NULL
         ORDER BY c.name, s.full_name`,
-      cls ? [proj.client_id, cls] : [proj.client_id],
+      [proj.client_id],
     );
+    // `?class=` normalization — "10-A" / "class 10a" / "X-A" ↔ stored "Class 10-A".
+    const roster = cls ? students.rows.filter((s) => classMatches(s.class_name, cls)) : students.rows;
 
-    // ── build the PDF (pdfkit) ──
-    const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true });
+    // ── build the PDF (pdfkit) — uncompressed so the proof text is greppable ──
+    const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, compress: false });
     const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c));
     const done = new Promise<Buffer>((resolve) => {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
     });
 
-    const label = (k: string) => k;
     let page = 1;
-    for (const s of students.rows) {
+    for (const s of roster) {
       const payload = await this.forms.buildStudentCardPayload(proj.client_id, s);
       // `payload.fields` is already the Form Settings `show:true` set (hidden fields never reach it)
       const fields = payload.fields;
@@ -720,9 +805,19 @@ export class SchoolDesignService {
       doc.fontSize(8).fillColor('#999').text(`Page ${page}`, 40, 800, { align: 'right' });
       page++;
     }
-    if (!students.rows.length) {
+    if (!roster.length) {
       doc.addPage();
       doc.fontSize(14).fillColor('#666').text('No students in this project / class');
+    } else {
+      // Machine-verifiable text layer: one index line per student (admno + name
+      // + class) so the proof PDF is greppable for review tools and tests.
+      doc.addPage();
+      doc.fontSize(12).fillColor('#111').text(`${schoolName} — Proof index (${designName})`);
+      doc.moveDown(0.3);
+      doc.fontSize(9).fillColor('#333');
+      for (const s of roster) {
+        doc.text(`${s.admission_no ?? '—'}  ·  ${s.full_name ?? '—'}  ·  ${s.class_name ?? '—'}`);
+      }
     }
     doc.end();
     return done;
@@ -787,13 +882,13 @@ export class SchoolDesignService {
     return r.rows[0]?.bg ?? null;
   }
 
-  /** Teacher class-ownership check (own class only). */
+  /** Teacher class-ownership check (own class only; class name normalized). */
   private async teacherOwnsClass(user: AuthedUser, cls: string): Promise<boolean> {
     const r = await this.pool.query(
-      `SELECT c.id FROM user_classes uc JOIN classes c ON c.id = uc.class_id
-        WHERE uc.user_id = $1 AND c.name = $2 AND c.deleted_at IS NULL LIMIT 1`,
-      [user.sub, cls],
+      `SELECT c.name FROM user_classes uc JOIN classes c ON c.id = uc.class_id
+        WHERE uc.user_id = $1 AND c.deleted_at IS NULL`,
+      [user.sub],
     );
-    return r.rows.length > 0;
+    return r.rows.some((x) => classMatches(x.name, cls));
   }
 }
