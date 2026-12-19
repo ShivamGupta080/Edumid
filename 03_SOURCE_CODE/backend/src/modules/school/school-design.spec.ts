@@ -146,6 +146,15 @@ function pool(st: ReturnType<typeof state>) {
       if (params[0] === DESIGN || params[0] === DESIGN2) return { rows: [{ id: params[0] }], rowCount: 1 };
       return { rows: [{ id: DESIGN }], rowCount: 1 };
     }
+    if (sql.includes('FROM project_design_instances pdi') && sql.includes('template_versions tv')) {
+      return {
+        rows: [
+          { id: 'inst-1', design_id: DESIGN, design_name: 'Doraemon Fun', scope: { classes: ['Class 10-A'] }, status: 'proof_pending', version: 1, created_at: '2026-12-20T00:00:00Z', proofs_count: 2, locked: false },
+          { id: 'inst-2', design_id: DESIGN2, design_name: 'Classic Blue', scope: {}, status: 'proof_locked', version: 2, created_at: '2026-12-20T00:00:01Z', proofs_count: 3, locked: true },
+        ],
+        rowCount: 2,
+      };
+    }
     if (sql.includes('FROM template_versions')) {
       return { rows: [{ design_json: { background: '#315efb' }, version: 1 }], rowCount: 1 };
     }
@@ -439,8 +448,41 @@ describe('SchoolDesignService — studio (PR3)', () => {
     const list = await s.listChanges(principal);
     expect(list.data).toHaveLength(1);
     const d = await s.decideChange(principal, c.data.id, { decision: 'approve', note: 'approved' });
-    expect(d.data.status).toBe('approve');
+    expect(d.data.status).toBe('approved');
+    // the STORE is also canonical: the row is written 'approved', never 'approve'
+    expect(st.changes.find((x) => x.id === c.data.id)?.status).toBe('approved');
     expect(st.selections.find((x) => x.project_id === PROJ)?.design_id).toBe(DESIGN2);
+  });
+
+  it('change request: an OLD verbatim `approve` row still reads back as `approved` (normalised, never mutated)', async () => {
+    const st = state();
+    // seed a row written before the normalisation fix (status stored verbatim)
+    st.changes.push({ id: 'cccccccc-4ddd-4eee-8fff-200000000001', project_id: PROJ, design_id: DESIGN2, reason: 'legacy row', status: 'approve', created_at: '2026-12-19T00:00:00Z' });
+    const s = svc(st);
+    const list = await s.listChanges(principal);
+    expect(list.data).toHaveLength(1);
+    expect(list.data[0].status).toBe('approved');
+    // the stored value is NOT rewritten on read (read is pure)
+    expect(st.changes[0].status).toBe('approve');
+  });
+
+  it('project instances: GET /school/design-projects/:id/instances returns the shape with design + proofsCount + locked', async () => {
+    const st = state();
+    const s = svc(st);
+    const r = await s.projectInstances(principal, PROJ);
+    expect(r.data).toHaveLength(2);
+    expect(r.data[0]).toMatchObject({ designId: DESIGN, designName: 'Doraemon Fun', status: 'proof_pending', version: 1, proofsCount: 2, locked: false });
+    expect(r.data[1]).toMatchObject({ designId: DESIGN2, designName: 'Classic Blue', status: 'proof_locked', version: 2, proofsCount: 3, locked: true });
+    expect(r.data[0]).toHaveProperty('id');
+    expect(r.data[0]).toHaveProperty('createdAt');
+  });
+
+  it('project instances: foreign project → 404 PROJECT_NOT_FOUND; teacher (reader) allowed', async () => {
+    const st = state();
+    const s = svc(st);
+    await expect(s.projectInstances(principal, 'f1f1f1f1-1111-4111-8111-111111111111')).rejects.toMatchObject({ response: { code: 'PROJECT_NOT_FOUND' } });
+    const r = await s.projectInstances(teacher, PROJ);
+    expect(r.data).toHaveLength(2);
   });
 
   it('history returns design.* audit + change entries', async () => {

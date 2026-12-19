@@ -43,6 +43,12 @@ export class SchoolDesignController {
   @RequireScope('client')
   projects(@Req() req: any) { return this.design.listProjects(req.user as AuthedUser); }
 
+  @Get('school/design-projects/:id/instances')
+  @RequireScope('client')
+  projectInstances(@Req() req: any, @Param('id') id: string) {
+    return this.design.projectInstances(req.user as AuthedUser, id);
+  }
+
   @Get('school/designs')
   @RequireScope('client')
   designs(@Req() req: any) { return this.design.listDesigns(req.user as AuthedUser); }

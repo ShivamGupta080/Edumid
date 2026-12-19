@@ -398,3 +398,27 @@ describe('BW2 KPI enrichment', () => {
     expect(r.meta).toMatchObject({ dueDateAvailable: false });
   });
 });
+
+describe('SchoolDataService.proofs — Design Studio enrichment', () => {
+  const principal = { sub: 'user-p', role: 'school_admin', client: 'c1', vendor: null } as any;
+
+  it('adds designName from the project active selection; student fields stay an honest null', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM proofs p') ? [
+        { id: 'pf1', status: 'sent', version: 3, created_at: '2026-12-20T00:00:00Z', design_name: 'Doraemon Fun' },
+        { id: 'pf2', status: 'draft', version: 1, created_at: '2026-12-19T00:00:00Z', design_name: null },
+      ] : undefined),
+    ]);
+    const s = new SchoolDataService(pool as unknown as Pool);
+    (s as any).resolveReadCampuses = jest.fn().mockResolvedValue(['c1']);
+    const r = await s.proofs(principal);
+    expect(r.data).toHaveLength(2);
+    expect(r.data[0]).toMatchObject({ id: 'pf1', status: 'sent', version: 3, designName: 'Doraemon Fun', studentId: null, studentName: null, admissionNo: null });
+    // no active selection → designName honest null
+    expect(r.data[1]).toMatchObject({ designName: null });
+    // the SQL joins design_selections + templates (verified, not just shape)
+    const proofCall = pool.calls.find((c: any) => c.sql.includes('FROM proofs p'));
+    expect(proofCall.sql).toContain('LEFT JOIN design_selections ds');
+    expect(proofCall.sql).toContain('LEFT JOIN templates t');
+  });
+});

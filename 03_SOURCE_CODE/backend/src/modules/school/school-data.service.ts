@@ -1940,14 +1940,24 @@ export class SchoolDataService {
     }
   }
 
-  /** GET /school/proofs — the caller's own school card proofs (newest first). */
+  /** GET /school/proofs — the caller's own school card proofs (newest first).
+   *
+   *  Design Studio gap fix: each row now carries `designName` (resolved from
+   *  the project's ACTIVE design_selection → templates, honest null when the
+   *  project has none) plus `studentId` / `studentName` / `admissionNo` which
+   *  are NULL because the `proofs` table has NO per-student linkage — they are
+   *  project-level proofs. Never fabricate a student for a project proof.
+   */
   async proofs(user: AuthedUser) {
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
-      `SELECT p.id, p.status, p.version, p.created_at
+      `SELECT p.id, p.status, p.version, p.created_at,
+              t.name AS design_name
          FROM proofs p
          JOIN projects pr ON pr.id = p.project_id
+         LEFT JOIN design_selections ds ON ds.project_id = p.project_id AND ds.active
+         LEFT JOIN templates t ON t.id = ds.design_id
         WHERE pr.client_id = ANY($1::uuid[]) AND pr.deleted_at IS NULL
         ORDER BY p.created_at DESC`,
       cf.params,
@@ -1958,6 +1968,10 @@ export class SchoolDataService {
         status: p.status,
         version: p.version,
         createdAt: p.created_at,
+        designName: p.design_name ?? null,
+        studentId: null,
+        studentName: null,
+        admissionNo: null,
       })),
     };
   }

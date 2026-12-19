@@ -37,6 +37,19 @@ const STUDIO_READER_ROLES = ['teacher', 'staff'] as const;
 const RULE_OPS = ['in', 'eq', 'neq', 'has', 'empty'] as const;
 
 /**
+ * Normalise a design_change_requests.status for the READ side. The column was
+ * once written with the raw decision ('approve' / 'reject'); the schema's
+ * declared vocabulary is 'pending | approved | rejected'. Old rows must still
+ * read as the canonical value, so both are mapped here — 'pending' passes
+ * through untouched. Never mutate the stored value on read.
+ */
+function normalizeChangeStatus(s: string | null | undefined): string {
+  if (s === 'approve') return 'approved';
+  if (s === 'reject') return 'rejected';
+  return s ?? 'pending';
+}
+
+/**
  * Class-name normalization — the roster stores names like "Class 10-A" while
  * clients send "10-A", "class 10a" or "X-A". Strip the `Class` prefix, upper-
  * case, collapse separators and map Roman numerals (the prototype's PG..12th
@@ -209,6 +222,44 @@ export class SchoolDesignService {
         due: null,
         stat: `${p.card_count} cards`,
         locked: p.locked === true,
+      })),
+    };
+  }
+
+  /** ── 1b. GET /school/design-projects/:id/instances ───────────────────── */
+  async projectInstances(user: AuthedUser, projectId: string) {
+    this.assertReader(user);
+    await this.assertProjectInScope(user, projectId);
+    const r = await this.pool.query(
+      `SELECT pdi.id,
+              tv.template_id AS design_id,
+              t.name AS design_name,
+              pdi.applicability AS scope,
+              pdi.status,
+              pdi.instance_revision AS version,
+              pdi.created_at,
+              (SELECT count(*)::int FROM design_proof_revisions dpr WHERE dpr.instance_id = pdi.id) AS proofs_count,
+              (pdi.status = 'proof_locked'
+               OR EXISTS(SELECT 1 FROM design_proof_revisions dpr
+                          WHERE dpr.instance_id = pdi.id AND dpr.status IN ('locked','printed'))) AS locked
+         FROM project_design_instances pdi
+         JOIN template_versions tv ON tv.id = pdi.template_version_id
+         JOIN templates t ON t.id = tv.template_id
+        WHERE pdi.project_id = $1
+        ORDER BY pdi.instance_revision ASC`,
+      [projectId],
+    );
+    return {
+      data: r.rows.map((x) => ({
+        id: x.id,
+        designId: x.design_id,
+        designName: x.design_name,
+        scope: x.scope ?? {},
+        status: x.status,
+        version: x.version,
+        proofsCount: Number(x.proofs_count ?? 0),
+        locked: x.locked === true,
+        createdAt: x.created_at,
       })),
     };
   }
@@ -647,7 +698,7 @@ export class SchoolDesignService {
         WHERE ${where} ORDER BY dcr.created_at DESC`,
       params,
     );
-    return { data: r.rows };
+    return { data: r.rows.map((x) => ({ ...x, status: normalizeChangeStatus(x.status) })) };
   }
 
   async decideChange(user: AuthedUser, id: string, dto: DecideChangeDto) {
@@ -674,10 +725,10 @@ export class SchoolDesignService {
     }
     await this.pool.query(
       `UPDATE design_change_requests SET status=$2, decision_note=$3, decided_by=$4, decided_at=now() WHERE id=$1`,
-      [id, dto.decision, dto.note ?? null, user.sub],
+      [id, dto.decision === 'approve' ? 'approved' : 'rejected', dto.note ?? null, user.sub],
     );
     await this.audit(user, `design.change.${dto.decision}`, `change:${id}`, c.client_id, {});
-    return { data: { id, status: dto.decision } };
+    return { data: { id, status: dto.decision === 'approve' ? 'approved' : 'rejected' } };
   }
 
   /** ── 9. GET /school/design-history?projectId= ───────────────────────── */
@@ -710,7 +761,7 @@ export class SchoolDesignService {
       at: a.created_at, actor: a.actor ?? '—', action: a.action.replace(/^design\./, ''), detail: `${a.action} · ${a.target}`,
     }));
     for (const ch of changes.rows) {
-      out.push({ at: ch.created_at, actor: ch.actor ?? '—', action: `change.${ch.status}`, detail: ch.reason });
+      out.push({ at: ch.created_at, actor: ch.actor ?? '—', action: `change.${normalizeChangeStatus(ch.status)}`, detail: ch.reason });
     }
     out.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
     return { data: out.slice(0, 100) };
