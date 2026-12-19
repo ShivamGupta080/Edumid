@@ -1,20 +1,18 @@
-import { Controller, Get, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 
 /**
- * Teacher console (teacher role app) — read-only endpoints. All routes are
- * client-scoped (ScopeGuard) and bound to the caller's own school; a teacher
- * never sees another school's data. Real-or-honest-empty for each section.
+ * Teacher console (teacher role app). All routes are client-scoped
+ * (ScopeGuard) and bound to the caller's own school; wherever a class exists
+ * the service additionally enforces the caller's `user_classes` assignment, so
+ * a teacher only ever reads/writes their OWN assigned classes (C24 · BR-046).
  *
- * D-74: these are SCHOOL-WIDE reads, so each is ALSO permission-gated. A
- * `student`/`parent` token is client-scoped too, and before this gate it reached
- * the campus roster, the proof/reprint queues, the school ticket list and the
- * pending-correction list (other students' old/new PII) with a 200. The keys
- * used are ones the `teacher` role already holds (the principal / coordinator /
- * VP hold them where applicable), so no new grant and no migration — only the
- * missing check. `profile` and `notifications` stay ungated: they resolve the
- * caller's OWN row.
+ * D-74: the school-wide reads are ALSO permission-gated. A `student`/`parent`
+ * token is client-scoped too, and before this gate it reached the campus
+ * roster, the proof/reprint queues, the school ticket list and the
+ * pending-correction list (other students' old/new PII) with a 200. `profile`
+ * and `notifications` stay ungated: they resolve the caller's OWN row.
  */
 @Controller('teacher')
 export class TeacherController {
@@ -27,7 +25,7 @@ export class TeacherController {
     return this.teacher.profile(req.user);
   }
 
-  /** GET /api/teacher/classes — the teacher's assigned classes. */
+  /** GET /api/teacher/classes — the teacher's assigned classes + live counts. */
   @Get('classes')
   @RequireScope('client')
   @RequirePermission('student.view')
@@ -43,6 +41,23 @@ export class TeacherController {
     return this.teacher.students(req.user);
   }
 
+  /** POST /api/teacher/students/:id/verify — record data verification (C24). */
+  @Post('students/:id/verify')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.edit')
+  async verifyStudent(@Req() req: any, @Param('id') id: string) {
+    return this.teacher.verifyStudent(req.user, id);
+  }
+
+  /** GET /api/teacher/students/:id/card-events — BW3 card stage history. */
+  @Get('students/:id/card-events')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async cardEvents(@Req() req: any, @Param('id') id: string) {
+    return this.teacher.cardEvents(req.user, id);
+  }
+
   /** GET /api/teacher/subjects — honest empty (no teacher-subject table). */
   @Get('subjects')
   @RequireScope('client')
@@ -51,15 +66,15 @@ export class TeacherController {
     return this.teacher.subjects();
   }
 
-  /** GET /api/teacher/timetable — honest empty (no timetable table). */
+  /** GET /api/teacher/timetable — the caller's own week (class_timetable). */
   @Get('timetable')
   @RequireScope('client')
   @RequirePermission('student.view')
-  async timetable() {
-    return this.teacher.timetable();
+  async timetable(@Req() req: any) {
+    return this.teacher.timetable(req.user);
   }
 
-  /** GET /api/teacher/verify-queue — proofs awaiting review. */
+  /** GET /api/teacher/verify-queue — students awaiting data verification. */
   @Get('verify-queue')
   @RequireScope('client')
   @RequirePermission('proof.review')
@@ -67,7 +82,7 @@ export class TeacherController {
     return this.teacher.verifyQueue(req.user);
   }
 
-  /** GET /api/teacher/proof-queue — in-flight proofs for the school. */
+  /** GET /api/teacher/proof-queue — class-scoped in-flight proofs. */
   @Get('proof-queue')
   @RequireScope('client')
   @RequirePermission('proof.review')
@@ -75,7 +90,24 @@ export class TeacherController {
     return this.teacher.proofQueue(req.user);
   }
 
-  /** GET /api/teacher/reprint-queue — reprint requests for the school. */
+  /** GET /api/teacher/proofs/:id — one class-scoped proof + review trail. */
+  @Get('proofs/:id')
+  @RequireScope('client')
+  @RequirePermission('proof.review')
+  async proofDetail(@Req() req: any, @Param('id') id: string) {
+    return this.teacher.proofDetail(req.user, id);
+  }
+
+  /** POST /api/teacher/proofs/:id/review — class-scoped proof review (C36). */
+  @Post('proofs/:id/review')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('proof.review')
+  async reviewProof(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.reviewProof(req.user, id, body ?? {});
+  }
+
+  /** GET /api/teacher/reprint-queue — class-scoped reprint requests (C25). */
   @Get('reprint-queue')
   @RequireScope('client')
   @RequirePermission('student.card.send_print')
@@ -83,12 +115,20 @@ export class TeacherController {
     return this.teacher.reprintQueue(req.user);
   }
 
-  /** GET /api/teacher/corrections — correction requests for this teacher/school. */
+  /** GET /api/teacher/corrections — corrections in the caller's classes. */
   @Get('corrections')
   @RequireScope('client')
   @RequirePermission('student.edit')
   async corrections(@Req() req: any) {
     return this.teacher.corrections(req.user);
+  }
+
+  /** GET /api/teacher/reports — real class aggregates for the Reports screen. */
+  @Get('reports')
+  @RequireScope('client')
+  @RequirePermission('report.view_scoped')
+  async reports(@Req() req: any) {
+    return this.teacher.reports(req.user);
   }
 
   /** GET /api/teacher/notifications — the teacher's in-app notifications. */

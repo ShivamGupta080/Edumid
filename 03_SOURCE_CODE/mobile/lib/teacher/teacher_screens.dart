@@ -30,6 +30,125 @@ String _dayName(DateTime d) =>
 String _schoolDay(DateTime d) =>
     d.weekday <= 5 ? _dayName(d) : 'Mon';
 
+/// `HH:MM:SS` (Postgres `time`) → `HH:MM`; honest `—` for a missing value.
+String _hhmm(dynamic v) {
+  final s = '${v ?? ''}'.trim();
+  if (s.isEmpty || s == 'null') return '\u2014';
+  return s.length >= 5 ? s.substring(0, 5) : s;
+}
+
+/// Shared "Request Correction" sheet — the ONE implementation used by the
+/// student detail, the verify queue and the proof screen (no duplicate
+/// widget). Posts the real `POST /corrections` (`raisedByRole: 'teacher'`);
+/// the backend keeps the class scope and the C24 teacher-review rule.
+/// Returns true when a request was actually created.
+Future<bool> teacherCorrectionSheet(
+  BuildContext context,
+  Api api,
+  List<Map<String, dynamic>> students, {
+  String? presetStudentId,
+}) async {
+  if (students.isEmpty) {
+    showBlockedDialog(
+        context,
+        'Request Correction',
+        'No student is in your assigned classes yet, and a correction request '
+        'is always tied to one student.');
+    return false;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  var studentId = presetStudentId ?? '${students.first['id']}';
+  final field = ValueNotifier<String>('Photo');
+  final noteC = TextEditingController();
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Request Correction',
+              style: TextStyle(
+                  fontSize: M3Type.section, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          if (students.length > 1)
+            DropdownButtonFormField<String>(
+              value: studentId,
+              isExpanded: true,
+              items: [
+                for (final s in students)
+                  DropdownMenuItem(
+                      value: '${s['id']}',
+                      child: Text('${s['name'] ?? s['id']}')),
+              ],
+              onChanged: (v) => studentId = v ?? studentId,
+              decoration: const InputDecoration(labelText: 'Student'),
+            )
+          else
+            Text('${students.first['name'] ?? students.first['id']}',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          ValueListenableBuilder<String>(
+            valueListenable: field,
+            builder: (_, v, __) => DropdownButtonFormField<String>(
+              value: v,
+              items: const [
+                DropdownMenuItem(value: 'Photo', child: Text('Photo')),
+                DropdownMenuItem(value: 'Name', child: Text('Name')),
+                DropdownMenuItem(value: 'DOB', child: Text('Date of birth')),
+                DropdownMenuItem(value: 'Guardian', child: Text('Guardian')),
+                DropdownMenuItem(
+                    value: 'Parent mobile', child: Text('Parent mobile')),
+                DropdownMenuItem(
+                    value: 'Blood group', child: Text('Blood group')),
+                DropdownMenuItem(value: 'Address', child: Text('Address')),
+              ],
+              onChanged: (nv) => field.value = nv ?? v,
+              decoration: const InputDecoration(labelText: 'Field'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: noteC,
+            maxLines: 2,
+            decoration: const InputDecoration(
+                labelText: 'Note', hintText: 'What is wrong?'),
+          ),
+          const SizedBox(height: 14),
+          PrButton('Send request',
+              icon: Icons.send_outlined,
+              onTap: () => Navigator.of(ctx).pop(true)),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return false;
+  try {
+    await api.raiseCorrection(
+      studentId: studentId,
+      field: field.value,
+      note: noteC.text.trim(),
+      raisedByRole: 'teacher',
+      faultParty: 'student',
+    );
+    messenger.showSnackBar(const SnackBar(
+        content: Text(
+            'Correction request raised — it goes to the class teacher review '
+            '(C24).')));
+    return true;
+  } catch (e) {
+    messenger.showSnackBar(
+        SnackBar(content: Text('Correction request failed: $e')));
+    return false;
+  }
+}
+
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A. Dashboard / Home
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -42,6 +161,10 @@ class TeacherHomeScreen extends StatelessWidget {
     required this.proofPending,
     this.live = false,
     this.overview,
+    this.classes = const [],
+    this.students = const [],
+    this.notifs = const [],
+    this.timetable = const [],
   });
 
   /// Route opener (navigates to attendance/students/verify/proof/...).
@@ -49,6 +172,15 @@ class TeacherHomeScreen extends StatelessWidget {
   final int attPending;
   final int verPending;
   final int proofPending;
+
+  /// Live collections the host loaded from the teacher contract:
+  /// `GET /teacher/classes`, `/teacher/students`, `/teacher/notifications`
+  /// (`data.notifications`) and `/teacher/timetable`. Empty = honest empty
+  /// (no sample row is ever substituted).
+  final List<dynamic> classes;
+  final List<dynamic> students;
+  final List<dynamic> notifs;
+  final List<dynamic> timetable;
 
   /// True when the backend responded (overview live); false = sample fallback.
   final bool live;
@@ -76,11 +208,38 @@ class TeacherHomeScreen extends StatelessWidget {
     return (s is String && s.trim().isNotEmpty) ? s : '\u2014';
   }
 
-  int get _todayCount => TData.assignedClasses.length;
-  int get _inScope => TData.inScope.length;
-  int get _missPhoto => TData.inScope
-      .where((s) => '${s['photoStatus']}'.toLowerCase().contains('pending'))
+  int get _todayCount => classes.length;
+  int get _inScope => students.length;
+  int get _missPhoto => students
+      .where((s) => s is Map && '${s['photo'] ?? ''}' == 'Pending')
       .length;
+
+  /// Today's live timetable rows mapped to the prototype's
+  /// `[start, end, class, section, subject, room]` row shape. No configured
+  /// rows = empty list (the card renders the honest empty line).
+  List<List<String>> get _todayRows {
+    final today = DateTime.now().weekday; // 1=Mon..7=Sun (Dart) == day_of_week
+    final rows = <List<String>>[];
+    for (final r in timetable) {
+      if (r is! Map) continue;
+      if (int.tryParse('${r['dayOfWeek']}') != today) continue;
+      String t(dynamic v) {
+        final s = '${v ?? ''}';
+        return s.length >= 5 ? s.substring(0, 5) : s;
+      }
+
+      final cls = '${r['className'] ?? ''}';
+      rows.add([
+        t(r['startTime']),
+        t(r['endTime']),
+        cls,
+        '',
+        '${r['subject'] ?? ''}',
+        '${r['room'] ?? ''}'.isEmpty ? '\u2014' : '${r['room']}',
+      ]);
+    }
+    return rows;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,13 +250,13 @@ class TeacherHomeScreen extends StatelessWidget {
             ? 'Good afternoon'
             : 'Good evening';
     final dateStr = _fmtDate(now);
-    final dayDone = TData.assignedClasses
-        .where((c) => c['attendance'] != 'Pending')
+    final dayDone = classes
+        .where((c) => c is Map && c['attendance'] != 'Pending')
         .length;
-    final dayPct = TData.assignedClasses.isEmpty
+    final dayPct = classes.isEmpty
         ? 0
-        : (dayDone / TData.assignedClasses.length * 100).round();
-    final tt = TData.tt[_schoolDay(now)]!;
+        : (dayDone / classes.length * 100).round();
+    final tt = _todayRows;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -155,13 +314,29 @@ class TeacherHomeScreen extends StatelessWidget {
         SectionCard(
           children: [
             for (final r in tt) _ttRow(context, r),
+            if (tt.isEmpty)
+              Text(
+                'No timetable configured for today — class_timetable has no '
+                'row for this weekday in your classes.',
+                style: TextStyle(
+                    fontSize: M3Type.small,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
           ],
         ),
         SectionHead('Notifications', marginTop: 18),
         const SizedBox(height: 6),
         SectionCard(
           children: [
-            for (final n in TData.notifs.take(3)) _notifRow(context, n),
+            if (notifs.isEmpty)
+              Text(
+                'No notifications yet.',
+                style: TextStyle(
+                    fontSize: M3Type.small,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            for (final n in notifs.take(3))
+              if (n is Map) _notifRow(context, Map<String, dynamic>.from(n)),
           ],
         ),
       ],
@@ -283,11 +458,13 @@ class TeacherHomeScreen extends StatelessWidget {
         PrProgress(value: pct.toDouble()),
         const SizedBox(height: 8),
         Text(
-          pending > 0
-              ? '$done/${TData.assignedClasses.length} classes taken \u00b7 '
-                  '$pending attendance pending'
-              : '${TData.assignedClasses.length}/${TData.assignedClasses.length} '
-                  'classes done for today',
+          classes.isEmpty
+              ? 'No classes assigned to you yet.'
+              : pending > 0
+                  ? '$done/${classes.length} classes taken \u00b7 '
+                      '$pending attendance pending'
+                  : '${classes.length}/${classes.length} '
+                      'classes done for today',
           style: TextStyle(
             fontSize: M3Type.small,
             color: cs.onSurfaceVariant,
@@ -549,7 +726,7 @@ class TeacherClassesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = classes.isEmpty ? TData.assignedClasses : classes;
+    final list = classes;
     final count = list.length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -560,6 +737,17 @@ class TeacherClassesScreen extends StatelessWidget {
             'respect your permissions.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
+        if (list.isEmpty)
+          SectionCard(
+            children: [
+              Text(
+                'No class is assigned to you yet. Ask the school admin to '
+                'assign a class — only assigned classes appear here (BR-046).',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
         for (var i = 0; i < list.length; i++) ...[
           _classTile(context, list[i], i),
           const SizedBox(height: 10),
@@ -571,15 +759,16 @@ class TeacherClassesScreen extends StatelessWidget {
   Widget _classTile(BuildContext context, dynamic c, int i) {
     final cs = Theme.of(context).colorScheme;
     final m = (c is Map) ? c.cast<String, dynamic>() : <String, dynamic>{};
-    final cls = '${m['cls'] ?? m['name'] ?? m['classScope'] ?? '10A'}';
-    final sec = '${m['sec'] ?? 'A'}';
-    final total = '${m['total'] ?? 7}';
+    final cls = '${m['cls'] ?? m['name'] ?? m['classScope'] ?? '\u2014'}'
+        .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+    final sec = '${m['sec'] ?? '\u2014'}';
+    final total = '${m['total'] ?? '\u2014'}';
     final att = '${m['attendance'] ?? 'Pending'}';
-    final photos = '${m['photos'] ?? 'Complete'}';
-    final verification = '${m['verification'] ?? 'Pending'}';
-    final proof = '${m['proof'] ?? 'Pending'}';
-    final classTeacher = '${m['classTeacher'] ?? TData.name}';
-    final subjectTeacher = '${m['subjectTeacher'] ?? 'Maths \u00b7 Statistics'}';
+    final photos = '${m['photos'] ?? '\u2014'}';
+    final verification = '${m['verification'] ?? '\u2014'}';
+    final proof = '${m['proof'] ?? '\u2014'}';
+    final classTeacher = '${m['classTeacher'] ?? '\u2014'}';
+    final subjectTeacher = '${m['subjectTeacher'] ?? '\u2014'}';
 
     return SectionCard(
       flat: false,
@@ -709,15 +898,34 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
   String _filter = 'All';
 
   List<Map<String, dynamic>> get _students {
-    // Prefer live rows when the backend returned them.
+    // Live rows only — `GET /teacher/students` is class-scoped on the server;
+    // no sample roster is ever substituted (an unassigned teacher gets []).
     final live = widget.liveStudents;
-    if (live != null && live.isNotEmpty) {
-      return [
-        for (final r in live)
-          if (r is Map) r.cast<String, dynamic>(),
-      ];
-    }
-    return TData.inScope;
+    if (live == null) return const [];
+    return [
+      for (final r in live)
+        if (r is Map) _normStudent(r),
+    ];
+  }
+
+  /// `GET /teacher/students` returns `className: "Class 10-A"`; the prototype
+  /// roster wants `cls: "10"` + `sec: "A"` and `photo` as a status word.
+  static Map<String, dynamic> _normStudent(Map r) {
+    final m = r.cast<String, dynamic>();
+    final raw = '${m['className'] ?? m['cls'] ?? ''}'
+        .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+    final dash = raw.lastIndexOf('-');
+    return <String, dynamic>{
+      ...m,
+      'cls': dash > 0 ? raw.substring(0, dash) : (raw.isEmpty ? '\u2014' : raw),
+      'sec': dash > 0 ? raw.substring(dash + 1) : '${m['sec'] ?? '\u2014'}',
+      'adm': '${m['admissionNo'] ?? m['adm'] ?? '\u2014'}',
+      'roll': '${m['rollNo'] ?? m['roll'] ?? '\u2014'}',
+      'photoStatus': '${m['photo'] ?? m['photoStatus'] ?? '\u2014'}',
+      'proofStatus': '${m['proof'] ?? m['proofStatus'] ?? '\u2014'}',
+      'guardian': '${m['guardian'] ?? '\u2014'}',
+      'phone': '${m['parentMobile'] ?? m['phone'] ?? '\u2014'}',
+    };
   }
 
   List<Map<String, dynamic>> get _filtered {
@@ -858,8 +1066,8 @@ class TeacherStudentDetailScreen extends StatefulWidget {
 /// fullName, rollNo, gender, guardian, bloodGroup, status, className) — parent
 /// phone/address/DOB and the photo/proof workflow statuses are intentionally
 /// NOT projected, so they render the honest em-dash '—', never a sample value.
-/// Verify-data / Request-correction stay honest-blocks (no teacher-scoped
-/// endpoint exists for either).
+/// Verify-data (`POST /teacher/students/:id/verify`) and Request-correction
+/// (`POST /corrections`) are real wires — both are class-scoped server-side.
 class _TeacherStudentDetailScreenState
     extends State<TeacherStudentDetailScreen> {
   Map<String, dynamic>? _s;
@@ -868,6 +1076,25 @@ class _TeacherStudentDetailScreenState
   bool _busy = false;
 
   String get _id => widget.studentId;
+
+  /// POST /teacher/students/:id/verify — real class-scoped verification.
+  Future<void> _verify() async {
+    final api = widget.api;
+    if (api == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await api.teacherVerifyStudent(_id);
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Student data marked as verified.')));
+      await _load();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Verify failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   String _v(dynamic v) => (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
 
   @override
@@ -890,7 +1117,7 @@ class _TeacherStudentDetailScreenState
       _error = null;
     });
     try {
-      final rows = await api.schoolStudents();
+      final rows = await api.teacherStudents();
       Map<String, dynamic>? found;
       for (final r in rows) {
         if (r is Map && '${r['id']}' == _id) {
@@ -1163,13 +1390,13 @@ class _TeacherStudentDetailScreenState
               _perm(context, Icons.block_outlined, 'Change admission no.',
                   'Not permitted', err: true),
               _perm(context, Icons.fact_check_outlined, 'Verify data',
-                  'Not permitted (no teacher endpoint)', err: true),
+                  'Permitted \u2014 class-scoped'),
               _perm(context, Icons.badge_outlined, 'Verify proof',
-                  'Not permitted (no teacher endpoint)', err: true),
+                  'Permitted \u2014 class-scoped review (C36)'),
               _perm(context, Icons.gavel_outlined, 'Approve final proof',
                   'Not permitted (unless delegated)', err: true),
               _perm(context, Icons.priority_high_outlined, 'Request correction',
-                  'Not permitted (no teacher endpoint)', err: true),
+                  'Permitted \u2014 class-scoped (C24)'),
               _perm(context, Icons.delete_outline, 'Soft delete', 'Permitted'),
               _perm(context, Icons.delete_forever_outlined, 'Permanent delete',
                   'Not permitted', err: true),
@@ -1186,13 +1413,15 @@ class _TeacherStudentDetailScreenState
               onTap: _busy ? null : _softDelete),
           const SizedBox(height: 8),
           PrButton('Verify data', icon: Icons.fact_check_outlined,
-              onTap: () => showBlockedDialog(context, 'Verify data',
-                  'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
+              onTap: _busy ? null : _verify),
           const SizedBox(height: 8),
           PrButton('Request correction',
               icon: Icons.priority_high_outlined, outlined: true,
-              onTap: () => showBlockedDialog(context, 'Request correction',
-                  'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+              onTap: _busy || widget.api == null
+                  ? null
+                  : () => teacherCorrectionSheet(
+                      context, widget.api!, [_s ?? {'id': _id}],
+                      presetStudentId: _id)),
         ],
       ),
     );
@@ -1325,7 +1554,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
       _error = null;
     });
     try {
-      final classes = await widget.api.schoolClasses();
+      final classes = await widget.api.teacherClasses();
       if (!mounted) return;
       setState(() {
         _classes = classes;
@@ -1624,6 +1853,26 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
+  String? _busy;
+
+  /// POST /teacher/students/:id/verify — real class-scoped verification
+  /// (`students.verified_at`); a student outside the caller's classes 404s.
+  Future<void> _verify(Map<String, dynamic> r) async {
+    final api = widget.api;
+    if (api == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = '${r['id']}');
+    try {
+      await api.teacherVerifyStudent('${r['id']}');
+      messenger.showSnackBar(SnackBar(
+          content: Text('${r['name'] ?? 'Student'} marked as verified.')));
+      await _load();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Verify failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
 
   @override
   void initState() {
@@ -1734,22 +1983,22 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
                 children: [
                   Row(
                     children: [
-                      Text('${r['id'] ?? '\u2014'}',
+                      Text('Adm ${r['admissionNo'] ?? r['adm'] ?? '\u2014'}',
                           style: TextStyle(
                               fontSize: M3Type.small,
                               fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant)),
                       const SizedBox(width: 8),
-                      PrPill('${r['status'] ?? '\u2014'}'),
+                      PrPill('${r['queueStatus'] ?? r['status'] ?? '\u2014'}'),
                     ],
                   ),
-                  Text('Project ${r['projectId'] ?? '\u2014'}',
+                  Text('${r['name'] ?? '\u2014'}',
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('Version ${r['version'] ?? '\u2014'} \u00b7 '
-                      '${_fmt('${r['createdAt'] ?? ''}')}',
+                  Text('${r['className'] ?? '\u2014'} \u00b7 '
+                      'completeness ${r['completeness'] ?? '\u2014'}%',
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
                 ],
@@ -1762,12 +2011,13 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
           spacing: 8,
           children: [
             PrButton('Verify', icon: Icons.check, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Verify',
-                    'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
+                onTap: _busy == null ? () => _verify(r) : null),
             PrButton('Request Correction',
                 icon: Icons.priority_high_outlined, outlined: true,
-                onTap: () => showBlockedDialog(context, 'Request Correction',
-                    'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+                onTap: widget.api == null
+                    ? null
+                    : () => teacherCorrectionSheet(
+                        context, widget.api!, [r])),
           ],
         ),
       ],
@@ -1778,21 +2028,183 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// H. Proof Review
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherProofScreen extends StatelessWidget {
+class TeacherProofScreen extends StatefulWidget {
   const TeacherProofScreen({
     super.key,
     required this.onOpenStudent,
     required this.proofs,
     this.live = false,
+    this.api,
+    this.school,
+    this.students = const [],
+    this.onGotoVerify,
   });
   final void Function(String studentId) onOpenStudent;
   final List<dynamic> proofs;
   final bool live;
+  final Api? api;
+  final String? school;
+
+  /// Live `GET /teacher/students` rows — the student picker of the
+  /// "Request Correction" sheet (a correction is always per student).
+  final List<dynamic> students;
+  final VoidCallback? onGotoVerify;
+
+  @override
+  State<TeacherProofScreen> createState() => _TeacherProofScreenState();
+}
+
+class _TeacherProofScreenState extends State<TeacherProofScreen> {
+  late List<Map<String, dynamic>> _rows = _map(widget.proofs);
+  String? _busy;
+
+  static List<Map<String, dynamic>> _map(List<dynamic> src) => [
+        for (final p in src)
+          if (p is Map) p.cast<String, dynamic>(),
+      ];
+
+  @override
+  void didUpdateWidget(covariant TeacherProofScreen old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.proofs, widget.proofs)) _rows = _map(widget.proofs);
+  }
+
+  Future<void> _reload() async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final fresh = await api.teacherProofQueue();
+      if (!mounted) return;
+      setState(() => _rows = _map(fresh));
+    } catch (_) {
+      /* the card keeps its last known state; the action result is shown below */
+    }
+  }
+
+  /// POST /teacher/proofs/:id/review — real, class-scoped. The backend records
+  /// the decision in `proof_reviews` and returns `finalApproval:false`: the
+  /// final sign-off is the Principal's / a delegated approver's (C36/C89).
+  Future<void> _review(Map<String, dynamic> m, String decision) async {
+    final api = widget.api;
+    if (api == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = '${m['id']}');
+    try {
+      final res = await api.teacherReviewProof('${m['id']}', decision);
+      final finalBy = '${res['finalApprovalBy'] ?? 'principal'}'
+          .replaceAll('_', ' ');
+      messenger.showSnackBar(SnackBar(
+          content: Text(decision == 'approve'
+              ? 'Review recorded as approved. Final sign-off stays with the '
+                  '$finalBy (C36).'
+              : 'Changes requested. The proof goes back for revision.')));
+      await _reload();
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Proof review failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// Open → GET /teacher/proofs/:id (review trail + watermarked PDF).
+  Future<void> _open(Map<String, dynamic> m) async {
+    final api = widget.api;
+    if (api == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => FutureBuilder<Map<String, dynamic>>(
+        future: api.teacherProof('${m['id']}'),
+        builder: (ctx, snap) {
+          if (!snap.hasData) {
+            return const SizedBox(
+                height: 160,
+                child: Center(child: CircularProgressIndicator()));
+          }
+          final d = snap.data!;
+          final rev = (d['reviews'] is List) ? d['reviews'] as List : const [];
+          final cls = (d['classes'] is List) ? d['classes'] as List : const [];
+          final cs = Theme.of(ctx).colorScheme;
+          Widget kv(String k, String v) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    SizedBox(
+                        width: 110,
+                        child: Text(k,
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                color: cs.onSurfaceVariant))),
+                    Expanded(
+                        child: Text(v,
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                fontWeight: FontWeight.w600))),
+                  ],
+                ),
+              );
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text('Proof ${d['version'] ?? ''}',
+                  style: TextStyle(
+                      fontSize: M3Type.section,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              kv('Project', '${d['projectName'] ?? '\u2014'}'),
+              kv('Status', '${d['status'] ?? '\u2014'}'),
+              kv('Classes',
+                  cls.isEmpty ? '\u2014' : cls.map((c) => '${c['name']}').join(', ')),
+              kv('Watermarked PDF', '${d['watermarkedPdfUrl'] ?? '\u2014'}'),
+              const SizedBox(height: 10),
+              Text('Review trail',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              if (rev.isEmpty)
+                Text('No review recorded yet.',
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: cs.onSurfaceVariant))
+              else
+                for (final r in rev)
+                  if (r is Map)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                          '${r['decision']} \u00b7 ${r['reviewer_name'] ?? '\u2014'}'
+                          ' \u00b7 ${_fmt('${r['created_at'] ?? ''}')}'
+                          '${'${r['remarks'] ?? ''}'.isEmpty ? '' : '\n${r['remarks']}'}',
+                          style: TextStyle(fontSize: M3Type.small)),
+                    ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Request Correction → POST /corrections (real) with a student from the
+  /// teacher's own classes; the backend keeps the class scope.
+  /// Request Correction → the shared sheet, which posts the real
+  /// `POST /corrections` for a student inside the teacher's own classes.
+  Future<void> _requestCorrection() async {
+    final api = widget.api;
+    if (api == null) return;
+    await teacherCorrectionSheet(context, api, [
+      for (final s in widget.students)
+        if (s is Map && '${s['id'] ?? ''}'.isNotEmpty)
+          s.cast<String, dynamic>(),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final q = proofs.isEmpty ? TData.proofQueue : proofs;
+    final q = _rows;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1802,10 +2214,24 @@ class TeacherProofScreen extends StatelessWidget {
             'Principal or a delegated approver (C36).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (var i = 0; i < q.length; i++) ...[
-          _proofCard(context, q[i], i),
-          const SizedBox(height: 10),
-        ],
+        if (q.isEmpty)
+          PrEmpty(
+            icon: Icons.check_circle_outline,
+            title: 'No proofs pending',
+            sub: 'All assigned proofs are reviewed.',
+            action: widget.onGotoVerify == null
+                ? null
+                : TextButton.icon(
+                    onPressed: widget.onGotoVerify,
+                    icon: const Icon(Icons.fact_check_outlined, size: 18),
+                    label: const Text('Go to data verification'),
+                  ),
+          )
+        else
+          for (var i = 0; i < q.length; i++) ...[
+            _proofCard(context, q[i], i),
+            const SizedBox(height: 10),
+          ],
       ],
     );
   }
@@ -1813,10 +2239,15 @@ class TeacherProofScreen extends StatelessWidget {
   Widget _proofCard(BuildContext context, dynamic p, int i) {
     final cs = Theme.of(context).colorScheme;
     final m = (p is Map) ? p.cast<String, dynamic>() : <String, dynamic>{};
-    final sid = '${m['sid'] ?? 'st4'}';
-    final s = TData.byId(sid);
-    final version = '${m['version'] ?? 'v1'}';
-    final status = '${m['status'] ?? 'Pending'}';
+    final version = '${m['version'] ?? '\u2014'}';
+    final status = '${m['status'] ?? '\u2014'}';
+    final classes = '${m['classes'] ?? '\u2014'}';
+    final preview = <String, dynamic>{
+      'project': '${m['projectName'] ?? '\u2014'}',
+      'classes': classes,
+      'version': version,
+      'cards': 'CR80 front+back',
+    };
 
     return SectionCard(
       flat: false,
@@ -1843,7 +2274,7 @@ class TeacherProofScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('$version \u00b7 ${s['cls']}-${s['sec']}',
+                      Text('$version \u00b7 $classes',
                           style: TextStyle(
                               fontSize: M3Type.small,
                               fontWeight: FontWeight.w600,
@@ -1852,12 +2283,14 @@ class TeacherProofScreen extends StatelessWidget {
                       PrPill(status),
                     ],
                   ),
-                  Text('${s['name']} \u00b7 Adm ${s['adm']}',
+                  Text('${m['projectName'] ?? '\u2014'}',
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('${m['card'] ?? 'CR80 front+back'}',
+                  Text(
+                      '${_fmt('${m['createdAt'] ?? ''}')} \u00b7 '
+                      '${preview['cards']}',
                       style: TextStyle(
                           fontSize: M3Type.small,
                           color: cs.onSurfaceVariant)),
@@ -1867,28 +2300,39 @@ class TeacherProofScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        _cr80Preview(context, s),
+        _cr80Preview(context, preview),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (final l in const ['Photo', 'QR code', 'Data'])
+              Text(l,
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ],
+        ),
         const SizedBox(height: 12),
+        if (_busy == '${m['id']}')
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             PrActionChip('Open',
-                icon: Icons.open_in_new,
-                onTap: () => onOpenStudent(sid)),
+                icon: Icons.open_in_new, onTap: () => _open(m)),
             PrButton('Approve',
                 icon: Icons.check,
-                onTap: () => showBlockedDialog(context, 'Approve proof',
-                    'R-4: final proof approval is the Principal (C89)/vendor approver; the teacher verifies data/proof but does not approve (Not permitted unless delegated).'),
+                onTap: _busy == null ? () => _review(m, 'approve') : null,
                 expanded: false),
             PrButton('Reject',
                 icon: Icons.close, outlined: true, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Reject proof',
-                    'R-4: proof rejection is the Principal (C89)/vendor approver flow; the teacher does not reject (Not permitted unless delegated).')),
+                onTap: _busy == null ? () => _review(m, 'reject') : null),
             PrActionChip('Request Correction',
                 icon: Icons.priority_high_outlined,
-                onTap: () => showBlockedDialog(context, 'Request Correction',
-                    'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+                onTap: () => _requestCorrection()),
           ],
         ),
       ],
@@ -1935,7 +2379,7 @@ class TeacherProofScreen extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      TData.school,
+                      widget.school ?? '\u2014',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1964,10 +2408,10 @@ class TeacherProofScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _cfField('Student Name', '${s['name']}'),
-                      _cfField('Class & Section', '${s['cls']} ${s['sec']}'),
-                      _cfField('Roll Number', '${s['roll']}'),
-                      _cfField('Admission No.', '${s['adm']}'),
+                      _cfField('Project', '${s['project'] ?? '\u2014'}'),
+                      _cfField('Classes', '${s['classes'] ?? '\u2014'}'),
+                      _cfField('Version', '${s['version'] ?? '\u2014'}'),
+                      _cfField('Cards', '${s['cards'] ?? '\u2014'}'),
                     ],
                   ),
                 ),
@@ -2046,6 +2490,9 @@ class TeacherTimetableScreen extends StatefulWidget {
 }
 
 class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
+  /// Mon–Fri chip row (the prototype's `TData.days` labels, no data).
+  static const _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
   String _day = _schoolDay(DateTime.now());
   Map<String, dynamic>? _data;
   bool _loading = true;
@@ -2096,7 +2543,15 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
     final data = _data;
-    final rows = (data?['data'] is List) ? (data!['data'] as List) : const <dynamic>[];
+    final all = (data?['data'] is List) ? (data!['data'] as List) : const <dynamic>[];
+    // The backend returns `dayOfWeek` 1..7; show only the selected day.
+    final dayNo = _weekDays.indexOf(_day) + 1;
+    final rows = all
+        .where((r) =>
+            r is! Map ||
+            r['dayOfWeek'] == null ||
+            int.tryParse('${r['dayOfWeek']}') == dayNo)
+        .toList();
     final meta = data?['meta'];
     final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
     final emptyReason = reason.isEmpty
@@ -2111,7 +2566,7 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
         Wrap(
           spacing: 8,
           children: [
-            for (final d in TData.days)
+            for (final d in _weekDays)
               M3Chip(d,
                   selected: _day == d, onTap: () => setState(() => _day = d)),
           ],
@@ -2144,10 +2599,12 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
         ? r.map((e) => '$e').toList()
         : (r is Map
             ? [
-                '${r['start'] ?? '\u2014'}',
-                '${r['end'] ?? '\u2014'}',
-                '${r['class'] ?? r['classId'] ?? '\u2014'}',
-                '${r['section'] ?? '\u2014'}',
+                _hhmm(r['startTime'] ?? r['start']),
+                _hhmm(r['endTime'] ?? r['end']),
+                '${r['className'] ?? r['class'] ?? r['classId'] ?? '\u2014'}'
+                    .replaceFirst(
+                        RegExp(r'^Class\s+', caseSensitive: false), ''),
+                '${r['section'] ?? ''}',
                 '${r['subject'] ?? '\u2014'}',
                 '${r['room'] ?? '\u2014'}',
               ]

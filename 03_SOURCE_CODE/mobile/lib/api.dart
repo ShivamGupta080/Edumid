@@ -2021,6 +2021,43 @@ class Api {
   /// GET /teacher/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> teacherSocialCards() => _sectionMap('/teacher/social-cards');
 
+  /// GET /teacher/reports — the Reports screen's REAL class aggregates
+  /// (`studentsInScope`, `missingPhotos`, `unverified`, `proofsPending`,
+  /// `correctionsPending`, `perClass[{students,verified,completeness}]`,
+  /// `deadlines`). `meta.deadlinesAvailable:false` means no deadline table
+  /// exists yet — the screen says so instead of inventing deadlines.
+  Future<Map<String, dynamic>> teacherReports() => _sectionMap('/teacher/reports');
+
+  /// GET /teacher/proofs/:id — ONE class-scoped proof + its review trail.
+  /// A proof outside the caller's classes 404s (`PROOF_NOT_FOUND`).
+  Future<Map<String, dynamic>> teacherProof(String id) async {
+    final body = await _sectionMap('/teacher/proofs/$id');
+    final d = body['data'];
+    return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+  }
+
+  /// POST /teacher/proofs/:id/review `{decision:'approve'|'reject', note?}` —
+  /// the CLASS-SCOPED teacher proof review (C24/C36). The decision lands in
+  /// `proof_reviews` (`approved` / `changes_requested`); the response carries
+  /// `finalApproval:false` because the final sign-off stays the Principal's.
+  Future<Map<String, dynamic>> teacherReviewProof(String id, String decision,
+          {String? note}) =>
+      _schoolPost('/teacher/proofs/$id/review', {
+        'decision': decision,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      });
+
+  /// POST /teacher/students/:id/verify — record the class teacher's data
+  /// verification (`students.verified_at`). Class-scoped; a student outside the
+  /// caller's classes 404s (`STUDENT_NOT_FOUND`).
+  Future<Map<String, dynamic>> teacherVerifyStudent(String id) =>
+      _schoolPost('/teacher/students/$id/verify', <String, dynamic>{});
+
+  /// GET /teacher/students/:id/card-events — the BW3 ID-card stage history of
+  /// one student inside the caller's classes (class-scoped; foreign → 404).
+  Future<List<dynamic>> teacherCardEvents(String id) =>
+      _teacherList('/teacher/students/$id/card-events');
+
   /// GET /student/id-card/pdf?student_id= — a PARENT's ward digital copy.
   /// The service resolves the student strictly within the caller's school and
   /// blocks a student from reading another student's card (`?student_id=` 404).

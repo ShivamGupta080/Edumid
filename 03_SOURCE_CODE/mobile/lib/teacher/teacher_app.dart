@@ -68,10 +68,11 @@ class _TeacherAppState extends State<TeacherApp> {
   ];
 
   String _route = 'home';
-  String _studentId = 'st1';
+  String _studentId = '';
   String _classFilter = '';
   String _requestId = '';
-  int _productId = 1;
+  String _productId = '';
+  int _unread = 0;
   final List<String> _stack = [];
 
   // Live contract-backed collections (best-effort; empty -> TData fallback).
