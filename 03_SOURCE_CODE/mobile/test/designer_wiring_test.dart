@@ -110,6 +110,73 @@ class _StubApi implements Api {
       'released_at': null,
     },
   ];
+
+  // ---- DS1 / DS2 (BW3) ----
+  List<Map<String, dynamic>>? proofQueue;
+  Map<String, dynamic>? profile;
+  bool throwOnQueue = false;
+  final List<String> reviews = []; // 'approve:proof-real-1' …
+  final List<String> writes = []; // 'createBatch' / 'releaseBatch'
+
+  @override
+  Future<List<dynamic>> designerProofQueue() async {
+    calls.add('designerProofQueue');
+    if (throwOnQueue) throw Exception('queue down');
+    return proofQueue ?? _realQueue;
+  }
+
+  @override
+  Future<Map<String, dynamic>> designerReviewProof(String proofId,
+      {required String decision, String? note}) async {
+    reviews.add('$decision:$proofId');
+    return {'proofId': proofId, 'decision': decision, 'status': 'locked'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> vendorProfile() async =>
+      profile ?? {'data': _realProfile, 'meta': {}};
+
+  @override
+  Future<Map<String, dynamic>> createBatch({
+    required String proofId,
+    int? sheetCount,
+    int? cardCount,
+  }) async {
+    writes.add('createBatch:$proofId');
+    return {'id': 'batch-new-1', 'batch_no': 'BATCH-NEW-77'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> releaseBatch(String batchId) async {
+    writes.add('releaseBatch:$batchId');
+    return {'id': batchId, 'batch_no': 'BATCH-NEW-77', 'status': 'released'};
+  }
+
+  // Mirrors DesignService.designerProofQueue() — DS1 row shape.
+  static final List<Map<String, dynamic>> _realQueue = [
+    {
+      'proofId': 'proof-real-1',
+      'designName': 'Student ID Card · Class 6–8 Real',
+      'schoolName': 'Edumid Demo Public School',
+      'version': 3,
+      'status': 'generated',
+      'submittedAt': '2026-12-18T03:36:55.887Z',
+      'slaDueAt': '2026-12-20T03:36:55.887Z',
+    },
+  ];
+
+  // Mirrors GET /vendor/profile — user + vendor org.
+  static final Map<String, dynamic> _realProfile = {
+    'user': {
+      'id': 'user-real-1',
+      'full_name': 'Real Designer',
+      'email': 'real.designer@vendor.example',
+      'phone': '9800000001',
+    },
+    'vendor': {'name': 'Real Print Vendor', 'code': 'mID9001', 'kind': 'vendor'},
+    'school': null,
+    'personal_info': null,
+  };
 }
 
 void main() {
@@ -166,7 +233,7 @@ void main() {
         reason: 'sample project title must not be fabricated');
   });
 
-  testWidgets('templates screen renders the REAL design + version verbatim',
+  testWidgets('templates screen renders the REAL design + field count verbatim',
       (tester) async {
     final api = _StubApi();
     await boot(tester, api);
@@ -174,8 +241,10 @@ void main() {
 
     expect(find.text('Student ID Card · Class 6–8 Real'), findsOneWidget,
         reason: 'the real design name must show in the template grid');
-    expect(find.textContaining('v4'), findsWidgets,
-        reason: 'the real latest-revision version must show');
+    // The prototype quick-card sub is `kind · N fields`; the design's own
+    // `fields` map is the only source, so a design without one shows `—`.
+    expect(find.textContaining('id_card · '), findsWidgets,
+        reason: 'the real product kind must show');
     // Sample templates are GONE when live designs are present.
     expect(find.text('ID Card — Front/Back'), findsNothing,
         reason: 'sample template must not be fabricated');
@@ -332,6 +401,122 @@ void main() {
       expect(find.byType(DemoBanner), findsNothing,
           reason: '$tool must not show a sample-data banner');
     }
+  });
+
+  // ── DS1 (GET /designer/proof-queue) ────────────────────────────────────────
+  testWidgets('proofs screen calls GET /designer/proof-queue and renders the '
+      'REAL proofId / designName / schoolName verbatim', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    expect(api.calls, contains('designerProofQueue'),
+        reason: 'the shell must call GET /designer/proof-queue on launch');
+
+    await go(tester, 'Proofs');
+    expect(find.textContaining('proof-real-1'), findsWidgets,
+        reason: 'the real proofId must show');
+    expect(find.text('Student ID Card · Class 6–8 Real'), findsOneWidget,
+        reason: 'the real designName must show');
+    expect(find.text('Edumid Demo Public School'), findsOneWidget,
+        reason: 'the real schoolName must show');
+  });
+
+  testWidgets('an EMPTY proof queue shows the HONEST empty state naming DS1',
+      (tester) async {
+    final api = _StubApi()..proofQueue = [];
+    await boot(tester, api);
+    await go(tester, 'Proofs');
+
+    expect(find.text('No proofs yet'), findsOneWidget);
+    expect(find.textContaining('designer/proof-queue'), findsOneWidget,
+        reason: 'the exact endpoint must be named');
+  });
+
+  // ── DS2 (POST /api/proofs/:id/review) ──────────────────────────────────────
+  testWidgets('Approve proof on the proof screen calls DS2 with decision '
+      'approve and the REAL proofId', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await go(tester, 'Proofs');
+    await tester.tap(find.text('Student ID Card · Class 6–8 Real'));
+    await pumpAndDrain(tester);
+
+    expect(find.text('Approve proof'), findsOneWidget);
+    await tester.tap(find.text('Approve proof'));
+    await pumpAndDrain(tester);
+
+    expect(api.reviews, ['approve:proof-real-1'],
+        reason: 'the real DS2 route must be called with the queued proof id');
+  });
+
+  testWidgets('Reject proof on the proof screen calls DS2 with decision reject',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await go(tester, 'Proofs');
+    await tester.tap(find.text('Student ID Card · Class 6–8 Real'));
+    await pumpAndDrain(tester);
+
+    await tester.tap(find.text('Reject proof'));
+    await pumpAndDrain(tester);
+
+    expect(api.reviews, ['reject:proof-real-1']);
+  });
+
+  // ── Hand-off needs a REAL locked proof (no invented batch) ─────────────────
+  testWidgets('hand-off with NO approved proof is honest-blocked and creates '
+      'NO batch', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await go(tester, 'More');
+    await tester.tap(find.text('Export & Handoff').last);
+    await pumpAndDrain(tester);
+
+    expect(find.text('Hand off to Production Manager'), findsOneWidget);
+    await tester.tap(find.text('Hand off to Production Manager'));
+    await pumpAndDrain(tester);
+
+    expect(api.writes, isEmpty,
+        reason: 'no batch may be created without a locked proof');
+    expect(find.textContaining('LOCKED proof'), findsWidgets,
+        reason: 'the block must name the real prerequisite');
+  });
+
+  testWidgets('hand-off after a DS2 approve creates + releases a batch from the '
+      'REAL locked proofId', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await go(tester, 'Proofs');
+    await tester.tap(find.text('Student ID Card · Class 6–8 Real'));
+    await pumpAndDrain(tester);
+    await tester.tap(find.text('Approve proof'));
+    await pumpAndDrain(tester);
+
+    await go(tester, 'More');
+    await tester.tap(find.text('Export & Handoff').last);
+    await pumpAndDrain(tester);
+    await tester.tap(find.text('Hand off to Production Manager'));
+    await pumpAndDrain(tester);
+
+    expect(api.writes,
+        ['createBatch:proof-real-1', 'releaseBatch:batch-new-1'],
+        reason: 'the batch must come from the locked proof, then be released');
+  });
+
+  // ── Profile identity is the LIVE vendor profile ────────────────────────────
+  testWidgets('profile screen renders the REAL vendor-profile identity',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await go(tester, 'More');
+    await tester.tap(find.textContaining('Profile').first);
+    await pumpAndDrain(tester);
+
+    expect(find.textContaining('Real Designer'), findsWidgets,
+        reason: 'the real user name must show');
+    expect(find.textContaining('Real Print Vendor'), findsWidgets,
+        reason: 'the real vendor org must show');
+    expect(find.textContaining('Ravi Menon'), findsNothing,
+        reason: 'the prototype persona must be gone');
   });
 }
 

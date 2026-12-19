@@ -2155,4 +2155,125 @@ class Api {
   /// scope; the backend enforces school-authority + teacher-class scope and
   /// never a permanent delete from this surface). Returns true on 2xx.
   Future<bool> deleteStudent(String id) => _schoolDelete('/school/students/$id');
+
+  // ================= lane/designer (Designer / Pre-Press app) =================
+  // APPEND-ONLY block. The `designer` role is VENDOR-scoped (migration 0032), so
+  // the Designer app reads the vendor-scoped routes (auth-only @RequireScope
+  // ('vendor')) and the design module's vendor-scoped /api/* routes. The
+  // client-scoped instance/proof-lock cycle is NOT reachable by this role —
+  // those methods exist so the screen can make the real call and surface the
+  // honest 403 scope note instead of inventing a success.
+
+  /// GET /vendor/proofs — the vendor's REAL proofs (proof → project → client,
+  /// C53 owner OR servicing). `data` rows:
+  /// `{id, project_id, project_name, client_name, version, status,
+  ///   watermarked_pdf_url, created_at, updated_at}`; `data:null` +
+  /// `meta.reason` (no_proofs) = honest-empty. Throws on non-2xx.
+  Future<Map<String, dynamic>> vendorProofs() =>
+      _vendorEnvelope('/vendor/proofs');
+
+  /// GET /vendor/projects — the vendor's REAL projects (C53). Rows:
+  /// `{id, client_id, client_name, name, product_kind, status, created_at,
+  ///   updated_at}`; `data:null` + `meta.reason` (no_projects) = honest-empty.
+  Future<Map<String, dynamic>> vendorProjects() =>
+      _vendorEnvelope('/vendor/projects');
+
+  /// GET /vendor/overview — ONE aggregate of REAL counts:
+  /// `{clients, students, projects, open_orders, awaiting_confirm, in_production}`.
+  Future<Map<String, dynamic>> vendorOverview() =>
+      _vendorEnvelope('/vendor/overview');
+
+  /// GET /vendor/tickets — support tickets (complaints) assigned to this vendor.
+  /// `data:null` + `meta.reason` (no_tickets) = honest-empty.
+  Future<Map<String, dynamic>> vendorTickets() =>
+      _vendorEnvelope('/vendor/tickets');
+
+  /// POST /proofs/:proofId/review — record a proof review decision.
+  /// Vendor-scoped (photos/templates.controller `@RequireScope('vendor')`, no
+  /// permission key). `decision` is `approved` | `changes_requested`; `remarks`
+  /// optional. NOTE: this is the vendor-side QA record (proof_reviews,
+  /// append-only) — NOT the Principal's C36 sign-off, which stays on
+  /// POST /school/proofs/:id/sign-off. Throws on non-2xx (404 for a foreign id).
+  Future<Map<String, dynamic>> reviewProof(String proofId, String decision,
+          {String? remarks}) async {
+    final r = await _post('/proofs/$proofId/review', {
+      'decision': decision,
+      if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
+    });
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final j = jsonDecode(r.body);
+      final data = j is Map ? j['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (j is Map) return Map<String, dynamic>.from(j);
+    }
+    throw Exception('proofs/$proofId/review ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /api/proofs/:id/lock — lock a design proof revision (immutable).
+  /// CLIENT-scoped (`@RequireScope('client')`, design.proof.lock) so a
+  /// vendor-scoped `designer` token gets 403 — the Designer app calls it only
+  /// to report the honest scope result, never to fake a lock. Throws on non-2xx.
+  Future<Map<String, dynamic>> lockDesignProof(String proofId) =>
+      _schoolPost('/api/proofs/$proofId/lock', {});
+
+  /// POST /api/projects/:pid/instances — use a master design in a project.
+  /// CLIENT-scoped (`@RequireScope('client')`, design.instance.create) → 403 for
+  /// the vendor-scoped designer. Throws on non-2xx.
+  Future<Map<String, dynamic>> createDesignInstance(String projectId,
+          {required String templateDesignId}) =>
+      _schoolPost('/api/projects/$projectId/instances', {
+        'template_design_id': templateDesignId,
+      });
+
+  /// POST /api/instances/:id/proofs — generate a proof revision for an instance.
+  /// CLIENT-scoped (design.instance.proof.generate) → 403 for the designer.
+  Future<Map<String, dynamic>> generateInstanceProof(String instanceId,
+          {int? cardCount, Object? dataRef}) =>
+      _schoolPost('/api/instances/$instanceId/proofs', {
+        if (cardCount != null) 'card_count': cardCount,
+        if (dataRef != null) 'data_ref': dataRef,
+      });
+
+  /// GET /designer/proof-queue — the designer's proof review queue
+  /// (`{data:[{proofId, designName, schoolName, version, status, submittedAt,
+  /// slaDueAt}], meta:{count}}`). Requested from the backend wave (BW3); it is
+  /// NOT built yet, so this is STRICT: a non-2xx throws (404 route-missing
+  /// included) and the screen renders the honest blocked state naming the exact
+  /// missing route instead of an empty queue that looks like "no work".
+  Future<List<dynamic>> designerProofQueue() async {
+    final r = await _get('/designer/proof-queue');
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : body;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception(
+        'designer/proof-queue ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /api/proofs/:id/review — the DESIGNER review decision (BW3 · matrix
+  /// DS2). `decision` is `approve` | `reject`; `note` is optional. This is the
+  /// design-module route (design_proof_revisions), NOT the photo-proof route
+  /// `POST /proofs/:id/review` that [reviewProof] calls. `approve` runs the
+  /// same transition as proof lock (status `locked`, instance `proof_locked`);
+  /// `reject` sets status `rejected` + the note. Server errors surface
+  /// verbatim: 400 VALIDATION (bad decision), 400 ALREADY_REJECTED / 400
+  /// ALREADY_LOCKED (state), 403 NOT_AUTHORISED (non-vendor role), 404
+  /// PROOF_NOT_FOUND (another vendor's school → empty-not-leak).
+  Future<Map<String, dynamic>> designerReviewProof(String proofId,
+          {required String decision, String? note}) async {
+    final r = await _post('/api/proofs/$proofId/review', {
+      'decision': decision,
+      if (note != null && note.isNotEmpty) 'note': note,
+    });
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final j = jsonDecode(r.body);
+      final data = j is Map ? j['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (j is Map) return Map<String, dynamic>.from(j);
+    }
+    throw Exception(
+        'api/proofs/$proofId/review ${r.statusCode} ${_errText(r)}');
+  }
 }
