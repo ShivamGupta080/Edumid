@@ -2672,11 +2672,31 @@ export class SchoolDataService {
     const ttl = Math.min(Math.max(Number.isFinite(days) ? days : 7, 1), 90) * 24 * 60 * 60;
     const token = mintIdentityToken(studentId, row.client_id, 'parent', ttl);
     const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+    const url = `/api/v1/public/parent-profile/${token}`;
+    // Bind the minted token to the student's ONE `parent_links` row, so a later
+    // PATCH {label,note} (and the PUBLIC read of this very token) hits the same
+    // record. Degrades to "nothing stored" when 0070 is not applied yet — a mint
+    // must never fail because the caption store is missing.
+    let stored: Awaited<ReturnType<SchoolDataService['upsertParentLink']>> | null = null;
+    try {
+      stored = await this.upsertParentLink({
+        studentId,
+        clientId: String(row.client_id),
+        userId: user.sub,
+        tokenHash: tokenHash(token),
+        url,
+        expiresAt,
+      });
+    } catch {
+      stored = null;
+    }
     return {
       data: {
         token,
-        url: `/api/v1/public/parent-profile/${token}`,
-        expiresAt,
+        url: stored?.url ?? url,
+        expiresAt: stored?.expiresAt ?? expiresAt,
+        label: stored?.label ?? null,
+        note: stored?.note ?? null,
         studentId,
         studentName: row.full_name,
       },
@@ -2776,6 +2796,71 @@ export class SchoolDataService {
       hash = tokenHash(token);
       expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
     }
+    const saved = await this.upsertParentLink({
+      studentId,
+      clientId: String(row.client_id),
+      userId: user.sub,
+      tokenHash: hash,
+      url,
+      label,
+      note,
+      expiresAt,
+      hasLabel,
+      hasNote,
+    });
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'parent_link.saved', `student:${studentId}`, String(row.client_id),
+       JSON.stringify({
+         url: saved.url ?? url,
+         label: saved.label ?? label,
+         note: saved.note ?? note,
+         expires_at: saved.expiresAt ?? expiresAt,
+         reminted: hasExpiry,
+       })],
+    );
+    return {
+      data: {
+        studentId,
+        url: saved.url ?? url,
+        label: saved.label ?? label,
+        note: saved.note ?? note,
+        expiresAt: saved.expiresAt ?? expiresAt,
+        updatedAt: saved.updatedAt ?? new Date().toISOString(),
+        updatedBy: saved.updatedBy ?? user.sub,
+        // Only set on a re-mint — lets the client refresh the copied link.
+        token,
+      },
+    };
+  }
+
+  /**
+   * The ONE `parent_links` row per student (migration 0070). The POST mint and
+   * the PATCH save both write through here, so the PUBLIC read
+   * GET /public/parent-profile/:token resolves the very same record the school
+   * just saved. Unset columns keep their stored value (COALESCE / CASE): a
+   * label-only save never wipes the token, a re-mint never wipes the caption.
+   */
+  private async upsertParentLink(p: {
+    studentId: string;
+    clientId: string;
+    userId: string;
+    tokenHash?: string | null;
+    url?: string | null;
+    label?: string | null;
+    note?: string | null;
+    expiresAt?: string | null;
+    hasLabel?: boolean;
+    hasNote?: boolean;
+  }): Promise<{
+    url: string | null;
+    label: string | null;
+    note: string | null;
+    expiresAt: string | null;
+    updatedAt: string | null;
+    updatedBy: string | null;
+  }> {
     const saved = await this.pool.query(
       `INSERT INTO parent_links AS pl
          (student_id, client_id, token_hash, url, label, note, expires_at, created_by, updated_by, updated_at)
@@ -2788,34 +2873,18 @@ export class SchoolDataService {
          note       = CASE WHEN $10::boolean THEN EXCLUDED.note ELSE pl.note END,
          updated_by = EXCLUDED.updated_by,
          updated_at = now()
-       RETURNING student_id, url, label, note, expires_at, updated_at, updated_by`,
-      [studentId, row.client_id, hash, url, label, note, expiresAt, user.sub, hasLabel, hasNote],
+       RETURNING url, label, note, expires_at, updated_at, updated_by`,
+      [p.studentId, p.clientId, p.tokenHash ?? null, p.url ?? null, p.label ?? null,
+       p.note ?? null, p.expiresAt ?? null, p.userId, !!p.hasLabel, !!p.hasNote],
     );
-    const out = saved.rows[0] ?? {};
-    await this.pool.query(
-      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
-       VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [user.sub, 'parent_link.saved', `student:${studentId}`, String(row.client_id),
-       JSON.stringify({
-         url: out.url ?? url,
-         label: out.label ?? label,
-         note: out.note ?? note,
-         expires_at: out.expires_at ?? expiresAt,
-         reminted: hasExpiry,
-       })],
-    );
+    const row = (saved.rows[0] ?? {}) as Record<string, any>;
     return {
-      data: {
-        studentId,
-        url: out.url ?? url,
-        label: out.label ?? label,
-        note: out.note ?? note,
-        expiresAt: out.expires_at ?? expiresAt,
-        updatedAt: out.updated_at ?? new Date().toISOString(),
-        updatedBy: out.updated_by ?? user.sub,
-        // Only set on a re-mint — lets the client refresh the copied link.
-        token,
-      },
+      url: row.url ?? null,
+      label: row.label ?? null,
+      note: row.note ?? null,
+      expiresAt: row.expires_at ?? null,
+      updatedAt: row.updated_at ?? null,
+      updatedBy: row.updated_by ?? null,
     };
   }
 

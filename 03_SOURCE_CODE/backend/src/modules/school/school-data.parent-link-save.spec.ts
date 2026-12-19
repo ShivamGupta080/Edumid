@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { SchoolDataService } from './school-data.service';
 import { CardEventsService } from './card-events.service';
 import { StudentIdentityService } from '../student-identity/student-identity.service';
-import { mintIdentityToken } from '../student-identity/card-token';
+import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
 
 /**
  * PARENT-LINK SERVER-SIDE SAVE (migration 0070 `parent_links`).
@@ -68,6 +68,10 @@ function pool(st: ReturnType<typeof state>) {
     if (sql.includes('FROM user_campuses')) return { rows: [{ client_id: CID }], rowCount: 1 };
     if (sql.includes('FROM clients WHERE id = $1')) return { rows: [{ id: CID }], rowCount: 1 };
     if (sql.includes('FROM users WHERE id')) return { rows: [{ client_id: CID }], rowCount: 1 };
+    if (sql.includes('SELECT s.id, s.client_id, s.full_name, s.profile')) {
+      // POST /school/students/:id/parent-link — the mint's student lookup.
+      return { rows: st.student ? [st.student] : [], rowCount: st.student ? 1 : 0 };
+    }
     if (sql.includes('SELECT id, client_id, full_name, profile, profile_locked_at')) {
       return { rows: st.student ? [st.student] : [], rowCount: st.student ? 1 : 0 };
     }
@@ -101,10 +105,13 @@ function pool(st: ReturnType<typeof state>) {
     }
     if (sql.includes('INSERT INTO audit_events')) return { rows: [], rowCount: 1 };
     if (sql.includes('FROM parent_links')) {
-      const [, sid] = params as any[];
-      const hit = st.link && st.link.token_hash === params[0] && sid === SID ? st.link : null;
+      // ONE row per student — resolved by student_id (client_id is the 2nd param).
+      const [sid] = params as any[];
+      const hit = st.link && sid === SID ? st.link : null;
       return {
-        rows: hit ? [{ url: hit.url, label: hit.label, note: hit.note, updated_at: hit.updated_at }] : [],
+        rows: hit
+          ? [{ token_hash: hit.token_hash, url: hit.url, label: hit.label, note: hit.note, updated_at: hit.updated_at }]
+          : [],
         rowCount: hit ? 1 : 0,
       };
     }
@@ -228,5 +235,57 @@ describe('parent-link save — PATCH /school/students/:id/parent-link + public r
     await expect(svc.saveParentLink(principal, SID, { expiresInDays: 7 })).rejects.toMatchObject({
       response: { code: 'PARENT_CONTACT_MISSING' },
     });
+  });
+
+  // ── live gap (lead's :3110 probe): POST mint → PATCH {label,note} only ──
+  it('POST mint → PATCH {label,note} only → PUBLIC page shows the caption + stored url/expiry', async () => {
+    const st = state();
+    const svc = new SchoolDataService(pool(st), cardEventsSpy());
+    const minted: any = await svc.parentLink(principal, SID, { expiresInDays: 7 });
+    expect(minted.data.token).toMatch(/\./);
+    // the mint itself binds the ONE parent_links row (token hash stored)
+    expect(st.link?.token_hash).toHaveLength(64);
+
+    const saved: any = await svc.saveParentLink(principal, SID, { label: 'Papa ka link', note: 'Demo note' });
+    expect(saved.data.url).toBe(`/api/v1/public/parent-profile/${minted.data.token}`);
+    expect(saved.data.expiresAt).toBeTruthy();
+    expect(saved.data.label).toBe('Papa ka link');
+    expect(saved.data.note).toBe('Demo note');
+
+    const pub: any = await new StudentIdentityService(pool(st), {} as any).getPublicParentProfile(minted.data.token);
+    expect(pub.data.label).toBe('Papa ka link');
+    expect(pub.data.note).toBe('Demo note');
+    expect(pub.data.link).toMatchObject({ label: 'Papa ka link', note: 'Demo note', url: saved.data.url });
+  });
+
+  it('label-only save on a never-minted record (token_hash NULL) still shows on the public page', async () => {
+    const token = mintIdentityToken(SID, CID, 'parent', 86400);
+    const st = state();
+    const svc = new SchoolDataService(pool(st), cardEventsSpy());
+    await svc.saveParentLink(principal, SID, { label: 'Caption only' });
+    expect(st.link?.token_hash).toBeNull();
+    const pub: any = await new StudentIdentityService(pool(st), {} as any).getPublicParentProfile(token);
+    expect(pub.data.label).toBe('Caption only');
+  });
+
+  it('re-mint invalidates the PREVIOUS token on the public page; the new token keeps the caption', async () => {
+    const oldToken = mintIdentityToken(SID, CID, 'parent', 86400);
+    const st = state({
+      link: {
+        token_hash: tokenHash(oldToken),
+        url: `/api/v1/public/parent-profile/${oldToken}`,
+        label: 'kept',
+        note: null,
+        expires_at: null,
+        updated_at: '2026-12-01T00:00:00.000Z',
+        updated_by: UID,
+      },
+    });
+    const svc = new SchoolDataService(pool(st), cardEventsSpy());
+    const out: any = await svc.saveParentLink(principal, SID, { expiresInDays: 3 });
+    const ident = new StudentIdentityService(pool(st), {} as any);
+    expect(await ident.getPublicParentProfile(oldToken)).toBeNull();
+    const fresh: any = await ident.getPublicParentProfile(out.data.token);
+    expect(fresh.data.label).toBe('kept');
   });
 });
