@@ -286,7 +286,11 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       }
     }
     // §D-021: DOB is mandatory for students — it derives the login password.
-    if ((_c['dob']?.text.trim() ?? '').isEmpty) {
+    // Only enforced while "View settings" keeps the field visible: a hidden
+    // field cannot be typed, so demanding it would dead-end the form.
+    final dobField = _fsByKey(fs.student, 'dob');
+    if ((dobField == null || dobField.on) &&
+        (_c['dob']?.text.trim() ?? '').isEmpty) {
       setState(() => _error = 'Date of birth is required (student login password).');
       return;
     }
@@ -338,7 +342,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         'guardian': father.isNotEmpty ? father : mother,
         'bloodGroup': _c['blood']?.text.trim() ?? '',
         // §D-021: DOB derives the login password (DDMMYYYY); parentMobile is the login identifier.
-        'dob': _c['dob']!.text.trim(),
+        // Sent only when the field exists — a hidden DOB is never a `!` crash.
+        if ((_c['dob']?.text.trim() ?? '').isNotEmpty)
+          'dob': _c['dob']!.text.trim(),
         'parentMobile': phoneDigits(_c['pphone']?.text.trim() ?? ''),
         if (_classId != null) 'classId': _classId,
         ...dto,

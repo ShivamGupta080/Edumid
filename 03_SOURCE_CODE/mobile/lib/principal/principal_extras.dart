@@ -10,6 +10,7 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'card_stage_times.dart';
 import 'open_link_factory.dart';
+import 'principal_formsettings.dart';
 import 'principal_widgets.dart';
 
 /// DATA & DOCUMENTS (datahome): school-wide data overview — a faithful port of
@@ -481,6 +482,39 @@ String nextStageLabel(CardJourney j) {
       j.next;
 }
 
+/// "View settings" (owner rename of the prototype's Form Settings button) —
+/// the profile fields the ID-card surfaces render, mapped to the SHARED
+/// Form-Settings document (`fields.student[].on`, the same document the Add /
+/// Edit student forms read).
+///
+///   (tracker key the card/popup checks, FormSettings student key, label)
+///
+/// `contact` is the tracker's word for the document's `pphone` (Parent phone).
+const List<(String, String, String)> kViewSettingsFields = <(String, String, String)>[
+  ('cls', 'cls', 'Class / Section'),
+  ('father', 'father', 'Father'),
+  ('blood', 'blood', 'Blood group'),
+  ('dob', 'dob', 'Date of birth'),
+  ('mother', 'mother', 'Mother'),
+  ('contact', 'pphone', 'Contact'),
+  ('address', 'address', 'Address'),
+];
+
+/// Is this Form-Settings student field ON (shown)? A key the document does not
+/// carry is shown — the document's own default.
+bool fsFieldOn(FormSettings? doc, String key) {
+  for (final f in doc?.student ?? const <FsField>[]) {
+    if (f.k == key) return f.on;
+  }
+  return true;
+}
+
+/// The tracker-side hidden set derived from a Form-Settings document.
+Set<String> viewHiddenFields(FormSettings? doc) => <String>{
+      for (final (tKey, fsKey, _) in kViewSettingsFields)
+        if (!fsFieldOn(doc, fsKey)) tKey,
+    };
+
 /// Prototype photo lightbox — `openPhoto(id)` (final 1140-1160) + `.lightbox`
 /// CSS (361-368): `position:fixed;inset:0;background:rgba(12,10,20,.92)`,
 /// `.lb-av` `min(72vw,300px)` circle, `.lb-nm` 18px/700 white, `.lb-id` 13px
@@ -671,10 +705,27 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   // Prototype "Need action" pill (`data-tog="need"`) — honest derivation: a
   // student needs action while fields are still missing (no separate flag).
   bool _needOnly = false;
-  // Prototype Form Settings (`data-top="formsettings"`): per-device choice of
-  // which profile fields the detail card shows. Session-scoped (the prototype
-  // keeps it in localStorage; there is no server route for it).
+  // "View settings" (owner rename; the prototype's `data-top="formsettings"`
+  // button): which profile fields the detail card, the detail popup and the
+  // Add/Edit forms render. Driven by the SHARED Form-Settings document
+  // (`fields.student[].on`) — the same document `NewStudentScreen` and
+  // `patchStudentProfile` read, so a toggle here really changes those forms.
+  // Source of truth: GET /school/forms/students — LIVE on :3110 (probe
+  // 2026-12-19: 200, `data.fields[]` flat key/show + `data.settings` nested
+  // k/on). The write is `PUT /school/forms/students` with
+  // `{settings:{fields:[flat]}}` (the nested document is rejected 400
+  // INVALID_SETTINGS). Only if that read fails does the sheet fall back to the
+  // device document — and it SAYS SO in its subtitle, never a fake "saved".
   final Set<String> _hiddenFields = <String>{};
+  FormSettings? _fsDoc;
+  bool _fsServer = false;
+  String? _fsNote;
+  // The server's FLAT projection (`{key,label,type,show,required,locked,options}`)
+  // kept verbatim so a toggle PUTs the whole campus field list back without
+  // dropping the keys this sheet does not show. `custom`/`admn` round-trip too.
+  List<Map<String, dynamic>> _fsFlat = const <Map<String, dynamic>>[];
+  List<dynamic>? _fsCustom;
+  String? _fsAdmn;
   // 'detail' | 'compact'. OWNER RULING 2026-12-18: the DEFAULT view is the
   // COMPACT LIST (`idcard_tracking_final.html` opens on the list; the detail
   // card is reached by a row tap, a `?student=` deep-link or the "Detailed
@@ -744,12 +795,120 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     });
   }
 
+  /// Load the "View settings" document once: the SERVER copy
+  /// (`GET /school/forms/students`) when the route exists, else the device
+  /// document the Add/Edit forms already use. `_hiddenFields` is derived from
+  /// `fields.student[].on`; `_fsNote` keeps the real failure text so the sheet
+  /// subtitle can state the truth instead of pretending it saved.
+  Future<void> _loadViewSettings() async {
+    FormSettings? doc;
+    var server = false;
+    String? note;
+    var flat = <Map<String, dynamic>>[];
+    List<dynamic>? custom;
+    String? admn;
+    try {
+      final raw = await widget.api.schoolFormSettings('students');
+      final settings =
+          (raw['settings'] as Map?)?.cast<String, dynamic>() ?? raw;
+      doc = FormSettings.fromJson(settings);
+      // Keep the server's FLAT projection verbatim — it is the write contract,
+      // and it carries keys this sheet does not render (photo/aadhaar/…).
+      flat = ((raw['fields'] as List?) ?? const [])
+          .map((e) => (e as Map).cast<String, dynamic>())
+          .toList();
+      custom = raw['custom'] as List?;
+      // `admn` (admission mode) lives inside the settings document.
+      admn = (settings['admn'] ?? raw['admn']) as String?;
+      server = true;
+    } catch (e) {
+      note = e.toString().replaceFirst('Exception: ', '');
+      doc = await FormSettingsStore.load();
+    }
+    if (!mounted) return;
+    setState(() {
+      _fsDoc = doc;
+      _fsServer = server;
+      _fsNote = note;
+      _fsFlat = flat;
+      _fsCustom = custom;
+      _fsAdmn = admn;
+      _hiddenFields
+        ..clear()
+        ..addAll(viewHiddenFields(doc));
+    });
+  }
+
+  /// One "View settings" toggle: flips `fields.student[].on` in the shared
+  /// document, persists the device copy (so Add/Edit follow immediately) and
+  /// PUTs `PUT /school/forms/students` when the server copy is the live source.
+  /// A failed PUT is surfaced and the sheet switches back to the honest
+  /// device-only state — the toggle is never reported as server-saved.
+  Future<void> _setViewField(String trackerKey, String fsKey, String label,
+      bool show) async {
+    final doc = _fsDoc ?? FormSettings.defaults();
+    var found = false;
+    for (final f in doc.student) {
+      if (f.k == fsKey) {
+        f.on = show;
+        found = true;
+      }
+    }
+    if (!found) doc.student.add(FsField(k: fsKey, label: label, on: show));
+    setState(() {
+      _fsDoc = doc;
+      show ? _hiddenFields.remove(trackerKey) : _hiddenFields.add(trackerKey);
+    });
+    await FormSettingsStore.save(doc);
+    if (!_fsServer) return;
+    // The server's write contract is the FLAT projection: flip `show` on the
+    // matching key and PUT the whole list back (keys this sheet never shows are
+    // preserved, so nothing else on the campus form changes).
+    final flat = _fsFlat
+        .map((f) => Map<String, dynamic>.from(f))
+        .toList(growable: true);
+    var hit = false;
+    for (final f in flat) {
+      if (f['key'] == fsKey) {
+        f['show'] = show;
+        hit = true;
+      }
+    }
+    if (!hit) {
+      flat.add({
+        'key': fsKey,
+        'label': label,
+        'type': 'text',
+        'show': show,
+        'required': false,
+        'locked': false,
+        'options': <dynamic>[],
+      });
+    }
+    try {
+      await widget.api.saveSchoolFormFields('students', flat,
+          custom: _fsCustom, admn: _fsAdmn);
+      if (!mounted) return;
+      setState(() {
+        _fsFlat = flat;
+        _fsNote = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _fsServer = false;
+        _fsNote = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
     _loadShipments();
     _restoreFilter();
+    _loadViewSettings();
   }
 
   /// GET /client/shipments — the school's own deliveries (real shipment source
@@ -807,7 +966,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     final updated = await patchStudentProfile(context, widget.api, m,
         onSubmitting: () {
       if (mounted) setState(() => _savingEdit.add(id));
-    });
+    }, hidden: _hiddenFields);
     if (!mounted) return;
     setState(() => _savingEdit.remove(id));
     if (updated != null) {
@@ -1730,10 +1889,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         OutlinedButton.icon(
           onPressed: _sortFilterSheet,
           icon: const Icon(Icons.tune, size: 16),
-          label: Text(_sortLabel,
+          // Prototype `.pill-btn[data-top="sortfilter"]` label (final header):
+          // "Sort & Filter" — the sheet holds the sort + stage filters.
+          label: const Text('Sort & Filter',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12)),
+              style: TextStyle(fontSize: 12)),
           style: OutlinedButton.styleFrom(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1741,10 +1902,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        // Prototype `.trk-bulk[data-top="formsettings"]` — which profile
-        // fields the detail card shows (device-scoped, no server route).
+        // Prototype `.trk-bulk[data-top="formsettings"]` → "View settings" —
+        // which profile fields the card, popup and Add/Edit forms render.
         Tooltip(
-          message: 'Form settings',
+          message: 'View settings',
           child: IconButton.filledTonal(
             onPressed: _formSettingsSheet,
             icon: const Icon(Icons.view_agenda_outlined, size: 18),
@@ -1798,8 +1959,6 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     'incomplete': 'Incomplete first',
     'name': 'Name (A–Z)',
   };
-
-  String get _sortLabel => _sorts[_sort] ?? 'Sort by';
 
   /// `FILTERS` (idcard_data.js:90-99) — the owner-declared FINAL stage-filter
   /// set: 8 keys with live counts (`countFor`). `Active` / `Inactive` /
@@ -1985,6 +2144,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(c == null ? '\u2014' : '$c',
+                      // Stable hook: the count is its own text node
+                      // (prototype `<span class="jc">`).
+                      key: ValueKey('jc-${f.$1}'),
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -2039,9 +2201,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                       runSpacing: 7,
                       children: [
                         for (final e in _sorts.entries)
+                          // `.mini-btn` (final 337) + `.mini-btn.on` (358): the
+                          // selected chip only changes container/border/text —
+                          // the prototype adds NO check glyph here.
                           mini(e.value,
                               selected: _sort == e.key,
-                              icon: _sort == e.key ? Icons.check : null,
                               onTap: () => set(() => _sort = e.key)),
                       ],
                     ),
@@ -2086,20 +2250,20 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Prototype Form Settings (`data-top="formsettings"`) — which profile
-  /// fields the detail card renders. Device/session scoped: the prototype
-  /// stores it in localStorage and the backend has no route for it, so this is
-  /// honestly session-only (not persisted, not sent to the server).
+  /// "View settings" — which profile fields the ID-card surfaces render.
+  ///
+  /// Bound to the SHARED Form-Settings document (`fields.student[].on`), the
+  /// same document `NewStudentScreen` (Add student) and `patchStudentProfile`
+  /// (Edit) read — so a toggle here really changes those forms too.
+  ///
+  /// Truth in the subtitle: `GET /school/forms/students` is LIVE on the backend
+  /// lane (probe :3110 2026-12-19 → 200 with `data.fields[]` flat key/show +
+  /// `data.settings` nested k/on) and every toggle is a real
+  /// `PUT /school/forms/students {settings:{fields:[flat]}}` → 200 (probed:
+  /// blood/dob `show:false` persisted, `updatedAt` bumped, restored). If the
+  /// read fails the sheet falls back to the device document and says so, naming
+  /// the server's own error.
   Future<void> _formSettingsSheet() async {
-    const fields = <(String, String)>[
-      ('cls', 'Class / Section'),
-      ('father', 'Father'),
-      ('blood', 'Blood group'),
-      ('dob', 'Date of birth'),
-      ('mother', 'Mother'),
-      ('contact', 'Contact'),
-      ('address', 'Address'),
-    ];
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -2107,6 +2271,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         return StatefulBuilder(builder: (ctx, setSheet) {
+          final note = _fsNote ?? '';
           return SafeArea(
             child: ListView(
               shrinkWrap: true,
@@ -2115,7 +2280,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Form settings',
+                      child: Text('View settings',
                           style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -2130,22 +2295,27 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                    'Fields shown on the detail card. This device only — no '
-                    'server route exists, so the choice is not saved (honest).',
+                    _fsServer
+                        ? 'Saved for this campus (GET / PUT '
+                            '/school/forms/students). The Add and Edit student '
+                            'forms read the same document.'
+                        : 'Server route GET /school/forms/students is not live '
+                            'yet${note.isEmpty ? '' : ' ($note)'} — this device '
+                            'only. The Add and Edit forms on this device use '
+                            'the same local document.',
                     style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
-                for (final (key, label) in fields)
+                for (final (tKey, fsKey, label) in kViewSettingsFields)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(label,
                         style: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w600)),
-                    value: !_hiddenFields.contains(key),
+                    value: !_hiddenFields.contains(tKey),
                     onChanged: (v) {
-                      setSheet(() {
-                        v ? _hiddenFields.remove(key) : _hiddenFields.add(key);
-                      });
-                      setState(() {});
+                      setSheet(() {});
+                      _setViewField(tKey, fsKey, label, v)
+                          .then((_) => setSheet(() {}));
                     },
                   ),
               ],
@@ -2176,7 +2346,6 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         ? s(m['parentMobile'])
         : s(m['fatherWhatsapp']);
     final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
-    final warn = j.missing > 0;
     final times = _stageTimes[(m['id'] ?? '').toString()];
 
     /// `.wcol-icons` (final 944-949): Call · Message · WhatsApp · Share —
@@ -2200,15 +2369,16 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                     api: widget.api, student: m, shipment: _ship(m));
             }
           },
+          // `.wav-icon` (final 415-419): 24×24 circle, 1px border, 12px glyph.
           child: Container(
-            width: 42,
-            height: 42,
+            width: 24,
+            height: 24,
             decoration: BoxDecoration(
               color: cs.surface,
               shape: BoxShape.circle,
               border: Border.all(color: cs.outlineVariant),
             ),
-            child: Icon(icon, size: 16, color: color),
+            child: Icon(icon, size: 12, color: color),
           ),
         );
 
@@ -2525,6 +2695,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             ? s(full['fatherWhatsapp'])
             : s(full['motherMobile']));
     final address = s(full['address']);
+    // Blood group — the "View settings" toggle owns whether it renders.
+    final blood = s(full['bloodGroup']).isNotEmpty
+        ? s(full['bloodGroup'])
+        : s(full['blood']);
     final ship = _ship(m);
     final times = _stageTimes[(full['id'] ?? '').toString()];
     final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
@@ -2732,8 +2906,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        field(Icons.event, dob.isEmpty ? 'D.O.B. not set' : dob,
-                            unset: dob.isEmpty),
+                        if (!_hiddenFields.contains('dob'))
+                          field(Icons.event,
+                              dob.isEmpty ? 'D.O.B. not set' : dob,
+                              unset: dob.isEmpty),
+                        if (!_hiddenFields.contains('blood'))
+                          field(Icons.bloodtype, blood),
                         if (!_hiddenFields.contains('cls'))
                           field(Icons.school_outlined, cls),
                         if (!_hiddenFields.contains('father'))
@@ -3060,13 +3238,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         child: Row(
+          // Shrink-wrap: this Row is measured inside the card's IntrinsicHeight
+          // (unbounded width), so a flex child must never be an Expanded there.
+          mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0) const SizedBox(width: 5),
-              if (i == items.length - 1)
-                Expanded(child: items[i])
-              else
-                Flexible(fit: FlexFit.loose, child: items[i]),
+              Flexible(fit: FlexFit.loose, child: items[i]),
             ],
           ],
         ),
@@ -3230,6 +3408,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       onChanged: () {
         if (mounted) _load();
       },
+      hiddenFields: _hiddenFields,
     );
   }
 
@@ -3303,7 +3482,7 @@ Widget _initialsAvatar(ColorScheme cs, String name, double size, Color dot) {
 /// cancelled or the call failed (a failure is surfaced — never a fake "saved").
 Future<Map<String, dynamic>?> patchStudentProfile(
     BuildContext context, Api api, Map<String, dynamic> m,
-    {VoidCallback? onSubmitting}) async {
+    {VoidCallback? onSubmitting, Set<String> hidden = const <String>{}}) async {
   String s(String k) => (m[k] ?? '').toString();
   final nameC = TextEditingController(text: s('fullName'));
   final rollC = TextEditingController(text: s('rollNo'));
@@ -3329,9 +3508,12 @@ Future<Map<String, dynamic>?> patchStudentProfile(
               controller: guardC,
               decoration: const InputDecoration(labelText: 'Guardian name')),
           const SizedBox(height: 8),
-          TextField(
-              controller: bloodC,
-              decoration: const InputDecoration(labelText: 'Blood group')),
+          if (!hidden.contains('blood')) ...[
+            TextField(
+                controller: bloodC,
+                decoration: const InputDecoration(labelText: 'Blood group')),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 10),
           Text('ADM ${s('admissionNo')} — admission no is never editable (C24)',
               style: const TextStyle(fontSize: 11)),
@@ -3459,12 +3641,18 @@ class StudentDetailPopup extends StatefulWidget {
     this.onChanged,
     this.refreshStudent,
     this.shipment,
+    this.hiddenFields = const <String>{},
   });
 
   final Api api;
 
   /// The roster row the popup was opened for (real server DTO fields).
   final Map<String, dynamic> student;
+
+  /// "View settings" — profile keys the campus chose to hide (`dob`, `cls`,
+  /// `father`, `mother`, `contact`, `address`, `blood`). Same set the tracker
+  /// card and the Add/Edit forms honour, so one toggle changes all of them.
+  final Set<String> hiddenFields;
 
   /// This student's real shipment row from `GET /client/shipments` (the tracker
   /// resolves it, single-student first then the batch covering the student's
@@ -3496,6 +3684,7 @@ class StudentDetailPopup extends StatefulWidget {
     VoidCallback? onChanged,
     Future<Map<String, dynamic>?> Function(String id)? refreshStudent,
     Map<String, dynamic>? shipment,
+    Set<String> hiddenFields = const <String>{},
   }) {
     final sheet = StudentDetailPopup(
       api: api,
@@ -3504,6 +3693,7 @@ class StudentDetailPopup extends StatefulWidget {
       onChanged: onChanged,
       refreshStudent: refreshStudent,
       shipment: shipment,
+      hiddenFields: hiddenFields,
     );
     // Prototype `@media(min-width:700px)`:
     //   `.scrim{align-items:center;padding:24px}` + `.sheet{border-radius:20px;
@@ -3553,6 +3743,8 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
   // resolved here for the deep-link entry (GET /client/shipments).
   Map<String, dynamic>? _ship;
   bool _receiving = false;
+  /// "View settings" hidden profile keys (see [_loadHidden]).
+  Set<String> _hidden = <String>{};
 
   /// The prototype's 8-stage ID-card production journey (C25 · C26), shown as
   /// structure. Stages 5 & 6 are per-batch, so they never claim done/current
@@ -3590,8 +3782,19 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
   void initState() {
     super.initState();
     _ship = widget.shipment;
+    _hidden = {...widget.hiddenFields};
+    _loadHidden();
     _loadTrack();
     if (_ship == null) _resolveShipment();
+  }
+
+  /// "View settings" hidden keys. The tracker hands its live set in; the
+  /// deep-link entry has none, so the popup reads the SAME shared Form-Settings
+  /// document (device copy) itself — one document, every surface.
+  Future<void> _loadHidden() async {
+    final doc = await FormSettingsStore.load();
+    if (!mounted) return;
+    setState(() => _hidden = {..._hidden, ...viewHiddenFields(doc)});
   }
 
   /// Deep-link entry (`StudentDetailPopup.show` from the `student` route) has no
@@ -3697,7 +3900,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     final updated = await patchStudentProfile(context, widget.api, _s,
         onSubmitting: () {
       if (mounted) setState(() => _saving = true);
-    });
+    }, hidden: _hidden);
     if (!mounted) return;
     setState(() {
       if (updated != null && updated.isNotEmpty) _s = {..._s, ...updated};
@@ -4078,21 +4281,26 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     final cls = _cls;
     String or(String v) => v.isEmpty ? '\u2014' : v;
     // Real roster fields where the DTO projects them, honest '—' otherwise
-    // (C31 — nothing is invented for a masked field).
+    // (C31 — nothing is invented for a masked field). Rows the campus turned
+    // OFF in "View settings" are dropped here too (same document as the card).
+    final hidden = _hidden;
     final profileRows = <MapEntry<String, String>>[
-      MapEntry('Date of Birth', or(_str('dateOfBirth'))),
-      MapEntry('Class / Section', cls),
-      MapEntry('Father',
-          or(_str('father').isNotEmpty ? _str('father') : _str('guardian'))),
-      MapEntry('Mother', or(_str('mother'))),
-      MapEntry('Contact', or(_str('parentMobile'))),
+      if (!hidden.contains('dob')) MapEntry('Date of Birth', or(_str('dateOfBirth'))),
+      if (!hidden.contains('cls')) MapEntry('Class / Section', cls),
+      if (!hidden.contains('father'))
+        MapEntry('Father',
+            or(_str('father').isNotEmpty ? _str('father') : _str('guardian'))),
+      if (!hidden.contains('mother')) MapEntry('Mother', or(_str('mother'))),
+      if (!hidden.contains('contact'))
+        MapEntry('Contact', or(_str('parentMobile'))),
       MapEntry('Admission ID', or(_str('admissionNo'))),
-      MapEntry('Address', or(_str('address'))),
+      if (!hidden.contains('address')) MapEntry('Address', or(_str('address'))),
     ];
     final recordRows = <MapEntry<String, String>>[
       MapEntry('Roll No', or(_str('rollNo'))),
       MapEntry('Gender', or(_str('gender'))),
-      MapEntry('Blood group', or(_str('bloodGroup'))),
+      if (!hidden.contains('blood'))
+        MapEntry('Blood group', or(_str('bloodGroup'))),
       MapEntry('Guardian', or(_str('guardian'))),
       MapEntry('Status', or(_str('status'))),
     ];

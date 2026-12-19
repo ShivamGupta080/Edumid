@@ -343,14 +343,18 @@ void main() {
     List<String> labels(int stage, String? role) =>
         cardMenuItems(stage, role).map((i) => i.label).toList();
 
-    // principal grants: edit, sendprint, markreceived, requestedit, reprint
-    // → stage<4 shows Edit only (NO delete grant); stage==4 → Request Edit only
-    expect(labels(1, 'principal'), ['Edit']);
-    expect(labels(3, 'principal'), ['Edit']);
+    // principal grants (OWNER RULING PR5 R2, 2026-12-19): edit + delete +
+    // sendprint + markreceived + requestedit + reprint → stage<4 shows Edit AND
+    // Delete (soft delete, C24). stage==4 → Request Edit only.
+    expect(labels(1, 'principal'), ['Edit', 'Delete']);
+    expect(labels(3, 'principal'), ['Edit', 'Delete']);
     expect(labels(4, 'principal'), ['Request Edit']);
     expect(labels(5, 'principal'), ['Request Edit', 'Lost & Reprint']);
     expect(labels(7, 'principal'), ['Request Edit', 'Lost & Reprint']);
     expect(labels(8, 'principal'), ['Request Edit', 'Lost & Reprint']);
+
+    // The backend's campus-head key is the same grant set.
+    expect(labels(2, 'school_admin'), ['Edit', 'Delete']);
 
     // super_principal: delete YES, edit NO (final 808)
     expect(labels(3, 'super_principal'), ['Delete']);
@@ -369,8 +373,9 @@ void main() {
     expect(labels(2, null), ['Edit', 'Delete']);
   });
 
-  testWidgets('stage<4 detail card: 3-dot opens Edit (delete grant-absent for '
-      'principal, so no Delete item)', (tester) async {
+  testWidgets('stage<4 detail card: 3-dot opens Edit AND Delete (owner ruling '
+      'PR5 R2 — soft delete while the card is not sent for print)',
+      (tester) async {
     setSurface(tester);
     final api = _FakeApi();
     await boot(tester, api);
@@ -378,7 +383,7 @@ void main() {
 
     await openMenuFor(tester, 'Rahul Gupta'); // stage 1, principal scope
     expect(menuItem('Edit'), findsOneWidget);
-    expect(menuItem('Delete'), findsNothing); // principal has NO delete grant
+    expect(menuItem('Delete'), findsOneWidget); // granted for stage < 4
     expect(menuItem('Request Edit'), findsNothing);
     expect(menuItem('Lost & Reprint'), findsNothing);
   });
@@ -499,23 +504,29 @@ void main() {
     final api = _FakeApi();
     await boot(tester, api);
 
-    await tester.tap(find.text('Smart priority'));
+    await tester.tap(find.text('Sort & Filter').first);
     await tester.pumpAndSettle();
     expect(find.text('Organise the student list.'), findsOneWidget);
-    expect(find.text('Sort by'), findsOneWidget);
-    expect(find.text('Filter by stage'), findsOneWidget);
+    // `.sect` (final 271) is `text-transform:uppercase`.
+    expect(find.text('SORT BY'), findsOneWidget);
+    expect(find.text('FILTER BY STAGE'), findsOneWidget);
 
     // Live counts over the real roster (FINAL 8-key set, idcard_data.js:90-99):
     // 4 total · 2 incomplete · 1 not printed · 1 printing · 1 in transit ·
     // 3 not received · 1 received; Printing Done has no per-student source → '—'.
-    expect(find.text('All · 4'), findsOneWidget);
-    expect(find.text('Incomplete · 2'), findsOneWidget);
-    expect(find.text('Not Printed · 1'), findsOneWidget);
-    expect(find.text('Printing · 1'), findsOneWidget);
-    expect(find.text('Printing Done · \u2014'), findsOneWidget);
-    expect(find.text('In Transit · 1'), findsOneWidget);
-    expect(find.text('Not Received · 3'), findsOneWidget);
-    expect(find.text('Received · 1'), findsOneWidget);
+    // The count is its own text node (prototype `<span class="jc">`) and
+    // carries a stable key.
+    String jc(String key) =>
+        tester.widget<Text>(find.byKey(ValueKey('jc-$key'))).data ?? '';
+
+    expect(jc('all'), '4');
+    expect(jc('incomplete'), '2');
+    expect(jc('notprinted'), '1');
+    expect(jc('printing'), '1');
+    expect(jc('printdone'), '\u2014');
+    expect(jc('transit'), '1');
+    expect(jc('notreceived'), '3');
+    expect(jc('received'), '1');
     // The superseded tracker_mobile set is gone.
     expect(find.textContaining('Active'), findsNothing);
     expect(find.textContaining('Inactive'), findsNothing);
@@ -525,7 +536,7 @@ void main() {
     // "Name (A–Z)" really re-orders (smart floats incomplete first).
     await tester.tap(find.text('Name (A–Z)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
     final t = texts(tester);
@@ -567,24 +578,25 @@ void main() {
     expect(find.text('Rahul Gupta'), findsOneWidget);
   });
 
-  testWidgets('Form settings toggles a detail-card field (device scope)',
-      (tester) async {
+  testWidgets('"View settings" toggles a detail-card field (shared Form '
+      'Settings document)', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
     await boot(tester, api);
     await toDetail(tester);
 
     expect(find.text('Class 1st'), findsWidgets);
-    await tester.tap(find.byTooltip('Form settings'));
+    await tester.tap(find.byTooltip('View settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Form settings'), findsWidgets);
+    expect(find.text('View settings'), findsWidgets);
     await tester.tap(find.text('Class / Section'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // The field is gone from every detail card (session-scoped choice).
+    // The field is gone from every detail card (the same document the Add/Edit
+    // forms read — see `kViewSettingsFields`).
     expect(find.text('Class 1st'), findsNothing);
     expect(find.text('Class 2nd'), findsNothing);
   });

@@ -395,8 +395,13 @@ void main() {
     expect(find.text('Photo uploaded'), findsOneWidget);
     expect(find.text('No tracking events recorded for this student yet.'),
         findsNothing);
-    // G3: the real per-student tracking endpoint is read for this student only.
-    expect(api.trackingCalledFor, ['s2']);
+    // G3: the real per-student tracking endpoint is read for this student (the
+    // cards also read it once each for their stage stamps — round 2).
+    expect(api.trackingCalledFor, contains('s2'));
+    expect(
+        api.trackingCalledFor.every((id) => ['s1', 's2', 's3'].contains(id)),
+        isTrue,
+        reason: 'only roster students are read');
     // It is a POPUP, not a page: the tracker is still mounted underneath
     // (prototype `openOverlay` renders `.scrim`+`.sheet` over the list).
     expect(find.byType(IdCardTrackerScreen), findsOneWidget);
