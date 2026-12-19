@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
 import { provisionStudentLogin, nextAdmissionNo, dobToPassword } from '../../common/student-login.util';
 import * as argon2 from 'argon2';
@@ -9,6 +9,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { D8_SETTINGS, clientSettingEnabled, upsertClientSetting } from '../settings/settings.service';
 import { CardEventsService } from './card-events.service';
+import { FormSettingsService } from '../forms/form-settings.service';
 import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
@@ -137,7 +138,49 @@ export class SchoolDataService {
      * the Nest module always injects the real global CardEventsService.
      */
     private readonly cardEvents?: CardEventsService,
+    /**
+     * FORM SETTINGS — the tenant's single source of truth (owner ruling
+     * 2026-12-19). The card payload route reads the school's `show:true` set.
+     * Optional so the existing unit specs (mocked pool only) keep working.
+     */
+    @Optional() private formSettings?: FormSettingsService,
   ) {}
+
+  /** The Form Settings service, lazily built over the same pool (spec-friendly). */
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
+
+  /**
+   * GET /school/students/:id/card-payload — the data the mobile ID-card preview
+   * and the print order consume. ONLY the school's Form Settings `show:true`
+   * fields are present (owner ruling 2026-12-19): switch a field off in Form
+   * Settings and it disappears from here, so view/card/design/print all agree.
+   * Same role gate as the roster read; a foreign/soft-deleted id is 404.
+   */
+  async cardPayload(user: AuthedUser, studentId: string) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the student roster may read its card payload (D-105b)',
+    );
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.admission_no, s.full_name, s.roll_no,
+              s.profile, s.custom_fields, c.name AS class_name
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, allowed],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    return { data: await this.forms.buildStudentCardPayload(row.client_id, row) };
+  }
 
   /** Resolve the caller's own live school id (empty-not-leak if none). */
   private async resolveClient(user: AuthedUser): Promise<string | null> {

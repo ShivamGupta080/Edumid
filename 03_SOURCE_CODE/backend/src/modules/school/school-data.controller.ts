@@ -117,6 +117,20 @@ export class SchoolDataController {
   }
 
   /**
+   * GET /school/students/:id/card-payload — the ID-card preview/print payload:
+   * ONLY the school's Form Settings `show:true` fields (owner ruling 2026-12-19,
+   * single source of truth). A field switched off in Form Settings is absent
+   * from `fields` and listed in `hidden`; `missingRequired` lists shown required
+   * fields still without a value (honest nulls, never a made-up value).
+   */
+  @Get('students/:id/card-payload')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async studentCardPayload(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.cardPayload(req.user as AuthedUser, id);
+  }
+
+  /**
    * GET /school/students/:id/tracking — G3 (spec §5/§9#2): one student's
    * tracking summary + chronological audit timeline, aggregated from REAL
    * sources (proof lock, print send, production job, shipment events, delivery

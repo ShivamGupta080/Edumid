@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
@@ -21,6 +22,8 @@ import {
   publicRate,
 } from '../public/catalog';
 import { nextOrderNoValue } from '../orders/order_no.util';
+import { FormSettingsService } from '../forms/form-settings.service';
+import { entityFromSlug, EntityKey } from '../forms/form-settings.constants';
 import {
   ActivityQueryDto,
   AttendanceAlertsDto,
@@ -116,7 +119,20 @@ export class PrincipalService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     @Inject(CATALOG_DATA) private readonly catalog: CatalogData,
+    /**
+     * FORM SETTINGS — the tenant's single source of truth (owner ruling
+     * 2026-12-19). Injected by the module; the legacy unit specs construct the
+     * service with a pool + catalogue only, so the entity routes lazily build
+     * one over the SAME pool in that case.
+     */
+    @Optional() private formSettings?: FormSettingsService,
   ) {}
+
+  /** The Form Settings service, lazily built over the same pool (spec-friendly). */
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
 
   // ─────────────────────────────── gates ────────────────────────────────────
 
@@ -605,13 +621,84 @@ export class PrincipalService {
     };
   }
 
-  // ─────────────── 6. GET/PUT /school/forms/:id (Form Settings) ─────────────
+  // ─────────────── GET/PUT /school/forms/:id (Form Settings) ─────────────
+  //
+  // :id is either an ENTITY SLUG (`students` | `teachers` | `staff`) or the
+  // campus's form_settings row uuid (the legacy app flow: GET /forms → id →
+  // GET /school/forms/:id). Owner ruling 2026-12-19: this document is the ONE
+  // source of truth — View settings, card view, the Edit/Add form, the ID-card
+  // design, production and print all read it (see FormSettingsService).
 
-  /** GET /school/forms/:id — one campus's saved Form Settings document. */
+  /** Roles that may READ a form document, and which entity their token scopes. */
+  private static readonly FORM_READ_ROLES = new Set([
+    'school_admin', 'super_principal', 'admin', 'super_admin',
+    'vice_principal', 'school_coordinator', 'teacher', 'staff',
+  ]);
+
+  /** A non-authority role reads exactly ONE entity — its own. */
+  private static readonly FORM_READ_ENTITY: Record<string, EntityKey> = {
+    teacher: 'students',
+    staff: 'staff',
+  };
+
+  /** Role gate for a form-document read; returns the entity a role is pinned to. */
+  private assertFormReadRole(user: AuthedUser, entity: EntityKey | null): EntityKey | null {
+    if (!user || !PrincipalService.FORM_READ_ROLES.has(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only a school role may read the school form settings',
+      });
+    }
+    const pinned = PrincipalService.FORM_READ_ENTITY[user.role] ?? null;
+    if (pinned && entity && entity !== pinned) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: `A ${user.role} may read the ${pinned} form settings only`,
+      });
+    }
+    return pinned;
+  }
+
+  /**
+   * GET /school/forms/:id — one campus's Form Settings document.
+   * Entity slug → the canonical entity doc (`key,label,type,show,required,
+   * locked,options`) + the stored document the app already speaks. Legacy uuid
+   * → the stored row (unchanged contract). Teacher/staff read their own entity
+   * read-only; the write route stays school-authority only.
+   */
   async getForm(user: AuthedUser, id: string) {
-    this.assertPrincipalRole(user, 'read the school form settings');
-    assertUuidId(id, 'FORM_NOT_FOUND'); // role gate first → 403 outranks 404
+    const entity = entityFromSlug(id);
+    const pinned = this.assertFormReadRole(user, entity);
+    // A row uuid is school-authority only; a garbage id is a clean 404 — both
+    // refused before any query (empty-not-leak, no id oracle).
+    if (!entity && pinned) throw new NotFoundException({ code: 'FORM_NOT_FOUND' });
+    if (!entity) assertUuidId(id, 'FORM_NOT_FOUND');
     const campuses = await resolveReadCampuses(this.pool, user);
+
+    if (entity) {
+      // A pinned role may omit nothing: its own entity only.
+      const clientId = user.role === 'super_principal'
+        ? campuses[0]
+        : (campuses.includes(user.client ?? '') ? user.client : campuses[0]);
+      if (!clientId) throw new NotFoundException({ code: 'FORM_NOT_FOUND' });
+      const doc = await this.forms.entityDoc(clientId, entity);
+      return {
+        data: {
+          id: entity,
+          entity,
+          tab: doc.doc.tab,
+          clientId,
+          fields: doc.doc.fields,
+          custom: doc.doc.custom,
+          admissionMode: doc.doc.admissionMode,
+          settings: doc.settings,
+          updatedAt: doc.updatedAt,
+          readOnly: pinned !== null,
+          source: 'form_settings',
+        },
+      };
+    }
+
     const r = await this.pool.query(
       `SELECT id, client_id, settings, updated_at
          FROM form_settings
@@ -631,16 +718,80 @@ export class PrincipalService {
   }
 
   /**
+   * GET /school/forms — all three entity documents of the caller's campus in
+   * one read (Form Settings screen: the Students / Teachers / Staff tabs).
+   * School-authority read; the app's stored document is returned untouched
+   * alongside the canonical entity docs so the existing editor keeps working.
+   */
+  async getForms(user: AuthedUser) {
+    this.assertPrincipalRole(user, 'read the school form settings');
+    const campuses = await resolveReadCampuses(this.pool, user);
+    const clientId = campuses.includes(user.client ?? '') ? (user.client as string) : campuses[0];
+    if (!clientId) throw new NotFoundException({ code: 'FORM_NOT_FOUND' });
+    const docs = await this.forms.allEntityDocs(clientId);
+    const raw = await this.forms.rawSettings(clientId);
+    return {
+      data: {
+        clientId,
+        settings: raw?.settings ?? {},
+        updatedAt: raw?.updatedAt ?? null,
+        entities: {
+          students: docs.students,
+          teachers: docs.teachers,
+          staff: docs.staff,
+        },
+        source: 'form_settings',
+      },
+    };
+  }
+
+  /**
    * PUT /school/forms/:id — persist the Form Settings document server-side so
    * every Principal/Super Principal of the campus reads the SAME config (PRS
-   * 14.3). Row-targeted: a form id outside the caller's campus set → 404
+   * 14.3), and every design/print surface reads the same fields.
+   *
+   *  • entity slug  → write THAT entity's document (validated canonical shape;
+   *    a locked field turned off/removed → 409 FIELD_LOCKED with the field key).
+   *  • legacy uuid  → the original whole-document write (unchanged contract).
+   * Row-targeted uuid: a form id outside the caller's campus set → 404
    * (isolation by "not found", never a 403 that confirms it exists).
    */
   async saveForm(user: AuthedUser, id: string, dto: FormSettingsDto) {
     this.assertPrincipalRole(user, 'change the school form settings');
-    assertUuidId(id, 'FORM_NOT_FOUND');
-    const clean = this.validateFormSettings(dto.settings);
+    const entity = entityFromSlug(id);
+    if (!entity) assertUuidId(id, 'FORM_NOT_FOUND'); // clean 404 before any query
     const campuses = await resolveReadCampuses(this.pool, user);
+
+    if (entity) {
+      const clientId = campuses.includes(user.client ?? '') ? (user.client as string) : campuses[0];
+      if (!clientId) throw new NotFoundException({ code: 'FORM_NOT_FOUND' });
+      const saved = await this.forms.saveEntityDoc(clientId, entity, dto.settings as any);
+      await this.audit(this.pool, user, 'school.form_settings.updated',
+        `form_settings:${clientId}:${entity}`, clientId, {
+          entity,
+          visible: saved.doc.fields.filter((f) => f.show).map((f) => f.key),
+          required: saved.doc.fields.filter((f) => f.required && f.show).map((f) => f.key),
+          locked: saved.doc.fields.filter((f) => f.locked).map((f) => f.key),
+          custom: saved.doc.custom.length,
+        });
+      return {
+        data: {
+          id: entity,
+          entity,
+          tab: saved.doc.tab,
+          clientId,
+          fields: saved.doc.fields,
+          custom: saved.doc.custom,
+          admissionMode: saved.doc.admissionMode,
+          settings: (await this.forms.entityDoc(clientId, entity)).settings,
+          updatedAt: saved.updatedAt,
+          source: 'form_settings',
+        },
+      };
+    }
+
+    assertUuidId(id, 'FORM_NOT_FOUND');
+    const clean = this.validateFormSettings(dto.settings as Record<string, unknown>);
     const r = await this.pool.query(
       `UPDATE form_settings
           SET settings = $2::jsonb, updated_at = now()

@@ -133,8 +133,9 @@ describe('PrincipalService — BW1 school/principal surface', () => {
       ['attendanceAlertLog', (s: PrincipalService) => s.attendanceAlertLog(teacher)],
       ['activity', (s: PrincipalService) => s.activity(teacher, {})],
       ['recognition', (s: PrincipalService) => s.recognition(teacher)],
-      ['getForm', (s: PrincipalService) => s.getForm(teacher, FORM)],
+      ['getForms', (s: PrincipalService) => s.getForms(teacher)],
       ['saveForm', (s: PrincipalService) => s.saveForm(teacher, FORM, { settings: {} } as any)],
+      ['saveFormEntity', (s: PrincipalService) => s.saveForm(teacher, 'students', { settings: [] } as any)],
     ])('%s refuses a teacher with 403 NOT_AUTHORISED and runs no query', async (_name, call) => {
       const { service, query } = svc([campusHandlers()]);
       await expect(codeOf(call(service))).resolves.toBe('NOT_AUTHORISED');

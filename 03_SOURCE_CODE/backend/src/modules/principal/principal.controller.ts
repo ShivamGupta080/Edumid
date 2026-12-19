@@ -104,11 +104,29 @@ export class PrincipalController {
 
   // ─────────────── form settings (row 19 formset) ───────────────────────────
 
-  /** GET /school/forms/:id — the campus's saved Form Settings document. */
+  /**
+   * GET /school/forms/:id — the campus's Form Settings document.
+   * :id = `students` | `teachers` | `staff` (canonical entity doc) or the
+   * campus's form_settings row uuid (legacy app flow). Owner ruling
+   * 2026-12-19: this document is the single source of truth — a teacher reads
+   * the STUDENTS doc (the form they fill), staff reads STAFF, read-only;
+   * principal/admin/owner read every entity and write.
+   */
   @Get('school/forms/:id')
   @RequireScope('client')
   async getForm(@Req() req: any, @Param('id') id: string) {
     return this.principal.getForm(req.user as AuthedUser, id);
+  }
+
+  /**
+   * GET /school/forms — all three entity documents at once (principal/admin/
+   * owner). The Form Settings screen's three tabs load from this single read,
+   * so every tab agrees with what design/print will use.
+   */
+  @Get('school/forms')
+  @RequireScope('client')
+  async getForms(@Req() req: any) {
+    return this.principal.getForms(req.user as AuthedUser);
   }
 
   /** PUT /school/forms/:id — persist the Form Settings document server-side. */

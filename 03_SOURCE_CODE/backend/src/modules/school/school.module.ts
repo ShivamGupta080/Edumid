@@ -6,9 +6,11 @@ import { SchoolAccessController, SchoolAccessService } from './school-access.con
 import { SchoolAuditController, SchoolAuditService } from './school-audit.controller';
 import { SchoolVcardController } from './school-vcard.controller';
 import { SchoolVcardService } from './school-vcard.service';
+import { FormsModule } from '../forms/forms.module';
 
 /** School-side operations (proof sign-off) gated by RBAC + ABAC delegation. */
 @Module({
+  imports: [FormsModule],
   controllers: [SchoolProofController, SchoolDataController, SchoolAccessController, SchoolAuditController, SchoolVcardController],
   providers: [SchoolProofService, SchoolDataService, SchoolAccessService, SchoolAuditService, SchoolVcardService],
   exports: [SchoolDataService],

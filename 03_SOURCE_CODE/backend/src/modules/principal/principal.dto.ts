@@ -154,10 +154,14 @@ export class AttendanceAlertsDto {
   campusId?: string;
 }
 
-/** PUT /school/forms/:id — the Form Settings document (PRS 14.3). */
+/** PUT /school/forms/:id — the Form Settings document (PRS 14.3).
+ *  `settings` is the stored document (object) for the legacy uuid route, or the
+ *  entity write body (`{fields:[...],custom:[...]}`, or the bare fields array)
+ *  for the entity-slug route (students | teachers | staff). */
 export class FormSettingsDto {
+  @IsDefined()
   @IsObject()
-  settings!: Record<string, unknown>;
+  settings!: Record<string, unknown> | unknown[];
 }
 
 /** GET /school/activity query. */

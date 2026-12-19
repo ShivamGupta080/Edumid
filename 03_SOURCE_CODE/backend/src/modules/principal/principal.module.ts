@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrincipalController } from './principal.controller';
 import { PrincipalService } from './principal.service';
 import { CATALOG_DATA, loadCatalog } from '../public/catalog';
+import { FormsModule } from '../forms/forms.module';
 
 /**
  * Principal app BW1 — school/principal-scope surface:
@@ -13,6 +14,7 @@ import { CATALOG_DATA, loadCatalog } from '../public/catalog';
  * school order is priced from one product list (never a second copy).
  */
 @Module({
+  imports: [FormsModule],
   controllers: [PrincipalController],
   providers: [
     PrincipalService,

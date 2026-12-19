@@ -620,3 +620,29 @@ Open gaps: (a) the demo school has no `print_order`, so a POPULATED reprint row 
 (columns are contract-level verified only); (b) the class-scope filter was proven by the
 backend agent with seeded rows (teacher=1, principal=2) and cleaned up afterwards — not
 independently re-proven.
+
+---
+
+## FORM SETTINGS = SINGLE SOURCE OF TRUTH — backend lane (2026-12-19, owner ruling)
+
+Owner ruling: *"form setting me jo bhi field user on karega wahi setting across the tenant
+work karegi — visible hogi, edit hogi, design hogi, production me jayegi, print hogi."*
+Backend half landed (branch `feat/main-consolidated`, HEAD `38361d0` + this commit):
+
+| Contract | Route | Status |
+|---|---|---|
+| All three entity docs in one read | `GET /school/forms` → `{clientId, settings, entities:{students,teachers,staff}}` | LIVE `:3110` |
+| One entity doc | `GET /school/forms/:id` · `:id = students \| teachers \| staff` → canonical fields `key,label,type,show,required,locked,options` | LIVE |
+| Entity doc write | `PUT /school/forms/:id` · body `{settings:{fields:[...],custom:[...],admissionMode}}` → locked field off/removed = **409 FIELD_LOCKED + field** | LIVE |
+| ID-card / print payload | `GET /school/students/:id/card-payload` → only `show:true` fields + `hidden[]` + `missingRequired[]` | LIVE (new) |
+| Legacy whole-document flow (Flutter today) | `GET /forms` → row uuid → `GET/PUT /school/forms/<uuid>` | unchanged, LIVE |
+| Role read | teacher → students doc read-only; staff → staff doc read-only; principal/admin/owner read all + write | LIVE |
+| Generation gate | design instance stores the school's Form Settings snapshot server-side; proof/batch payload drops `show:false`, missing shown-required = 400 VALIDATION | unit-proven (design pipeline has no school-side UI yet) |
+
+Proof: `form-settings.spec.ts` 16/16 + full suite 72 suites / 833 tests green, `tsc` clean,
+live `:3110` round-trips (card-payload before/after field OFF diff, 409 FIELD_LOCKED,
+tenant B 404/own-client, teacher 403 on staff doc + PUT). No migration needed (the existing
+one-row-per-client `form_settings` document is reused; entity view is derived server-side).
+Flutter ask: read `GET /school/forms` (three tabs in one call) and `GET
+/school/students/:id/card-payload` for the ID-card preview; writes go to
+`PUT /school/forms/students|teachers|staff`. Never keep a second device-only field set as truth.

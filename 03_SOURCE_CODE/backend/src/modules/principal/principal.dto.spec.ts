@@ -118,11 +118,15 @@ describe('Principal DTOs — validation', () => {
       expect(await errorsOf(AttendanceAlertsDto, {})).not.toHaveLength(0);
     });
 
-    it('accepts a form-settings object and rejects a non-object', async () => {
+    it('accepts a form-settings object (legacy uuid route) and an entity write body', async () => {
       expect(
         await errorsOf(FormSettingsDto, { settings: { admn: 'auto', fields: {}, custom: {} } }),
       ).toHaveLength(0);
-      expect(await errorsOf(FormSettingsDto, { settings: [] })).not.toHaveLength(0);
+      expect(
+        await errorsOf(FormSettingsDto, { settings: { fields: [{ key: 'admno', label: 'Admission Number' }] } }),
+      ).toHaveLength(0);
+      expect(await errorsOf(FormSettingsDto, {})).not.toHaveLength(0);
+      expect(await errorsOf(FormSettingsDto, { settings: 'nope' })).not.toHaveLength(0);
     });
 
     it('clamps the activity limit and rejects an unknown status filter', async () => {

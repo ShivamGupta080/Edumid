@@ -4,10 +4,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { FormSettingsService } from '../forms/form-settings.service';
 import {
   CreateDesignDto,
   PublishRevisionDto,
@@ -31,7 +33,22 @@ import {
  */
 @Injectable()
 export class DesignService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /**
+     * FORM SETTINGS — the tenant's single source of truth (owner ruling
+     * 2026-12-19). Instance snapshots + proof/batch payload filters read it.
+     * Optional so the existing specs that build the service with a pool keep
+     * working; the module always injects the real service.
+     */
+    @Optional() private formSettings?: FormSettingsService,
+  ) {}
+
+  /** The Form Settings service, lazily built over the same pool (spec-friendly). */
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
 
   private require(cond: boolean, code: string, message?: string) {
     if (!cond) throw new ForbiddenException({ code, message: message ?? code });
@@ -136,7 +153,11 @@ export class DesignService {
 
   // ---------------- Layer 2 · project instances ----------------
 
-  /** POST /api/projects/:pid/instances — use a design in a project (snapshot revision). */
+  /** POST /api/projects/:pid/instances — use a design in a project (snapshot revision).
+   *  The Form Settings snapshot is captured SERVER-SIDE from the school's current
+   *  document (owner ruling 2026-12-19) so the instance pins the exact field set
+   *  (show/required/locked) it was designed against — a later Form Settings edit
+   *  never silently changes an instance. */
   async createInstance(user: AuthedUser, projectId: string, dto: CreateInstanceDto) {
     if (!dto?.template_design_id) throw new BadRequestException({ code: 'VALIDATION', message: 'template_design_id required' });
     this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
@@ -146,13 +167,18 @@ export class DesignService {
       [dto.template_design_id],
     );
     if (!tpl.rows.length) throw new NotFoundException({ code: 'TEMPLATE_NOT_FOUND' });
+    const proj = await this.pool.query(`SELECT client_id FROM projects WHERE id = $1 LIMIT 1`, [projectId]);
+    if (!proj.rows.length) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    const snapshot = proj.rows[0].client_id
+      ? await this.forms.snapshot(proj.rows[0].client_id, 'students')
+      : (dto.form_settings_snapshot ?? {});
     const inst = await this.pool.query(
       `INSERT INTO project_design_instances
          (project_id, template_version_id, source_revision, form_settings_snapshot, applicability, created_by)
        VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)
        RETURNING id, status, source_revision`,
       [projectId, tpl.rows[0].id, tpl.rows[0].version,
-       JSON.stringify(dto.form_settings_snapshot ?? {}), JSON.stringify(dto.applicability ?? {}), user.sub],
+       JSON.stringify(snapshot), JSON.stringify(dto.applicability ?? {}), user.sub],
     );
     return { data: { instance_id: inst.rows[0].id, status: inst.rows[0].status, source_revision: inst.rows[0].source_revision } };
   }
@@ -175,28 +201,47 @@ export class DesignService {
     return { data: { instance_id: instanceId, mappings: maps.length } };
   }
 
-  /** POST /api/instances/:id/proofs — generate a proof revision (render core DV1) + async render job. */
+  /** POST /api/instances/:id/proofs — generate a proof revision (render core DV1) + async render job.
+   *  Form Settings gate (owner ruling 2026-12-19): the proof data is filtered
+   *  through the instance's Form Settings snapshot — a `show:false` field never
+   *  reaches the proof/job payload, and a shown `required:true` field without a
+   *  value is an honest 400 VALIDATION naming the field. */
   async generateProof(user: AuthedUser, instanceId: string, dto: GenerateProofDto) {
     this.assertUuidId(instanceId, 'INSTANCE_NOT_FOUND');
     const inst = await this.pool.query(
-      `SELECT pdi.id, pdi.status, pdi.template_version_id, tv.design_json, tv.version AS source_revision
+      `SELECT pdi.id, pdi.status, pdi.template_version_id, pdi.form_settings_snapshot,
+              p.client_id,
+              tv.design_json, tv.version AS source_revision
        FROM project_design_instances pdi
        JOIN template_versions tv ON tv.id = pdi.template_version_id
+       LEFT JOIN projects p ON p.id = pdi.project_id
        WHERE pdi.id = $1`,
       [instanceId],
     );
     if (!inst.rows.length) throw new NotFoundException({ code: 'INSTANCE_NOT_FOUND' });
     if (inst.rows[0].status === 'proof_locked') throw new ForbiddenException({ code: 'PROOF_LOCKED', message: 'Change requests only (A-32).' });
+    const row = inst.rows[0];
+    const entity = row.form_settings_snapshot?.entity === 'teachers' || row.form_settings_snapshot?.entity === 'staff'
+      ? row.form_settings_snapshot.entity
+      : 'students';
+    const filtered = row.client_id
+      ? await this.forms.filterPayload(
+          row.client_id,
+          entity,
+          (dto.data_ref ?? {}) as Record<string, unknown>,
+          row.form_settings_snapshot,
+        )
+      : { payload: (dto.data_ref ?? {}) as Record<string, unknown>, dropped: [] as string[], source: 'form_settings' as const };
     const rev = await this.pool.query(
       `SELECT COALESCE(MAX(revision), 0) + 1 AS next FROM design_proof_revisions WHERE instance_id = $1`,
       [instanceId],
     );
     const revision = Number(rev.rows[0].next);
-    const proofJson = { design: inst.rows[0].design_json, data: dto.data_ref ?? {} };
+    const proofJson = { design: row.design_json, data: filtered.payload, form_settings: { source: filtered.source, dropped: filtered.dropped } };
     const proof = await this.pool.query(
       `INSERT INTO design_proof_revisions (instance_id, revision, status, proof_json, data_ref, card_count)
        VALUES ($1, $2, 'generated', $3::jsonb, $4::jsonb, $5) RETURNING id, revision, status`,
-      [instanceId, revision, JSON.stringify(proofJson), JSON.stringify(dto.data_ref ?? {}), dto.card_count ?? 0],
+      [instanceId, revision, JSON.stringify(proofJson), JSON.stringify(filtered.payload), dto.card_count ?? 0],
     );
     const proofId = proof.rows[0].id;
     // Deterministic render hash (DV1) — same core → same hash.
@@ -204,12 +249,12 @@ export class DesignService {
     await this.pool.query(
       `INSERT INTO proof_checksums (proof_id, core_version, render_hash, data_ref_hash)
        VALUES ($1, 'RDL-CORE-1.0', $2, $3)`,
-      [proofId, renderHash, this.hash(JSON.stringify(dto.data_ref ?? {}))],
+      [proofId, renderHash, this.hash(JSON.stringify(filtered.payload))],
     );
     // Async render job (never blocks request).
     await this.pool.query(
       `INSERT INTO job_queue (job_type, payload, status) VALUES ('render_proof', $1::jsonb, 'queued')`,
-      [JSON.stringify({ proof_id: proofId, instance_id: instanceId })],
+      [JSON.stringify({ proof_id: proofId, instance_id: instanceId, data: filtered.payload })],
     );
     await this.pool.query(`UPDATE project_design_instances SET status = 'proof_pending' WHERE id = $1`, [instanceId]);
     return { data: { proof_id: proofId, revision, status: 'generated', render_hash: renderHash } };

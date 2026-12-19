@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { DbModule } from '../db/db.module';
 import { DesignController } from './design.controller';
 import { DesignService } from './design.service';
+import { FormsModule } from '../forms/forms.module';
 
 /**
  * Reusable Design Library — 3-layer architecture (Master → Project Instance → Locked Proof).
@@ -11,7 +12,7 @@ import { DesignService } from './design.service';
  * migration 0014_design_vdp.sql. Endpoints are permission-gated server-side.
  */
 @Module({
-  imports: [DbModule],
+  imports: [DbModule, FormsModule],
   controllers: [DesignController],
   providers: [DesignService],
   exports: [DesignService],
