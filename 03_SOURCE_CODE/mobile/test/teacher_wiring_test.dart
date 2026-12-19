@@ -78,11 +78,12 @@ class _RecordingApi implements Api {
   }
 
   // ── Batch-2 stubs ──────────────────────────────────────────────────────────
-  // The teacher's REAL assigned classes (GET /school/classes) — drives the
-  // Add-Student + attendance-helper class pickers.
+  // The teacher's REAL assigned classes (GET /teacher/classes — the TEACHER
+  // contract; /school/classes is the principal route) — drives the Add-Student
+  // + attendance-helper class pickers.
   @override
-  Future<List<dynamic>> schoolClasses({bool deleted = false}) async {
-    calls.add('schoolClasses');
+  Future<List<dynamic>> teacherClasses() async {
+    calls.add('teacherClasses');
     return [
       {'id': 'cls-10a', 'name': 'Class 10-A', 'classScope': '10-A'},
       {'id': 'cls-10b', 'name': 'Class 10-B', 'classScope': '10-B'},

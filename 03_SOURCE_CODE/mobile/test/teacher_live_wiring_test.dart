@@ -304,16 +304,20 @@ void main() {
   });
 
   group('Verify queue — live', () {
-    testWidgets('renders the LIVE proof row (no sample 72% / st2 leak)',
+    testWidgets('renders the LIVE student row (no sample 72% / st2 leak)',
         (tester) async {
+      // REAL shape of GET /teacher/verify-queue (teacher.service.verifyQueue):
+      // unverified STUDENTS of the caller's classes with a computed
+      // completeness % — not proofs.
       final api = _StubApi()
         ..verify = [
           {
-            'id': 'PF-LIVE-5',
-            'projectId': 'prj-3',
-            'version': 2,
-            'status': 'sent',
-            'createdAt': '2026-12-01T08:00:00Z',
+            'id': 'ST-LIVE-5',
+            'name': 'Live Roster Kid',
+            'admissionNo': 'ADM-LIVE-5',
+            'className': 'Class 10-A',
+            'completeness': 86,
+            'queueStatus': 'Pending',
           },
         ];
       await pump(tester,
@@ -321,10 +325,12 @@ void main() {
 
       expect(api.calls, contains('teacherVerifyQueue'),
           reason: 'the queue must come from GET /teacher/verify-queue');
-      expect(find.text('PF-LIVE-5'), findsOneWidget);
-      expect(find.textContaining('Project prj-3'), findsOneWidget);
+      expect(find.text('Live Roster Kid'), findsOneWidget);
+      expect(find.textContaining('completeness 86%'), findsOneWidget);
       expect(find.textContaining('72%'), findsNothing,
           reason: 'the prototype sample completeness must NOT leak');
+      expect(find.text('Diya Patel'), findsNothing,
+          reason: 'the TData sample roster must NOT leak');
     });
 
     testWidgets('honest-empty shows the empty state', (tester) async {
@@ -339,7 +345,14 @@ void main() {
       final api = _StubApi()
         ..throwOnVerify = true
         ..verify = [
-          {'id': 'PF-LIVE-6', 'projectId': 'prj-4', 'version': 1, 'status': 'sent'},
+          {
+            'id': 'ST-LIVE-6',
+            'name': 'Retry Kid',
+            'admissionNo': 'ADM-LIVE-6',
+            'className': 'Class 10-B',
+            'completeness': 91,
+            'queueStatus': 'Pending',
+          },
         ];
       await pump(tester,
           TeacherVerifyScreen(onOpenStudent: (_) {}, api: api));
@@ -350,7 +363,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.calls.where((c) => c == 'teacherVerifyQueue').length, 2);
-      expect(find.text('PF-LIVE-6'), findsOneWidget);
+      expect(find.text('Retry Kid'), findsOneWidget);
     });
   });
 

@@ -31,7 +31,7 @@ class _FakeApi implements Api {
   Future<List<dynamic>> schoolProofs() async => [];
 
   @override
-  Future<List<dynamic>> schoolClasses({bool deleted = false}) async => [];
+  Future<List<dynamic>> teacherClasses() async => [];
 }
 
 void main() {
