@@ -2317,4 +2317,27 @@ class Api {
     throw Exception(
         'api/proofs/$proofId/review ${r.statusCode} ${_errText(r)}');
   }
+
+  /// BW3 item 1 — GET /school/students/:id/card-events: append-only per-student
+  /// ID-card stage history (school-data.controller.ts:206, client scope,
+  /// `student.view`). Returns `[{stage, status, actorId, actorName, note, at}]`
+  /// in chronological order — `stage` is one of data|photo|send_print|receipt|
+  /// reprint|correction|status. This read NEVER derives an event: the ID-card
+  /// stage stamps come from it verbatim, and a stage with no row stays absent.
+  Future<List<Map<String, dynamic>>> studentCardEvents(String studentId) async {
+    final r = await _get('/school/students/$studentId/card-events');
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : body;
+      if (data is List) {
+        return data
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      if (data == null) return const <Map<String, dynamic>>[];
+    }
+    throw Exception(
+        'studentCardEvents $studentId ${r.statusCode} ${_errText(r)}');
+  }
 }

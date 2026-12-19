@@ -8,6 +8,7 @@ import '../app_theme_store.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import 'card_stage_times.dart';
 import 'open_link_factory.dart';
 import 'principal_widgets.dart';
 
@@ -394,8 +395,21 @@ String cardStatusNote(CardJourney j, {String? deliveredAt, String? receivedAt}) 
 }
 
 /// ROLE_GRANTS (final 804-812) — granted card actions per role.
+///
+/// OWNER RULING (PR5 R2, 2026-12-19): till the card is sent for print
+/// (stage < 4) the school side may Edit **and** Delete (soft delete, C24)
+/// freely — so `principal` carries `delete` too. The prototype's own map left
+/// `delete` to the Super Principal only, which silently hid the item from the
+/// principal's 3-dot menu. Stage >= 4 still drops Delete (`cardMenuItems`).
 const Map<String, List<String>> kRoleGrants = <String, List<String>>{
-  'principal': ['edit', 'sendprint', 'markreceived', 'requestedit', 'reprint'],
+  'principal': [
+    'edit',
+    'delete',
+    'sendprint',
+    'markreceived',
+    'requestedit',
+    'reprint'
+  ],
   'vice_principal': ['edit', 'sendprint', 'markreceived', 'requestedit'],
   'school_coordinator': ['edit', 'sendprint', 'markreceived', 'requestedit'],
   'super_principal': ['delete', 'sendprint', 'markreceived', 'requestedit'],
@@ -409,7 +423,10 @@ const Map<String, List<String>> kRoleGrants = <String, List<String>>{
 /// `can(action)` (final 815): no role (null) = standalone demo → full access.
 bool canCard(String? role, String action) {
   if (role == null) return true;
-  return (kRoleGrants[role] ?? const <String>[]).contains(action);
+  // The backend's campus-head key is `school_admin`; the prototype names the
+  // same role `principal`. One grant set, two keys.
+  final key = role == 'school_admin' ? 'principal' : role;
+  return (kRoleGrants[key] ?? const <String>[]).contains(action);
 }
 
 /// One 3-dot menu item (final `openMenu` 1103-1105).
@@ -462,6 +479,142 @@ String nextStageLabel(CardJourney j) {
         7: 'Received at School',
       }[j.stage] ??
       j.next;
+}
+
+/// Prototype photo lightbox — `openPhoto(id)` (final 1140-1160) + `.lightbox`
+/// CSS (361-368): `position:fixed;inset:0;background:rgba(12,10,20,.92)`,
+/// `.lb-av` `min(72vw,300px)` circle, `.lb-nm` 18px/700 white, `.lb-id` 13px
+/// white 60%, `.lb-x` 40×40 circle at top:20 right:20. Closes on ✕, on the
+/// scrim and on Esc — the prototype binds all three.
+class CardPhotoLightbox extends StatelessWidget {
+  const CardPhotoLightbox({
+    super.key,
+    required this.name,
+    required this.adm,
+    required this.className,
+    this.photoUrl = '',
+  });
+
+  final String name;
+  final String adm;
+  final String className;
+  final String photoUrl;
+
+  static Future<void> show(
+    BuildContext context, {
+    required String name,
+    required String adm,
+    required String className,
+    String photoUrl = '',
+  }) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close',
+      barrierColor: const Color(0xEB0C0A14), // rgba(12,10,20,.92)
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, __, ___) => CardPhotoLightbox(
+          name: name, adm: adm, className: className, photoUrl: photoUrl),
+      transitionBuilder: (_, a, __, child) =>
+          FadeTransition(opacity: a, child: child),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vw = MediaQuery.sizeOf(context).width * .72;
+    final size = vw > 300 ? 300.0 : vw;
+    final initials = name.isEmpty
+        ? '?'
+        : name
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w[0])
+            .join()
+            .toUpperCase();
+    final idLine = <String>[
+      if (adm.isNotEmpty) adm,
+      if (className.isNotEmpty) className,
+    ].join(' · ');
+    final fallback = Center(
+      child: Text(initials,
+          style: const TextStyle(
+              fontSize: 64, fontWeight: FontWeight.w700, color: _brand)),
+    );
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: GestureDetector(
+          onTap: () => Navigator.of(context).maybePop(),
+          behavior: HitTestBehavior.opaque,
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: size,
+                      height: size,
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEDE9FE), // --brand-100
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: const Color(0x26FFFFFF), width: 5),
+                      ),
+                      child: photoUrl.isEmpty
+                          ? fallback
+                          : Image.network(photoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => fallback),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(name.isEmpty ? '—' : name,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white)),
+                    const SizedBox(height: 4),
+                    Text(idLine.isEmpty ? '—' : idLine,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0x99FFFFFF))),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 20,
+                right: 20,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: Color(0x1FFFFFFF), // rgba(255,255,255,.12)
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close,
+                        size: 20, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// ID CARD TRACKER (data · T4/T5): the prototype embeds
@@ -546,6 +699,50 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   // from. Used to resolve a student's shipment before marking received.
   List<dynamic> _shipments = const [];
   final TextEditingController _q = TextEditingController();
+
+  /// Per-student 8-stage DATE/TIME stamps (see `card_stage_times.dart`),
+  /// loaded lazily for the cards actually built: both reads are per-student
+  /// routes (GET /school/students/:id/tracking + /card-events), so a card is
+  /// stamped the first time it renders and the result is cached. A stage with
+  /// no recorded event stays null → the tip renders `—` (never a fake date).
+  final Map<String, List<DateTime?>> _stageTimes = <String, List<DateTime?>>{};
+  final Set<String> _stageTimesLoading = <String>{};
+
+  /// Load one student's stage stamps once. Best-effort: a failed read caches an
+  /// all-null list, so the tips stay honest (`—`) and never re-fire per rebuild.
+  Future<void> _loadStageTimes(String id) async {
+    if (id.isEmpty ||
+        _stageTimes.containsKey(id) ||
+        _stageTimesLoading.contains(id)) {
+      return;
+    }
+    _stageTimesLoading.add(id);
+    Map<String, dynamic>? track;
+    List<Map<String, dynamic>> events = const <Map<String, dynamic>>[];
+    try {
+      track = await widget.api.studentTracking(id);
+    } catch (_) {}
+    try {
+      events = await widget.api.studentCardEvents(id);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _stageTimesLoading.remove(id);
+      _stageTimes[id] = cardStageTimes(tracking: track, cardEvents: events);
+    });
+  }
+
+  /// Called from build: kicks the (once-per-card) stamp load after the frame.
+  void _ensureStageTimes(String id) {
+    if (id.isEmpty ||
+        _stageTimes.containsKey(id) ||
+        _stageTimesLoading.contains(id)) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadStageTimes(id);
+    });
+  }
 
   @override
   void initState() {
@@ -871,6 +1068,30 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
   Future<void> _sms(String phone) =>
       _launch('sms:${phone.replaceAll(RegExp(r'[^0-9+]'), '')}', 'Message');
+
+  /// Honest note when a contact action has no number on file. The icon stays
+  /// visible (prototype action column) but disabled — never a dead tap and
+  /// never a fake "Opening WhatsApp".
+  void _noPhone() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('No phone number on file for this student.'),
+        backgroundColor: Colors.orange));
+  }
+
+  /// Photo tap → full-screen lightbox (prototype `openPhoto`, final 1140-1160):
+  /// `rgba(12,10,20,.92)` scrim, big photo, name + `ADM · class`, and ✕ /
+  /// scrim / Esc to close. The school roster/detail contract carries no photo
+  /// URL, so the honest image is the initials avatar (the prototype's own
+  /// no-photo fallback), never an unrelated picture.
+  void _openPhoto(Map<String, dynamic> m) {
+    CardPhotoLightbox.show(
+      context,
+      name: (m['fullName'] ?? '').toString(),
+      adm: (m['admissionNo'] ?? '').toString(),
+      className: (m['className'] ?? '').toString(),
+      photoUrl: (m['photoUrl'] ?? m['photo_url'] ?? '').toString(),
+    );
+  }
 
   /// 3-dot menu (final `openMenu` 1099-1125) — stage-gated + role-filtered;
   /// NO granted item → the menu does not open at all (line 1107).
@@ -1668,143 +1889,200 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     } catch (_) {}
   }
 
-  /// Prototype "Sort & Filter" sheet: Sort by (6 options) + Filter by stage
-  /// (the FINAL 8 options with live counts) + the Detail view toggle + Show all
-  /// cards. Everything here is a client-side view over the LIVE roster.
+  /// Prototype "Sort & Filter" (final 1549-1568): a centred `.dialog` card —
+  /// h3 "Sort & Filter" + p "Organise the student list." · `.sect` "SORT BY" +
+  /// the 6 `.quick .mini-btn` chips (selected = brand container, check icon) ·
+  /// `.sect` "FILTER BY STAGE" + the 8 `.jump-grid` buttons with the live `.jc`
+  /// count · the "Detail view: ON/OFF" mini-btn · a full-width soft "Close".
+  /// Everything here is a client-side view over the LIVE roster.
   Future<void> _sortFilterSheet() async {
-    await showModalBottomSheet<void>(
+    await showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      constraints: const BoxConstraints(maxWidth: 520),
       builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
         return StatefulBuilder(builder: (ctx, setSheet) {
           void set(void Function() fn) {
             setSheet(fn);
             setState(fn);
           }
 
-          return SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-              children: [
-                Row(
+          final cs = Theme.of(ctx).colorScheme;
+
+          // `.sect` (final 271): 11px/800, .07em, uppercase, text-soft.
+          Widget sect(String label) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Text(label.toUpperCase(),
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .7,
+                        color: cs.onSurfaceVariant)),
+              );
+
+          // `.mini-btn` (final 337) — 11.5px/700, radius 9, 7×12 padding;
+          // `.on` (358) = brand container + brand border + brand text.
+          Widget mini(String label,
+              {required bool selected,
+              IconData? icon,
+              required VoidCallback onTap}) {
+            return GestureDetector(
+              onTap: onTap,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: selected ? cs.primaryContainer : cs.surface,
+                  border: Border.all(
+                      color: selected ? cs.primary : cs.outlineVariant),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (icon != null) ...[
+                    Icon(icon,
+                        size: 13,
+                        color: selected ? cs.onPrimaryContainer : cs.primary),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              selected ? cs.onPrimaryContainer : cs.primary)),
+                ]),
+              ),
+            );
+          }
+
+          // `.jump-btn` (121-125) — label left, `.jc` count right (margin-left
+          // auto, 11px/700, text-soft); `.on` = brand border + container.
+          Widget jump((String, String) f) {
+            final sel = _filter == f.$1;
+            final c = _countFor(f.$1);
+            return GestureDetector(
+              onTap: () {
+                set(() => _filter = f.$1);
+                _rememberFilter(f.$1);
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                decoration: BoxDecoration(
+                  color: sel ? cs.primaryContainer : cs.surface,
+                  border:
+                      Border.all(color: sel ? cs.primary : cs.outlineVariant),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Row(children: [
+                  Flexible(
+                    child: Text(f.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                sel ? cs.onPrimaryContainer : cs.onSurface)),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(c == null ? '\u2014' : '$c',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: sel ? cs.onPrimaryContainer : cs.outline)),
+                ]),
+              ),
+            );
+          }
+
+          // `.jump-grid` (120): 1fr 1fr, gap 7.
+          final filterRows = <Widget>[];
+          for (var i = 0; i < _stageFilters.length; i += 2) {
+            final a = _stageFilters[i];
+            final b =
+                i + 1 < _stageFilters.length ? _stageFilters[i + 1] : null;
+            if (i > 0) filterRows.add(const SizedBox(height: 7));
+            filterRows.add(Row(children: [
+              Expanded(child: jump(a)),
+              const SizedBox(width: 7),
+              Expanded(child: b == null ? const SizedBox.shrink() : jump(b)),
+            ]));
+          }
+
+          // `.dialog` (354): card bg, radius 18, max-width 380, padding 20.
+          return Dialog(
+            backgroundColor: cs.surface,
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('Sort & Filter',
                         style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
                             color: cs.onSurface)),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Close',
-                      icon: const Icon(Icons.close, size: 18),
+                    const SizedBox(height: 6),
+                    Text('Organise the student list.',
+                        style: TextStyle(
+                            fontSize: 13, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 16),
+                    sect('Sort by'),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: [
+                        for (final e in _sorts.entries)
+                          mini(e.value,
+                              selected: _sort == e.key,
+                              icon: _sort == e.key ? Icons.check : null,
+                              onTap: () => set(() => _sort = e.key)),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    sect('Filter by stage'),
+                    ...filterRows,
+                    const SizedBox(height: 14),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: mini(
+                          'Detail view: ${_view == 'detail' ? 'ON' : 'OFF'}',
+                          selected: _view == 'detail',
+                          icon: _view == 'detail'
+                              ? Icons.view_list_outlined
+                              : Icons.grid_view_outlined,
+                          onTap: () => set(() =>
+                              _view = _view == 'detail' ? 'compact' : 'detail')),
+                    ),
+                    const SizedBox(height: 8),
+                    // `.btn.btn-soft` (219/224) — full width, brand container.
+                    OutlinedButton(
                       onPressed: () => Navigator.of(ctx).maybePop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 44),
+                        backgroundColor: cs.primaryContainer,
+                        foregroundColor: cs.onPrimaryContainer,
+                        side: BorderSide(color: cs.primaryContainer),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: const Text('Close',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text('Organise the student list.',
-                    style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
-                const SizedBox(height: 10),
-                Text('Sort by',
-                    style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .4,
-                        color: cs.onSurfaceVariant)),
-                const SizedBox(height: 6),
-                for (final e in _sorts.entries)
-                  _sheetOption(
-                    cs,
-                    label: e.value,
-                    selected: _sort == e.key,
-                    onTap: () => set(() => _sort = e.key),
-                  ),
-                const SizedBox(height: 12),
-                Text('Filter by stage',
-                    style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .4,
-                        color: cs.onSurfaceVariant)),
-                const SizedBox(height: 6),
-                for (final (key, label) in _stageFilters)
-                  _sheetOption(
-                    cs,
-                    label: _countFor(key) == null
-                        ? '$label \u00b7 \u2014'
-                        : '$label \u00b7 ${_countFor(key)}',
-                    selected: _filter == key,
-                    onTap: () {
-                      set(() => _filter = key);
-                      _rememberFilter(key);
-                    },
-                  ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Detail view: ${_view == 'detail' ? 'ON' : 'OFF'}',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                  subtitle: Text('Detail card view / compact view',
-                      style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                  value: _view == 'detail',
-                  onChanged: (v) => set(() => _view = v ? 'detail' : 'compact'),
-                ),
-                const SizedBox(height: 4),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    set(() {
-                      _filter = 'all';
-                      _needOnly = false;
-                      _query = '';
-                      _q.clear();
-                    });
-                    Navigator.of(ctx).maybePop();
-                  },
-                  icon: const Icon(Icons.clear_all, size: 18),
-                  label: const Text('Show all cards'),
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 42)),
-                ),
-              ],
+              ),
             ),
           );
         });
       },
-    );
-  }
-
-  Widget _sheetOption(ColorScheme cs, {
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-        child: Row(
-          children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 18, color: selected ? cs.primary : cs.outline),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: cs.onSurface)),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1899,14 +2177,28 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         : s(m['fatherWhatsapp']);
     final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
     final warn = j.missing > 0;
+    final times = _stageTimes[(m['id'] ?? '').toString()];
 
+    /// `.wcol-icons` (final 944-949): Call · Message · WhatsApp · Share —
+    /// always all four. A missing phone keeps them visible but disabled: the
+    /// tap names the honest reason instead of doing nothing.
     Widget quick(IconData icon, String action, Color color) => GestureDetector(
-          onTap: () => switch (action) {
-            'call' => _call(phone),
-            'message' => _sms(phone),
-            'whatsapp' => _whatsapp(phone),
-            _ => CardShareSheet.show(context,
-                api: widget.api, student: m, shipment: _ship(m)),
+          onTap: () {
+            if (action != 'share' && phone.isEmpty) {
+              _noPhone();
+              return;
+            }
+            switch (action) {
+              case 'call':
+                _call(phone);
+              case 'message':
+                _sms(phone);
+              case 'whatsapp':
+                _whatsapp(phone);
+              default:
+                CardShareSheet.show(context,
+                    api: widget.api, student: m, shipment: _ship(m));
+            }
           },
           child: Container(
             width: 42,
@@ -1937,7 +2229,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   GestureDetector(
-                    onTap: () => _openDetail(m),
+                    onTap: () => _openPhoto(m),
                     child: Container(
                       width: 64,
                       height: 64,
@@ -1987,15 +2279,21 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 children: [
                   Row(
                     children: [
-                      if (phone.isNotEmpty) ...[
-                        quick(Icons.phone, 'call', const Color(0xFF1E5EFF)),
-                        const SizedBox(width: 6),
-                        quick(Icons.sms_outlined, 'message',
-                            const Color(0xFF2E9E5B)),
-                        const SizedBox(width: 6),
-                        quick(Icons.chat, 'whatsapp', const Color(0xFF25D366)),
-                        const SizedBox(width: 6),
-                      ],
+                      quick(Icons.phone, 'call',
+                          phone.isEmpty
+                              ? cs.outline
+                              : const Color(0xFF1E5EFF)),
+                      const SizedBox(width: 6),
+                      quick(Icons.sms_outlined, 'message',
+                          phone.isEmpty
+                              ? cs.outline
+                              : const Color(0xFF2E9E5B)),
+                      const SizedBox(width: 6),
+                      quick(Icons.chat, 'whatsapp',
+                          phone.isEmpty
+                              ? cs.outline
+                              : const Color(0xFF25D366)),
+                      const SizedBox(width: 6),
                       quick(Icons.share_outlined, 'share',
                           const Color(0xFF1E5EFF)),
                       const SizedBox(width: 10),
@@ -2024,7 +2322,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                       fontSize: 9,
                                       color: Color(0xFF2E7D32))),
                               const SizedBox(height: 3),
-                              _segBar(cs, j.stage, mini: true),
+                              _segBar(cs, j.stage, mini: true, times: times),
                             ],
                           ),
                         ),
@@ -2228,6 +2526,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             : s(full['motherMobile']));
     final address = s(full['address']);
     final ship = _ship(m);
+    final times = _stageTimes[(full['id'] ?? '').toString()];
     final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
 
     Widget field(IconData icon, String value, {bool unset = false, bool wrap = false}) =>
@@ -2299,7 +2598,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                     child: Column(
                       children: [
                         GestureDetector(
-                          onTap: () => _openDetail(m),
+                          onTap: () => _openPhoto(full),
                           child: Container(
                             width: 96,
                             height: 96,
@@ -2453,19 +2752,26 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  // `.action-col`
+                  // `.action-col` (final 559): Call · WhatsApp · Message ·
+                  // Share — always all four, 32×32. Share is the 4th button
+                  // here (its only prototype position). With no phone on file
+                  // the contact three render disabled (muted) and the tap
+                  // states the honest reason instead of doing nothing.
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (phone.isNotEmpty) ...[
-                        caBtn(Icons.phone, _brand, () => _call(phone),
-                            tip: 'Call'),
-                        caBtn(Icons.chat, const Color(0xFF25D366),
-                            () => _whatsapp(phone),
-                            tip: 'WhatsApp'),
-                        caBtn(Icons.sms_outlined, _teal, () => _sms(phone),
-                            tip: 'Message'),
-                      ],
+                      caBtn(Icons.phone, phone.isEmpty ? cs.outline : _brand,
+                          phone.isEmpty ? _noPhone : () => _call(phone),
+                          tip: 'Call'),
+                      caBtn(
+                          Icons.chat,
+                          phone.isEmpty ? cs.outline : const Color(0xFF25D366),
+                          phone.isEmpty ? _noPhone : () => _whatsapp(phone),
+                          tip: 'WhatsApp'),
+                      caBtn(Icons.sms_outlined,
+                          phone.isEmpty ? cs.outline : _teal,
+                          phone.isEmpty ? _noPhone : () => _sms(phone),
+                          tip: 'Message'),
                       caBtn(Icons.share_outlined, _blue, () {
                         CardShareSheet.show(context,
                             api: widget.api,
@@ -2503,7 +2809,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                     ],
                   ),
                   const SizedBox(height: 7),
-                  _stageSegs(cs, j),
+                  _stageSegs(cs, j, times),
                 ],
               ),
             ),
@@ -2606,19 +2912,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   /// 8-segment `.bar` (final 171-177): done = brand, cur = pulsing light,
-  /// each segment carries the stage label as its tooltip.
-  Widget _stageSegs(ColorScheme cs, CardJourney j) {
-    const labels = [
-      'Data Received', 'Profile Edited', 'Photo Added', 'Sent for Print',
-      'Printing Started', 'Dispatched by Vendor', 'Delivered by Vendor',
-      'Received at School',
-    ];
+  /// each segment carries its prototype tip — `Stage · dd-MMM-yyyy hh:mm AM/PM`
+  /// from the real tracking/card-events reads, `Stage · —` when the stage has
+  /// no recorded event (never an invented date).
+  Widget _stageSegs(ColorScheme cs, CardJourney j, List<DateTime?>? times) {
     return Row(
       children: [
         for (var i = 0; i < 8; i++)
           Expanded(
             child: Tooltip(
-              message: labels[i],
+              message: times == null
+                  ? kCardStageLabels[i]
+                  : stageTip(i, times[i]),
               child: Container(
                 height: 6,
                 margin: EdgeInsets.only(right: i == 7 ? 0 : 3),
@@ -2836,22 +3141,27 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   /// 1..stage filled (brand), the current one light (brand-200), the rest the
   /// border colour. Production/dispatch (5/6) are per-batch (C28 honest), so a
   /// student jumps 4 → 7 and those two segments stay unfilled.
-  Widget _segBar(ColorScheme cs, int stage, {required bool mini}) {
+  Widget _segBar(ColorScheme cs, int stage,
+      {required bool mini, List<DateTime?>? times}) {
     final h = mini ? 4.0 : 6.0;
     return Row(
       children: [
         for (var i = 0; i < 8; i++)
           Expanded(
-            child: Container(
-              height: h,
-              margin: EdgeInsets.only(right: i == 7 ? 0 : 2),
-              decoration: BoxDecoration(
-                color: i < stage
-                    ? _brand
-                    : (i == stage && stage < 8
-                        ? const Color(0xFFC4B5FD)
-                        : cs.surfaceContainerHighest),
-                borderRadius: BorderRadius.circular(999),
+            child: Tooltip(
+              message:
+                  times == null ? kCardStageLabels[i] : stageTip(i, times[i]),
+              child: Container(
+                height: h,
+                margin: EdgeInsets.only(right: i == 7 ? 0 : 2),
+                decoration: BoxDecoration(
+                  color: i < stage
+                      ? _brand
+                      : (i == stage && stage < 8
+                          ? const Color(0xFFC4B5FD)
+                          : cs.surfaceContainerHighest),
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
             ),
           ),
@@ -2928,6 +3238,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     final m = (raw as Map).cast<String, dynamic>();
     final j =
         cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>());
+    // Stage tips carry the REAL event stamp; fetched once per card.
+    _ensureStageTimes((m['id'] ?? '').toString());
     return _view == 'compact'
         ? _compactCard(context, cs, m, j)
         : _detailCard(context, cs, m, j);
@@ -3230,6 +3542,9 @@ class StudentDetailPopup extends StatefulWidget {
 class _StudentDetailPopupState extends State<StudentDetailPopup> {
   late Map<String, dynamic> _s = Map<String, dynamic>.of(widget.student);
   Map<String, dynamic>? _track;
+  /// The 8 stage stamps (card_stage_times.dart) — index 0 = stage 1. A null
+  /// entry means no event is on record → the rail renders `—`.
+  List<DateTime?> _times = List<DateTime?>.filled(8, null);
   bool _trackLoading = true;
   bool _trackFailed = false;
   bool _saving = false;
@@ -3337,9 +3652,17 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     });
     try {
       final t = await widget.api.studentTracking(id);
+      // BW3: the per-student card history (append-only) — the second real
+      // source for the 8-stage stamps. A failure leaves it empty; the stamps
+      // then fall back to the tracking timeline / `—`.
+      List<Map<String, dynamic>> ev = const <Map<String, dynamic>>[];
+      try {
+        ev = await widget.api.studentCardEvents(id);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _track = t;
+        _times = cardStageTimes(tracking: t, cardEvents: ev);
         _trackLoading = false;
       });
     } catch (_) {
@@ -3469,8 +3792,11 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     return 8;
   }
 
-  /// Prototype journey tile (`.tile`): circle marker + label + state subtext.
-  Widget _stageTile(ColorScheme cs, int n, String label, String state) {
+  /// Prototype journey tile (`.tile`): circle marker + label + state subtext,
+  /// plus the stage's REAL event stamp on the right (`—` when the backend has
+  /// no event for that stage — never an invented date).
+  Widget _stageTile(ColorScheme cs, int n, String label, String state,
+      String stamp) {
     final (bg, fg, border, marker, sub) = switch (state) {
       'done' => (
           cs.primaryContainer,
@@ -3535,6 +3861,15 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          // Stage DATE/TIME — prototype `dd-MMM-yyyy hh:mm AM/PM` (IST).
+          Text(stamp,
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: stamp == '\u2014'
+                      ? cs.onSurfaceVariant
+                      : cs.onSurface)),
         ],
       ),
     );
@@ -3796,7 +4131,8 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                   TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 12),
           for (var i = 0; i < _stages.length; i++)
-            _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1)),
+            _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1),
+                fmtStageStamp(_times[i])),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _summaryCell(cs, 'Current', j.status)),
