@@ -475,6 +475,21 @@ export class StudentIdentityService {
     if (!row) return null;
     const p = (row.profile ?? {}) as Record<string, unknown>;
     const str = (k: string): string | null => (p[k] === undefined || p[k] === null || p[k] === '' ? null : String(p[k]));
+    // Saved share-sheet caption (PATCH /school/students/:id/parent-link, table
+    // `parent_links` from migration 0070). Keyed by the token's sha256 + the
+    // student, so a RE-MINTED token shows nothing stale. A DB that has not had
+    // 0070 applied must not break this public page — degrade to "no caption".
+    let saved: { url?: string | null; label?: string | null; note?: string | null; updated_at?: string | null } | null = null;
+    try {
+      const pl = await this.pool.query(
+        `SELECT url, label, note, updated_at FROM parent_links
+          WHERE token_hash = $1 AND student_id = $2 LIMIT 1`,
+        [tokenHash(token), payload.sid],
+      );
+      saved = pl.rows[0] ?? null;
+    } catch {
+      saved = null;
+    }
     return {
       data: {
         kind: 'parent-profile',
@@ -484,6 +499,15 @@ export class StudentIdentityService {
           name: row.full_name,
           admissionNo: row.admission_no,
           className: row.class_name ?? null,
+        },
+        // The caption the school saved for THIS link (null when never saved).
+        label: saved?.label ?? null,
+        note: saved?.note ?? null,
+        link: {
+          label: saved?.label ?? null,
+          note: saved?.note ?? null,
+          url: saved?.url ?? null,
+          savedAt: saved?.updated_at ?? null,
         },
         parent: {
           fatherName: str('fatherName'),

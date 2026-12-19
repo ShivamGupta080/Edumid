@@ -9,7 +9,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { D8_SETTINGS, clientSettingEnabled, upsertClientSetting } from '../settings/settings.service';
 import { CardEventsService } from './card-events.service';
-import { mintIdentityToken } from '../student-identity/card-token';
+import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -2683,6 +2683,201 @@ export class SchoolDataService {
     };
   }
 
+  // ─────────────── BW3 item 3b — SAVE the parent profile link ───────────────
+
+  /**
+   * PATCH /school/students/:id/parent-link — SAVE the share sheet's
+   * "Editable Parent Profile Link". The principal may
+   *   * `url`           — correct the link (validated: https + known EdumID host
+   *                       or a well-formed /public/parent-profile/<token> path),
+   *   * `expiresInDays` — re-mint a fresh signed token (1–90 days) and store it,
+   *   * `label`/`note`  — the caption the PARENT sees on the public page.
+   * ONE live record per student (`parent_links`, migration 0070). The public
+   * read GET /public/parent-profile/:token reflects the saved label/note.
+   * A LOCKED profile refuses the save with 409 PROFILE_LOCKED (same rule as the
+   * profile edit). Role gate: Principal / Super Principal / Owner only —
+   * teacher, staff, parent and vendor callers get 403 NOT_AUTHORISED. The write
+   * is audited in the append-only `audit_events` (action 'parent_link.saved').
+   */
+  async saveParentLink(user: AuthedUser, studentId: string, dto?: SaveParentLinkDto) {
+    if (!this.isSuperAdmin(user) && !(ADMIN_MANAGE_ROLES as readonly string[]).includes(user?.role ?? '')) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal or Owner may edit the parent profile link',
+      });
+    }
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const d = dto ?? {};
+    const hasUrl = d.url !== undefined && d.url !== null && String(d.url).trim() !== '';
+    const hasLabel = d.label !== undefined;
+    const hasNote = d.note !== undefined;
+    const hasExpiry = d.expiresInDays !== undefined && d.expiresInDays !== null;
+    if (!hasUrl && !hasLabel && !hasNote && !hasExpiry) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'Nothing to save — send url, label, note or expiresInDays',
+      });
+    }
+    // label / note are parent-facing strings: bounded, trimmed, clearable.
+    let label: string | null = null;
+    if (hasLabel) {
+      label = d.label === null ? null : String(d.label).trim();
+      if (label !== null && label.length > 120) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'label must be 120 characters or fewer' });
+      }
+      if (label === '') label = null;
+    }
+    let note: string | null = null;
+    if (hasNote) {
+      note = d.note === null ? null : String(d.note).trim();
+      if (note !== null && note.length > 500) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'note must be 500 characters or fewer' });
+      }
+      if (note === '') note = null;
+    }
+    // A saved `url` is shown to a parent — it must be a real EdumID link.
+    let url: string | null = null;
+    let hash: string | null = null;
+    if (hasUrl) {
+      const v = this.validateParentLinkUrl(String(d.url));
+      url = v.url;
+      hash = v.token ? tokenHash(v.token) : null;
+    }
+    // `expiresInDays` re-mints a fresh token (same HMAC scheme as the POST).
+    let expiresAt: string | null = null;
+    let token: string | null = null;
+    if (hasExpiry) {
+      const days = Number(d.expiresInDays);
+      if (!Number.isFinite(days) || days < 1 || days > 90) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'expiresInDays must be between 1 and 90' });
+      }
+    }
+    const allowed = await this.resolveReadCampuses(user);
+    const cur = await this.pool.query(
+      `SELECT id, client_id, full_name, profile, profile_locked_at FROM students
+        WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL LIMIT 1`,
+      [studentId, allowed],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    this.assertNotLocked(row);
+    if (hasExpiry) {
+      // A minted link exposes the parent's contact fields — they must exist.
+      const p = (row.profile ?? {}) as Record<string, unknown>;
+      if (!p.parentMobile && !p.fatherWhatsapp && !p.motherMobile && !p.motherWhatsapp && !p.fatherName && !p.motherName) {
+        throw new ConflictException({
+          code: 'PARENT_CONTACT_MISSING',
+          message: 'No parent contact is on this student — add the parent details first',
+        });
+      }
+      const ttl = Math.round(Number(d.expiresInDays)) * 24 * 60 * 60;
+      token = mintIdentityToken(studentId, row.client_id, 'parent', ttl);
+      url = `/api/v1/public/parent-profile/${token}`;
+      hash = tokenHash(token);
+      expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+    }
+    const saved = await this.pool.query(
+      `INSERT INTO parent_links AS pl
+         (student_id, client_id, token_hash, url, label, note, expires_at, created_by, updated_by, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, now())
+       ON CONFLICT (student_id) DO UPDATE SET
+         token_hash = COALESCE(EXCLUDED.token_hash, pl.token_hash),
+         url        = COALESCE(EXCLUDED.url, pl.url),
+         expires_at = COALESCE(EXCLUDED.expires_at, pl.expires_at),
+         label      = CASE WHEN $9::boolean THEN EXCLUDED.label ELSE pl.label END,
+         note       = CASE WHEN $10::boolean THEN EXCLUDED.note ELSE pl.note END,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = now()
+       RETURNING student_id, url, label, note, expires_at, updated_at, updated_by`,
+      [studentId, row.client_id, hash, url, label, note, expiresAt, user.sub, hasLabel, hasNote],
+    );
+    const out = saved.rows[0] ?? {};
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'parent_link.saved', `student:${studentId}`, String(row.client_id),
+       JSON.stringify({
+         url: out.url ?? url,
+         label: out.label ?? label,
+         note: out.note ?? note,
+         expires_at: out.expires_at ?? expiresAt,
+         reminted: hasExpiry,
+       })],
+    );
+    return {
+      data: {
+        studentId,
+        url: out.url ?? url,
+        label: out.label ?? label,
+        note: out.note ?? note,
+        expiresAt: out.expires_at ?? expiresAt,
+        updatedAt: out.updated_at ?? new Date().toISOString(),
+        updatedBy: out.updated_by ?? user.sub,
+        // Only set on a re-mint — lets the client refresh the copied link.
+        token,
+      },
+    };
+  }
+
+  /**
+   * A saved parent-profile `url` is rendered to a PARENT, so it is never a
+   * free-form redirect: it must be https (http only on loopback / private-LAN
+   * hosts — that is how the dev app reaches the backend), must not carry
+   * credentials, and must either live on a known EdumID host
+   * (`PARENT_LINK_ALLOWED_HOSTS` overrides the default list) or carry a
+   * well-formed /public/parent-profile/<token> path.
+   */
+  private validateParentLinkUrl(raw: string): { url: string; token: string | null } {
+    const s = String(raw ?? '').trim();
+    if (!s || s.length > 1024) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'url must be 1–1024 characters' });
+    }
+    let u: URL;
+    try {
+      u = new URL(s);
+    } catch {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'url must be an absolute URL' });
+    }
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const isLocal =
+      host === 'localhost' || host === '127.0.0.1' || host === '::1' ||
+      /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal)) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'url must use https' });
+    }
+    if (u.username || u.password) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'url must not carry credentials' });
+    }
+    if (!isLocal && !this.parentLinkHostAllowed(host)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'url host is not an EdumID host — save a /public/parent-profile link instead',
+      });
+    }
+    const m = u.pathname.match(/\/public\/parent-profile\/([A-Za-z0-9._-]{20,})$/);
+    if (u.pathname.includes('/public/parent-profile/') && !m) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'url carries a malformed parent-profile token' });
+    }
+    return { url: u.toString(), token: m ? m[1] : null };
+  }
+
+  /** Known EdumID hosts a saved parent link may point at (+ env override). */
+  private parentLinkHostAllowed(host: string): boolean {
+    const env = String(process.env.PARENT_LINK_ALLOWED_HOSTS ?? '')
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean);
+    const defaults = [
+      'edumid.in',
+      'www.edumid.in',
+      'app.edumid.in',
+      'edumid-production.up.railway.app',
+      'edumid-web-production.up.railway.app',
+      'edumid-flutter-web-production.up.railway.app',
+    ];
+    return env.includes(host) || defaults.includes(host);
+  }
+
   // ─────────────── BW3 item 5 — Student → user link (admission login) ───────
 
   /**
@@ -3165,6 +3360,21 @@ export interface SetProfileLockDto {
 /** BW3 item 3 — POST /school/students/:id/parent-link (1–90 days, default 7). */
 export interface CreateParentLinkDto {
   expiresInDays?: number;
+}
+
+/**
+ * BW3 item 3b — PATCH /school/students/:id/parent-link (save the share-sheet
+ * link). Every field is optional, but at least one must be sent:
+ *   `url`           — the corrected link (https + known EdumID host / well-formed
+ *                     /public/parent-profile/<token> path), stored as saved;
+ *   `expiresInDays` — 1–90: re-mint a fresh signed token and store that URL;
+ *   `label` (≤120) / `note` (≤500) — the caption the parent sees publicly.
+ */
+export interface SaveParentLinkDto {
+  url?: string | null;
+  label?: string | null;
+  note?: string | null;
+  expiresInDays?: number | null;
 }
 
 /**

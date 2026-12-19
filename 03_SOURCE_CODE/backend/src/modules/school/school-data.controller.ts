@@ -14,6 +14,7 @@ import {
   UpdateSchoolSettingsDto,
   SetProfileLockDto,
   CreateParentLinkDto,
+  SaveParentLinkDto,
   LinkStudentUserDto,
   DecideRequestDto,
 } from './school-data.service';
@@ -227,6 +228,17 @@ export class SchoolDataController {
   @RequirePermission('student.view')
   async parentLink(@Req() req: any, @Param('id') id: string, @Body() dto: CreateParentLinkDto) {
     return this.schoolData.parentLink(req.user as AuthedUser, id, dto ?? {});
+  }
+
+  /** BW3 item 3b — PATCH /school/students/:id/parent-link `{url?, label?, note?,
+   *  expiresInDays?}`: SAVE the "Editable Parent Profile Link" (server-side, so
+   *  the edit survives a reload and the PUBLIC page shows the label/note).
+   *  Principal / Super Principal / Owner only (teacher/staff/vendor → 403),
+   *  locked profile → 409 PROFILE_LOCKED, foreign/unknown student → 404. */
+  @Patch('students/:id/parent-link')
+  @RequireScope('client')
+  async saveParentLink(@Req() req: any, @Param('id') id: string, @Body() dto: SaveParentLinkDto) {
+    return this.schoolData.saveParentLink(req.user as AuthedUser, id, dto ?? {});
   }
 
   /** BW3 item 5 — POST /school/students/:id/link-user `{}` | `{userId}`:
