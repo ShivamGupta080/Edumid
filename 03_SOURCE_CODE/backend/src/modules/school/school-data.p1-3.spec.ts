@@ -21,10 +21,18 @@ describe('SchoolDataService — sendForPrinting (P1-3)', () => {
   beforeEach(() => {
     pool = { query: jest.fn() };
     pool.query.mockImplementation((sql: string) => {
-      if (sql.includes('FROM students WHERE id = $1 AND client_id')) {
+      if (sql.includes('FROM students s') && sql.includes('s.admission_no')) {
         // Student row carries its OWN campus (client_id) — the cross-campus
-        // audit targets the student's campus, not the caller's.
-        return Promise.resolve({ rows: [{ id: 's1', class_id: 'c-8a', client_id: 'c1' }] });
+        // audit targets the student's campus, not the caller's. It is a COMPLETE
+        // record (all default Form Settings required fields filled) so the
+        // owner-rule send-print gate (2026-12-20) passes for the Principal.
+        return Promise.resolve({
+          rows: [{
+            id: 's1', class_id: 'c-8a', client_id: 'c1',
+            admission_no: 'ADM-1', full_name: 'Test Student', roll_no: '1',
+            class_name: 'Class 5-A', profile: { parentMobile: '9990001111' }, custom_fields: {},
+          }],
+        });
       }
       if (sql.includes("UPDATE students SET print_release_status='sent'")) {
         return Promise.resolve({ rows: [{ id: 's1', print_release_status: 'sent' }], rowCount: 1 });
