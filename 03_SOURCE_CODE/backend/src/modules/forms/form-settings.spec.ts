@@ -266,6 +266,45 @@ describe('FormSettingsService — single source of truth', () => {
     expect(payload.missingRequired).toEqual([]);
   });
 
+  it('father falls back to profile.guardian (and father_wa to guardianPhone); rollNo maps the roll_no column', async () => {
+    const { pool } = storePool({
+      [A]: {
+        id: 'form-a',
+        settings: {
+          admn: 'manual',
+          fields: {
+            student: [
+              { k: 'admno', label: 'Admission Number', on: true, req: true, lock: true },
+              { k: 'rollNo', label: 'Roll No', on: true, req: false },
+              { k: 'father', label: 'Father name', on: true, req: false },
+              { k: 'father_wa', label: 'Father WhatsApp', on: true, req: false },
+              { k: 'mother', label: 'Mother name', on: true, req: false },
+            ],
+            teacher: [],
+          },
+          custom: { student: [] },
+        },
+        updated_at: '2026-12-18T10:00:00Z',
+      },
+    });
+    const svc = new FormSettingsService(pool);
+    const payload = await svc.buildStudentCardPayload(A, {
+      id: 's3',
+      admission_no: 'ADM-9',
+      full_name: 'Aarav Sharma',
+      roll_no: '17',
+      class_name: '7-A',
+      // No fatherName/fatherWhatsapp — the profile stores the guardian only.
+      profile: { guardian: 'Nilesh Sharma', guardianPhone: '9876500000' },
+      custom_fields: {},
+    });
+    expect(payload.fields.find((f) => f.key === 'rollNo')!.value).toBe('17');
+    expect(payload.fields.find((f) => f.key === 'father')!.value).toBe('Nilesh Sharma');
+    expect(payload.fields.find((f) => f.key === 'father_wa')!.value).toBe('9876500000');
+    // mother still honest null (no motherName / no guardian fallback)
+    expect(payload.fields.find((f) => f.key === 'mother')!.value).toBeNull();
+  });
+
   it('a required field with no stored value is reported honestly in missingRequired', async () => {
     const { pool } = storePool({ [A]: demoDoc });
     const svc = new FormSettingsService(pool);

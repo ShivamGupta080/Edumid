@@ -170,6 +170,7 @@ export class FormSettingsService {
     const values: Record<string, unknown> = {
       admno: student.admission_no ?? null,
       name: student.full_name ?? null,
+      rollNo: student.roll_no ?? null,
       cls: cls || null,
       pphone: p.parentMobile ?? p.fatherWhatsapp ?? p.motherMobile ?? null,
       gender: p.gender ?? null,
@@ -178,8 +179,8 @@ export class FormSettingsService {
       religion: p.religion ?? null,
       caste: p.caste ?? null,
       subcaste: p.subcaste ?? null,
-      father: p.fatherName ?? null,
-      father_wa: p.fatherWhatsapp ?? null,
+      father: p.fatherName ?? p.guardian ?? null,
+      father_wa: p.fatherWhatsapp ?? p.guardianPhone ?? null,
       mother: p.motherName ?? null,
       mother_mobile: p.motherMobile ?? null,
       mother_wa: p.motherWhatsapp ?? null,
