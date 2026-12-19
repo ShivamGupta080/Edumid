@@ -4,6 +4,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { DeliveryGateway, ShipmentRequest, gatewayForChannel } from './delivery.gateway';
 import { ShiprocketGateway } from './shiprocket.gateway';
+import { CardEventsService } from '../school/card-events.service';
 
 /**
  * #6 — Dispatch & delivery (C46/C26/C10).
@@ -28,6 +29,8 @@ export class DeliveriesService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly shiprocket: ShiprocketGateway,
+    /** BW3 — append-only card history (optional for the unit specs). */
+    private readonly cardEvents?: CardEventsService,
   ) {}
 
   /**
@@ -250,6 +253,8 @@ export class DeliveriesService {
       );
       await this.logEvent(shipmentId, user, 'full_receipt', ship.dispatched_qty, dto.note ?? null, { level: dto.level ?? 'principal' });
       await this.audit(user, 'receipt.confirmed_full', `shipment:${shipmentId}`, ship.project_id, { level: dto.level ?? 'principal' });
+      // BW3 item 1: receipt confirmation is a card stage change → card_events.
+      await this.recordReceiptEvents(user, shipmentId);
       // Order delivered only when ALL shipments delivered.
       await this.maybeCloseOrder(user, ship.print_order_id, 'delivered');
       void req;
@@ -275,6 +280,8 @@ export class DeliveriesService {
       );
       await this.logEvent(shipmentId, user, 'partial_receipt', qty, dto.note ?? null, { level: dto.level ?? 'principal', received: newReceived });
       await this.audit(user, 'receipt.confirmed_partial', `shipment:${shipmentId}`, ship.project_id, { qty_received: qty });
+      // BW3 item 1: partial receipt is a card stage change → card_events.
+      await this.recordReceiptEvents(user, shipmentId, 'partial');
       void req;
       return { data: { shipment_id: shipmentId, action: 'confirm_partial', received_qty: newReceived, status } };
     }
@@ -303,6 +310,42 @@ export class DeliveriesService {
     }
 
     throw new BadRequestException({ code: 'BAD_ACTION' });
+  }
+
+  /**
+   * BW3 item 1 — a receipt confirmation changes the card stage of every student
+   * covered by the shipment. A shipment with `student_id` covers ONE student;
+   * a batch shipment (student_id NULL) covers the whole project's class roster.
+   * Append-only history via the single CardEventsService writer; never throws.
+   */
+  private async recordReceiptEvents(user: AuthedUser, shipmentId: string, kind: 'full' | 'partial' = 'full') {
+    try {
+      const r = await this.pool.query(
+        `SELECT p.client_id,
+                COALESCE(
+                  ARRAY(SELECT s.id FROM students s WHERE s.id = sh.student_id),
+                  ARRAY(SELECT s.id FROM students s
+                          JOIN classes c ON c.id = s.class_id
+                         WHERE c.project_id = p.id AND s.deleted_at IS NULL)
+                ) AS student_ids
+           FROM shipments sh
+           JOIN print_orders po ON po.id = sh.print_order_id
+           JOIN projects p ON p.id = po.project_id
+          WHERE sh.id = $1`,
+        [shipmentId],
+      );
+      const row = r.rows[0];
+      if (!row?.client_id || !Array.isArray(row.student_ids)) return;
+      await this.cardEvents?.recordMany(row.student_ids, {
+        clientId: row.client_id,
+        stage: 'receipt',
+        status: kind === 'full' ? 'received' : 'partially_received',
+        actorId: user.sub,
+        note: kind === 'full' ? 'receipt confirmed (full)' : 'receipt confirmed (partial)',
+      });
+    } catch {
+      /* history is best-effort — the receipt itself already committed */
+    }
   }
 
   // ── helpers ────────────────────────────────────────────────────────────────

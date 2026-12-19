@@ -156,6 +156,25 @@ export class StudentIdentityController {
   }
 
   /**
+   * GET /public/parent-profile/:token — BW3 item 3, PUBLIC read-only parent
+   * profile (the tracker's "Editable Parent Profile Link"). Same signed-token
+   * mechanism as the vCard QR link; rate-limited; invalid/expired/revoked → 401.
+   */
+  @Get('public/parent-profile/:token')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async parentProfile(@Req() req: any, @Param('token') token: string) {
+    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
+      || req.ip || 'unknown';
+    if (rateLimited(`pp:${ip}`)) {
+      throw new NotFoundException({ code: 'RATE_LIMITED', message: 'Too many requests' });
+    }
+    const result = await this.identity.getPublicParentProfile(token);
+    if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'This parent profile link is invalid or expired' });
+    return result;
+  }
+
+  /**
    * GET /api/identity/my-vcard — the CALLER's own digital V-card. Client-scoped:
    * mints a fresh card token for the logged-in user (student OR staff), returns
    * the person's live data + the school's selected design + the encrypted URL.

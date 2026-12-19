@@ -254,28 +254,56 @@ export class FlowsService {
   }
 
   /** Mint the access + rotating refresh pair (same policy as AuthService.login). */
-  private async mintTokens(user: ResolvedUser, meta: { ip?: string; userAgent?: string }) {
+  private async mintTokens(
+    user: ResolvedUser,
+    meta: { ip?: string; userAgent?: string },
+    persistent = false,
+  ) {
     const roleKey = await this.resolveRole(user.id);
     const accessTtl = this.sessionConfig.accessTtlSeconds();
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, role: roleKey, vendor: user.owner_vendor_id ?? null, client: user.client_id ?? null },
       { expiresIn: accessTtl },
     );
-    const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
+    const { refreshToken, ttlSeconds } = await this.createSession(user.id, meta, persistent);
+    return {
+      accessToken,
+      refreshToken,
+      role: roleKey,
+      userId: user.id,
+      clientId: user.client_id,
+      /** C61 — honest "remember me": the real refresh-token lifetime. */
+      persistentLogin: persistent,
+      refreshExpiresIn: ttlSeconds,
+    };
   }
 
-  private async createSession(userId: string, meta: { ip?: string; userAgent?: string }): Promise<string> {
+  /**
+   * Create a session row with a hashed refresh token.
+   *
+   * C61 persistentLogin (BW3 item 6): `persistent:true` stores the row with
+   * `sessions.persistent = TRUE` and gives the refresh token the school
+   * persistent-login window (SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL, default
+   * 365 days) instead of the 14-day default — the field now has a real effect
+   * and the response reports the lifetime, never a no-op.
+   */
+  private async createSession(
+    userId: string,
+    meta: { ip?: string; userAgent?: string },
+    persistent = false,
+  ): Promise<{ refreshToken: string; ttlSeconds: number }> {
     const refreshToken = crypto.randomBytes(48).toString('hex');
     const tokenPrefix = refreshToken.slice(0, 32);
     const refreshHash = await argon2.hash(refreshToken);
-    const refreshTtl = this.sessionConfig.refreshTtlSeconds();
+    const ttlSeconds = persistent
+      ? this.sessionConfig.schoolPersistentLoginDays() * 24 * 60 * 60
+      : this.sessionConfig.refreshTtlSeconds();
     await this.pool.query(
-      `INSERT INTO sessions (user_id, refresh_token_hash, token_prefix, expires_at, ip, user_agent)
-       VALUES ($1,$2,$3, now() + ($4 || ' seconds')::interval, $5, $6)`,
-      [userId, refreshHash, tokenPrefix, String(refreshTtl), meta.ip ?? null, meta.userAgent ?? null],
+      `INSERT INTO sessions (user_id, refresh_token_hash, token_prefix, expires_at, ip, user_agent, persistent)
+       VALUES ($1,$2,$3, now() + ($4 || ' seconds')::interval, $5, $6, $7)`,
+      [userId, refreshHash, tokenPrefix, String(ttlSeconds), meta.ip ?? null, meta.userAgent ?? null, persistent],
     );
-    return refreshToken;
+    return { refreshToken, ttlSeconds };
   }
 
   /**
@@ -291,6 +319,7 @@ export class FlowsService {
     schoolCode?: string,
     admissionNo?: string,
     vendorCode?: string,
+    persistentLogin = false,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
     // §4.2 step 2: rate limit before touching the DB. The lockout key is the
     // mobile/email identifier when supplied, else the (school_code, admission_no)
@@ -377,7 +406,7 @@ export class FlowsService {
       return { mfaRequired: true, challenge };
     }
     // Same top-level shape as POST /auth/login so clients read tokens identically.
-    const tokens = await this.mintTokens(user, meta);
+    const tokens = await this.mintTokens(user, meta, persistentLogin);
     return { mfaRequired: false, ...tokens };
   }
 

@@ -8,6 +8,8 @@ import { randomUUID } from 'crypto';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { D8_SETTINGS, clientSettingEnabled, upsertClientSetting } from '../settings/settings.service';
+import { CardEventsService } from './card-events.service';
+import { mintIdentityToken } from '../student-identity/card-token';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -127,7 +129,15 @@ const SEND_FOR_PRINTING_ROLES = ['teacher', 'staff', 'vice_principal', 'school_c
  */
 @Injectable()
 export class SchoolDataService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /**
+     * BW3 — append-only card history writer. Optional so the existing unit
+     * specs (which construct the service with a mocked pool only) keep working;
+     * the Nest module always injects the real global CardEventsService.
+     */
+    private readonly cardEvents?: CardEventsService,
+  ) {}
 
   /** Resolve the caller's own live school id (empty-not-leak if none). */
   private async resolveClient(user: AuthedUser): Promise<string | null> {
@@ -246,6 +256,27 @@ export class SchoolDataService {
   /** C1: super_admin (Owner) bypasses the school-authority role gate (still tenant-scoped). `admin` is NOT here: it has teacher/staff add via ADMIN_MANAGE_ROLES but NO Add Student today, so bulk-upload student stays hidden for it (rule: show only where Add exists). */
   private isSuperAdmin(user: AuthedUser): boolean {
     return user?.role === 'super_admin';
+  }
+
+  /**
+   * BW3 item 2 — "Lock Profile · Prevent further edits once verified".
+   * A verified (locked) student's profile + photo may not be edited until the
+   * Principal unlocks it. The message is the prototype's own string so the app
+   * can show it verbatim.
+   */
+  private assertNotLocked(row: { profile_locked_at?: string | null }): void {
+    if (row?.profile_locked_at) {
+      throw new ConflictException({
+        code: 'PROFILE_LOCKED',
+        message: 'Prevent further edits once verified',
+      });
+    }
+  }
+
+  /** BW3 — append ONE card_events row through the single writer helper. */
+  private async recordCardEvent(e: Parameters<CardEventsService['recordCardEvent']>[0]): Promise<void> {
+    if (!this.cardEvents) return;
+    await this.cardEvents.recordCardEvent(e);
   }
 
   /**
@@ -443,7 +474,7 @@ export class SchoolDataService {
    * numbers, guardian, blood group, ID-card stage). Gate the ROLE first, before
    * `resolveReadCampuses`, so a refused caller is refused without any campus probe.
    */
-  async students(user: AuthedUser, unassigned = false) {
+  async students(user: AuthedUser, unassigned = false, unlinked = false) {
     this.assertRoleIn(
       user,
       SCHOOL_ROSTER_READ_ROLES,
@@ -457,6 +488,8 @@ export class SchoolDataService {
       `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status,
               s.class_id, c.name AS class_name,
               s.print_release_status,
+              s.user_id,
+              s.profile_locked_at,
               COALESCE(s.profile->>'gender', '')        AS gender,
               COALESCE(s.profile->>'guardian', '')      AS guardian,
               COALESCE(s.profile->>'bloodGroup', '')    AS blood_group,
@@ -507,8 +540,9 @@ export class SchoolDataService {
          LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
         WHERE s.deleted_at IS NULL${cf.clause.replace('client_id =', 's.client_id =')}
           AND ($2::boolean = false OR s.class_id IS NULL)
+          AND ($3::boolean = false OR s.user_id IS NULL)
         ORDER BY s.roll_no NULLS LAST, s.admission_no`,
-      [...cf.params, unassigned],
+      [...cf.params, unassigned, unlinked],
     );
 
     return {
@@ -530,6 +564,12 @@ export class SchoolDataService {
         status: s.status,
         classId: s.class_id,
         className: s.class_name ?? null,
+        /** BW3 item 5 — roster→login account link (NULL = admission login not provisioned). */
+        userId: s.user_id ?? null,
+        linked: s.user_id !== null,
+        /** BW3 item 2 — "Prevent further edits once verified". */
+        locked: s.profile_locked_at !== null,
+        lockedAt: s.profile_locked_at ?? null,
         // Per-student ID-card stage (C28 honest). data/photo/printing come from
         // real per-student sources. proofApproved (Phase 2), deliveredToSchool
         // and schoolReceiptConfirmed (G2) are DERIVED from real class→project
@@ -853,6 +893,10 @@ export class SchoolDataService {
     const row = cur.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
 
+    // BW3 item 2: "Prevent further edits once verified" — a locked profile is
+    // immutable until PATCH /school/students/:id/lock {locked:false}.
+    this.assertNotLocked(row);
+
     // Teacher class-scope: the target student's CURRENT class must be assigned.
     await this.assertTeacherClassScope(user, row.class_id ?? null);
 
@@ -913,6 +957,19 @@ export class SchoolDataService {
         RETURNING id, admission_no, full_name, roll_no, status, class_id, profile, custom_fields`,
       values,
     );
+    const changedKeys = Object.keys(dto ?? {}).filter((k) => (dto as any)[k] !== undefined);
+    if (changedKeys.length) {
+      // BW3 item 1: every card-data change appends one card_events row, so the
+      // tracker's Card Status History can never miss an edit.
+      await this.recordCardEvent({
+        studentId,
+        clientId: row.client_id,
+        stage: 'correction',
+        status: 'edited',
+        actorId: user.sub,
+        note: `edited: ${changedKeys.join(', ')}`,
+      });
+    }
     return {
       data: {
         ...this.projectStudent(r.rows[0], profile),
@@ -1048,11 +1105,13 @@ export class SchoolDataService {
       });
     }
     const st = await this.pool.query(
-      `SELECT id, admission_no FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      `SELECT id, admission_no, profile_locked_at FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
     );
     const studentRow = st.rows[0];
     if (!studentRow) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // BW3 item 2: a locked (verified) profile also refuses a photo change.
+    this.assertNotLocked(studentRow);
 
     const buffer = Buffer.from(dto.data_base64, 'base64');
     const relPath = this.saveUpload(buffer, extForMime(dto.mime));
@@ -1063,6 +1122,15 @@ export class SchoolDataService {
       [clientId, relPath, studentRow.admission_no],
     );
     const asset = res.rows[0];
+    // BW3 item 1: photo stage change → one card event (self-service upload).
+    await this.recordCardEvent({
+      studentId,
+      clientId,
+      stage: 'photo',
+      status: 'uploaded',
+      actorId: user.sub,
+      note: `self-service upload (${dto.mime})`,
+    });
     return { data: { id: asset.id, url: asset.original_url, student_id: asset.match_key, review_status: asset.review_status } };
   }
 
@@ -2443,7 +2511,325 @@ export class SchoolDataService {
       [user.sub, 'cards.sent_for_printing', `student:${studentId}`, String(student.client_id),
        JSON.stringify({ via: 'school_side' })],
     );
+    // BW3 item 1: send-print is a card stage change → append the history row.
+    await this.recordCardEvent({
+      studentId,
+      clientId: student.client_id,
+      stage: 'send_print',
+      status: 'sent',
+      actorId: user.sub,
+      note: 'sent for printing',
+    });
     return { data: { id: studentId, print_release_status: 'sent' } };
+  }
+
+  // ─────────────── BW3 item 1 — Card Status History ───────────────
+
+  /**
+   * GET /school/students/:id/card-events — append-only per-student ID-card
+   * stage history (tracker_mobile.html "Card Status History", visible to
+   * parents). Client-scoped: a foreign / soft-deleted id → 404. Rows are
+   * written ONLY through CardEventsService.recordCardEvent(); this read never
+   * derives or invents an event.
+   */
+  async listCardEvents(user: AuthedUser, studentId: string) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the student roster may read its card history (D-105b)',
+    );
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const own = await this.pool.query(
+      `SELECT id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL LIMIT 1`,
+      [studentId, allowed],
+    );
+    if (!own.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const r = await this.pool.query(
+      `SELECT ce.stage, ce.status, ce.actor_id, u.full_name AS actor_name, ce.note, ce.created_at
+         FROM card_events ce
+         LEFT JOIN users u ON u.id = ce.actor_id
+        WHERE ce.student_id = $1 AND ce.client_id = ANY($2::uuid[])
+        ORDER BY ce.created_at ASC, ce.id ASC
+        LIMIT 500`,
+      [studentId, allowed],
+    );
+    return {
+      data: r.rows.map((x: any) => ({
+        stage: x.stage,
+        status: x.status,
+        actorId: x.actor_id ?? null,
+        actorName: x.actor_name ?? (x.actor_id ? null : 'System'),
+        note: x.note ?? null,
+        at: x.created_at,
+      })),
+      meta: { count: r.rows.length },
+    };
+  }
+
+  // ─────────────── BW3 item 2 — Lock Profile ───────────────
+
+  /**
+   * PATCH /school/students/:id/lock — `{locked:true|false, reason?}`.
+   * "Prevent further edits once verified": a locked student refuses
+   * PATCH /school/students/:id and the photo route with 409 PROFILE_LOCKED.
+   * Principal / Super Principal / school_admin only (ADMIN_MANAGE_ROLES) +
+   * Owner; audited; idempotent.
+   */
+  async setProfileLock(user: AuthedUser, studentId: string, dto: SetProfileLockDto) {
+    if (!this.isSuperAdmin(user) && !(ADMIN_MANAGE_ROLES as readonly string[]).includes(user?.role ?? '')) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal or Owner may lock a student profile',
+      });
+    }
+    if (typeof dto?.locked !== 'boolean') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'locked must be true|false' });
+    }
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const cur = await this.pool.query(
+      `SELECT id, client_id, profile_locked_at FROM students
+        WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      [studentId, allowed],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const r = await this.pool.query(
+      `UPDATE students
+          SET profile_locked_at = CASE WHEN $3::boolean THEN COALESCE(profile_locked_at, now()) ELSE NULL END,
+              profile_locked_by = CASE WHEN $3::boolean THEN $2::uuid ELSE NULL END,
+              updated_at = now()
+        WHERE id = $1 AND client_id = ANY($4::uuid[]) AND deleted_at IS NULL
+        RETURNING id, profile_locked_at, profile_locked_by`,
+      [studentId, user.sub, dto.locked, allowed],
+    );
+    const updated = r.rows[0];
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, dto.locked ? 'student.profile_locked' : 'student.profile_unlocked',
+       `student:${studentId}`, String(row.client_id),
+       JSON.stringify({ reason: dto.reason ?? null })],
+    );
+    await this.recordCardEvent({
+      studentId,
+      clientId: row.client_id,
+      stage: 'status',
+      status: dto.locked ? 'locked' : 'unlocked',
+      actorId: user.sub,
+      note: dto.reason ?? null,
+    });
+    return {
+      data: {
+        id: studentId,
+        locked: updated.profile_locked_at !== null,
+        lockedAt: updated.profile_locked_at ?? null,
+        lockedBy: updated.profile_locked_by ?? null,
+        message: dto.locked ? 'Prevent further edits once verified' : 'Profile unlocked — edits allowed',
+      },
+    };
+  }
+
+  // ─────────────── BW3 item 3 — Editable Parent Profile Link ───────────────
+
+  /**
+   * POST /school/students/:id/parent-link — mint a signed, expiring
+   * parent-profile token for ONE student of the caller's OWN school (same HMAC
+   * mechanism as the vCard QR link — `/identity/vcard/:token`, NOT a new scheme).
+   * The public read (GET /public/parent-profile/:token) returns ONLY the
+   * parent's own contact fields + the child's name/admission/class: no Aadhaar,
+   * no RFID, no sibling data.
+   */
+  async parentLink(user: AuthedUser, studentId: string, dto?: CreateParentLinkDto) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role may mint a parent profile link',
+    );
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.full_name, s.profile FROM students s
+        WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL LIMIT 1`,
+      [studentId, allowed],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // The link only makes sense for a student whose parent contact exists.
+    const p = (row.profile ?? {}) as Record<string, unknown>;
+    if (!p.parentMobile && !p.fatherWhatsapp && !p.motherMobile && !p.motherWhatsapp && !p.fatherName && !p.motherName) {
+      throw new ConflictException({
+        code: 'PARENT_CONTACT_MISSING',
+        message: 'No parent contact is on this student — add the parent details first',
+      });
+    }
+    const days = Number(dto?.expiresInDays ?? 7);
+    const ttl = Math.min(Math.max(Number.isFinite(days) ? days : 7, 1), 90) * 24 * 60 * 60;
+    const token = mintIdentityToken(studentId, row.client_id, 'parent', ttl);
+    const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+    return {
+      data: {
+        token,
+        url: `/api/v1/public/parent-profile/${token}`,
+        expiresAt,
+        studentId,
+        studentName: row.full_name,
+      },
+    };
+  }
+
+  // ─────────────── BW3 item 5 — Student → user link (admission login) ───────
+
+  /**
+   * POST /school/students/:id/link-user — provision / re-link the roster row's
+   * login account so `{schoolCode, admissionNo}` login works.
+   *   body `{}`            → create the D-021 student account (password = DOB
+   *                          DDMMYYYY, phone = parent's mobile when free) and
+   *                          set students.user_id (idempotent).
+   *   body `{userId}`      → link an EXISTING user of the same campus
+   *                          (parent/guardian account) instead.
+   * A foreign student id → 404; a foreign userId → 404 (empty-not-leak).
+   */
+  async linkStudentUser(user: AuthedUser, studentId: string, dto: LinkStudentUserDto) {
+    if (!this.isSuperAdmin(user) && !(ADMIN_MANAGE_ROLES as readonly string[]).includes(user?.role ?? '')) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal or Owner may link a student login',
+      });
+    }
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.full_name, s.admission_no, s.profile, s.user_id,
+              c.owner_vendor_id
+         FROM students s JOIN clients c ON c.id = s.client_id
+        WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL LIMIT 1`,
+      [studentId, allowed],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    let userId: string;
+    let mode: 'existing' | 'provisioned';
+    if (dto?.userId) {
+      this.assertUuidId(dto.userId, 'USER_NOT_FOUND');
+      const u = await this.pool.query(
+        `SELECT id FROM users WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL LIMIT 1`,
+        [dto.userId, row.client_id],
+      );
+      if (!u.rows.length) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+      await this.pool.query(
+        `UPDATE students SET user_id = $1, updated_at = now() WHERE id = $2 AND client_id = ANY($3::uuid[])`,
+        [dto.userId, studentId, allowed],
+      );
+      userId = dto.userId;
+      mode = 'existing';
+    } else {
+      const p = (row.profile ?? {}) as Record<string, unknown>;
+      const dob = String(p.dob ?? p.dateOfBirth ?? '');
+      if (!dob) {
+        throw new ConflictException({
+          code: 'DOB_MISSING',
+          message: 'This student has no date of birth on record — the login password derives from it. Add the DOB first.',
+        });
+      }
+      const phone = (p.parentMobile ?? p.fatherWhatsapp ?? p.motherMobile ?? p.motherWhatsapp ?? null) as string | null;
+      userId = await provisionStudentLogin(this.pool, {
+        studentId,
+        clientId: row.client_id,
+        fullName: row.full_name,
+        dob,
+        phone,
+        ownerVendorId: row.owner_vendor_id ?? null,
+        createdBy: user.sub,
+      });
+      mode = 'provisioned';
+    }
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'student.user_linked', `student:${studentId}`, String(row.client_id),
+       JSON.stringify({ user_id: userId, mode })],
+    );
+    return {
+      data: {
+        studentId,
+        userId,
+        linked: true,
+        mode,
+        admissionNo: row.admission_no,
+        /** How the student signs in once linked (D-021 Option A). */
+        login: { schoolCode: true, admissionNo: row.admission_no, password: 'DOB (DDMMYYYY) or registered mobile' },
+      },
+    };
+  }
+
+  // ─────────────── C36 — order request approve/reject (matrix row 34) ───────────────
+
+  /**
+   * POST /school/requests/:id/decide — `{decision:'approve'|'reject', note?}`.
+   * The Principal's correction/request sheet (principal prototype: "Authorize
+   * override" / "Reject"). Decides a school-raised order request
+   * (`client_order_requests`, BW1 row 34/35) with the SAME decision vocabulary
+   * and decision columns as the design change-request decide — no new state
+   * machine, no new table. Principal / Super Principal / Owner only; a
+   * foreign or already-decided request → 404 / 409.
+   */
+  async decideClientRequest(user: AuthedUser, requestId: string, dto: DecideRequestDto) {
+    if (!this.isSuperAdmin(user) && !(ADMIN_MANAGE_ROLES as readonly string[]).includes(user?.role ?? '')) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal or Owner may decide a school request (C36)',
+      });
+    }
+    const decision = dto?.decision;
+    if (decision !== 'approve' && decision !== 'reject') {
+      throw new BadRequestException({ code: 'VALIDATION', message: "decision must be 'approve'|'reject'" });
+    }
+    this.assertUuidId(requestId, 'REQUEST_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const cur = await this.pool.query(
+      `SELECT id, client_id, status FROM client_order_requests WHERE id = $1 AND client_id = ANY($2::uuid[]) LIMIT 1`,
+      [requestId, allowed],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REQUEST_NOT_FOUND' });
+    if (row.status !== 'pending') {
+      throw new ConflictException({
+        code: 'ALREADY_DECIDED',
+        message: `This request is already ${row.status}`,
+      });
+    }
+    const status = decision === 'approve' ? 'approved' : 'rejected';
+    const r = await this.pool.query(
+      `UPDATE client_order_requests
+          SET status = $2, decided_by = $3, decided_at = now(), decision_note = $4, updated_at = now()
+        WHERE id = $1 AND client_id = ANY($5::uuid[]) AND status = 'pending'
+        RETURNING id, request_no, status, decided_at, decision_note`,
+      [requestId, status, user.sub, dto.note ?? null, allowed],
+    );
+    if (!r.rows.length) throw new ConflictException({ code: 'ALREADY_DECIDED', message: 'This request was already decided' });
+    const out = r.rows[0];
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, `request.${status}`, `client_order_request:${requestId}`, String(row.client_id),
+       JSON.stringify({ note: dto.note ?? null })],
+    );
+    return {
+      data: {
+        id: out.id,
+        requestNo: out.request_no,
+        status: out.status,
+        decidedAt: out.decided_at,
+        decisionNote: out.decision_note ?? null,
+      },
+    };
   }
 
   /**
@@ -2768,6 +3154,32 @@ export interface UpdateSchoolSettingsDto {
   group?: 'parents' | 'students';
   setting?: 'photo_upload' | 'correction';
   enabled?: boolean;
+}
+
+/** BW3 item 2 — PATCH /school/students/:id/lock ("Prevent further edits once verified"). */
+export interface SetProfileLockDto {
+  locked?: boolean;
+  reason?: string;
+}
+
+/** BW3 item 3 — POST /school/students/:id/parent-link (1–90 days, default 7). */
+export interface CreateParentLinkDto {
+  expiresInDays?: number;
+}
+
+/**
+ * BW3 item 5 — POST /school/students/:id/link-user.
+ * `{}` provisions the D-021 student account; `{userId}` links an existing
+ * campus user (parent/guardian) as the student's login.
+ */
+export interface LinkStudentUserDto {
+  userId?: string;
+}
+
+/** C36 — POST /school/requests/:id/decide (Principal request sheet). */
+export interface DecideRequestDto {
+  decision?: 'approve' | 'reject';
+  note?: string;
 }
 
 /** Map a MIME type to a file extension for stored self-service uploads. */

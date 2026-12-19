@@ -8,6 +8,7 @@ import {
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { CardEventsService } from '../school/card-events.service';
 import { D8_SETTINGS, clientSettingEnabled } from '../settings/settings.service';
 import {
   CreateCorrectionDto,
@@ -62,7 +63,11 @@ export class CorrectionsService {
     // NOT sign off proofs.
   ];
 
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /** BW3 — append-only card history (optional for the unit specs). */
+    private readonly cardEvents?: CardEventsService,
+  ) {}
 
   // ───────────────────────── actor helpers ─────────────────────────
 
@@ -276,6 +281,15 @@ export class CorrectionsService {
       [user.sub, id],
     );
     await this.audit(id, 'sign_off', user.sub, row.status, 'signed_off', {});
+    // BW3 item 1: a signed-off correction changes the student's card stage.
+    await this.cardEvents?.recordCardEvent({
+      studentId: row.student_id,
+      clientId: row.client_id,
+      stage: 'correction',
+      status: 'signed_off',
+      actorId: user.sub,
+      note: `field ${row.field}`,
+    });
     return { data: this.projectCorrection(upd.rows[0]) };
   }
 

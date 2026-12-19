@@ -11,6 +11,7 @@ import * as path from 'path';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { CardEventsService } from '../school/card-events.service';
 import {
   BillReprintDto,
   CancelReprintDto,
@@ -129,7 +130,11 @@ export class ReprintService {
     'super_principal',
   ];
 
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /** BW3 — append-only card history (optional for the unit specs). */
+    private readonly cardEvents?: CardEventsService,
+  ) {}
 
   // ───────────────────────── actor helpers ─────────────────────────
 
@@ -563,6 +568,17 @@ export class ReprintService {
       channel,
       sub_reason: dto.sub_reason ?? null,
     });
+    // BW3 item 1: a reprint changes that student's card stage → card_events.
+    if (r.rows[0].original_student_id) {
+      await this.cardEvents?.recordCardEvent({
+        studentId: r.rows[0].original_student_id,
+        clientId: o.client_id,
+        stage: 'reprint',
+        status: 'raised',
+        actorId: user.sub,
+        note: `reprint ${dto.reason} ×${dto.quantity}`,
+      });
+    }
     return { data: this.projectRequest(r.rows[0]) };
   }
 

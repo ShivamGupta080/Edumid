@@ -479,25 +479,42 @@ export class AuthService {
       { expiresIn: accessTtl },
     );
 
-    const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
+    const { refreshToken, ttlSeconds } = await this.createSession(user.id, meta, dto.persistentLogin === true);
+    return {
+      accessToken,
+      refreshToken,
+      role: roleKey,
+      userId: user.id,
+      clientId: user.client_id,
+      // C61 — honest "remember me": real refresh-token lifetime, not a no-op.
+      persistentLogin: dto.persistentLogin === true,
+      refreshExpiresIn: ttlSeconds,
+    };
   }
 
-  /** Create a session row with a hashed refresh token; returns plaintext refresh. */
+  /**
+   * Create a session row with a hashed refresh token.
+   * C61 persistentLogin: `persistent:true` → sessions.persistent = TRUE and the
+   * school persistent-login window (default 365 days) instead of the 14-day
+   * default refresh TTL.
+   */
   private async createSession(
     userId: string,
     meta: { ip?: string; userAgent?: string },
-  ): Promise<string> {
+    persistent = false,
+  ): Promise<{ refreshToken: string; ttlSeconds: number }> {
     const refreshToken = crypto.randomBytes(48).toString('hex');
     const tokenPrefix = refreshToken.slice(0, 32); // O(1) lookup index
     const refreshHash = await argon2.hash(refreshToken);
-    const refreshTtl = this.sessionConfig.refreshTtlSeconds();
+    const ttlSeconds = persistent
+      ? this.sessionConfig.schoolPersistentLoginDays() * 24 * 60 * 60
+      : this.sessionConfig.refreshTtlSeconds();
     await this.pool.query(
-      `INSERT INTO sessions (user_id, refresh_token_hash, token_prefix, expires_at, ip, user_agent)
-       VALUES ($1,$2,$3, now() + ($4 || ' seconds')::interval, $5, $6)`,
-      [userId, refreshHash, tokenPrefix, String(refreshTtl), meta.ip ?? null, meta.userAgent ?? null],
+      `INSERT INTO sessions (user_id, refresh_token_hash, token_prefix, expires_at, ip, user_agent, persistent)
+       VALUES ($1,$2,$3, now() + ($4 || ' seconds')::interval, $5, $6, $7)`,
+      [userId, refreshHash, tokenPrefix, String(ttlSeconds), meta.ip ?? null, meta.userAgent ?? null, persistent],
     );
-    return refreshToken;
+    return { refreshToken, ttlSeconds };
   }
 
   /**

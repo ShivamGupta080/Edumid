@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req } from '@nestjs/common';
 import { DesignService } from './design.service';
 import { RequirePermission, RequireScope, RequireScopeAny } from '../../common/guards/permissions.decorator';
 import {
@@ -11,6 +11,7 @@ import {
   RaiseChangeDto,
   DecideChangeDto,
   EnqueueJobDto,
+  ReviewProofDto,
 } from './design.dto';
 
 /**
@@ -98,4 +99,27 @@ export class DesignController {
   @Post('api/jobs')
   @RequirePermission('design.job.enqueue')
   enqueueJob(@Req() req: any, @Body() body: EnqueueJobDto) { return this.design.enqueueJob(req.user, body); }
+
+  // ───────────── Designer app (BW3 · matrix DS1/DS2) ─────────────
+  // Vendor-scoped: the service gates the VENDOR role set + owner_vendor_id.
+
+  /** DS1 — GET /api/designer/proof-queue: the caller vendor's proofs awaiting
+   *  review. Served at BOTH `/designer/proof-queue` (the declared path) and
+   *  `/api/designer/proof-queue` (sibling of every other route here). */
+  @Get(['designer/proof-queue', 'api/designer/proof-queue'])
+  @RequireScope('vendor')
+  proofQueue(@Req() req: any) { return this.design.designerProofQueue(req.user); }
+
+  /** DS2 — POST /api/proofs/:id/review `{decision:'approve'|'reject', note?}`:
+   *  approve = the existing design lock state machine; reject = rejected status
+   *  + reason (vendor scope enforced). Distinct from the photos M4 endpoint
+   *  `POST /proofs/:proofId/review`, which reviews the photo `proofs` table, so
+   *  the design proof is served at `/designer/proofs/:id/review` and
+   *  `/api/proofs/:id/review` (next to `/api/proofs/:id/lock`). */
+  @Post(['designer/proofs/:id/review', 'api/proofs/:id/review'])
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('vendor')
+  reviewProof(@Req() req: any, @Param('id') id: string, @Body() body: ReviewProofDto) {
+    return this.design.reviewProof(req.user, id, body);
+  }
 }

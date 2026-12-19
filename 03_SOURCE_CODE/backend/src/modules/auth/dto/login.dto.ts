@@ -19,8 +19,7 @@ export class LoginDto {
   @IsOptional() @IsBoolean()
   persistentLogin?: boolean;
 
-  /**
-   * §D-021: School Code — the campus authenticator for school-scoped roles.
+  /** §D-021: School Code — the campus authenticator for school-scoped roles.
    * When supplied and the resolved account is school-scoped (has client_id), the
    * code MUST match the account's campus `clients.school_code`; a mismatch is a
    * generic invalid-credential (no school-code oracle, D-021-A §8.2).

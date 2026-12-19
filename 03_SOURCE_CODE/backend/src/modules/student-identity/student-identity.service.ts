@@ -445,6 +445,61 @@ export class StudentIdentityService {
     return true;
   }
 
+  /**
+   * GET /public/parent-profile/:token — BW3 item 3, PUBLIC read-only parent
+   * profile page behind the tracker's "Editable Parent Profile Link".
+   *
+   * Same HMAC token + revocation mechanism as the vCard link (kind='parent',
+   * sid = students.id). PII-safe projection: ONLY the parent's own contact
+   * fields (name / mobile / WhatsApp / email / address) plus the child's
+   * name + admission no + class for context. Never Aadhaar, RFID, DOB, blood
+   * group or a sibling's data. A revoked / expired / foreign token → null
+   * (the controller answers 401 INVALID_CARD_TOKEN).
+   */
+  async getPublicParentProfile(token: string): Promise<Record<string, unknown> | null> {
+    const payload = verifyCardToken(token);
+    if (!payload) return null;
+    if (payload.kind !== 'parent') return null;
+    if (await this.isTokenRevoked(token)) return null;
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.full_name, s.profile, c.name AS class_name,
+              cl.name AS school_name
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+         JOIN clients cl ON cl.id = s.client_id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [payload.sid, payload.cid],
+    );
+    const row = r.rows[0];
+    if (!row) return null;
+    const p = (row.profile ?? {}) as Record<string, unknown>;
+    const str = (k: string): string | null => (p[k] === undefined || p[k] === null || p[k] === '' ? null : String(p[k]));
+    return {
+      data: {
+        kind: 'parent-profile',
+        readOnly: true,
+        school: { name: row.school_name },
+        student: {
+          name: row.full_name,
+          admissionNo: row.admission_no,
+          className: row.class_name ?? null,
+        },
+        parent: {
+          fatherName: str('fatherName'),
+          fatherMobile: str('parentMobile') ?? str('fatherWhatsapp'),
+          fatherWhatsapp: str('fatherWhatsapp'),
+          motherName: str('motherName'),
+          motherMobile: str('motherMobile'),
+          motherWhatsapp: str('motherWhatsapp'),
+          email: str('email'),
+          address: str('address'),
+        },
+        meta: { expiresAt: new Date(payload.exp * 1000).toISOString() },
+      },
+    };
+  }
+
   /** True when the token is blacklisted (lost/compromised printed card). */
   private async isTokenRevoked(token: string): Promise<boolean> {
     const r = await this.pool.query(

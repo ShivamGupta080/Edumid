@@ -39,7 +39,7 @@ export class AuthFlowsController {
     return this.flows.loginWithIdentifier(dto.identifier, dto.password, {
       ip: req.ip,
       userAgent: req.headers['user-agent'],
-    }, dto.schoolCode, dto.admissionNo, dto.vendorCode);
+    }, dto.schoolCode, dto.admissionNo, dto.vendorCode, dto.persistentLogin === true);
   }
 
   // ─── §6.5 OTP login ───────────────────────────────────────────────────────

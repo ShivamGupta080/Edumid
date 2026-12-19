@@ -55,6 +55,16 @@ export class DecideChangeDto {
   @IsOptional() decision_by?: string;
 }
 
+/**
+ * BW3 DS2 — POST /proofs/:id/review (designer_app_prototype.html proof review).
+ * Same decision vocabulary as the change-request decide; the approve path
+ * reuses the lock state machine (POST /api/proofs/:id/lock).
+ */
+export class ReviewProofDto {
+  @IsOptional() decision?: 'approve' | 'reject';
+  @IsOptional() note?: string;
+}
+
 export class EnqueueJobDto {
   @IsOptional() job_type?: string;
   @IsOptional() payload?: unknown;

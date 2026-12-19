@@ -95,6 +95,7 @@ export class AuthController {
         dto.schoolCode,
         dto.admissionNo,
         dto.vendorCode,
+        dto.persistentLogin === true,
       );
     }
     return this.auth.login(dto, meta);

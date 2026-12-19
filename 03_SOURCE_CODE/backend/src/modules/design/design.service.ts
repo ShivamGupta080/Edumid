@@ -412,6 +412,135 @@ export class DesignService {
     return [];
   }
 
+  // ---------------- Designer app (BW3 · matrix DS1/DS2) ----------------
+
+  /**
+   * DS1 — GET /designer/proof-queue. The proofs of the caller VENDOR's schools
+   * that are still awaiting review (`generated`, not rejected), oldest first.
+   * Vendor-isolated through proof → instance → project → client →
+   * owner_vendor_id (C22); the platform Owner sees all. `slaDueAt` is the
+   * prototype's 48-hour review window from `created_at` — an honest derived
+   * deadline (no SLA column exists), never a fake "on time" flag.
+   */
+  async designerProofQueue(user: AuthedUser) {
+    if (!this.isDesignerVendor(user)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'The designer proof queue is for vendor roles (designer / vendor admin / main vendor)',
+      });
+    }
+    const r = await this.pool.query(
+      `SELECT dpr.id AS proof_id,
+              t.name AS design_name,
+              c.name AS school_name,
+              dpr.revision AS version,
+              dpr.status,
+              dpr.created_at AS submitted_at,
+              dpr.created_at + interval '48 hours' AS sla_due_at
+         FROM design_proof_revisions dpr
+         JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+         JOIN template_versions tv ON tv.id = pdi.template_version_id
+         JOIN templates t ON t.id = tv.template_id
+         JOIN projects p ON p.id = pdi.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE dpr.status = 'generated'
+          AND dpr.rejected_at IS NULL
+          AND ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+        ORDER BY dpr.created_at ASC
+        LIMIT 200`,
+      [this.isPlatform(user), user.vendor],
+    );
+    return {
+      data: r.rows.map((x: any) => ({
+        proofId: x.proof_id,
+        designName: x.design_name,
+        schoolName: x.school_name,
+        version: x.version,
+        status: x.status,
+        submittedAt: x.submitted_at,
+        slaDueAt: x.sla_due_at,
+      })),
+      meta: { count: r.rows.length },
+    };
+  }
+
+  /**
+   * DS2 — POST /proofs/:id/review `{decision:'approve'|'reject', note?}`.
+   *
+   * NO new state machine: `approve` runs the SAME transition as
+   * POST /api/proofs/:id/lock (RDL-013 conflict gate → status 'locked',
+   * instance 'proof_locked'); `reject` mirrors the change-request decision
+   * (status + decided-by + reason, instance back to `proof_pending`).
+   * Vendor-isolated: a proof of another vendor's school → 404 (empty-not-leak).
+   */
+  async reviewProof(user: AuthedUser, proofId: string, dto: { decision?: string; note?: string }) {
+    if (!this.isDesignerVendor(user)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Proof review is for vendor roles (designer / vendor admin / main vendor)',
+      });
+    }
+    const decision = dto?.decision;
+    if (decision !== 'approve' && decision !== 'reject') {
+      throw new BadRequestException({ code: 'VALIDATION', message: "decision must be 'approve'|'reject'" });
+    }
+    this.assertUuidId(proofId, 'PROOF_NOT_FOUND');
+    const proof = await this.pool.query(
+      `SELECT dpr.id, dpr.instance_id, dpr.status, dpr.rejected_at
+         FROM design_proof_revisions dpr
+         JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+         JOIN projects p ON p.id = pdi.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE dpr.id = $1 AND ($2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)`,
+      [proofId, this.isPlatform(user), user.vendor],
+    );
+    if (!proof.rows.length) {
+      throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    }
+    const row = proof.rows[0];
+    if (row.rejected_at) {
+      throw new BadRequestException({ code: 'ALREADY_REJECTED', message: 'This proof was already rejected — a new revision must be generated' });
+    }
+    if (row.status === 'locked' || row.status === 'printed') {
+      throw new BadRequestException({ code: 'ALREADY_LOCKED', message: 'This proof is already approved (locked)' });
+    }
+
+    if (decision === 'approve') {
+      // Same gate + transition as lockProof() — RDL-013, one design per record.
+      const conflict = await this.pool.query(
+        `SELECT conflict_detected FROM design_assignment_rules WHERE instance_id = $1 AND conflict_detected = true LIMIT 1`,
+        [row.instance_id],
+      );
+      if (conflict.rows.length) throw new ForbiddenException({ code: 'CONFLICT', message: 'Resolve allocation conflicts before locking (RDL-013).' });
+      await this.pool.query(
+        `UPDATE design_proof_revisions SET status = 'locked', locked_at = now(), locked_by = $2 WHERE id = $1`,
+        [proofId, user.sub],
+      );
+      await this.pool.query(`UPDATE project_design_instances SET status = 'proof_locked' WHERE id = $1`, [row.instance_id]);
+      return {
+        data: { proofId, decision: 'approve', status: 'locked', immutable: true, note: dto.note ?? null },
+      };
+    }
+
+    await this.pool.query(
+      `UPDATE design_proof_revisions
+          SET status = 'rejected', rejected_at = now(), rejected_by = $2, rejection_note = $3
+        WHERE id = $1`,
+      [proofId, user.sub, dto.note ?? null],
+    );
+    await this.pool.query(`UPDATE project_design_instances SET status = 'proof_pending' WHERE id = $1`, [row.instance_id]);
+    return {
+      data: { proofId, decision: 'reject', status: 'rejected', note: dto.note ?? null },
+    };
+  }
+
+  /** Vendor-role gate for the designer surfaces (platform Owner bypasses). */
+  private isDesignerVendor(user: AuthedUser): boolean {
+    if (this.isPlatform(user)) return true;
+    const roles = ['designer', 'vendor_admin', 'main_vendor', 'vendor_staff'];
+    return !!user?.vendor && roles.includes(user?.role ?? '');
+  }
+
   // ---------------- Background workers ----------------
 
   /** POST /api/jobs — enqueue a background job (bulk assign / render / print). */

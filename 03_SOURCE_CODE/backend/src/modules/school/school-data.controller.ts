@@ -12,6 +12,10 @@ import {
   SetTeacherClassesDto,
   UploadStudentPhotoDto,
   UpdateSchoolSettingsDto,
+  SetProfileLockDto,
+  CreateParentLinkDto,
+  LinkStudentUserDto,
+  DecideRequestDto,
 } from './school-data.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -95,8 +99,8 @@ export class SchoolDataController {
   @Get('students')
   @RequireScope('client')
   @RequirePermission('student.view')
-  async students(@Req() req: any, @Query('unassigned') unassigned?: string) {
-    return this.schoolData.students(req.user as AuthedUser, unassigned === '1');
+  async students(@Req() req: any, @Query('unassigned') unassigned?: string, @Query('unlinked') unlinked?: string) {
+    return this.schoolData.students(req.user as AuthedUser, unassigned === '1', unlinked === '1');
   }
 
   /**
@@ -195,6 +199,53 @@ export class SchoolDataController {
   @RequirePermission('student.card.send_print')
   async sendStudentForPrinting(@Req() req: any, @Param('id') id: string) {
     return this.schoolData.sendForPrinting(req.user as AuthedUser, id);
+  }
+
+  /** BW3 item 1 — GET /school/students/:id/card-events: append-only per-student
+   *  ID-card stage history (tracker "Card Status History"). Client-scoped. */
+  @Get('students/:id/card-events')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async cardEvents(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.listCardEvents(req.user as AuthedUser, id);
+  }
+
+  /** BW3 item 2 — PATCH /school/students/:id/lock `{locked, reason?}`:
+   *  "Prevent further edits once verified". Locked → PATCH/photo answer
+   *  409 PROFILE_LOCKED. Principal / Super Principal / Owner. */
+  @Patch('students/:id/lock')
+  @RequireScope('client')
+  async setProfileLock(@Req() req: any, @Param('id') id: string, @Body() dto: SetProfileLockDto) {
+    return this.schoolData.setProfileLock(req.user as AuthedUser, id, dto);
+  }
+
+  /** BW3 item 3 — POST /school/students/:id/parent-link: signed, expiring
+   *  parent-profile link (same HMAC token as the vCard QR link). */
+  @Post('students/:id/parent-link')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async parentLink(@Req() req: any, @Param('id') id: string, @Body() dto: CreateParentLinkDto) {
+    return this.schoolData.parentLink(req.user as AuthedUser, id, dto ?? {});
+  }
+
+  /** BW3 item 5 — POST /school/students/:id/link-user `{}` | `{userId}`:
+   *  provision/re-link the roster→login account so admissionNo+schoolCode
+   *  login works. */
+  @Post('students/:id/link-user')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async linkUser(@Req() req: any, @Param('id') id: string, @Body() dto: LinkStudentUserDto) {
+    return this.schoolData.linkStudentUser(req.user as AuthedUser, id, dto ?? {});
+  }
+
+  /** C36 — POST /school/requests/:id/decide `{decision:'approve'|'reject', note?}`:
+   *  Principal's request sheet approve/reject (row 34's dead buttons). */
+  @Post('requests/:id/decide')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async decideRequest(@Req() req: any, @Param('id') id: string, @Body() dto: DecideRequestDto) {
+    return this.schoolData.decideClientRequest(req.user as AuthedUser, id, dto ?? {});
   }
 
   /** GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the

@@ -9,7 +9,7 @@ import { cardVerifySecret } from '../../common/config/app-secrets';
  * (CARD_VERIFY_SECRET, falling back to JWT_ACCESS_SECRET) and never leaves
  * the server. Tokens are verified with a constant-time compare.
  */
-export type CardTokenKind = 'student' | 'staff';
+export type CardTokenKind = 'student' | 'staff' | 'parent';
 
 export interface CardTokenPayload {
   sid: string; // person id (student id, or user id when kind === 'staff')

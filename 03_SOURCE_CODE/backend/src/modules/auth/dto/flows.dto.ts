@@ -1,5 +1,5 @@
 import {
-  IsString, IsOptional, MinLength, MaxLength, Matches, IsNotEmpty,
+  IsString, IsOptional, MinLength, MaxLength, Matches, IsNotEmpty, IsBoolean,
 } from 'class-validator';
 
 /**
@@ -28,6 +28,10 @@ export class IdentifierLoginDto {
   /** §D-021 vendor authenticator (optional; validated if supplied). */
   @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
   vendorCode?: string;
+
+  /** C61 "remember me" — real 365-day refresh session (sessions.persistent). */
+  @IsOptional() @IsBoolean()
+  persistentLogin?: boolean;
 }
 
 /** §6.5 OTP login — request a code. */

@@ -21,6 +21,7 @@ import { CardsModule } from './modules/cards/cards.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { SchoolModule } from './modules/school/school.module';
+import { CardEventsModule } from './modules/school/card-events.module';
 import { BulkImportModule } from './modules/bulk-import/bulk-import.module';
 import { CommerceModule } from './modules/commerce/commerce.module';
 import { StudentIdentityModule } from './modules/student-identity/student-identity.module';
@@ -115,6 +116,7 @@ const sessionConfig = () => ({
         DeliveryModule,
         SettingsModule,
         SchoolModule,
+        CardEventsModule,
         CommerceModule,
         BulkImportModule,
         StudentIdentityModule,
