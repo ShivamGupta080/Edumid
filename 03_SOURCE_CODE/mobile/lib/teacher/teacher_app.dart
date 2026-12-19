@@ -71,7 +71,7 @@ class _TeacherAppState extends State<TeacherApp> {
   String _studentId = '';
   String _classFilter = '';
   String _requestId = '';
-  String _productId = '';
+  int _productId = 0;
   int _unread = 0;
   final List<String> _stack = [];
 

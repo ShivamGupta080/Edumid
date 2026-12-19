@@ -73,7 +73,7 @@ Future<bool> teacherCorrectionSheet(
         children: [
           Text('Request Correction',
               style: TextStyle(
-                  fontSize: M3Type.section, fontWeight: FontWeight.w700)),
+                  fontSize: M3Type.sectionHead, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (students.length > 1)
             DropdownButtonFormField<String>(
@@ -2150,7 +2150,7 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
             children: [
               Text('Proof ${d['version'] ?? ''}',
                   style: TextStyle(
-                      fontSize: M3Type.section,
+                      fontSize: M3Type.sectionHead,
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               kv('Project', '${d['projectName'] ?? '\u2014'}'),
@@ -2185,6 +2185,14 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
         },
       ),
     );
+  }
+
+  String _fmt(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)}';
   }
 
   /// Request Correction → POST /corrections (real) with a student from the
