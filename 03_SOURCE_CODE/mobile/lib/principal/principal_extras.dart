@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +14,7 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'card_stage_times.dart';
 import 'open_link_factory.dart';
+import 'principal_forms.dart';
 import 'principal_formsettings.dart';
 import 'principal_widgets.dart';
 
@@ -409,12 +414,39 @@ const Map<String, List<String>> kRoleGrants = <String, List<String>>{
     'sendprint',
     'markreceived',
     'requestedit',
-    'reprint'
+    'reprint',
+    // OWNER RULE 7 (PR5 R3): the avatar camera uploads a real photo
+    // (`student.photo.upload`).
+    'student.photo.upload',
   ],
-  'vice_principal': ['edit', 'sendprint', 'markreceived', 'requestedit'],
-  'school_coordinator': ['edit', 'sendprint', 'markreceived', 'requestedit'],
-  'super_principal': ['delete', 'sendprint', 'markreceived', 'requestedit'],
-  'teacher': ['edit', 'sendprint', 'markreceived', 'requestedit'],
+  'vice_principal': [
+    'edit',
+    'sendprint',
+    'markreceived',
+    'requestedit',
+    'student.photo.upload'
+  ],
+  'school_coordinator': [
+    'edit',
+    'sendprint',
+    'markreceived',
+    'requestedit',
+    'student.photo.upload'
+  ],
+  'super_principal': [
+    'delete',
+    'sendprint',
+    'markreceived',
+    'requestedit',
+    'student.photo.upload'
+  ],
+  'teacher': [
+    'edit',
+    'sendprint',
+    'markreceived',
+    'requestedit',
+    'student.photo.upload'
+  ],
   'staff': ['edit', 'markreceived', 'requestedit'],
   'vendor': ['sendtransit', 'markdelivered'],
   'student': <String>[],
@@ -730,7 +762,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   // COMPACT LIST (`idcard_tracking_final.html` opens on the list; the detail
   // card is reached by a row tap, a `?student=` deep-link or the "Detailed
   // card" toggle).
-  String _view = 'compact';
+  /// OWNER RULING (PR5 R3, 2026-12-20): the tracker OPENS on the DETAILED
+  /// card (supersedes the 2026-12-18 compact-default ruling). The toggle
+  /// still flips to the compact list.
+  String _view = 'detail';
   String? _classFilter;
   // Per-student "Send for Print" in-flight flags (student id -> true). The
   // release is POST /school/students/:id/send-print (P1-3 §20.8 / D8) — the
@@ -946,32 +981,29 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         _classFilter = widget.classFilter;
         _loading = false;
       });
+      // Owner rule 1 (PR5 R3) — reprinted-chip fallback on an older backend.
+      _loadReprintFallback();
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load the student roster.'; _loading = false; });
     }
   }
 
-  /// PR8 "Edit Profile" on the detail card — the prototype's edit-profile
-  /// sheet (C24: admissionNo is NEVER editable). Wired to the REAL endpoint
-  /// `PATCH /school/students/:id` (`api.updateStudent`); on success the roster
-  /// is reloaded so the card shows the server's own values. Any non-2xx throws
-  /// and surfaces the server message — never a fake "saved".
+  /// PR8 "Edit Profile" on the detail card — OWNER RULE 4 (PR5 R3): opens the
+  /// SAME Add Student form in EDIT mode (one shared builder, PATCH
+  /// `/school/students/:id` on save; C24 — admissionNo stays read-only). On
+  /// success the roster is reloaded so the card shows the server's own values.
   Future<void> _editProfile(Map<String, dynamic> m) async {
     final id = (m['id'] ?? '').toString();
     if (id.isEmpty || _savingEdit.contains(id)) return;
-    // One implementation of the C24 edit sheet + PATCH /school/students/:id,
-    // shared with the PR8 popup footer (see `patchStudentProfile`). The
-    // in-flight flag is set only once the dialog has closed.
-    final updated = await patchStudentProfile(context, widget.api, m,
-        onSubmitting: () {
-      if (mounted) setState(() => _savingEdit.add(id));
-    }, hidden: _hiddenFields);
-    if (!mounted) return;
-    setState(() => _savingEdit.remove(id));
-    if (updated != null) {
-      await _load(); // re-read the server's own values — never echo local text
-    }
+    setState(() => _savingEdit.add(id));
+    await openStudentEditForm(context, widget.api, m, onDone: () {
+      if (mounted) {
+        setState(() => _savingEdit.remove(id));
+        _load(); // re-read the server's own values — never echo local text
+      }
+    });
+    if (mounted) setState(() => _savingEdit.remove(id));
   }
 
   /// Wires the school-side "Send for Print" release to the REAL backend:
@@ -984,8 +1016,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     if (id.isEmpty || _sendingPrint.contains(id)) return;
     setState(() => _sendingPrint.add(id));
     // One implementation of POST /school/students/:id/send-print, shared with
-    // the PR8 popup footer (see `sendStudentForPrint`).
-    final ok = await sendStudentForPrint(context, widget.api, m);
+    // the PR8 popup footer (see `sendStudentForPrint`), carrying the caller's
+    // role so the owner's required-field / clarification gate applies.
+    final ok = await sendStudentForPrint(context, widget.api, m,
+        role: _role, onSuccess: () {
+      if (mounted) setState(() => _sendingPrint.remove(id));
+    });
     if (!mounted) return;
     setState(() => _sendingPrint.remove(id));
     if (ok) {
@@ -1839,14 +1875,17 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
   Widget _chips(BuildContext context, ColorScheme cs) {
     // The FINAL 8-key stage filter set (idcard_data.js:90-99) — the same list
-    // the Sort & Filter sheet and the empty state use.
+    // the Sort & Filter sheet and the empty state use. Owner rule 1 (PR5 R3):
+    // every chip carries a LIVE count from `_countFor` (same predicate + scope
+    // as the filtered list), so a chip number never disagrees with the rows
+    // it shows. 'Printing Done' has no per-student source → an honest '—'.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
           for (final f in _stageFilters) ...[
             ChoiceChip(
-              label: Text(f.$2),
+              label: Text(_chipLabel(f.$1, f.$2)),
               selected: _filter == f.$1,
               onSelected: (_) => _pickFilter(f.$1),
             ),
@@ -1855,6 +1894,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         ],
       ),
     );
+  }
+
+  /// Chip label with its live count: `'Incomplete · 3'`; 'Printing Done'
+  /// renders `'Printing Done · —'` (no per-student source, C28 honest).
+  String _chipLabel(String key, String name) {
+    final n = _countFor(key);
+    return n == null ? '$name · —' : '$name · $n';
   }
 
   /// Sort control + class dropdown (school-wide view only), so the tracking
@@ -1973,6 +2019,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     ('transit', 'In Transit'),
     ('notreceived', 'Not Received'),
     ('received', 'Received'),
+    // Owner rule 1 (PR5 R3, 2026-12-20) — a REAL reprint request or a
+    // reprint/correction card event for the student (see `_stagePredicate`).
+    ('reprinted', 'Reprinted'),
   ];
 
   /// Prototype `FILTERS[].test` over one live roster row, derived ONLY from the
@@ -1983,6 +2032,60 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   ///   received    stage == 8
   /// PRINTDONE has no per-student source (C28 — production is per-batch), so the
   /// row stays (prototype) and its count renders an honest '—'.
+  /// Owner rule 1 (PR5 R3) — is this roster row a REPRINT? The row's own
+  /// `isReprinted` / `reprintCount` (GET /school/students projects both from
+  /// real reprint_requests + card_events) is authoritative; when the backend
+  /// does not project them (an older server), the fallback set from
+  /// `_loadReprintFallback` (per-student card-events) decides. Never fabricated.
+  bool _rowReprinted(Map<String, dynamic> m) {
+    if (m['isReprinted'] == true) return true;
+    if (((m['reprintCount'] as num?)?.toInt() ?? 0) > 0) return true;
+    final id = (m['id'] ?? '').toString();
+    return id.isNotEmpty && _reprintedIds.contains(id);
+  }
+
+  /// `card-events` fallback set (owner rule 1): only fetched when the roster
+  /// rows carry no `isReprinted`/`reprintCount` key at all (older backend).
+  final Set<String> _reprintedIds = <String>{};
+
+  /// Fetch card-events for students whose row did not carry `isReprinted`,
+  /// and mark those with a reprint / correction event. Best-effort and cached;
+  /// a failure leaves the set empty (honest — no invented reprint).
+  Future<void> _loadReprintFallback() async {
+    if (_reprintFallbackDone) return;
+    _reprintFallbackDone = true;
+    var any = false;
+    for (final raw in _items) {
+      final m = (raw as Map).cast<String, dynamic>();
+      if (m.containsKey('isReprinted') || m.containsKey('reprintCount')) {
+        any = true;
+        break;
+      }
+    }
+    if (any) return; // the roster source is authoritative — no fallback needed
+    final ids = <String>{
+      for (final raw in _items)
+        ((raw as Map)['id'] ?? '').toString(),
+    }..remove('');
+    for (final id in ids) {
+      try {
+        final events = await widget.api.studentCardEvents(id);
+        for (final e in events) {
+          final stage = '${e['stage'] ?? ''}';
+          if (stage == 'reprint' || stage == 'correction') {
+            _reprintedIds.add(id);
+            break;
+          }
+        }
+      } catch (_) {
+        // No events / older server — leave unmarked.
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  bool _reprintFallbackDone = false;
+
   bool _stagePredicate(String f, Map<String, dynamic> m) {
     final j = cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>());
     return switch (f) {
@@ -1993,6 +2096,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       'transit' => j.kind == 'delivered',
       'notreceived' => j.stage < 8,
       'received' => j.stage == 8,
+      'reprinted' => _rowReprinted(m),
       _ => true,
     };
   }
@@ -2000,6 +2104,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   /// Live count for a stage filter over the current query + class scope
   /// (prototype `countFor`). Ignores the active stage filter itself.
   /// null → no per-student source (Printing Done) → the caller renders '—'.
+  /// Uses the SAME predicate + the SAME scope (`_needOnly`, query, class) as
+  /// `_filtered`, so a chip count always equals the visible result count for
+  /// that filter (owner rule 1 — never a mismatch).
   int? _countFor(String f) {
     if (f == 'printdone') return null;
     final q = _query.trim().toLowerCase();
@@ -2014,6 +2121,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             s(m['admissionNo']).toLowerCase().contains(q) ||
             s(m['rollNo']).toLowerCase().contains(q);
         if (!hit) continue;
+      }
+      if (_needOnly &&
+          cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>())
+                  .missing ==
+              0) {
+        continue;
       }
       if (_stagePredicate(f, m)) n++;
     }
@@ -2815,6 +2928,37 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                     ),
                                   ),
                                 ),
+                                // OWNER RULE 7 (PR5 R3): camera on the avatar's
+                                // bottom-right edge — a REAL photo upload
+                                // (POST /school/students/:id/photo). Gated by
+                                // the `student.photo.upload` grant; view-only
+                                // roles never see a dead control.
+                                if (canCard(_role, 'student.photo.upload') &&
+                                    s(full['id']).isNotEmpty)
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          pickAndUploadStudentPhoto(context,
+                                              widget.api, s(full['id']),
+                                              onDone: () {
+                                            if (mounted) _load();
+                                          }),
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: cs.primary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                              color: cs.surface, width: 2.5),
+                                        ),
+                                        child: Icon(Icons.photo_camera,
+                                            size: 14, color: cs.onPrimary),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -3403,6 +3547,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       // Edit Profile exists only where the scope carries `student.edit`
       // (C24) — same gate as the card's own button.
       canEdit: widget.onEditStudent != null,
+      // OWNER RULE 3: at stage >= 4 the popup footer shows Request Edit (never
+      // Edit); `requestedit` is role-gated like the 3-dot menu.
+      canRequestEdit: canCard(_role, 'requestedit'),
+      role: _role,
       refreshStudent: (sid) =>
           fetchStudentRow(widget.api, sid, teacherEndpoint: widget.teacherEndpoint),
       onChanged: () {
@@ -3578,21 +3726,138 @@ Future<Map<String, dynamic>?> fetchStudentRow(Api api, String id,
   return null;
 }
 
+/// Authority roles that may release an incomplete record WITH clarifications
+/// (owner rule 2, 2026-12-20). Teacher / staff (and any other role) cannot —
+/// the server refuses them regardless (400 REQUIRED_FIELDS_MISSING, no bypass).
+const Set<String> kPrintClarificationAuthority = <String>{
+  'principal',
+  'school_admin',
+  'super_principal',
+  'vice_principal',
+  'school_coordinator',
+  'coordinator',
+  'owner',
+  'super_admin',
+};
+
+bool _isPrintAuthority(String? role) =>
+    role == null || kPrintClarificationAuthority.contains(role);
+
 /// `POST /school/students/:id/send-print` — the school's explicit card release
-/// the vendor build gate requires (P1-3 §20.8 / D8). Returns true when the
-/// server accepted it; every failure is surfaced, never swallowed.
-Future<bool> sendStudentForPrint(
-    BuildContext context, Api api, Map<String, dynamic> m) async {
+/// the vendor build gate requires (P1-3 §20.8 / D8), with the OWNER's
+/// send-to-print validation (PR5 R3):
+///   • the BLANK required fields come from the server's own card-payload
+///     `missingRequired` (Form Settings `show:true && required:true`) — never
+///     a client guess;
+///   • a NON-authority role (teacher / staff) with any blank required field is
+///     BLOCKED with a sheet naming the fields ("Ye fields required hain: …"),
+///     no bypass;
+///   • an AUTHORITY role (Principal / VP / Co-ordinator) must supply one
+///     clarification reason per blank field (textarea with a prototype-style
+///     placeholder), submitted as `{clarifications:[{fieldKey,reason}]}`; a
+///     400 CLARIFICATION_REQUIRED re-prompts for exactly the unanswered fields.
+/// Returns true when the server accepted it; every failure is surfaced.
+Future<bool> sendStudentForPrint(BuildContext context, Api api,
+    Map<String, dynamic> m,
+    {String? role, VoidCallback? onSuccess}) async {
   final id = (m['id'] ?? '').toString();
   if (id.isEmpty) return false;
+
+  // The server's own blank-required list (Form Settings show+required), from
+  // GET /school/students/:id/card-payload. A read failure degrades to no
+  // pre-check — the server still enforces it (never a client bypass).
+  List<Map<String, dynamic>> missing = const [];
   try {
-    await api.sendForPrinting(id);
+    final cp = await api.studentCardPayload(id);
+    final rawKeys = cp['missingRequired'];
+    final rawFields = cp['fields'];
+    if (rawKeys is List) {
+      final labels = <String, String>{
+        for (final f in (rawFields is List ? rawFields : const []))
+          if (f is Map) '${f['key'] ?? ''}': '${f['label'] ?? ''}',
+      };
+      missing = [
+        for (final k in rawKeys)
+          <String, dynamic>{'key': '$k', 'label': labels['$k'] ?? '$k'},
+      ];
+    }
+  } catch (_) {
+    // Server read failed — proceed; the server enforces the gate itself.
+  }
+
+  final name = '${m['fullName'] ?? 'Student'}';
+  if (!context.mounted) return false;
+  if (missing.isNotEmpty && !_isPrintAuthority(role)) {
+    // OWNER RULE 1: teacher / staff cannot release an incomplete record.
+    await showRequiredFieldsSheet(context, missing, name);
+    return false;
+  }
+
+  // Authority (or a complete record): gather clarifications for the blanks.
+  var clarifications = <Map<String, dynamic>>[];
+  var unanswered = missing;
+  if (unanswered.isNotEmpty) {
+    final got = await showClarificationDialog(context, unanswered, name);
+    if (got == null) return false; // cancelled
+    clarifications = got;
+  }
+  if (!context.mounted) return false;
+
+  try {
+    if (clarifications.isEmpty) {
+      await api.sendForPrinting(id);
+    } else {
+      await api.sendForPrintingClarified(id, clarifications);
+    }
     if (!context.mounted) return true;
+    final n = clarifications.length;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            'Sent for print — released to vendor (${m['fullName'] ?? 'Student'})'),
+        content: Text(n == 0
+            ? 'Sent for print — released to vendor ($name)'
+            : 'Sent for print — $n clarification(s) recorded ($name)'),
         backgroundColor: Theme.of(context).colorScheme.primary));
+    onSuccess?.call();
     return true;
+  } on SendPrintException catch (e) {
+    if (!context.mounted) return false;
+    if (e.isClarificationRequired && e.fields.isNotEmpty) {
+      // Re-prompt ONLY for the fields the server still finds unanswered.
+      final got = await showClarificationDialog(context, e.fields, name);
+      if (got == null) return false;
+      try {
+        await api.sendForPrintingClarified(id, got);
+        if (!context.mounted) return true;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Sent for print — ${got.length} clarification(s) '
+                'recorded ($name)'),
+            backgroundColor: Theme.of(context).colorScheme.primary));
+        onSuccess?.call();
+        return true;
+      } on SendPrintException catch (e2) {
+        if (!context.mounted) return false;
+        if (e2.isClarificationRequired) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Still missing clarifications: '
+                  '${e2.fields.map((f) => f['label'] ?? f['key']).join(', ')}'),
+              backgroundColor: Theme.of(context).colorScheme.error));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Could not send for print: '
+                  '${e2.toString().replaceFirst('Exception: ', '')}'),
+              backgroundColor: Theme.of(context).colorScheme.error));
+        }
+        return false;
+      }
+    }
+    if (e.isRequiredMissing) {
+      await showRequiredFieldsSheet(context, e.fields, name);
+      return false;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Could not send for print: '
+            '${e.toString().replaceFirst('Exception: ', '')}'),
+        backgroundColor: Theme.of(context).colorScheme.error));
+    return false;
   } catch (e) {
     if (!context.mounted) return false;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -3600,6 +3865,203 @@ Future<bool> sendStudentForPrint(
             '(${e.toString().split(' ').first}). Check permission / connection.'),
         backgroundColor: Theme.of(context).colorScheme.error));
     return false;
+  }
+}
+
+/// Sheet naming the blank required fields (owner rule 1 — no bypass):
+/// "Ye fields required hain: …".
+Future<void> showRequiredFieldsSheet(BuildContext context,
+    List<Map<String, dynamic>> missing, String name) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final cs = Theme.of(ctx).colorScheme;
+      return AlertDialog(
+        title: const Text('Required fields missing'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                'Ye fields required hain: '
+                '${missing.map((f) => f['label'] ?? f['key']).join(', ')}.',
+                style: TextStyle(fontSize: 13, color: cs.onSurface)),
+            const SizedBox(height: 8),
+            Text(
+                '$name ko print par bhejne ke liye pehle ye fields bharna hoga. '
+                'Sirf Principal / Vice Principal / Co-ordinator clarifications ke '
+                'saath bhej sakte hain.',
+                style:
+                    TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close')),
+        ],
+      );
+    },
+  );
+}
+
+/// The authority clarification dialog — one textarea per blank required field,
+/// with prototype-style placeholders. Returns `[{fieldKey, reason}]`, or null
+/// when cancelled.
+Future<List<Map<String, dynamic>>?> showClarificationDialog(
+    BuildContext context, List<Map<String, dynamic>> missing, String name) {
+  final ctrls = <String, TextEditingController>{
+    for (final f in missing)
+      '${f['key'] ?? ''}': TextEditingController(),
+  };
+  return showDialog<List<Map<String, dynamic>>>(
+    context: context,
+    builder: (ctx) {
+      final cs = Theme.of(ctx).colorScheme;
+      return AlertDialog(
+        title: const Text('Clarifications required'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  'Har blank required field ke liye ek clarification likhna zaroori hai:',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              for (final f in missing) ...[
+                Text('${f['label'] ?? f['key']}',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: ctrls['${f['key'] ?? ''}'],
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                    hintText: _clarificationHint('${f['key'] ?? ''}'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final out = <Map<String, dynamic>>[];
+              for (final f in missing) {
+                final k = '${f['key'] ?? ''}';
+                final r = (ctrls[k]?.text.trim() ?? '');
+                if (r.isNotEmpty) {
+                  out.add(<String, dynamic>{'fieldKey': k, 'reason': r});
+                }
+              }
+              Navigator.of(ctx).pop(out);
+            },
+            child: const Text('Submit clarifications'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Prototype-style placeholder per field (owner examples).
+String _clarificationHint(String key) => switch (key) {
+      'father' => 'father name not printed because divorce case',
+      'dob' => 'dob not printed, not provided by parents',
+      'mother' => 'mother not printed, not provided by parents',
+      'pphone' => 'parent phone not shared by the family',
+      'email' => 'email not provided by parents',
+      'address' => 'address not provided by parents',
+      'blood' => 'blood group not provided by parents',
+      'cls' => 'class & section being updated',
+      _ => 'reason for leaving this field blank',
+    };
+
+/// OWNER RULE 7 (PR5 R3): the camera on the avatar — a real photo upload to
+/// `POST /school/students/:id/photo` (`student.photo.upload`). Picks an image
+/// (camera or gallery via image_picker — web uses a file input), sends the
+/// base64, then refreshes the card via `onDone`. Never a fake "uploaded".
+Future<void> pickAndUploadStudentPhoto(
+    BuildContext context, Api api, String studentId,
+    {VoidCallback? onDone}) async {
+  if (studentId.isEmpty) return;
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: const Text('Take a photo'),
+            onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Choose from gallery'),
+            onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null) return;
+  Uint8List? bytes;
+  String? mime;
+  String ext = 'jpg';
+  try {
+    final picked =
+        await ImagePicker().pickImage(source: source, maxWidth: 800);
+    if (picked == null) return;
+    bytes = await picked.readAsBytes();
+    final parts = picked.name.split('.');
+    ext = (parts.length > 1 ? parts.last : 'jpg').toLowerCase();
+    mime = ext == 'png'
+        ? 'image/png'
+        : ext == 'webp'
+            ? 'image/webp'
+            : 'image/jpeg';
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not read the selected photo'),
+        backgroundColor: Colors.redAccent));
+    return;
+  }
+  if (bytes.isEmpty) return;
+  if (!context.mounted) return;
+  final m = ScaffoldMessenger.of(context);
+  m.showSnackBar(const SnackBar(
+      content: Text('Uploading photo…'),
+      duration: Duration(seconds: 30)));
+  try {
+    await api.uploadStudentPhoto(studentId,
+        base64: base64Encode(bytes),
+        mime: mime,
+        filename: 'avatar_$studentId.$ext');
+    if (!context.mounted) return;
+    m.hideCurrentSnackBar();
+    m.showSnackBar(const SnackBar(
+        content: Text('Photo uploaded'),
+        backgroundColor: Colors.green));
+    onDone?.call();
+  } catch (e) {
+    if (!context.mounted) return;
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+        content: Text('Photo upload failed: '
+            '${e.toString().replaceFirst('Exception: ', '')}'),
+        backgroundColor: Theme.of(context).colorScheme.error));
   }
 }
 
@@ -3638,6 +4100,8 @@ class StudentDetailPopup extends StatefulWidget {
     required this.api,
     required this.student,
     this.canEdit = false,
+    this.canRequestEdit = false,
+    this.role = 'principal',
     this.onChanged,
     this.refreshStudent,
     this.shipment,
@@ -3666,6 +4130,16 @@ class StudentDetailPopup extends StatefulWidget {
   /// the sheet never shows a dead control.
   final bool canEdit;
 
+  /// True when this scope carries `requestedit` (school-authority roles). Drives
+  /// the "Request Edit" action in the footer once the card is sent for print
+  /// (owner rule 3 — Edit never appears at stage >= 4).
+  final bool canRequestEdit;
+
+  /// The caller's role key (`principal` / `teacher` / …). Drives the send-to-
+  /// print authority gate (owner rule 2 — teacher/staff cannot release an
+  /// incomplete record, even with clarifications).
+  final String role;
+
   /// Fired after a successful server write so the roster behind the sheet
   /// re-reads the server's own values.
   final VoidCallback? onChanged;
@@ -3681,6 +4155,8 @@ class StudentDetailPopup extends StatefulWidget {
     required Api api,
     required Map<String, dynamic> student,
     bool canEdit = false,
+    bool canRequestEdit = false,
+    String role = 'principal',
     VoidCallback? onChanged,
     Future<Map<String, dynamic>?> Function(String id)? refreshStudent,
     Map<String, dynamic>? shipment,
@@ -3690,6 +4166,8 @@ class StudentDetailPopup extends StatefulWidget {
       api: api,
       student: student,
       canEdit: canEdit,
+      canRequestEdit: canRequestEdit,
+      role: role,
       onChanged: onChanged,
       refreshStudent: refreshStudent,
       shipment: shipment,
@@ -3893,38 +4371,126 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     Navigator.of(context).maybePop();
   }
 
-  /// PR8 footer "Edit Profile" — REAL `PATCH /school/students/:id` (C24:
-  /// admissionNo is never editable), shared with the tracker card.
+  /// PR8 footer "Edit Profile" — OWNER RULE 4 (PR5 R3): the SAME Add Student
+  /// form in EDIT mode (one shared builder, PATCH /school/students/:id).
   Future<void> _edit() async {
     if (_saving) return;
-    final updated = await patchStudentProfile(context, widget.api, _s,
-        onSubmitting: () {
-      if (mounted) setState(() => _saving = true);
-    }, hidden: _hidden);
-    if (!mounted) return;
-    setState(() {
-      if (updated != null && updated.isNotEmpty) _s = {..._s, ...updated};
-      _saving = false;
+    setState(() => _saving = true);
+    await openStudentEditForm(context, widget.api, _s, onDone: () {
+      if (mounted) {
+        setState(() => _saving = false);
+        widget.onChanged?.call();
+        _refreshFromServer();
+        _loadTrack();
+      }
     });
-    if (updated != null) {
-      widget.onChanged?.call();
-      await _refreshFromServer();
-      await _loadTrack();
-    }
+    if (mounted) setState(() => _saving = false);
   }
 
   /// PR8 footer "Send for Print" — REAL
-  /// `POST /school/students/:id/send-print`, shared with the tracker card.
+  /// `POST /school/students/:id/send-print`, shared with the tracker card,
+  /// with the owner's required-field / clarification gate (role-aware).
   Future<void> _send() async {
     if (_sending) return;
     setState(() => _sending = true);
-    final ok = await sendStudentForPrint(context, widget.api, _s);
+    final ok = await sendStudentForPrint(context, widget.api, _s,
+        role: widget.role, onSuccess: () {
+      if (mounted) setState(() => _sending = false);
+    });
     if (!mounted) return;
     setState(() => _sending = false);
     if (ok) {
       widget.onChanged?.call();
       await _refreshFromServer();
       await _loadTrack();
+    }
+  }
+
+  /// OWNER RULE 3 (PR5 R3): at stage >= 4 the popup's footer action is
+  /// REQUEST EDIT (tracked as SCHOOL fault) — POST /corrections, the same
+  /// dialog the tracker's 3-dot menu uses. Edit Profile is never shown here.
+  Future<void> _requestEdit() async {
+    if (_sending) return;
+    final id = _str('id');
+    if (id.isEmpty) return;
+    const fields = <(String, String)>[
+      ('full_name', 'Full name'),
+      ('date_of_birth', 'Date of birth'),
+      ('class_section', 'Class / section'),
+      ('guardian_name', 'Guardian / father name'),
+      ('blood_group', 'Blood group'),
+      ('address', 'Address'),
+      ('other', 'Other (see note)'),
+    ];
+    var field = fields.first.$1;
+    final noteC = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => StatefulBuilder(builder: (dctx, setD) {
+        return AlertDialog(
+          title: const Text('Request Edit'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${_str('fullName')} · tracked as SCHOOL fault',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: Theme.of(dctx).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: field,
+                decoration: const InputDecoration(labelText: 'Field to correct'),
+                items: [
+                  for (final f in fields)
+                    DropdownMenuItem(value: f.$1, child: Text(f.$2)),
+                ],
+                onChanged: (v) => setD(() => field = v ?? field),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: noteC,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'What is wrong? (note)',
+                    hintText: 'e.g. father name spelling'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dctx).pop(false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.of(dctx).pop(true),
+                child: const Text('Send request')),
+          ],
+        );
+      }),
+    );
+    if (go != true || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      await widget.api.raiseCorrection(
+        studentId: id,
+        field: field,
+        note: noteC.text.trim(),
+        raisedByRole: null,
+        faultParty: 'school',
+      );
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Edit requested — tracked as SCHOOL fault '
+              '(${_str('fullName')})'),
+          backgroundColor: Theme.of(context).colorScheme.primary));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Request Edit failed: '
+              '${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error));
     }
   }
 
@@ -4148,6 +4714,19 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
   List<dynamic> get _timeline =>
       (_track?['timeline'] as List?) ?? const <dynamic>[];
 
+  /// OWNER RULE 5 (PR5 R3): the send-print clarifications the backend echoes
+  /// in tracking / card-payload — `[{fieldKey, fieldLabel, reason, …}]`.
+  List<Map<String, dynamic>> get _clarifications {
+    final raw = _track?['clarifications'];
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
   String _fmtTime(String? iso) {
     if (iso == null || iso.isEmpty) return '';
     final dt = DateTime.tryParse(iso);
@@ -4220,6 +4799,67 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     );
   }
 
+  /// OWNER RULES 6+7 (PR5 R3): the popup avatar is BIGGER (72px) and carries a
+  /// camera button on its bottom-right edge. The camera uploads a real photo
+  /// (`POST /school/students/:id/photo`); `canEdit` gates it (same `student.edit`
+  /// rule as Edit Profile — a view-only scope never shows a dead control).
+  Widget _avatar(ColorScheme cs, Color dot) {
+    final id = _str('id');
+    final photo = _str('photoUrl').isNotEmpty
+        ? _str('photoUrl')
+        : _str('photo_url');
+    final canUpload =
+        canCard(widget.role, 'student.photo.upload') && id.isNotEmpty;
+    Widget circle;
+    if (photo.isNotEmpty) {
+      circle = ClipOval(
+        child: SizedBox(
+          width: 72,
+          height: 72,
+          child: Image.network(photo,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) =>
+                  _initialsAvatar(cs, _name, 72, dot)),
+        ),
+      );
+    } else {
+      circle = _initialsAvatar(cs, _name, 72, dot);
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        circle,
+        if (canUpload)
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Material(
+              color: cs.primary,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => pickAndUploadStudentPhoto(
+                    context, widget.api, id,
+                    onDone: () {
+                  if (mounted) {
+                    widget.onChanged?.call();
+                    _refreshFromServer();
+                    _loadTrack();
+                  }
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Icon(Icons.photo_camera,
+                      size: 15, color: cs.onPrimary),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// `.sheet-head` — avatar + name + class/admission + pills + `.sheet-x`.
   Widget _head(ColorScheme cs, CardJourney j) {
     final (pb, pf) = journeyPillColors(j.kind);
@@ -4235,7 +4875,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _initialsAvatar(cs, _name, 52, stageDotColor(j)),
+          _avatar(cs, stageDotColor(j)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -4445,6 +5085,47 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
             for (final ev in _timeline) _timelineRow(cs, ev),
         ],
       ),
+      // OWNER RULE 5 (PR5 R3): the persisted send-print clarifications, echoed
+      // by the backend in tracking / card-payload (`clarifications[]`). Shown
+      // in the rail so the school sees WHY a blank field was released.
+      if (_clarifications.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SectionHead('Print clarifications'),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final c in _clarifications) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.notes_outlined,
+                      size: 16, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${c['fieldLabel'] ?? c['fieldKey'] ?? 'Field'}',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface),
+                        ),
+                        Text('${c['reason'] ?? '—'}',
+                            style: TextStyle(
+                                fontSize: 12, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ],
       const SizedBox(height: 12),
       PrBanner(
         icon: Icons.privacy_tip_outlined,
@@ -4470,7 +5151,10 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (widget.canEdit)
+            // OWNER RULE 3 (PR5 R3): Edit Profile exists ONLY before send print
+            // (stage < 4). At stage >= 4 the school side may only REQUEST EDIT
+            // (tracked as SCHOOL fault) — Edit never appears after send print.
+            if (j.stage < 4 && widget.canEdit) ...[
               OutlinedButton.icon(
                 onPressed: _saving ? null : _edit,
                 icon: _saving
@@ -4484,7 +5168,19 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                   minimumSize: const Size(double.infinity, 42),
                 ),
               ),
-            if (widget.canEdit) const SizedBox(height: 8),
+              const SizedBox(height: 8),
+            ],
+            if (j.stage >= 4 && widget.canRequestEdit) ...[
+              OutlinedButton.icon(
+                onPressed: _sending ? null : _requestEdit,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Request Edit'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 42),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             FilledButton.icon(
               onPressed: (j.stage >= 4 || _sending) ? null : _send,
               icon: _sending

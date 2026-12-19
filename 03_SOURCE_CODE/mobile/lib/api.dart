@@ -2396,4 +2396,137 @@ class Api {
     throw Exception(
         'studentCardEvents $studentId ${r.statusCode} ${_errText(r)}');
   }
+
+  // ── PR5 ROUND 3 (owner 2026-12-20) — send-print clarifications, photo,
+  //    flat Form-Settings entities and the card payload. All APPENDED; no
+  //    existing method's behaviour changed. ──────────────────────────────────
+
+  /// POST /school/students/:id/send-print WITH clarifications (owner rule 2).
+  /// `clarifications` is `[{fieldKey, reason}]` — ONE reason per blank
+  /// `required:true && show:true` Form-Settings field. The server persists
+  /// them and echoes them in tracking / card-payload. A non-authority role
+  /// (teacher / staff) is refused regardless: 400 REQUIRED_FIELDS_MISSING
+  /// (no bypass). An authority role missing any reason gets 400
+  /// CLARIFICATION_REQUIRED with the unanswered `fields`. On 2xx returns the
+  /// server `data` map; the two 400 codes throw [SendPrintException] so the
+  /// screen can show the exact missing-field sheet and re-prompt.
+  Future<Map<String, dynamic>> sendForPrintingClarified(
+      String studentId, List<Map<String, dynamic>> clarifications) async {
+    final r = await _post('/school/students/$studentId/send-print',
+        <String, dynamic>{'clarifications': clarifications});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    if (r.statusCode == 400) {
+      throw SendPrintException.fromResponse(r.body, r.statusCode);
+    }
+    throw Exception('sendForPrintingClarified $studentId '
+        '${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /school/students/:id/photo — base64-in-JSON photo upload
+  /// (school-data.controller.ts:196, `student.photo.upload`). Body:
+  /// `{data_base64, mime, filename}`. Returns the server `data`
+  /// ({id, url, student_id, review_status}). A locked profile (BW3 item 2)
+  /// answers 409 PROFILE_LOCKED; a disabled channel 403 PHOTO_UPLOAD_DISABLED.
+  Future<Map<String, dynamic>> uploadStudentPhoto(String studentId,
+      {required String base64,
+      required String mime,
+      required String filename}) async {
+    final r = await _post('/school/students/$studentId/photo',
+        <String, dynamic>{
+          'data_base64': base64,
+          'mime': mime,
+          'filename': filename,
+        });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    throw Exception(
+        'uploadStudentPhoto $studentId ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/forms/:tab (students | teachers | staff) — the campus's
+  /// PER-ENTITY Form-Settings document, FLAT: `data.fields` is the full list
+  /// ({key, label, type, show, required, locked, options}), `data.id` the
+  /// entity slug. This is the single source of truth the Form Settings screen
+  /// and the Add/Edit forms render (owner ruling 2026-12-19).
+  Future<Map<String, dynamic>> schoolFormFields(String tab) async {
+    final r = await _get('/school/forms/${Uri.encodeComponent(tab)}');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('schoolFormFields $tab ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/students/:id/card-payload — the ID-card preview/print payload
+  /// (school-data.controller.ts:121). `data` carries `fields[{key,label,
+  /// type,required,locked,value}]` (only `show:true` fields), `missingRequired`
+  /// and `clarifications[]` (the persisted send-print reasons).
+  Future<Map<String, dynamic>> studentCardPayload(String studentId) async {
+    final r = await _get('/school/students/$studentId/card-payload');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception(
+        'studentCardPayload $studentId ${r.statusCode} ${_errText(r)}');
+  }
+}
+
+/// A 400 body from POST /school/students/:id/send-print. `code` is
+/// `REQUIRED_FIELDS_MISSING` (non-authority) or `CLARIFICATION_REQUIRED`
+/// (authority, unanswered fields). `fields` is `[{key,label}]` — the blank
+/// required fields the screen must re-prompt for.
+class SendPrintException implements Exception {
+  SendPrintException({
+    required this.code,
+    required this.message,
+    required this.fields,
+    required this.statusCode,
+  });
+
+  final String code;
+  final String message;
+  final List<Map<String, dynamic>> fields;
+  final int statusCode;
+
+  bool get isRequiredMissing => code == 'REQUIRED_FIELDS_MISSING';
+  bool get isClarificationRequired => code == 'CLARIFICATION_REQUIRED';
+
+  factory SendPrintException.fromResponse(String body, int status) {
+    var code = '';
+    var message = '';
+    var fields = <Map<String, dynamic>>[];
+    try {
+      final j = jsonDecode(body);
+      if (j is Map) {
+        code = '${j['code'] ?? ''}';
+        message = '${j['message'] ?? ''}';
+        final raw = j['fields'];
+        if (raw is List) {
+          fields = raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (_) {
+      // Fall through — a malformed body still surfaces the status.
+    }
+    return SendPrintException(
+        code: code, message: message, fields: fields, statusCode: status);
+  }
+
+  @override
+  String toString() => 'SendPrintException $code ($statusCode): $message';
 }

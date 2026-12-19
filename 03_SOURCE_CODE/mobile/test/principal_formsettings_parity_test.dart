@@ -67,6 +67,54 @@ class _FakeApi implements Api {
   }
 
   @override
+  Future<Map<String, dynamic>> schoolFormFields(String tab) async {
+    if (failForms) throw Exception('forms 500 boom');
+    if (rows == null || rows!.isEmpty) {
+      // No server row → force the device copy (offline fallback), exactly as a
+      // school with no document yet would behave.
+      throw Exception('no server form row');
+    }
+    final settings =
+        (rows!.first as Map)['settings'] as Map<String, dynamic>;
+    final fs = FormSettings.fromJson(settings);
+    final list = tab == 'students'
+        ? fs.student
+        : (tab == 'teachers' ? fs.teacher : fs.staff);
+    final customList = tab == 'students'
+        ? fs.customStudent
+        : (tab == 'teachers' ? fs.customTeacher : fs.customStaff);
+    return <String, dynamic>{
+      'id': (rows!.first as Map)['id'],
+      'entity': 'school',
+      'tab': tab,
+      'admissionMode': fs.admn,
+      'fields': <Map<String, dynamic>>[
+        for (final f in list)
+          <String, dynamic>{
+            'key': f.k,
+            'label': f.label,
+            'show': f.on,
+            'required': f.req,
+            'locked': f.lock,
+          },
+      ],
+      // `customsFromFlat` reads flat['custom'] — the live flat doc carries the
+      // school's custom fields here (cf_* rows also appear in `fields`).
+      'custom': <Map<String, dynamic>>[
+        for (final c in customList)
+          <String, dynamic>{
+            'id': c.id,
+            'label': c.label,
+            'type': c.type,
+            'options': c.options,
+            'show': c.on,
+            'required': c.req,
+          },
+      ],
+    };
+  }
+
+  @override
   Future<List<dynamic>> schoolClasses({bool deleted = false}) async => <dynamic>[];
 
   @override
@@ -166,12 +214,21 @@ void main() {
     // MANUAL mode + the server's custom field (label + type pill).
     expect(find.text('MANUAL'), findsOneWidget);
     expect(find.text('Entry mode'), findsOneWidget);
+    // The custom fields card is below the 28 field rows — scroll to it (the
+    // FormsetScreen body is a lazy ListView).
+    await tester.drag(
+        find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
     expect(find.text('Section'), findsOneWidget);
     expect(find.text('Dropdown'), findsOneWidget);
     expect(find.textContaining('every Principal of this campus reads'), findsOneWidget);
 
     // Teachers tab uses the same engine (prototype's 7 teacher fields plus the
     // profile fields the Add Teacher form really renders; Subjects starts off).
+    // Scroll back to the top for the tab bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Teachers'));
     await tester.pumpAndSettle();
     expect(find.textContaining('TEACHERS FIELDS'), findsOneWidget);

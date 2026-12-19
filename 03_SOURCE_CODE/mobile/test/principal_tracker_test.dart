@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/principal/principal_extras.dart';
@@ -46,6 +47,46 @@ class _FakeApi extends Api {
   }
 
   @override
+  Future<List<dynamic>> schoolClasses({bool deleted = false}) async =>
+      const <dynamic>[
+        {'id': 'c1', 'name': 'Class 1st'},
+        {'id': 'c2', 'name': 'Class 2nd'},
+      ];
+
+  /// The shared Add Student form is server-first (owner rule 9) — hand it a
+  /// students flat doc whose required fields the tracker rows already carry
+  /// (admno/name/cls/pphone), so Edit → Update actually PATCHes.
+  @override
+  Future<Map<String, dynamic>> schoolFormFields(String tab) async {
+    if (tab != 'students') throw Exception('no $tab row');
+    return <String, dynamic>{
+      'id': 'students',
+      'entity': 'students',
+      'tab': 'student',
+      'admissionMode': 'auto',
+      'fields': <Map<String, dynamic>>[
+        for (final k in const <String>[
+          'admno', 'name', 'rollNo', 'cls', 'pphone', 'dob',
+        ])
+          <String, dynamic>{
+            'key': k,
+            'label': const <String, String>{
+              'admno': 'Admission Number',
+              'name': 'Full name',
+              'rollNo': 'Roll number',
+              'cls': 'Class & section',
+              'pphone': 'Parent phone',
+              'dob': 'Date of birth',
+            }[k],
+            'show': true,
+            'required': k == 'admno' || k == 'name' || k == 'cls' || k == 'pphone',
+            'locked': k == 'admno',
+          },
+      ],
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> studentTracking(String id) async {
     trackingCalledFor.add(id);
     // REAL shape of GET /school/students/:id/tracking (verified against
@@ -66,6 +107,15 @@ class _FakeApi extends Api {
     return {'ok': true};
   }
 }
+
+/// The stage chips now carry a live count (`All · 2`, `Incomplete · 0`, … —
+/// owner rule 1), so a chip is matched by its `Name ·` prefix, not the exact
+/// label (avoids colliding with status pills like `PROFILE INCOMPLETE` and
+/// with sibling chips like `Not Received · 0` when searching `Received`).
+Finder chip(String name) => find.ancestor(
+    of: find.byWidgetPredicate((w) =>
+        w is Text && w.data != null && w.data!.startsWith('$name ·')),
+    matching: find.byType(ChoiceChip));
 
 void main() {
   void setSurface(WidgetTester tester) {
@@ -121,7 +171,7 @@ void main() {
         {'id': 's2', 'fullName': 'Amit Verma', 'admissionNo': 'ADM-1', 'rollNo': '1', 'status': 'inactive', 'classId': 'c1', 'className': 'Class 1st',
          // G2: delivered to school but NOT yet receipt-confirmed (distinct states).
          'cardStage': {'dataComplete': true, 'photoUploaded': false, 'sentForPrinting': false, 'proofApproved': true, 'deliveredToSchool': true, 'schoolReceiptConfirmed': false}},
-        {'id': 's3', 'fullName': 'Rahul Gupta', 'admissionNo': 'ADM-2', 'rollNo': '2', 'status': 'active', 'classId': 'c2', 'className': 'Class 2nd',
+        {'id': 's3', 'fullName': 'Rahul Gupta', 'admissionNo': 'ADM-2', 'rollNo': '2', 'status': 'active', 'classId': 'c2', 'className': 'Class 2nd', 'parentMobile': '9000000001', 'dob': '2014-06-15',
          'cardStage': {'dataComplete': false, 'photoUploaded': false, 'sentForPrinting': false, 'proofApproved': false, 'deliveredToSchool': false, 'schoolReceiptConfirmed': false}},
       ];
 
@@ -171,20 +221,20 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'Inactive'), findsNothing);
     for (final l in [
       'All', 'Incomplete', 'Not Printed', 'Printing', 'Printing Done',
-      'In Transit', 'Not Received', 'Received',
+      'In Transit', 'Not Received', 'Received', 'Reprinted',
     ]) {
-      expect(find.widgetWithText(ChoiceChip, l), findsOneWidget, reason: l);
+      expect(chip(l), findsOneWidget, reason: l);
     }
 
     // "Incomplete" → Priya (complete) drops out, Amit + Rahul stay.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Incomplete'));
+    await tester.tap(chip('Incomplete'));
     await tester.pumpAndSettle();
     expect(find.text('Rahul Gupta'), findsOneWidget);
     expect(find.text('Amit Verma'), findsOneWidget);
     expect(find.text('Priya Sharma'), findsNothing);
 
     // "Not Printed" (stage < 4) → only Rahul (stage 1); Amit is stage 7.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Not Printed'));
+    await tester.tap(chip('Not Printed'));
     await tester.pumpAndSettle();
     expect(find.text('Rahul Gupta'), findsOneWidget);
     expect(find.text('Amit Verma'), findsNothing);
@@ -210,22 +260,9 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // DEFAULT = COMPACT list (owner ruling) — "N OF 8 STAGES" + the
-    // "Incomplete • N missing" badge, both derived from the real cardStage.
-    expect(find.text('8 OF 8 STAGES'), findsOneWidget); // Priya (all true) → 8/8
-    expect(find.text('7 OF 8 STAGES'), findsOneWidget); // Amit (delivered, not received)
-    expect(find.text('1 OF 8 STAGES'), findsOneWidget); // Rahul (nothing done)
-    expect(find.text('Incomplete • 1 missing'), findsOneWidget); // Amit: photo only
-    expect(find.text('Incomplete • 2 missing'), findsOneWidget); // Rahul: data+photo
-
-    // G2: Delivered and Received stay DISTINCT — no merged "Delivery".
-    expect(find.text('Delivery'), findsNothing);
-    expect(find.text('PRINTING'), findsNothing); // no per-student printing stage (C28)
-
-    // Detail view carries the SAME derivation (STATUS pill + N/8 + missing sub-line).
-    await tester.tap(find.byIcon(Icons.grid_view_outlined));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    // DEFAULT = DETAIL (owner ruling 2026-12-20). The detail card carries the
+    // same derivation (STATUS pill + N/8 + missing sub-line), all from the real
+    // cardStage.
     expect(find.text('RECEIVED'), findsOneWidget);
     expect(find.text('DELIVERED'), findsOneWidget);
     expect(find.text('PROFILE INCOMPLETE'), findsOneWidget);
@@ -234,45 +271,61 @@ void main() {
     expect(find.text('1 OF 8 STAGES'), findsOneWidget);
     expect(find.text('1 missing'), findsOneWidget); // Amit: photo only
     expect(find.text('2 missing'), findsOneWidget); // Rahul: data+photo
+
+    // G2: Delivered and Received stay DISTINCT — no merged "Delivery".
+    expect(find.text('Delivery'), findsNothing);
+    expect(find.text('PRINTING'), findsNothing); // no per-student printing stage (C28)
+
+    // The compact list carries the SAME derivation — "N OF 8 STAGES" + the
+    // "Incomplete • N missing" badge.
+    await tester.tap(find.byIcon(Icons.view_list_outlined).first);
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.text('8 OF 8 STAGES'), findsOneWidget); // Priya (all true) → 8/8
+    expect(find.text('7 OF 8 STAGES'), findsOneWidget); // Amit (delivered, not received)
+    expect(find.text('1 OF 8 STAGES'), findsOneWidget); // Rahul (nothing done)
+    expect(find.text('Incomplete • 1 missing'), findsOneWidget); // Amit: photo only
+    expect(find.text('Incomplete • 2 missing'), findsOneWidget); // Rahul: data+photo
     expect(find.text('Delivery'), findsNothing);
     expect(find.text('PRINTING'), findsNothing);
   });
 
-  testWidgets('DEFAULT view is the COMPACT list (owner ruling); toggle → detail; toggle back → compact', (tester) async {
+  testWidgets('DEFAULT view is the DETAIL card (owner ruling 2026-12-20); toggle → compact → detail', (tester) async {
     setSurface(tester);
     final api = _FakeApi(roster());
     await tester.pumpWidget(screen(api));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // DEFAULT = compact list (owner ruling 2026-12-18) — no STATUS blocks yet.
-    expect(find.text('Priya Sharma'), findsOneWidget);
-    expect(find.text('8 OF 8 STAGES'), findsOneWidget);
-    expect(find.text('STATUS'), findsNothing);
-    // Edit Profile is hidden when no edit scope was threaded (this harness).
-    expect(find.text('Edit Profile'), findsNothing);
-
-    // Toggle to the detail view (prototype `data-top="viewdetail"`, grid icon).
-    await tester.tap(find.byIcon(Icons.grid_view_outlined));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-
-    // Detail: STATUS block per card + N/8 progress; compact-only names gone.
+    // DEFAULT = DETAIL (owner ruling 2026-12-20 supersedes the 2026-12-18
+    // compact default) — a STATUS block per card + N/8 progress.
     expect(find.text('STATUS'), findsNWidgets(3));
     expect(find.text('8 OF 8 STAGES'), findsOneWidget);
     expect(find.text('RECEIVED'), findsOneWidget);
+    // Edit Profile is hidden when no edit scope was threaded (this harness).
+    expect(find.text('Edit Profile'), findsNothing);
 
-    // Toggle back to the compact list (prototype `data-top="viewcompact"`).
-    await tester.tap(find.byIcon(Icons.view_list_outlined));
+    // Toggle to the compact list (prototype `data-top="viewcompact"`).
+    await tester.tap(find.byIcon(Icons.view_list_outlined).first);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
+
+    // Compact: no STATUS blocks; the compact-only names return.
     expect(find.text('STATUS'), findsNothing);
     expect(find.text('8 OF 8 STAGES'), findsOneWidget);
     expect(find.text('Priya Sharma'), findsOneWidget);
+
+    // Toggle back to the detail view (prototype `data-top="viewdetail"`).
+    await tester.tap(find.byIcon(Icons.grid_view_outlined).first);
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.text('STATUS'), findsNWidgets(3));
+    expect(find.text('8 OF 8 STAGES'), findsOneWidget);
   });
 
   testWidgets('Edit Profile action calls PATCH /school/students/:id then reloads', (tester) async {
     setSurface(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final api = _FakeApi(roster());
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -286,17 +339,41 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    // Compact card is the default; before send-print the wbtn Edit shows on
-    // the stage-1 card (Rahul) — stage 7/8 cards show no Edit (owner gating).
+    // The DETAIL card (default) carries SEND PRINT / MARK RECEIVED as its
+    // primary; Edit lives on the COMPACT card (owner rule 4). Toggle to the
+    // compact list, then Edit on the stage-1 card (Rahul).
+    await tester.tap(find.text('Compact list'));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // Detail card is the default (owner ruling); the stage-1 card (Rahul) shows
+    // Edit — stage 7/8 cards show Request Edit / Mark Received instead. Scroll
+    // down to Rahul's card (the action row sits at the bottom of a tall card).
+    // `.last` picks the vertical card list — `.first` would grab the horizontal
+    // chip scroller, which cannot scroll vertically.
+    await tester.scrollUntilVisible(find.text('Edit'), 400,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
     expect(find.text('Edit'), findsOneWidget);
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
 
-    // The prototype's edit sheet (C24 — admission no never editable).
-    expect(find.text('Edit profile'), findsOneWidget);
-    await tester.tap(find.text('Save'));
+    // Owner rule 4: Edit opens the SAME Add Student builder in edit mode.
+    final formScroll = find
+        .ancestor(
+            of: find.text('Mandatory Details'),
+            matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.text('Update student'), 400,
+        scrollable: formScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update student'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
+    // ignore: avoid_print
+    print('DBG after update: texts=${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).where((d) => d != null).join(' || ')} updated=${api.updatedId}');
 
     // REAL call: PATCH /school/students/:id with the edited fields.
     expect(api.updatedId, 's3'); // Rahul — the only stage<4 card
@@ -338,9 +415,9 @@ void main() {
     expect(find.text('Rahul Gupta'), findsOneWidget);
 
     // Tap the "Received" stage filter (G4) — shows only schoolReceiptConfirmed.
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Received'));
+    await tester.ensureVisible(chip('Received'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Received'));
+    await tester.tap(chip('Received'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
@@ -351,9 +428,9 @@ void main() {
 
     // In Transit (TRANSIT | DELIVERED, final idcard_data.js:96) — Amit is
     // delivered-not-received; Priya is already received, so she drops out.
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'In Transit'));
+    await tester.ensureVisible(chip('In Transit'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'In Transit'));
+    await tester.tap(chip('In Transit'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
     expect(find.text('Amit Verma'), findsOneWidget);
@@ -386,7 +463,9 @@ void main() {
 
     // The prototype sheet renders for THAT student (top of the sheet).
     expect(find.text('Profile Details'), findsOneWidget);
-    expect(find.text('Student record (C30 · C31)'), findsOneWidget);
+    // With the owner's bigger photo (rule 6/7) the head is taller — the
+    // Student-record section now sits below the fold in the sheet's scroller.
+    await revealInPopup(tester, find.text('Student record (C30 · C31)'));
     // The lower sections sit in the sheet's own scroller.
     await revealInPopup(tester, find.text('Full Status Bar'));
     await revealInPopup(tester, find.text('Journey timeline (G3)'));
@@ -444,6 +523,7 @@ void main() {
   testWidgets('PR8: popup Edit Profile calls PATCH /school/students/:id (C24)',
       (tester) async {
     setPhone(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final api = _FakeApi(roster());
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -457,7 +537,14 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    await tester.tap(find.text('Amit Verma'));
+    // Owner rule 3: the popup shows Edit Profile only BEFORE send-print
+    // (stage < 4) — Rahul (stage 1). Amit (stage 7) would show Request Edit.
+    // `.last` = the vertical card list (`.first` is the horizontal chip row).
+    await tester.scrollUntilVisible(find.text('Rahul Gupta'), 400,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    await tester.tap(find.text('Rahul Gupta'));
     await tester.pumpAndSettle();
     final inPopup = find.descendant(
         of: find.byType(StudentDetailPopup),
@@ -465,14 +552,24 @@ void main() {
     expect(inPopup, findsOneWidget);
     await tester.tap(inPopup);
     await tester.pumpAndSettle();
-    expect(find.text('Edit profile'), findsOneWidget);
-    await tester.tap(find.text('Save'));
+    while (tester.takeException() != null) {}
+
+    // Owner rule 4: Edit opens the SAME Add Student builder in edit mode.
+    final formScroll = find
+        .ancestor(
+            of: find.text('Mandatory Details'),
+            matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.text('Update student'), 400,
+        scrollable: formScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update student'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
     // REAL call with the edited fields; admissionNo is never sent (C24).
-    expect(api.updatedId, 's2');
-    expect(api.updatedBody?['fullName'], 'Amit Verma');
+    expect(api.updatedId, 's3');
+    expect(api.updatedBody?['fullName'], 'Rahul Gupta');
     expect(api.updatedBody?['admissionNo'], isNull);
   });
 

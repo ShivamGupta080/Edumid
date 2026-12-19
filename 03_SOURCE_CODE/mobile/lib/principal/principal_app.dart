@@ -121,6 +121,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
           api: widget.api,
           student: s,
           canEdit: true,
+          canRequestEdit: true,
+          role: 'school_admin',
           refreshStudent: (sid) => fetchStudentRow(widget.api, sid),
         );
         return;

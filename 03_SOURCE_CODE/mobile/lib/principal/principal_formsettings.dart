@@ -143,6 +143,67 @@ class FormSettings {
     );
   }
 
+  /// Build a [FormSettings] from the FLAT per-entity documents
+  /// (GET /school/forms/:tab — `data.fields` is the full list, keys
+  /// `key/label/type/show/required/locked/options`). This is the single source
+  /// of truth the Form Settings screen and the Add/Edit forms render
+  /// (owner ruling 2026-12-19). Each `flat` is the `data` map of one entity.
+  static FormSettings fromFlat(Map<String, dynamic> student,
+      Map<String, dynamic> teacher, Map<String, dynamic> staff) {
+    final admn = (student['admissionMode'] ?? student['admn'] ?? 'auto') as String;
+    return FormSettings(
+      admn: admn,
+      student: fieldsFromFlat(student, _defaultStudent()),
+      teacher: fieldsFromFlat(teacher, _defaultTeacher()),
+      staff: fieldsFromFlat(staff, _defaultStaff()),
+      customStudent: customsFromFlat(student),
+      customTeacher: customsFromFlat(teacher),
+      customStaff: customsFromFlat(staff),
+    );
+  }
+
+  /// The FLAT `data.fields` list → [FsField] (fallback to the default list
+  /// when the server has none — an honest empty campus keeps its defaults).
+  static List<FsField> fieldsFromFlat(
+      Map<String, dynamic> flat, List<FsField> dflt) {
+    final raw = flat['fields'];
+    if (raw is! List || raw.isEmpty) return dflt;
+    final out = <FsField>[];
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final m = Map<String, dynamic>.from(e);
+      out.add(FsField(
+        k: '${m['key'] ?? ''}',
+        label: '${m['label'] ?? ''}',
+        on: (m['show'] ?? true) == true,
+        req: (m['required'] ?? false) == true,
+        lock: (m['locked'] ?? false) == true,
+      ));
+    }
+    return out.isEmpty ? dflt : out;
+  }
+
+  /// The FLAT `data.custom` list → [FsCustom] (custom fields the principal
+  /// added). Empty when the server carries none.
+  static List<FsCustom> customsFromFlat(Map<String, dynamic> flat) {
+    final raw = flat['custom'];
+    if (raw is! List) return const [];
+    final out = <FsCustom>[];
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final m = Map<String, dynamic>.from(e);
+      out.add(FsCustom(
+        id: '${m['id'] ?? m['key'] ?? ''}',
+        label: '${m['label'] ?? ''}',
+        type: '${m['type'] ?? 'Text'}',
+        options: ((m['options'] ?? const []) as List).map((o) => '$o').toList(),
+        on: (m['show'] ?? true) == true,
+        req: (m['required'] ?? false) == true,
+      ));
+    }
+    return out;
+  }
+
   static FormSettings defaults() => FormSettings(
         admn: 'auto',
         student: _defaultStudent(),
@@ -1049,6 +1110,25 @@ class FormSettingsSync {
     return s.startsWith('Exception: ') ? s.substring(11) : s;
   }
 
+  /// LOAD server-first from the FLAT per-entity documents
+  /// (GET /school/forms/:tab) — owner ruling 2026-12-20: the Form Settings
+  /// screen renders the SERVER's full field list (28 / 17 / 16), never a
+  /// stale device copy. The device copy is only the offline fallback.
+  /// Returns a [FsSyncResult] whose `settings` is the FormSettings JSON so the
+  /// screen keeps one render path.
+  Future<FsSyncResult> loadFlat() async {
+    try {
+      final s = await api.schoolFormFields('students');
+      final t = await api.schoolFormFields('teachers');
+      final st = await api.schoolFormFields('staff');
+      final fs = FormSettings.fromFlat(s, t, st);
+      await FormSettingsStore.save(fs); // keep the device copy in step
+      return FsSyncResult(id: '${s['id'] ?? ''}', settings: fs.toJson());
+    } catch (e) {
+      return FsSyncResult(error: _clean(e));
+    }
+  }
+
   /// LOAD: `GET /forms` → the school's row (id + settings), then
   /// `GET /school/forms/:id` → the saved document. The id is whatever the
   /// backend returns; nothing is invented when the school has no row.
@@ -1158,19 +1238,25 @@ class _FormsetScreenState extends State<FormsetScreen> {
     _load();
   }
 
-  /// LOAD: the device copy renders first (that is what the Add forms read),
-  /// then the server document replaces it when it exists.
+  /// LOAD — OWNER RULING (PR5 R3, 2026-12-20): SERVER-FIRST. The screen
+  /// renders the SERVER's full per-entity field list (GET /school/forms/:tab,
+  /// 28 / 17 / 16) — never a stale device copy. The device copy is only the
+  /// offline fallback when every server read fails (named in the banner).
   Future<void> _load() async {
-    final device = await FormSettingsStore.load();
-    if (!mounted) return;
     setState(() {
-      _fs = device;
-      _loading = false;
+      _loading = true;
+      _serverLoaded = false;
+      _syncError = null;
     });
-    final res = await _sync.load();
+    final res = await _sync.loadFlat();
     if (!mounted) return;
     if (res.error != null) {
+      // Offline fallback — the device copy, with the failure NAMED.
+      final device = await FormSettingsStore.load();
+      if (!mounted) return;
       setState(() {
+        _fs = device;
+        _loading = false;
         _serverLoaded = false;
         _syncError = 'Server settings unavailable — showing this device’s copy. '
             '(${res.error})';
@@ -1179,15 +1265,19 @@ class _FormsetScreenState extends State<FormsetScreen> {
     }
     final doc = res.settings;
     if (doc == null || doc.isEmpty) {
-      setState(() => _formId = res.id);
+      setState(() {
+        _formId = res.id;
+        _loading = false;
+        _serverLoaded = true;
+      });
       return;
     }
     final server = FormSettings.fromJson(doc);
-    await FormSettingsStore.save(server); // keep the device copy in step
     if (!mounted) return;
     setState(() {
       _formId = res.id;
       _fs = server;
+      _loading = false;
       _serverLoaded = true;
       _syncError = null;
     });

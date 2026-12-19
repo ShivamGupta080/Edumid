@@ -185,13 +185,27 @@ const kMemberLoginKeys = <String>['email', 'phone', 'password'];
 /// stored under its own server key.
 class NewStudentScreen extends StatefulWidget {
   const NewStudentScreen(
-      {super.key, required this.api, required this.onDone, this.onBulk});
+      {super.key,
+      required this.api,
+      required this.onDone,
+      this.onBulk,
+      this.initial,
+      this.isEdit = false});
   final Api api;
   final VoidCallback onDone;
 
   /// When set, shows the "Bulk import" entry that opens the shared
   /// [BulkUploadScreen] for this section (school-side roles with Add perm).
   final VoidCallback? onBulk;
+
+  /// When [isEdit] is true this is the live roster row being edited. The form
+  /// prefills from it and PATCHes `/school/students/:id` on save (C24 —
+  /// admissionNo stays read-only, never sent).
+  final Map<String, dynamic>? initial;
+
+  /// Edit mode: the SAME Add Student builder, prefilled + PATCH instead of
+  /// POST (owner rule 4 — one shared builder, no separate Edit form).
+  final bool isEdit;
 
   @override
   State<NewStudentScreen> createState() => _NewStudentScreenState();
@@ -217,10 +231,65 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     _loadFs();
   }
 
+  /// OWNER RULING (PR5 R3): the Add/Edit form is SERVER-FIRST — it renders
+  /// the SERVER's full student field list (GET /school/forms/students,
+  /// 28 fields). The device copy is only the offline fallback.
   Future<void> _loadFs() async {
-    final fs = await FormSettingsStore.load();
+    FormSettings fs;
+    try {
+      final flat = await widget.api.schoolFormFields('students');
+      fs = FormSettings.fromFlat(flat, <String, dynamic>{'fields': const []},
+          <String, dynamic>{'fields': const []});
+      await FormSettingsStore.save(fs); // keep the device copy in step
+    } catch (_) {
+      fs = await FormSettingsStore.load();
+    }
     if (!mounted) return;
     setState(() => _fs = fs);
+    if (widget.isEdit) _prefill(widget.initial ?? const {});
+  }
+
+  /// Prefill the shared Add/Edit builder from the live roster/detail row.
+  /// Every key is read from the server's own projection; a value the DTO does
+  /// not carry stays blank (the user fills it — never an invented value).
+  void _prefill(Map<String, dynamic> m) {
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    String first(String a, String b) => s(m[a]).isNotEmpty ? s(m[a]) : s(m[b]);
+    final classId = s(m['classId']);
+    if (classId.isNotEmpty) _classId = classId;
+    void set_(String k, String v) {
+      if (v.isNotEmpty) _ctrl(k).text = v;
+    }
+
+    set_('admno', first('admissionNo', 'admno'));
+    set_('name', first('fullName', 'name'));
+    final ph = first('parentMobile', 'pphone');
+    set_('pphone', ph.isNotEmpty ? ph : first('fatherWhatsapp', 'motherMobile'));
+    set_('gender', s(m['gender']));
+    set_('dob', first('dateOfBirth', 'dob'));
+    set_('blood', first('bloodGroup', 'blood'));
+    set_('religion', s(m['religion']));
+    set_('caste', s(m['caste']));
+    set_('subcaste', s(m['subcaste']));
+    final fa = first('fatherName', 'father');
+    set_('father', fa.isNotEmpty ? fa : s(m['guardian']));
+    set_('father_wa', s(m['fatherWhatsapp']));
+    set_('mother', first('motherName', 'mother'));
+    set_('mother_mobile', s(m['motherMobile']));
+    set_('mother_wa', s(m['motherWhatsapp']));
+    set_('email', s(m['email']));
+    set_('address', s(m['address']));
+    set_('photo', s(m['photo']));
+    set_('aadhaar', s(m['aadhaar']));
+    set_('session', s(m['session']));
+    set_('rfid', s(m['rfid']));
+    set_('board', s(m['boarding']));
+    set_('transport', s(m['transport']));
+    set_('vehicle', s(m['vehicle']));
+    set_('house', s(m['house']));
+    set_('busRoute', s(m['busRoute']));
+    set_('busNo', s(m['busNo']));
+    set_('rollNo', s(m['rollNo']));
   }
 
   Future<void> _loadClasses() async {
@@ -330,12 +399,12 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
           customExtras[f.label] = v;
         }
       }
-      final res = await widget.api.createStudent({
+      final body = <String, dynamic>{
         // AUTO mode sends NO admissionNo — the server allots the next unique
         // number (nextAdmissionNo). A client-side guess would be a fake number.
-        if (_manualAdm) 'admissionNo': _admissionNo,
+        if (!widget.isEdit && _manualAdm) 'admissionNo': _admissionNo,
         'fullName': _c['name']!.text.trim(),
-        'rollNo': 0,
+        'rollNo': int.tryParse(_c['rollNo']?.text.trim() ?? '') ?? 0,
         'gender': _c['gender']?.text.trim().isNotEmpty == true
             ? _c['gender']!.text.trim()
             : 'Male',
@@ -349,7 +418,23 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         if (_classId != null) 'classId': _classId,
         ...dto,
         if (customExtras.isNotEmpty) 'customFields': customExtras,
-      });
+      };
+      if (widget.isEdit) {
+        // OWNER RULE 4: Edit uses the SAME shared builder but PATCHes the live
+        // record (C24 — admissionNo is never sent; it stays read-only).
+        final id = '${widget.initial?['id'] ?? ''}';
+        if (id.isEmpty) throw Exception('No student id to edit');
+        await widget.api.updateStudent(id, body);
+        if (!mounted) return;
+        final name = _c['name']!.text.trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Student updated${name.isEmpty ? '' : ' · $name'}'),
+          duration: const Duration(seconds: 6),
+        ));
+        widget.onDone();
+        return;
+      }
+      final res = await widget.api.createStudent(body);
       if (!mounted) return;
       final adm = '${res['admissionNo'] ?? res['admission_no'] ?? '—'}';
       final name = _c['name']!.text.trim();
@@ -386,6 +471,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
   Widget _field(FsField f) {
     if (f.k == 'cls') return _classField(f);
     if (f.k == 'admno') return _admnoField(f);
+    // OWNER RULE 4: a Form-Settings `locked:true` field renders READ-ONLY
+    // (C24) — never a dead editable input.
+    if (f.lock) return _readonlyField(f);
     return PrField(
       label: f.label,
       required: f.req && !f.lock,
@@ -393,21 +481,46 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     );
   }
 
+  /// A C24 locked student field — read-only, shows the record's value (or a
+  /// clean '—' when the server has none). Never editable, never sent.
+  Widget _readonlyField(FsField f) {
+    final cs = Theme.of(context).colorScheme;
+    final v = _ctrl(f.k).text.trim();
+    return PrField(
+      label: '${f.label} (locked)',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(v.isEmpty ? '—' : v,
+            style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
+      ),
+    );
+  }
+
   /// Prototype "Admission No. (Auto)" — read-only in AUTO mode (the server
-  /// allots it), editable in MANUAL mode.
+  /// allots it), editable in MANUAL mode. In EDIT mode the live ADM number is
+  /// shown read-only (C24 — never editable, never re-sent).
   Widget _admnoField(FsField f) {
     final cs = Theme.of(context).colorScheme;
-    if (!_manualAdm) {
+    final editAdm = _ctrl('admno').text.trim();
+    if (widget.isEdit || !_manualAdm) {
       return PrField(
-        label: '${f.label} (Auto)',
+        label: widget.isEdit ? '${f.label} (C24 — locked)' : '${f.label} (Auto)',
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Text('Allotted by the server on save (ADM-<next number>)',
-              style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
+          child: Text(
+            widget.isEdit
+                ? (editAdm.isEmpty ? 'ADM —' : editAdm)
+                : 'Allotted by the server on save (ADM-<next number>)',
+            style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant),
+          ),
         ),
       );
     }
@@ -491,24 +604,29 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(
-          'Add a student to the school record. Fields shown here follow the Form Settings (Students tab). '
-          'Admission No. is protected (C24).',
+          widget.isEdit
+              ? 'Edit the student record. Fields follow the Form Settings (Students tab); '
+                  'Admission No. stays locked (C24).'
+              : 'Add a student to the school record. Fields shown here follow the Form Settings (Students tab). '
+                  'Admission No. is protected (C24).',
           style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
-        // Prototype mode chips: Single Student | Multiple Entries.
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _modeChip('single', 'Single Student', Icons.person_outline),
-            _modeChip('multi', 'Multiple Entries', Icons.group_add_outlined),
-            if (widget.onBulk != null)
-              PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
-                  onTap: widget.onBulk!),
-          ],
-        ),
-        const SizedBox(height: 10),
+        // Prototype mode chips: Single Student | Multiple Entries. Hidden in
+        // EDIT mode — one record, one save.
+        if (!widget.isEdit)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _modeChip('single', 'Single Student', Icons.person_outline),
+              _modeChip('multi', 'Multiple Entries', Icons.group_add_outlined),
+              if (widget.onBulk != null)
+                PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
+                    onTap: widget.onBulk!),
+            ],
+          ),
+        if (!widget.isEdit) const SizedBox(height: 10),
         if (multi)
           PrBanner(
             icon: Icons.group_add_outlined,
@@ -566,10 +684,10 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
           ),
         ],
         const SizedBox(height: 16),
-        PrButton('Save student',
+        PrButton(widget.isEdit ? 'Update student' : 'Save student',
             icon: Icons.task_alt_outlined,
             onTap: _submitting ? null : () => _submit(andNext: false)),
-        if (multi) ...[
+        if (!widget.isEdit && multi) ...[
           const SizedBox(height: 8),
           PrButton('Add & next',
               icon: Icons.add_outlined,
@@ -589,6 +707,34 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         for (final f in fs.student)
           if (f.on && !stored.contains(f.k)) f.label,
       ];
+}
+
+/// OWNER RULE 4 (PR5 R3): Edit opens the SAME Add Student builder in edit
+/// mode (one shared form, no separate Edit screen). Every Edit entry — the
+/// tracker card, the 3-dot menu and the PR8 popup footer — calls this one
+/// opener. `onDone` is fired after a successful PATCH (the caller reloads).
+Future<void> openStudentEditForm(
+  BuildContext context,
+  Api api,
+  Map<String, dynamic> student, {
+  VoidCallback? onDone,
+}) async {
+  await Navigator.of(context).push(MaterialPageRoute<void>(
+    // A pushed route has no Material/Scaffold ancestor of its own; the form
+    // returns a bare ListView with TextFields/Switches, so it must be wrapped
+    // in a Scaffold (owner rule 4 edit = the Add Student form).
+    builder: (ctx) => Scaffold(
+      body: NewStudentScreen(
+        api: api,
+        initial: student,
+        isEdit: true,
+        onDone: () {
+          onDone?.call();
+          if (ctx.mounted) Navigator.of(ctx).pop();
+        },
+      ),
+    ),
+  ));
 }
 
 /// NEW TEACHER / NEW STAFF onboarding form, driven by the Form Settings
