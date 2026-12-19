@@ -692,3 +692,47 @@ Lane `lane/pr5fix2` (`D:\_edumid_wt_pr5fix2`). Every row below was run, not desc
 - Live `DELETE /school/students/:id` was **not** executed (demo data); only the gating + route wiring are proven (the route itself was live-proven on `edumid_pr5` earlier, §12).
 - Browser walk of the new lightbox / stamps on the real :3100 build was not run this round (widget tests only).
 - `FormsetScreen` (formset lane, row 19) still calls the NESTED `saveSchoolFormSettings` → will 400 `INVALID_SETTINGS` against this route; that lane owns the fix (flag sent to the backend/lead).
+
+## 15. PR5 tracker — OWNER-FIX ROUND 3 — 2026-12-20
+
+Lane HEAD `ff48917` (worktree `D:\_edumid_main_all`, branch `feat/main-consolidated`). Every row below was run, not described. The 9 owner points are asserted in `test/principal_pr5_r3_test.dart` (**11/11**) plus the parity/r2/t5/wave5 regressions that the round-3 contract moved (all updated to the NEW behaviour, never the code re-broken).
+
+| # | Owner point | Where | Proof (file:line · test) |
+|---|---|---|---|
+| 1 | **Chip live counts** == the filtered result count (same predicate) | `principal_extras.dart` `_chipLabel` :1901 · `_countFor` :2110 · `_stageFilters` :2048 | `principal_pr5_r3_test.dart` "1 · chip counts…": every chip label carries `· N` equal to the rows that filter shows; `principal_tracker_parity_test.dart` "Sort & Filter…" `jc-all=4 · incomplete=2 · notprinted=1 · printing=1 · printdone=— · transit=1 · notreceived=3 · received=1` |
+| 2 | **Reprinted chip** — real reprint / correction → the row is a Reprint | `principal_extras.dart` `_rowReprinted` :2040 · `reprinted` predicate :2099 | `principal_pr5_r3_test.dart` "1 · a row with `isReprinted:true` drives the Reprinted chip to 1" |
+| 3 | **Default view = detailed card** (owner ruling) | `principal_extras.dart` `String _view = 'detail'` :768 | `principal_pr5_r3_test.dart` "2 · no tap needed — the detail card renders first"; `principal_tracker_parity_test.dart` "default view is the DETAILED card (owner ruling)"; `principal_tracker_r2_test.dart` "detail card: 4 action buttons" (no toggle) |
+| 4 | **Popup Edit is stage-gated** (owner rule 3): stage<4 → Edit Profile; stage≥4 → Request Edit only | `principal_extras.dart` `_StudentDetailPopupState` footer `canEdit`/`canRequestEdit` :3549-3555 · `_edit()` :4376 · `_requestEdit()` :4412 | `principal_pr5_r3_test.dart` "3 · stage < 4 + canEdit → Edit Profile shows" and "stage >= 4 + canEdit → NO Edit Profile, ONLY Request Edit" |
+| 5 | **Edit == Add form (one shared builder)** — prefill, PATCH, locked admissionNo, Update button, server-first Form Settings | `principal_forms.dart` `openStudentEditForm` :716 · `NewStudentScreen(isEdit:true)` :727-731 | `principal_pr5_r3_test.dart` "4 · Edit opens the Add builder prefilled, PATCHes, Update label"; `principal_t5_student_detail_test.dart` "T5 keeps the C30/C31 record + live Edit PATCH" (`Update student` → PATCH, admissionNo never sent) |
+| 6 | **Send-print validation** — teacher / staff with a blank required field → `400 REQUIRED_FIELDS_MISSING`, no POST | `principal_extras.dart` `sendStudentForPrint` :3760 · `api.dart` `sendForPrintingClarified` :2413 | `principal_pr5_r3_test.dart` "5 · teacher with a blank required field → BLOCKED, no POST"; LIVE `:3100` teacher token → `400 {"code":"REQUIRED_FIELDS_MISSING","fields":[{"key":"pphone",…},{"key":"cf_1",…}]}` |
+| 7 | **Send-print authority clarification** — authority missing a reason → `400 CLARIFICATION_REQUIRED`; with every reason → 200 + clarifications persisted | `principal_extras.dart` `sendStudentForPrint` :3760 · `api.dart` `sendForPrintingClarified` :2413 | `principal_pr5_r3_test.dart` "5 · …authority clarification flow"; LIVE `:3100` principal: `{}` → `400 {"code":"CLARIFICATION_REQUIRED",…}`; with both reasons → `200 {"print_release_status":"sent","clarifications":[…]}` |
+| 8 | **Popup avatar 72px + camera button** (owner rule 7) — real `POST /school/students/:id/photo` | `principal_extras.dart` `_initialsAvatar(cs,_name,72,dot)` :4822 · `student.photo.upload` grant :418 · `api.dart` `uploadStudentPhoto` :2435 | `principal_pr5_r3_test.dart` "6/7 · popup avatar is 72px with a camera button (canEdit role)" |
+| 9 | **Form Settings SERVER-FIRST** — 28 / 17 / 16 field rows (never a stale device copy) | `principal_formsettings.dart` `FormSettings.fromFlat` :151 · `_defaultStudent` :255 (28) · `FormsetScreen._load` :1245 · `NewStudentScreen._loadFs` :237 | `principal_pr5_r3_test.dart` "9 · fromFlat → toJson → fromJson keeps labels (28 student fields)" + "student tab renders 28 server fields, not 2"; `principal_wave5_honesty_test.dart` formset + newstudent groups (mock now serves the FLAT doc) |
+
+### 15.1 Live bodies (`:3100`, real principal token `principal@demo.edumid` / teacher token `teacher@demo.edumid`)
+
+Probe student `3d233e58-05c3-42c0-92b2-0164a8fd4ecb` created with `fullName`+`dob`+`classId` and NO `parentMobile` (blank required field → the gate), then soft-deleted after the probes (demo campus left unchanged).
+
+- **Teacher** `POST /school/students/:id/send-print` `{}` → **400**
+  `{"code":"REQUIRED_FIELDS_MISSING","message":"This record is missing required fields; only the Principal, Vice Principal or Co-ordinator can send it with clarifications","fields":[{"key":"pphone","label":"Parent phone"},{"key":"cf_1","label":"Section"}]}`
+- **Principal** `POST /school/students/:id/send-print` `{}` → **400**
+  `{"code":"CLARIFICATION_REQUIRED","message":"Every missing required field needs a clarification before this record can be sent for printing","fields":[{"key":"pphone","label":"Parent phone"},{"key":"cf_1","label":"Section"}]}`
+- **Principal** with `{"clarifications":[{"fieldKey":"pphone","reason":"Parent has no phone yet — will update on admission"},{"fieldKey":"cf_1","reason":"Section not yet assigned"}]}` → **200**
+  `{"data":{"id":"3d233e58-…","print_release_status":"sent","missingRequired":[…],"clarifications":[{"fieldKey":"pphone","label":"Parent phone","reason":"…"},{"fieldKey":"cf_1","label":"Section","reason":"…"}]}}`
+
+### 15.2 Tests / build
+
+- `flutter test test/principal_tracker_test.dart` → **12/12** (C24 popup-Edit scrollable finder corrected to the vertical list)
+- `flutter test test/principal_tracker_r2_test.dart` → **13/13** (default-view + "Detail view: ON" contract)
+- `flutter test test/principal_tracker_parity_test.dart` → **17/17** (default DETAILED card + "Detail view: ON")
+- `flutter test test/principal_t5_student_detail_test.dart` → **5/5** (shared edit form; stub now serves the flat Form-Settings doc + SharedPreferences mocked)
+- `flutter test test/principal_wave5_honesty_test.dart` → **12/12** (mock serves the FLAT server doc — formset 2 + newstudent 3 fixed)
+- `flutter test test/principal_pr5_r3_test.dart` → **11/11**
+- `flutter test test/principal_*.dart` → **211/211** (baseline 200+ met)
+- `flutter analyze` → **0 errors** (confirmed)
+- Build `flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:3100/api/v1` → `main.dart.js` **4,906,984 B · md5 `91a55f41c500bda500dd653753acf181`**
+
+### 15.3 Still UNVERIFIED
+
+- Live browser walk of the round-3 UI on the real `:3100` build was not run this round (widget tests + live API probes only).
+- The demo campus Form-Settings `settings` nested document and the `PUT /school/forms/students` FLAT write contract were already live-probed in §14.1; this round re-confirmed the read (`GET /school/forms/students` → 200).

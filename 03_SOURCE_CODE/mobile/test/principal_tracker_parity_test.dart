@@ -479,17 +479,24 @@ void main() {
     expect(find.text('D.O.B. not set'), findsWidgets);
   });
 
-  // ── C. DEFAULT VIEW = COMPACT LIST ─────────────────────────────────────────
+  // ── C. DEFAULT VIEW = DETAILED CARD ────────────────────────────────────────
 
-  testWidgets('default view is the COMPACT list (owner ruling)', (tester) async {
+  testWidgets('default view is the DETAILED card (owner ruling)', (tester) async {
     setSurface(tester);
     final api = _FakeApi();
     await boot(tester, api);
 
-    // Compact card: "N OF 8 STAGES" + "Incomplete • N missing" badge.
-    expect(find.text('4 OF 8 STAGES'), findsWidgets);
+    // Owner ruling (PR5 R3): the DETAILED card is the default. It carries the
+    // STATUS block; the compact-only "Incomplete • N missing" badge is absent.
+    expect(find.text('STATUS'), findsWidgets);
+    expect(find.text('Incomplete • 1 missing'), findsNothing);
+
+    // Toggle to the compact list → the compact-only badge appears, STATUS is
+    // gone until the user toggles back.
+    await tester.tap(find.byIcon(Icons.view_list_outlined));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
     expect(find.text('Incomplete • 1 missing'), findsWidgets);
-    // Detail-only chrome is absent until the toggle.
     expect(find.text('STATUS'), findsNothing);
 
     await toDetail(tester);
@@ -531,7 +538,7 @@ void main() {
     expect(find.textContaining('Active'), findsNothing);
     expect(find.textContaining('Inactive'), findsNothing);
     expect(find.textContaining('Delivered · '), findsNothing);
-    expect(find.text('Detail view: OFF'), findsOneWidget);
+    expect(find.text('Detail view: ON'), findsOneWidget);
 
     // "Name (A–Z)" really re-orders (smart floats incomplete first).
     await tester.tap(find.text('Name (A–Z)'));

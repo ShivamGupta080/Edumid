@@ -59,6 +59,48 @@ class _MockApi implements Api {
     };
   }
 
+  /// OWNER RULING (PR5 R3): the Form Settings screen and the Add/Edit forms are
+  /// SERVER-FIRST — they read `GET /school/forms/:tab` (the FLAT per-entity
+  /// document), not the device copy. This mock serves the device document the
+  /// test saved (via FormSettingsStore.save) as that flat projection, with the
+  /// real campus row id from `formRows` so the FormsetScreen PUTs to it.
+  @override
+  Future<Map<String, dynamic>> schoolFormFields(String tab) async {
+    final fs = await FormSettingsStore.load();
+    final id =
+        formRows.isNotEmpty ? '${(formRows.first as Map)['id'] ?? ''}' : '';
+    final (List<FsField> fields, List<FsCustom> customs) = switch (tab) {
+      'teachers' => (fs.teacher, fs.customTeacher),
+      'staff' => (fs.staff, fs.customStaff),
+      _ => (fs.student, fs.customStudent),
+    };
+    return <String, dynamic>{
+      'id': id,
+      'admissionMode': fs.admn,
+      'fields': [
+        for (final f in fields)
+          {
+            'key': f.k,
+            'label': f.label,
+            'show': f.on,
+            'required': f.req,
+            'locked': f.lock,
+          },
+      ],
+      'custom': [
+        for (final c in customs)
+          {
+            'id': c.id,
+            'label': c.label,
+            'type': c.type,
+            'options': c.options,
+            'show': c.on,
+            'required': c.req,
+          },
+      ],
+    };
+  }
+
   @override
   Future<Map<String, dynamic>> createSchoolForms(
       Map<String, dynamic> settings) async {

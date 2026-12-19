@@ -253,6 +253,11 @@ void main() {
       await tester.pumpWidget(screen(api));
       await tester.pumpAndSettle();
       while (tester.takeException() != null) {}
+      // Default view is the DETAIL card (owner ruling); the photo circle with
+      // Icons.person lives on the COMPACT card. Switch first, then tap.
+      await tester.tap(find.text('Compact list'));
+      await tester.pumpAndSettle();
+      while (tester.takeException() != null) {}
       await tester.tap(find.byIcon(Icons.person).first);
       await tester.pumpAndSettle();
       expect(find.byType(CardPhotoLightbox), findsOneWidget);
@@ -279,18 +284,16 @@ void main() {
       await tester.pumpWidget(screen(api));
       await tester.pumpAndSettle();
       while (tester.takeException() != null) {}
-      // Switch to the detailed card (prototype "Detailed card").
-      await tester.tap(find.text('Detailed card'));
-      await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
-      expect(find.byTooltip('Call'), findsOneWidget);
-      expect(find.byTooltip('WhatsApp'), findsOneWidget);
-      expect(find.byTooltip('Message'), findsOneWidget);
-      expect(find.byTooltip('Share'), findsOneWidget);
+      // Default view IS the detailed card (owner ruling) — no toggle needed.
+      // `.first` = the top card's button (several cards may be on screen).
+      expect(find.byTooltip('Call'), findsWidgets);
+      expect(find.byTooltip('WhatsApp'), findsWidgets);
+      expect(find.byTooltip('Message'), findsWidgets);
+      expect(find.byTooltip('Share'), findsWidgets);
       // Prototype order: call, wa, msg, share.
-      final shareY = tester.getCenter(find.byTooltip('Share')).dy;
+      final shareY = tester.getCenter(find.byTooltip('Share').first).dy;
       expect(shareY,
-          greaterThan(tester.getCenter(find.byTooltip('Message')).dy));
+          greaterThan(tester.getCenter(find.byTooltip('Message').first).dy));
     });
   });
 
@@ -329,7 +332,8 @@ void main() {
         expect(find.text(f), findsWidgets, reason: 'stage row $f');
       }
       expect(find.text('Close'), findsOneWidget);
-      expect(find.text('Detail view: OFF'), findsOneWidget);
+      // Default detail view (owner ruling) → the sheet reads "Detail view: ON".
+      expect(find.text('Detail view: ON'), findsOneWidget);
     });
   });
 

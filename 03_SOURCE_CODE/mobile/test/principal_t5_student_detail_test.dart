@@ -24,6 +24,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/principal/principal_extras.dart';
@@ -48,6 +49,45 @@ class _StubApi implements Api {
     updatedBody = body;
     return <String, dynamic>{
       'data': <String, dynamic>{..._student(), ...body}
+    };
+  }
+
+  /// OWNER RULING (PR5 R3): the shared Add/Edit builder is SERVER-FIRST — it
+  /// reads `GET /school/forms/students`. Serve the fixture's fields so the
+  /// edit form validates only what the row actually carries (no empty
+  /// required `pphone`/`cls` blocking the PATCH; `dob` hidden because the
+  /// roster projection carries no DOB → the honest C31 mask, never a fabricated
+  /// value, so the DOB-mandatory gate is intentionally off).
+  @override
+  Future<Map<String, dynamic>> schoolFormFields(String tab) async {
+    if (tab != 'students') {
+      return <String, dynamic>{
+        'id': '',
+        'admissionMode': 'auto',
+        'fields': const <dynamic>[],
+        'custom': const <dynamic>[],
+      };
+    }
+    Map<String, dynamic> f(String k, String label,
+            {bool req = false, bool lock = false, bool on = true}) =>
+        <String, dynamic>{
+          'key': k,
+          'label': label,
+          'show': on,
+          'required': req,
+          'locked': lock,
+        };
+    return <String, dynamic>{
+      'id': '',
+      'admissionMode': 'auto',
+      'fields': [
+        f('admno', 'Admission Number', req: true, lock: true),
+        f('name', 'Full name', req: true),
+        f('gender', 'Gender'),
+        f('blood', 'Blood group'),
+        f('dob', 'Date of birth', on: false),
+      ],
+      'custom': const <dynamic>[],
     };
   }
 
@@ -81,6 +121,13 @@ const List<String> _stages = [
 ];
 
 void main() {
+  setUp(() {
+    // The shared Add/Edit builder is SERVER-FIRST (PR5 R3): `_loadFs` writes
+    // the device copy (FormSettingsStore.save) alongside the server read, so
+    // SharedPreferences must be mocked here.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   /// Pumps the PR8 student detail POPUP with the T5 fixture. `canEdit: true`
   /// mirrors the tracker (scope carries `student.edit`, C24), so the popup's
   /// footer shows the real Edit Profile action.
@@ -230,13 +277,14 @@ void main() {
     expect(edit, findsOneWidget,
         reason: 'the C24 edit action stays wired (PATCH /school/students/:id)');
 
-    // The action is REAL: the footer button opens the prototype edit sheet and
-    // Save issues the PATCH for THIS student (admissionNo never sent — C24).
+    // The action is REAL: the footer button opens the SAME shared Add/Edit
+    // builder in edit mode (owner rule 4), whose primary button is "Update
+    // student" and issues the PATCH for THIS student (admissionNo never sent).
     await tester.tap(edit);
     await tester.pumpAndSettle();
-    expect(find.text('Edit profile'), findsOneWidget,
-        reason: 'the prototype Edit sheet opens from the popup footer');
-    await tester.tap(find.text('Save'));
+    expect(find.text('Update student'), findsOneWidget,
+        reason: 'the shared edit form opens from the popup footer');
+    await tester.tap(find.text('Update student'));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 

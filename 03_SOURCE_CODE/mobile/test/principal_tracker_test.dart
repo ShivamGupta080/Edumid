@@ -539,9 +539,12 @@ void main() {
 
     // Owner rule 3: the popup shows Edit Profile only BEFORE send-print
     // (stage < 4) — Rahul (stage 1). Amit (stage 7) would show Request Edit.
-    // `.last` = the vertical card list (`.first` is the horizontal chip row).
+    // Default view is the DETAIL card (owner ruling) — Rahul is offscreen, so
+    // scroll the vertical card list. Traversal order: the CustomScrollView's
+    // Scrollable is `.first`; `.last` would grab the horizontal chip scroller,
+    // which cannot scroll vertically (drag would do nothing).
     await tester.scrollUntilVisible(find.text('Rahul Gupta'), 400,
-        scrollable: find.byType(Scrollable).last);
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
     await tester.tap(find.text('Rahul Gupta'));
