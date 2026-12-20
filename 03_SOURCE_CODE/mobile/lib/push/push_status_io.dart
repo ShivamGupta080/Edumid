@@ -26,7 +26,12 @@ Future<PushAlertsStatus> enableWebPushAlerts(Api api,
 /// Android deep links are handled by FCM + the local-notification launch
 /// details (see notificationLaunchCallId in push/android_push.dart), not by a
 /// URL query param.
-String? pendingVoiceCallNoticeId() => null;
+///
+/// LANE B (2026-12-20): a native system-call Accept while the app was killed
+/// leaves the notice id in shared_preferences; [initCallPush] reads it before
+/// the widget tree exists and hands it here, so the parent shell rings the REAL
+/// notice on that cold start.
+String? pendingVoiceCallNoticeId() => coldStartPushCallId();
 
 /// No service worker on Android.
 void listenForSwVoiceCalls() {}

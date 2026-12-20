@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
+    <!-- LANE B (2026-12-20): self-managed call UI. A NORMAL permission (API 26+,
+         no runtime dialog) — lets EdumID register its own PhoneAccount and hand
+         an incoming call to Telecom so the PHONE shows its real call screen.
+         When it is unavailable (API < 26 / OEM quirk) the app falls back to the
+         full-screen-intent notification above (Option A). -->
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS"/>
     <application
         android:label="edumid_app"
         android:name="${applicationName}"
@@ -55,6 +61,18 @@
                 <data android:scheme="edumid" android:host="call" />
             </intent-filter>
         </activity>
+        <!-- LANE B (2026-12-20): the self-managed ConnectionService. Telecom
+             binds this and shows the PHONE'S OWN incoming-call screen for an
+             EdumID voice notice (lock screen included). Only the system may
+             bind it — BIND_TELECOM_CONNECTION_SERVICE. -->
+        <service
+            android:name=".EdumidCallService"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

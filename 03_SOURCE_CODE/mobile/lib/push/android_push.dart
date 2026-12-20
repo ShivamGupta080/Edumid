@@ -21,6 +21,7 @@
 // running app picks it up on resume (see main.dart / parent_app.dart); Decline
 // just cancels the notification (the notice stays unread — honest, the read
 // mark happens when the parent actually opens it).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,6 +34,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import 'native_calls.dart';
+import 'native_calls_model.dart';
 import 'push_alerts.dart';
 import 'push_model.dart';
 
@@ -46,6 +49,19 @@ final FlutterLocalNotificationsPlugin _notifications =
 
 bool _firebaseReady = false;
 bool _inited = false;
+
+/// LANE B: the notice the native layer is ringing right now (null when Option A
+/// is in charge). Used to show A's notification if the system refuses the call.
+PushCallTarget? _nativeCallTarget;
+
+/// The call id a cold start must ring (native Accept while the app was killed,
+/// or a notification tap). Read once in [initCallPush], before the widget tree
+/// exists, so `pendingVoiceCallNoticeId()` (push_status_io.dart) can hand it to
+/// the shell synchronously.
+String? _coldStartCallId;
+
+/// The call id read at start-up, or null when the app started normally.
+String? coldStartPushCallId() => _coldStartCallId;
 
 /// The current Android call-alert state (honest: `unsupported` until Firebase
 /// is configured, `blocked` when the OS notification permission is denied).
@@ -87,6 +103,31 @@ Future<bool> initCallPush() async {
     await _initNotifications();
   } catch (e) {
     debugPrint('[EdumID PUSH] local notifications init failed: $e');
+  }
+  // LANE B (owner ruling 2026-12-20): register the self-managed PhoneAccount and
+  // listen for the PHONE'S OWN call screen (Accept / Decline / refused). Any
+  // failure is logged honestly and leaves Option A (below) in charge.
+  try {
+    final cap = await NativeCalls.start();
+    NativeCalls.onEvent(_onNativeCallEvent);
+    debugPrint('[EdumID PUSH] native call UI: $cap');
+  } catch (e) {
+    debugPrint('[EdumID PUSH] native call UI unavailable: $e');
+  }
+  // Cold start from a call: a native Accept while the app was killed wrote the
+  // notice id into shared_preferences, and a notification tap carries its
+  // payload. Read ONCE here (before the widget tree exists) so
+  // pendingVoiceCallNoticeId() can hand it to the shell synchronously.
+  try {
+    final pending = await consumePendingPushCall();
+    final launch = await notificationLaunchCallId();
+    _coldStartCallId =
+        (pending != null && pending.isNotEmpty) ? pending : launch;
+    if (_coldStartCallId != null) {
+      debugPrint('[EdumID PUSH] cold-start call → $_coldStartCallId');
+    }
+  } catch (e) {
+    debugPrint('[EdumID PUSH] cold-start call read failed: $e');
   }
   if (!_firebaseReady) return false;
   try {
@@ -189,9 +230,24 @@ PushCallTarget? _decodeCallPayload(String? payload) {
   return null;
 }
 
-/// Shows the lock-screen call notification for [t]. Called from the FCM
-/// background handler (its own isolate) AND from the foreground service path.
+/// Shows the call alert for [t]. Called from the FCM background handler (its
+/// own isolate) AND from the foreground service path.
+///
+/// LANE B first: on Android 8+ with the self-managed PhoneAccount registered,
+/// Telecom shows the PHONE'S OWN incoming-call screen (lock screen included).
+/// Every other device — web, iOS, Android < 26, permission/account missing, or
+/// the system refusing the call — falls through to A's full-screen-intent
+/// notification below. ONE entry point, honest fallback, never a fake success.
 Future<void> showCallNotification(PushCallTarget t) async {
+  if (await NativeCalls.showIncomingCall(t)) {
+    _nativeCallTarget = t;
+    return;
+  }
+  _nativeCallTarget = null;
+  await _showCallNotificationOnly(t);
+}
+
+Future<void> _showCallNotificationOnly(PushCallTarget t) async {
   final payload = encodeCallPayload(t);
   final android = AndroidNotificationDetails(
     kCallChannelId,
@@ -233,12 +289,58 @@ Future<void> showCallNotification(PushCallTarget t) async {
 /// the in-app ring screen closed — the two are cancelled together now.
 Future<bool> cancelCallNotification() async {
   if (kIsWeb) return false;
+  // LANE B: the system call screen (and its own ringing) closes with it.
+  await NativeCalls.endCall(reason: 'cancel-notification');
   try {
     await _notifications.cancel(kCallNotificationId);
     return true;
   } catch (e) {
     debugPrint('[EdumID PUSH] cancel call notification failed: $e');
     return false;
+  }
+}
+
+// ── LANE B: the phone's own call screen ─────────────────────────────────────
+
+/// ONE entry point for native Telecom events (EdumidCallService → EventChannel
+/// `edumid/native_calls/events`). It calls exactly the handlers A's notification
+/// actions call, so the UI, the read-marking and the outcome bookkeeping stay in
+/// one place (parent_app.dart → _ringNotice / _endCall).
+///
+///   accept  → ring the REAL notice in the app (and clear the cold-start id so a
+///             relaunch does not ring it twice)
+///   decline → cancel the alert; the notice stays unread (honest — the read mark
+///             happens when the parent actually opens it)
+///   failed  → the platform refused the system call: show A's notification now
+void _onNativeCallEvent(NativeCallEvent e) {
+  routeNativeCallEvent(
+    e,
+    onAccept: (id) {
+      if (id.isEmpty) return;
+      PushAlerts.emitVoiceCall(PushCallTarget(noticeId: id));
+      unawaited(_clearPendingPushCall());
+    },
+    onDecline: (id) {
+      unawaited(cancelCallNotification());
+    },
+    onFailed: (id) {
+      final t = _nativeCallTarget;
+      _nativeCallTarget = null;
+      if (t == null) return;
+      debugPrint('[EdumID PUSH] system call refused → Option A notification');
+      unawaited(_showCallNotificationOnly(t));
+    },
+  );
+}
+
+/// Clears the notice id the native Accept wrote (a killed app reads it on the
+/// next launch — see coldStartPushCallId).
+Future<void> _clearPendingPushCall() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_kPendingCallKey);
+  } catch (_) {
+    // Nothing to clear / storage unavailable — the id just rings once more.
   }
 }
 
