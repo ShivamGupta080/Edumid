@@ -395,8 +395,9 @@ void main() {
         reason: 'the prototype sample guardian must be gone');
   });
 
-  testWidgets('ID CARD loads GET /parent/id-card-status + /parent/proofs and '
-      'shows the REAL photo/admission/proof (no prototype blood/validTill)',
+  testWidgets('ID CARD loads the ward card-payload and shows the HONEST card '
+      'until GET /parent/wards/:id/card-payload is live (no prototype '
+      'blood/validTill, PHOTO MISSING, never a fabricated field)',
       (tester) async {
     final api = _StubApi();
     await pumpLive(tester, api, (c) => ParentIdCardScreen(
@@ -407,12 +408,12 @@ void main() {
           live: c,
         ));
 
-    expect(api.calls, contains('parentIdCardStatus'));
-    expect(find.text('Captured'), findsWidgets,
-        reason: 'real hasPhoto drives the photo pill');
-    expect(find.text('ADM-2024-0871'), findsWidgets,
-        reason: 'the real admissionNo must be shown');
-    // Blood group / valid till are NOT returned → honest empty, never sample.
+    // The card-payload route is not live on the stub → honest not-live banner.
+    expect(find.textContaining('not live yet'), findsOneWidget,
+        reason: 'an unbuilt card-payload route must be named honestly');
+    expect(find.text('PHOTO MISSING'), findsOneWidget,
+        reason: 'no card photo is available → the honest marker, never a fake');
+    // Prototype samples must be gone; the honest em-dash is the field value.
     expect(find.text('B+'), findsNothing,
         reason: 'the prototype sample blood group must be gone');
     expect(find.text('31 Mar 2027'), findsNothing,

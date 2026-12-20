@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
+import '../student/pdf_download.dart' as dl;
 import 'parent_data.dart';
 import 'parent_live.dart';
 
@@ -14,15 +13,14 @@ import 'parent_live.dart';
 /// `screenWardDash`, `screenSocial`, `screenMore`).
 ///
 /// The prototype is a DESIGN mock (its own comments say "design-only, no real
-/// student data" and the attendance screen says "outside the approved Parent
-/// scope … shown as a demo preview pending SOW approval"). This port renders
-/// that mock faithfully ([parent_data.dart]) but wires NO fake backend: every
+/// student data"). This port renders that structure faithfully ([parent_data.dart])
+/// but loads the REAL parent endpoints via [ParLiveController] (parent_live.dart):
+/// profile, wards, ward profile, attendance, id-card-status, proofs, notices,
+/// corrections, transport, notifications. A field an endpoint does not return
+/// renders the honest `—` marker — never a fabricated value (R-1/R-2). Only a
 /// WRITE whose endpoint/guard is not confirmed for the `parent` role calls
 /// [ParentActions.onBlocked] → `showBlockedDialog`, naming the missing endpoint
-/// or rule (R-1/R-2). Only navigation between screens, the LIVE notifications
-/// inbox and sign-out do real work.
-///
-/// The guard audit behind each honest-block lives in `parent_app.dart`.
+/// or rule.
 
 /// Callbacks handed to every screen.
 class ParentActions {
@@ -462,7 +460,7 @@ class ParentHomeScreen extends StatelessWidget {
 /* Screen: Student ID Card (read-only, C28)                            */
 /* ------------------------------------------------------------------ */
 
-class ParentIdCardScreen extends StatelessWidget {
+class ParentIdCardScreen extends StatefulWidget {
   const ParentIdCardScreen(
       {super.key,
       required this.ward,
@@ -476,35 +474,60 @@ class ParentIdCardScreen extends StatelessWidget {
   final String liveWardId;
   final ParLiveController live;
 
+  @override
+  State<ParentIdCardScreen> createState() => _ParentIdCardScreenState();
+}
+
+class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
+  String _side = 'front'; // prototype state.cardSide
+
+  ParWard get ward => widget.ward;
+  ParentActions get actions => widget.actions;
+  ParLiveController get live => widget.live;
+
+  @override
+  void initState() {
+    super.initState();
+    // Load the ward's card-payload exactly once; until the backend route
+    // answers 200 the card renders the honest `—` values (C28).
+    live.ensureWardCard(ward.id);
+  }
+
+  @override
+  void didUpdateWidget(covariant ParentIdCardScreen old) {
+    super.didUpdateWidget(old);
+    if (old.ward.id != ward.id) live.ensureWardCard(ward.id);
+  }
+
   void _blockCard(String what) {
     actions.onBlocked(
         what,
-        'No parent-scoped ID-card endpoint is confirmed. The only card route, '
-            'GET /api/student/id-card, resolves STRICTLY to the signed-in '
-            'STUDENT\'s own record (its service returns null → 404 for a '
-            'non-student caller), so a parent cannot read a ward\'s card or a '
-            'real signed QR token. Nothing was downloaded or shared.');
+        'No real signed verification token is available for a parent ward yet. '
+            'The token is minted server-side by the card-payload route '
+            '(GET /parent/wards/${ward.id}/card-payload) — until it is live, '
+            'nothing was downloaded or shared.');
   }
 
   /// GET /api/student/id-card/pdf?student_id=<ward> — the ward's watermarked
   /// digital copy. A live (phone-matched) ward id downloads the real PDF; a
   /// demo/preview ward id gets the honest 404 (never a fake success). QR stays
-  /// blocked (no real signed token for a preview ward).
+  /// blocked (no real signed token until the card-payload route is live).
   Future<void> _downloadWardPdf(BuildContext context) async {
-    final api = this.api;
+    final api = widget.api;
     if (api == null) {
       _blockCard('Download ID-card PDF');
       return;
     }
     // Real phone-matched ward id wins; otherwise the (mock) preview ward id.
-    final studentId = liveWardId.isNotEmpty ? liveWardId : ward.id;
+    final studentId = widget.liveWardId.isNotEmpty ? widget.liveWardId : ward.id;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final bytes = await api.studentIdCardPdfFor(studentId);
-      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}id-card-${ward.id}.pdf');
-      await f.writeAsBytes(bytes, flush: true);
+      final saved = await dl.downloadBytes(
+          bytes, 'id-card-${ward.id}.pdf', 'application/pdf');
       messenger.showSnackBar(SnackBar(
-          content: Text('Ward ID-card PDF saved (${bytes.length} bytes) → ${f.path}')));
+          content:
+              Text('Ward ID-card PDF saved (${bytes.length} bytes) → $saved')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(
@@ -513,9 +536,26 @@ class ParentIdCardScreen extends StatelessWidget {
     }
   }
 
+  // ── card-payload values (honest `—` until the route is live) ──────────
+  bool get _payloadLive =>
+      live.cardPayloadResolved(ward.id) && live.cardPayloadFor(ward.id) != null;
+
+  String _f(List<String> keys) => live.cardFieldAny(ward.id, keys);
+
+  String get _designName => live.cardDesignName(ward.id);
+
+  Color _designColor(ColorScheme scheme) =>
+      live.cardDesignColor(ward.id) ?? scheme.primary;
+
+  String? get _photoUrl => live.cardPhotoUrl(ward.id);
+
+  /// No real signed token until the card-payload route is live (C28).
+  String get _token => kParEmpty;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final p = ward.proof;
     return ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [
@@ -526,56 +566,73 @@ class ParentIdCardScreen extends StatelessWidget {
       const SizedBox(height: 8),
       Text(
           'Front and back of your child’s ID card. The PDF is watermarked for '
-          'verification; the QR is a signed, time-limited token. Data comes '
-          'live from GET /parent/id-card-status (photo availability) and '
-          'GET /parent/proofs (proof version/status); fields the backend does '
-          'not return render the honest empty marker.',
+          'verification; the QR is a signed, time-limited token. Card fields '
+          'come live from GET /parent/wards/${ward.id}/card-payload; missing '
+          'fields render the honest empty marker.',
           style: theme.textTheme.bodyMedium),
+      const SizedBox(height: 12),
+      _idCardBlock(context),
+      const SizedBox(height: 10),
+      Center(
+        child: SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'front', label: Text('Front')),
+            ButtonSegment(value: 'back', label: Text('Back')),
+          ],
+          selected: {_side},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _side = s.first),
+        ),
+      ),
+      if (!_payloadLive) ...[
+        const SizedBox(height: 10),
+        PrBanner(
+          icon: Icons.hourglass_empty,
+          child: Text(
+              'GET /parent/wards/${ward.id}/card-payload is not live yet — '
+              'card fields show the honest `—` (no fabricated values). '
+              'Reported to the backend to build this route.'),
+        ),
+      ],
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: PrButton('Download watermarked PDF',
+              icon: Icons.picture_as_pdf,
+              outlined: true,
+              onTap: () => _downloadWardPdf(context)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: PrButton('Show verification QR',
+              icon: Icons.qr_code_2, onTap: () => _blockCard('Verification QR')),
+        ),
+      ]),
       const SizedBox(height: 12),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Front · digital copy', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 10),
-            PrKvTable(rows: [
-              MapEntry('Student Name', ward.name),
-              MapEntry('Class & Section', ward.className),
-              MapEntry('Roll Number', ward.roll),
-              MapEntry('Admission No.', ward.admission),
-              MapEntry('Blood Group', ward.blood),
-              MapEntry('Valid Till', ward.validTill),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              parPhotoBox(context, w: 56, h: 64),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Photo status · ${p.photoStatus}',
-                          style: theme.textTheme.bodySmall),
-                      const SizedBox(height: 6),
-                      PrPill(p.photoStatus == 'Captured' ? 'Captured' : 'No photo',
-                          tone: p.photoStatus == 'Captured'
-                              ? PillTone.ok
-                              : PillTone.warn),
-                    ]),
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Icon(Icons.shield_outlined, color: cs.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Signed verification link',
+                      style: theme.textTheme.titleSmall),
+                  Text(
+                      'Valid until ${_f(['valid_till', 'validTill'])} · expires after viewing',
+                      style: theme.textTheme.bodySmall),
+                ],
               ),
-            ]),
+            ),
+            TextButton(
+                onPressed: () =>
+                    _token.isEmpty ? _blockCard('Copy verification link') : null,
+                child: const Text('Copy')),
           ]),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Wrap(spacing: 10, runSpacing: 10, children: [
-          PrButton('Download watermarked PDF',
-              icon: Icons.picture_as_pdf,
-              onTap: () => _downloadWardPdf(context)),
-          PrButton('Show verification QR',
-              icon: Icons.qr_code_2, onTap: () => _blockCard('Verification QR')),
-        ]),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -608,11 +665,198 @@ class ParentIdCardScreen extends StatelessWidget {
       PrBanner(
         icon: Icons.shield_outlined,
         child: const Text(
-            'READ-ONLY (C28). A parent views only the selected child\'s record '
+            'READ-ONLY (C28). A parent views only the selected child’s record '
             'and cannot edit the profile (school-side), send to print, or mark '
             'received.'),
       ),
     ]);
+  }
+
+  /// The prototype's `idCardBlock()` — the design card (front/back) fed by the
+  /// ward's real card-payload. Until the route is live every field renders the
+  /// honest `—`; a missing photo renders the honest "PHOTO MISSING" marker.
+  Widget _idCardBlock(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final band = _designColor(scheme);
+    final onBand = ThemeData.estimateBrightnessForColor(band) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+    final photo = _photoUrl;
+    return Container(
+      decoration: BoxDecoration(
+        color: band,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Align(
+          alignment: Alignment.topRight,
+          child: Text('Digital Copy — For Verification Only',
+              style: TextStyle(color: onBand.withOpacity(.6), fontSize: 9)),
+        ),
+        Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: onBand.withOpacity(.18),
+                borderRadius: BorderRadius.circular(8)),
+            child: Text('ED',
+                style: TextStyle(
+                    color: onBand, fontWeight: FontWeight.bold, fontSize: 13)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ward.school,
+                      style: TextStyle(
+                          color: onBand,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                  Text('School Code ${ward.schoolCode} · Design $_designName',
+                      style: TextStyle(
+                          color: onBand.withOpacity(.8), fontSize: 10)),
+                ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Text('Student Identity Card',
+            style:
+                TextStyle(color: onBand, fontSize: 11, letterSpacing: .6)),
+        const SizedBox(height: 10),
+        if (_side == 'front') ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 78,
+              height: 96,
+              decoration: BoxDecoration(
+                color: onBand.withOpacity(.16),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: photo != null
+                  ? Image.network(photo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _photoMissing(onBand))
+                  : _photoMissing(onBand),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _cf(context, 'Student Name',
+                      _f(['name', 'full_name']), onBand),
+                  _cf(context, 'Class & Section',
+                      _f(['cls', 'class', 'class_name']), onBand),
+                  _cf(context, 'Roll Number',
+                      _f(['rollNo', 'roll_no']), onBand),
+                  Row(children: [
+                    Expanded(
+                        child: _cf(context, 'Admission No.',
+                            _f(['admno', 'admission_no']), onBand)),
+                    Expanded(
+                        child: _cf(context, 'Blood Group',
+                            _f(['blood', 'blood_group']), onBand)),
+                  ]),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.qr_code_2, size: 52, color: Colors.black),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                  'Signed QR token (server-minted)\n${_token.isEmpty ? kParEmpty : _token}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      TextStyle(color: onBand.withOpacity(.85), fontSize: 10)),
+            ),
+            Column(children: [
+              Container(
+                  width: 90,
+                  height: 1,
+                  color: onBand.withOpacity(.7)),
+              Text('Principal',
+                  style:
+                      TextStyle(color: onBand.withOpacity(.85), fontSize: 10)),
+            ]),
+          ]),
+        ] else ...[
+          Text(ward.school,
+              style: TextStyle(color: onBand, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Divider(color: onBand.withOpacity(.4), height: 1),
+          const SizedBox(height: 8),
+          Text('Emergency & Contact',
+              style: TextStyle(color: onBand, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('In case of emergency, please contact the school office.',
+              style:
+                  TextStyle(color: onBand.withOpacity(.85), fontSize: 10)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+                child: _cf(context, 'Date of Birth',
+                    _f(['dob', 'date_of_birth']), onBand)),
+            Expanded(
+                child: _cf(context, 'Blood Group',
+                    _f(['blood', 'blood_group']), onBand)),
+          ]),
+          Row(children: [
+            Expanded(
+                child: _cf(context, 'Academic Year',
+                    _f(['session', 'academic_year']), onBand)),
+            Expanded(
+                child: _cf(context, 'Valid Till',
+                    _f(['valid_till', 'validTill']), onBand)),
+          ]),
+          const SizedBox(height: 10),
+          Text('This card is the property of ${ward.school}.',
+              style: TextStyle(color: onBand.withOpacity(.7), fontSize: 9)),
+        ],
+      ]),
+    );
+  }
+
+  Widget _photoMissing(Color onBand) => Center(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.person_off_outlined,
+              color: onBand.withOpacity(.8), size: 24),
+          const SizedBox(height: 4),
+          Text('PHOTO MISSING',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: onBand, fontSize: 8, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  /// One `cf(key, value)` cell of the prototype's card.
+  Widget _cf(BuildContext context, String label, String value, Color onBand) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: TextStyle(color: onBand.withOpacity(.75), fontSize: 8)),
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: onBand, fontSize: 10, fontWeight: FontWeight.w600)),
+      ]),
+    );
   }
 }
 
@@ -766,7 +1010,7 @@ class ParentVerifyScreen extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Live Bus Tracking (demo preview)                            */
+/* Screen: Live Bus Tracking (real GET /parent/transport)              */
 /* ------------------------------------------------------------------ */
 
 class ParentBusScreen extends StatelessWidget {
@@ -1070,7 +1314,7 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Ward Attendance (read-only demo preview)                    */
+/* Screen: Ward Attendance (real GET /parent/attendance)               */
 /* ------------------------------------------------------------------ */
 
 class ParentAttendanceScreen extends StatelessWidget {
@@ -1105,9 +1349,8 @@ class ParentAttendanceScreen extends StatelessWidget {
       const SizedBox(height: 8),
       Text(
           'View-only attendance of ${ward.name}, live from GET '
-          '/parent/attendance. This is outside the approved Parent scope '
-          '(general school ERP feature) — shown as a demo preview pending SOW '
-          'approval.',
+          '/parent/attendance — the school’s daily attendance records for '
+          'your ward, grouped by month.',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
       if (cur == null) ...[
@@ -1443,8 +1686,7 @@ class ParentWardDashScreen extends StatelessWidget {
             MapEntry('Valid Till', w.validTill),
             MapEntry('Father / Guardian', w.father),
             MapEntry('Mother / Guardian', w.mother),
-            // Address is not returned by any parent endpoint → honest empty.
-            const MapEntry('Address', kParEmpty),
+            MapEntry('Address', w.address),
           ]),
         ),
       ),

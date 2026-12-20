@@ -184,6 +184,7 @@ class ParWard {
     required this.dob,
     required this.father,
     required this.mother,
+    required this.address,
     required this.gender,
     required this.school,
     required this.schoolCode,
@@ -211,6 +212,7 @@ class ParWard {
   final String dob;
   final String father;
   final String mother;
+  final String address;
   final String gender;
   final String school;
   final String schoolCode;
@@ -242,6 +244,7 @@ const List<ParWard> parWards = [
     dob: '14 Aug 2009',
     father: 'Rakesh Sharma',
     mother: 'Priya Sharma',
+    address: '14, MG Road, Pune',
     gender: 'Male',
     school: 'Green Valley Public School',
     schoolCode: 'GVPS-1102',
@@ -359,6 +362,7 @@ const List<ParWard> parWards = [
     dob: '03 May 2011',
     father: 'Rakesh Sharma',
     mother: 'Priya Sharma',
+    address: '14, MG Road, Pune',
     gender: 'Female',
     school: 'Green Valley Public School',
     schoolCode: 'GVPS-1102',
@@ -470,6 +474,7 @@ const List<ParWard> parWards = [
     dob: '22 Jan 2013',
     father: 'Rakesh Sharma',
     mother: 'Priya Sharma',
+    address: '14, MG Road, Pune',
     gender: 'Male',
     school: 'Green Valley Public School',
     schoolCode: 'GVPS-1102',
@@ -572,6 +577,7 @@ const List<ParWard> parWards = [
     dob: '07 Sep 2015',
     father: 'Rakesh Sharma',
     mother: 'Priya Sharma',
+    address: '14, MG Road, Pune',
     gender: 'Female',
     school: 'Green Valley Public School',
     schoolCode: 'GVPS-1102',

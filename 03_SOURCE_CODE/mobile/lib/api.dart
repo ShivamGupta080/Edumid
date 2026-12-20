@@ -2188,6 +2188,24 @@ class Api {
   /// GET /parent/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> parentSocialCards() => _sectionMap('/parent/social-cards');
 
+  /// GET /parent/wards/:id/profile — the ward's OWN record (DOB, gender, blood
+  /// group, father/mother guardian, address, valid-till) for the child-detail
+  /// table. Ward-scoped + tenant-bound (404 STUDENT_NOT_FOUND for a foreign or
+  /// deleted id). The parent-side replacement for `GET /student/profile?student_id=`
+  /// (D-88 deliberately refuses that to parents). Returns the `{data:{...}}`
+  /// envelope.
+  Future<Map<String, dynamic>> parentWardProfile(String wardId) =>
+      _sectionMap('/parent/wards/$wardId/profile');
+
+  /// GET /parent/wards/:id/card-payload — the ward's ID-card preview/print
+  /// payload (the school Form-Settings `show:true` fields + design metadata):
+  /// the parent-side twin of `GET /school/students/:id/card-payload`. The
+  /// backend route is being built — until it answers 200 the caller degrades
+  /// to the honest `—` card (never a fabricated field). Returns the
+  /// `{data:{...}}` envelope.
+  Future<Map<String, dynamic>> parentWardCardPayload(String wardId) =>
+      _sectionMap('/parent/wards/$wardId/card-payload');
+
   // ─────────────────────────── Staff console ───────────────────────────
 
   /// GET /staff/me — the signed-in staff member's own profile (real `users`).

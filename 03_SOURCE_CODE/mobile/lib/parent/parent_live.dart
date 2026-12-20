@@ -96,6 +96,16 @@ class ParLiveController extends ChangeNotifier {
   // Real own-child bus rows (P1-5 safeguard 3, GET /parent/transport).
   List<Map<String, dynamic>> _transportRows = const [];
 
+  // Per-ward detail (GET /parent/wards/:id/profile) — child-detail table.
+  final Map<String, Map<String, dynamic>> _wardProfiles = {};
+
+  // Per-ward ID-card payload (GET /parent/wards/:id/card-payload) — the
+  // honest `—` card until the backend route answers 200.
+  final Map<String, Map<String, dynamic>> _cardPayloads = {};
+  // The honest-empty reason per ward when the card-payload route is not live.
+  final Map<String, String> _cardPayloadReasons = {};
+  final Set<String> _cardPayloadLoading = {};
+
   // Honest-empty sections (endpoint returns {data:[], meta:{available:false}}).
   String? _transportReason;
   String? _socialReason;
@@ -119,6 +129,18 @@ class ParLiveController extends ChangeNotifier {
 
     // ── independent best-effort reads ─────────────────────────────────────
     final wards = await _safeList(() => api.parentWards());
+    // Child detail: the real per-ward profile (DOB, gender, blood, guardians,
+    // address, valid-till) for the child-detail table — never a sample value.
+    final profiles = <String, Map<String, dynamic>>{};
+    for (final w in wards) {
+      final id = '${w['id'] ?? ''}';
+      if (id.isEmpty) continue;
+      final p = await _safeBody(() => api.parentWardProfile(id));
+      final data = p['data'];
+      if (data is Map) {
+        profiles[id] = Map<String, dynamic>.from(data);
+      }
+    }
     final att = await _safeList(() => api.parentAttendance());
     final idc = await _safeList(() => api.parentIdCardStatus());
     final proofs = await _safeList(() => api.parentProofs());
@@ -135,6 +157,13 @@ class ParLiveController extends ChangeNotifier {
 
     _profile = prof ?? const {};
     _wards = wards;
+    _wardProfiles
+      ..clear()
+      ..addAll(profiles);
+    // A fresh load re-derives card payloads on demand (ensureWardCard).
+    _cardPayloads.clear();
+    _cardPayloadReasons.clear();
+    _cardPayloadLoading.clear();
     _attendance = att;
     _idCardStatus = idc;
     _proofs = proofs;
@@ -261,6 +290,144 @@ class ParLiveController extends ChangeNotifier {
     return w == null ? '' : '${w['id'] ?? ''}';
   }
 
+  /// The ward's REAL detail record (`GET /parent/wards/:id/profile`), or null
+  /// when the endpoint did not return one (honest `—`, never a sample).
+  Map<String, dynamic>? wardProfileFor(String wardId) => _wardProfiles[wardId];
+
+  /// A detail value for the ward (from `/parent/wards/:id/profile`); honest
+  /// empty when the endpoint did not return it.
+  String wardDetail(String wardId, String key) {
+    final p = _wardProfiles[wardId];
+    if (p == null) return kParEmpty;
+    return parTxt(p[key]);
+  }
+
+  /// Fetches the ward's ID-card payload (`GET /parent/wards/:id/card-payload`)
+  /// exactly once per ward. Until the backend route answers 200 the screen
+  /// degrades to the honest `—` card ([cardPayloadFor] null + [cardPayloadReasonFor]).
+  /// Never throws; the reason string is the honest empty marker, never a fake
+  /// field value.
+  Future<void> ensureWardCard(String wardId) async {
+    if (wardId.isEmpty) return;
+    if (_cardPayloads.containsKey(wardId) ||
+        _cardPayloadReasons.containsKey(wardId) ||
+        _cardPayloadLoading.contains(wardId)) {
+      return;
+    }
+    _cardPayloadLoading.add(wardId);
+    try {
+      final body = await api.parentWardCardPayload(wardId);
+      final data = body['data'];
+      if (data is Map) {
+        _cardPayloads[wardId] = Map<String, dynamic>.from(data);
+      } else {
+        _cardPayloadReasons[wardId] =
+            'card-payload route not live yet (GET /parent/wards/$wardId/card-payload)';
+      }
+    } catch (_) {
+      _cardPayloadReasons[wardId] =
+          'card-payload route not live yet (GET /parent/wards/$wardId/card-payload)';
+    } finally {
+      _cardPayloadLoading.remove(wardId);
+      notifyListeners();
+    }
+  }
+
+  /// The ward's real card payload, or null when not loaded / not live.
+  Map<String, dynamic>? cardPayloadFor(String wardId) => _cardPayloads[wardId];
+
+  /// True once the card-payload route answered for this ward (either a real
+  /// payload or the honest-empty reason — never "loading").
+  bool cardPayloadResolved(String wardId) =>
+      _cardPayloads.containsKey(wardId) ||
+      _cardPayloadReasons.containsKey(wardId);
+
+  /// The honest-empty reason when the card-payload route is not live; `—` if
+  /// a real payload was loaded.
+  String cardPayloadReasonFor(String wardId) =>
+      _cardPayloadReasons[wardId] ?? kParEmpty;
+
+  /// A card-payload field value for the ward by key; honest `—` when the
+  /// route is not live or the field is absent/blank (C28).
+  String cardField(String wardId, String key) {
+    final payload = _cardPayloads[wardId];
+    if (payload == null) return kParEmpty;
+    final fields = payload['fields'];
+    if (fields is List) {
+      for (final f in fields) {
+        if (f is Map && '${f['key']}' == key) {
+          final v = f['value'];
+          return parTxt(v);
+        }
+      }
+    }
+    return kParEmpty;
+  }
+
+  /// The first non-blank field value among [keys] (the card endpoint may key
+  /// a value by either the form key or its display alias); honest `—` when
+  /// none has a value.
+  String cardFieldAny(String wardId, List<String> keys) {
+    for (final k in keys) {
+      final v = cardField(wardId, k);
+      if (v != kParEmpty) return v;
+    }
+    return kParEmpty;
+  }
+
+  /// The design name from the payload (`template.name`), honest `—` when
+  /// the route is not live.
+  String cardDesignName(String wardId) {
+    final payload = _cardPayloads[wardId];
+    if (payload == null) return kParEmpty;
+    final t = payload['template'];
+    if (t is Map) {
+      final n = t['name'];
+      if (n is String && n.trim().isNotEmpty) return n.trim();
+    }
+    return kParEmpty;
+  }
+
+  /// The design colour band from the payload (`card.background`), null when
+  /// absent (caller falls back to the theme primary).
+  Color? cardDesignColor(String wardId) {
+    final payload = _cardPayloads[wardId];
+    if (payload == null) return null;
+    final card = payload['card'];
+    if (card is Map) {
+      final raw = card['background'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        final v = raw.trim().replaceFirst('#', '');
+        final parsed = int.tryParse(v, radix: 16);
+        if (parsed != null) {
+          return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// The real card photo URL (http(s)) from the payload, or null → the card
+  /// renders the honest "PHOTO MISSING" marker. `local://`/absent = no photo.
+  String? cardPhotoUrl(String wardId) {
+    final payload = _cardPayloads[wardId];
+    if (payload == null) return null;
+    String? url;
+    final direct = payload['photo_url'];
+    if (direct is String && direct.isNotEmpty) url = direct;
+    final card = payload['card'];
+    if (card is Map) {
+      final nested = card['photo'];
+      if (nested is Map && (url == null || url.isEmpty)) {
+        url = '${nested['url'] ?? ''}';
+      }
+    }
+    if (url != null && (url.startsWith('http://') || url.startsWith('https://'))) {
+      return url;
+    }
+    return null;
+  }
+
   // ── per-ward id-card status (GET /parent/id-card-status) ─────────────────
   Map<String, dynamic>? idCardFor(String wardId) {
     for (final r in _idCardStatus) {
@@ -356,6 +523,17 @@ ParWard liveParWard(
   final admission = c.wardAdmission(raw);
   final roll = c.wardRoll(raw);
 
+  // Real child detail (GET /parent/wards/:id/profile) — DOB, gender, blood
+  // group, guardians, address, valid-till. Absent → honest `—` (C28).
+  final prof = c.wardProfileFor(id);
+  final dob = prof == null ? kParEmpty : parTxt(prof['dob']);
+  final gender = prof == null ? kParEmpty : parTxt(prof['gender']);
+  final blood = prof == null ? kParEmpty : parTxt(prof['bloodGroup']);
+  final father = prof == null ? kParEmpty : parTxt(prof['father']);
+  final mother = prof == null ? kParEmpty : parTxt(prof['mother']);
+  final address = prof == null ? kParEmpty : parTxt(prof['address']);
+  final validTill = prof == null ? kParEmpty : parTxt(prof['validTill']);
+
   // Real id-card status + proof record for this ward.
   final proof = c.proofFor(id);
   final photoStatus = c.photoStatusFor(id);
@@ -423,15 +601,16 @@ ParWard liveParWard(
     section: kParEmpty,
     roll: roll,
     admission: admission,
-    blood: kParEmpty,
-    validTill: kParEmpty,
-    dob: kParEmpty,
-    father: kParEmpty,
-    mother: kParEmpty,
-    gender: kParEmpty,
+    blood: blood,
+    validTill: validTill,
+    dob: dob,
+    father: father,
+    mother: mother,
+    gender: gender,
     school: kParEmpty,
     schoolCode: kParEmpty,
     session: kParEmpty,
+    address: address,
     idStatus: idStatus,
     proof: ParProof(
       version: proofVersion,

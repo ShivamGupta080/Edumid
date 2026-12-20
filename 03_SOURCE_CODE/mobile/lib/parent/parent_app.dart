@@ -20,44 +20,25 @@ import 'parent_screens.dart';
 /// shared email/OTP flow whose JWT resolves the `parent` role server-side
 /// (§13.5) — the app never decides its own role.
 ///
-/// ── ENDPOINT / GUARD AUDIT (live backend 127.0.0.1:3000) ───────────────────
-/// The `parent` role IS seeded (`04_DATABASE/migrations/0001_identity_tenancy.sql`)
-/// but has NO dedicated controller and NO granted permission rows. Candidate
-/// parent endpoints were each verified against the backend source:
-///
-///   • Ward list/detail  — NO `/parent/wards` (or similar) endpoint exists.
-///                         `/clients/:id/students` is `@RequireScope('vendor')`
-///                         (vendor-only); `/school/students` is the whole-school
-///                         client-scoped roster. → HONEST-BLOCK / SAMPLE-DATA.
-///   • Ward ID card / QR — `GET /student/id-card` is `@RequireScope('client')`
-///                         but `StudentIdentityService.resolveStudentId` returns
-///                         null for a non-`student` caller with no `?student_id`
-///                         → 404; there is no guardian→student linkage and no
-///                         parent card route. → HONEST-BLOCK / SAMPLE-DATA.
-///   • Attendance        — `/attendance/*` all `@RequireScope('client')`
-///                         school-role routes keyed by class_id; no parent
-///                         permission, no parent→ward→class resolution.
-///                         → HONEST-BLOCK / SAMPLE-DATA.
-///   • Notices           — `/school/notices` is `@RequireScope('client')`; it
-///                         passes only for a JWT carrying a `client` claim,
-///                         which the parent role has no confirmed linkage to.
-///                         → HONEST-BLOCK / SAMPLE-DATA.
-///   • Verification      — no parent verify route; `POST /school/proofs/:id/
-///                         sign-off` is Principal-only (`proof.approve`).
-///                         → HONEST-BLOCK.
-///   • Correction        — `GET /parent/corrections` EXISTS (parent.controller.ts)
-///                         and is wired live to the correction screen; the list
-///                         is real. SUBMIT has NO backend POST — the submit
-///                         button honest-blocks with the exact reason
-///                         'no POST /parent/corrections submit endpoint'.
-///   • LIVE (confirmed)  — `GET /notifications` + `POST /notifications/:id/read`
-///                         (no @RequireScope / permission key → any authenticated
-///                         role, user-scoped) and `POST /auth/logout`. These are
-///                         the only real wires; see `parent_live_screens.dart`.
-///
-/// Every screen/action without a confirmed endpoint/permission honest-blocks
-/// with the missing endpoint/rule named — never a fake success, never a dead
-/// button, never an invented permission (R-1/R-2).
+/// ── ENDPOINT / WIRING (live backend :3100) ────────────────────────────────
+/// The `parent` role has a dedicated controller (`parent.controller.ts`) and is
+/// fully wired here through [ParLiveController]:
+///   • GET /parent/profile            — parent identity (home hero, verify)
+///   • GET /parent/wards              — phone-matched wards (chips, lists)
+///   • GET /parent/wards/:id/profile  — child detail (DOB/gender/blood/guardians)
+///   • GET /parent/attendance         — wards' attendance (real)
+///   • GET /parent/id-card-status     — wards' photo/card availability
+///   • GET /parent/proofs             — wards' proofs (real, via class→project)
+///   • GET /parent/notices            — school notices (real)
+///   • GET /parent/corrections        — wards' correction requests (real)
+///   • GET /parent/transport          — own-child bus identity (honest-empty)
+///   • GET /parent/calendar/fees/social-cards — honest-empty (no backing table)
+///   • GET /notifications + POST /notifications/:id/read — user-scoped inbox
+///   • POST /school/corrections (via [Api.raiseCorrection]) — parent submit
+/// A field an endpoint does not return renders the honest `—` marker (C28),
+/// never a prototype sample. Only a WRITE with no confirmed parent endpoint
+/// (proof sign-off, approve/confirm, preferences) honest-blocks naming the
+/// missing route — see `parent_screens.dart`.
 class ParentApp extends StatefulWidget {
   const ParentApp({super.key, required this.api});
   final Api api;
