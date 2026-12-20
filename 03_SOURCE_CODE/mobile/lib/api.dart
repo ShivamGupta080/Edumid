@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
@@ -20,32 +21,99 @@ class Api {
   static const _kUserId = 'session.userId';
   static const _kClientId = 'session.clientId';
 
-  Api({this.baseUrl = 'https://edumid-production.up.railway.app/api/v1'});
+  Api({
+    this.baseUrl = 'https://edumid-production.up.railway.app/api/v1',
+    http.Client? client,
+  }) : _client = client ?? http.Client();
   final String baseUrl;
+
+  /// HTTP transport. Injectable so the 401 → refresh → retry path can be
+  /// exercised by tests with `package:http/testing.dart` MockClient.
+  final http.Client _client;
   String? _accessToken;
   String? _refreshToken;
   String? _cachedRole;
   String? _clientId;
 
+  /// Absolute expiry of [_accessToken], decoded from its JWT `exp` claim (the
+  /// backend signs 900 s tokens — auth.module.ts signOptions.expiresIn).
+  DateTime? _accessExpiry;
+
+  /// Proactive window: refresh BEFORE a call once the access token has under
+  /// 3 min left (= the token is ~12 min old), so the UI never eats a 401.
+  static const _proactiveWindow = Duration(minutes: 3);
+  static const _accessFallbackTtl = Duration(minutes: 15);
+
+  /// Single-flight gate — exactly one POST /auth/refresh in flight at a time;
+  /// every concurrent 401 awaits the same future. Without it, refresh-token
+  /// rotation turns a burst of 401s into a revoked-token logout.
+  Completer<bool>? _refreshGate;
+
+  /// True only when the server rejected the refresh token itself (revoked /
+  /// expired) — the single case where the session is genuinely dead.
+  bool _sessionRevoked = false;
+
+  /// Shell hook fired when the session is hard-dead, so the app can route back
+  /// to the login screen from any role surface.
+  void Function()? onSessionExpired;
+
   /// The tenant/campus id carried by the session, if the backend returned one.
   String? get clientId => _clientId;
 
 
-  void setToken(String token) => _accessToken = token;
   Map<String, String> get _auth => {
         'Content-Type': 'application/json',
         if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
       };
 
-  /// Mirror a successful login/refresh response to local storage.
+  void setToken(String token) {
+    _accessToken = token;
+    _noteTokenExpiry();
+  }
+
+  /// Record when the in-memory access token dies (JWT `exp`, else now+15 min).
+  void _noteTokenExpiry() {
+    final t = _accessToken;
+    if (t == null || t.isEmpty) {
+      _accessExpiry = null;
+      return;
+    }
+    _accessExpiry = _jwtExpiry(t) ?? DateTime.now().add(_accessFallbackTtl);
+  }
+
+  /// Decode a JWT's `exp` claim (seconds since epoch). Null when the token is
+  /// not a three-part JWT (e.g. an opaque test token).
+  static DateTime? _jwtExpiry(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      if (payload is Map && payload['exp'] is num) {
+        return DateTime.fromMillisecondsSinceEpoch(
+            ((payload['exp'] as num) * 1000).round());
+      }
+    } catch (_) {
+      // Not a readable JWT — caller falls back to the TTL default.
+    }
+    return null;
+  }
+
+  /// Mirror a successful login/refresh response to local storage. Fields the
+  /// refresh response does not carry (it returns {accessToken, refreshToken,
+  /// role, clientId} — no userId) keep their current value instead of being
+  /// wiped with an empty string.
   Future<void> _persistSession(Map<String, dynamic> body) async {
     final p = await SharedPreferences.getInstance();
-    _cachedRole = body['role'] as String?;
-    _clientId = body['clientId'] as String?;
-    await p.setString(_kAccess, (body['accessToken'] as String?) ?? '');
-    await p.setString(_kRefresh, (body['refreshToken'] as String?) ?? '');
+    _cachedRole = (body['role'] as String?) ?? _cachedRole;
+    _clientId = (body['clientId'] as String?) ?? _clientId;
+    final userId = (body['userId'] as String?) ?? p.getString(_kUserId);
+    await p.setString(
+        _kAccess, (body['accessToken'] as String?) ?? _accessToken ?? '');
+    await p.setString(
+        _kRefresh, (body['refreshToken'] as String?) ?? _refreshToken ?? '');
     await p.setString(_kRole, _cachedRole ?? '');
-    await p.setString(_kUserId, (body['userId'] as String?) ?? '');
+    await p.setString(_kUserId, userId ?? '');
     await p.setString(_kClientId, _clientId ?? '');
   }
 
@@ -54,6 +122,7 @@ class Api {
     _refreshToken = null;
     _cachedRole = null;
     _clientId = null;
+    _accessExpiry = null;
     final p = await SharedPreferences.getInstance();
     await p.remove(_kAccess);
     await p.remove(_kRefresh);
@@ -70,6 +139,7 @@ class Api {
     _refreshToken = p.getString(_kRefresh);
     _cachedRole = p.getString(_kRole);
     _clientId = p.getString(_kClientId);
+    _noteTokenExpiry();
     if ((_accessToken == null || _accessToken!.isEmpty) &&
         (_refreshToken == null || _refreshToken!.isEmpty)) {
       return null;
@@ -83,40 +153,134 @@ class Api {
   /// a network failure the cached session is kept (offline tolerance) and the
   /// cached role is returned.
   Future<String?> refreshSession() async {
+    if (_refreshToken == null || _refreshToken!.isEmpty) return null;
+    _sessionRevoked = false;
+    final ok = await _refreshOnce();
+    if (ok) return _cachedRole;
+    // Hard failure: the server rejected the refresh token itself.
+    if (_sessionRevoked) return null;
+    // Network error — keep the cached session (works offline).
+    return _cachedRole;
+  }
+
+  /// Silent resume check (app brought back to the foreground). Refreshes the
+  /// access token when it is stale and returns false ONLY when the session is
+  /// genuinely dead, so the shell can route to the login screen.
+  Future<bool> validateSession() async {
+    if (_refreshToken == null || _refreshToken!.isEmpty) return false;
+    _sessionRevoked = false;
+    final exp = _accessExpiry;
+    final stale = exp == null ||
+        !DateTime.now().isBefore(exp.subtract(_proactiveWindow));
+    if (stale) {
+      await _refreshOnce();
+      if (_sessionRevoked) return false;
+    }
+    return true;
+  }
+
+  // ─── Session refresh (the access token lives only 900 s) ──────────────────
+  //
+  // The backend signs 15-minute access tokens (auth.module.ts:19) and rotates
+  // the refresh token on every POST /auth/refresh. Without an in-app refresh,
+  // every call after 15 minutes returns 401 and the user looks logged out.
+
+  /// Single-flight refresh: one POST /auth/refresh at a time. Concurrent 401s
+  /// await the same future — a second parallel refresh would present an
+  /// already-rotated (revoked) token and kill the session.
+  Future<bool> _refreshOnce() {
+    final running = _refreshGate;
+    if (running != null) return running.future;
+    final gate = Completer<bool>();
+    _refreshGate = gate;
+    _doRefresh().then((ok) {
+      _refreshGate = null;
+      gate.complete(ok);
+    }, onError: (_) {
+      _refreshGate = null;
+      gate.complete(false);
+    });
+    return gate.future;
+  }
+
+  Future<bool> _doRefresh() async {
     final rt = _refreshToken;
-    if (rt == null || rt.isEmpty) return null;
+    if (rt == null || rt.isEmpty) return false;
     try {
-      final r = await http.post(
-        Uri.parse('$baseUrl/auth/refresh'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refreshToken': rt}),
-      ).timeout(const Duration(seconds: 10));
+      final r = await _client
+          .post(
+            Uri.parse('$baseUrl/auth/refresh'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'refreshToken': rt}),
+          )
+          .timeout(const Duration(seconds: 10));
       if (r.statusCode == 200) {
         final body = jsonDecode(r.body);
         if (body is Map) {
           _accessToken = body['accessToken'] as String?;
           _refreshToken = body['refreshToken'] as String?;
+          _noteTokenExpiry();
           await _persistSession(Map<String, dynamic>.from(body));
-          return _cachedRole;
+          _sessionRevoked = false;
+          return _accessToken != null && _accessToken!.isNotEmpty;
         }
+        return false;
       }
+      if (r.statusCode == 401 || r.statusCode == 400) {
+        // The refresh token itself was rejected (revoked/expired/rotated) —
+        // this is the ONLY case where the session is dead: clear it and tell
+        // the shell to go back to login.
+        await _clearSession();
+        _sessionRevoked = true;
+        onSessionExpired?.call();
+      }
+      // Any other status (5xx) — keep the session; the caller surfaces the
+      // original response instead of logging the user out.
     } catch (_) {
-      // Network error — keep the cached session (works offline).
-      return _cachedRole;
+      // Network/timeout — keep the session (offline tolerance).
     }
-    // Server rejected the refresh token (revoked/expired) — session is dead.
-    await _clearSession();
-    return null;
+    return false;
   }
 
-  Future<http.Response> _post(String path, Map<String, dynamic> body) =>
-      http.post(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
+  /// Refresh ahead of time when the access token has under 3 minutes left, so
+  /// a normal screen load never eats a 401.
+  Future<void> _maybeProactiveRefresh() async {
+    if (_refreshToken == null || _refreshToken!.isEmpty) return;
+    final exp = _accessExpiry;
+    if (exp == null) return;
+    if (DateTime.now().isBefore(exp.subtract(_proactiveWindow))) return;
+    await _refreshOnce();
+  }
 
-  Future<http.Response> _put(String path, Map<String, dynamic> body) =>
-      http.put(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
+  /// Every authenticated call goes through here: proactive refresh, then one
+  /// single-flight refresh + ONE retry on a 401.
+  Future<http.Response> _send(
+    String path,
+    Future<http.Response> Function() call,
+  ) async {
+    // Auth endpoints (login/refresh/logout/signup) never trigger the refresh
+    // lane — a 401 there is a credential problem, not an expired token.
+    if (path.startsWith('/auth/')) return call();
+    await _maybeProactiveRefresh();
+    var r = await call();
+    if (r.statusCode != 401) return r;
+    final ok = await _refreshOnce();
+    if (!ok) return r; // session dead or refresh unreachable — surface the 401
+    return call();
+  }
+
+  Future<http.Response> _post(String path, Map<String, dynamic> body) => _send(
+      path,
+      () => _client.post(Uri.parse('$baseUrl$path'),
+          headers: _auth, body: jsonEncode(body)));
+
+  Future<http.Response> _put(String path, Map<String, dynamic> body) => _send(
+      path,
+      () => _client.put(Uri.parse('$baseUrl$path'),
+          headers: _auth, body: jsonEncode(body)));
 
   Future<http.Response> _get(String path) =>
-      http.get(Uri.parse('$baseUrl$path'), headers: _auth);
+      _send(path, () => _client.get(Uri.parse('$baseUrl$path'), headers: _auth));
 
   /// Login. The backend resolves the role; this app never sends one (§13.5).
   /// Returns the parsed response ({accessToken, refreshToken, role, userId})
@@ -129,6 +293,8 @@ class Api {
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        _noteTokenExpiry();
+        _sessionRevoked = false;
         await _persistSession(Map<String, dynamic>.from(body));
         return Map<String, dynamic>.from(body);
       }
@@ -165,6 +331,8 @@ class Api {
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        _noteTokenExpiry();
+        _sessionRevoked = false;
         await _persistSession(Map<String, dynamic>.from(body));
         return Map<String, dynamic>.from(body);
       }
@@ -470,10 +638,12 @@ class Api {
     throw Exception('sync ${r.statusCode}');
   }
 
-  Future<http.Response> _patch(String path, Map<String, dynamic> body) =>
-      http.patch(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
-  Future<http.Response> _delete(String path) =>
-      http.delete(Uri.parse('$baseUrl$path'), headers: _auth);
+  Future<http.Response> _patch(String path, Map<String, dynamic> body) => _send(
+      path,
+      () => _client.patch(Uri.parse('$baseUrl$path'),
+          headers: _auth, body: jsonEncode(body)));
+  Future<http.Response> _delete(String path) => _send(
+      path, () => _client.delete(Uri.parse('$baseUrl$path'), headers: _auth));
 
   /// Generic `{data: ...}` list getter for a client-scoped school collection.
   Future<List<dynamic>> _schoolList(String path) async {
@@ -924,6 +1094,8 @@ class Api {
         final body = Map<String, dynamic>.from(b);
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        _noteTokenExpiry();
+        _sessionRevoked = false;
         await _persistSession(body);
         return body;
       }

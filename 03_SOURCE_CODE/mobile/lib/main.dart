@@ -44,7 +44,7 @@ class EdumIdApp extends StatefulWidget {
   State<EdumIdApp> createState() => _EdumIdAppState();
 }
 
-class _EdumIdAppState extends State<EdumIdApp> {
+class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
   late final Api _api;
   bool _restoring = true;
   Widget? _home;
@@ -58,7 +58,35 @@ class _EdumIdAppState extends State<EdumIdApp> {
         defaultValue: 'https://edumid-production.up.railway.app/api/v1',
       ),
     );
+    // Hard-dead session (the refresh token itself was rejected) → back to login
+    // from whatever role surface is on screen. Mid-session 401s are healed
+    // inside Api (single-flight refresh + one retry), so this only fires for a
+    // genuinely revoked/expired session.
+    _api.onSessionExpired = _routeToLogin;
+    WidgetsBinding.instance.addObserver(this);
     _restore();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Silent session check on resume: refresh the 15-minute access token if it
+  /// aged past 12 minutes, and only fall back to login when the refresh token
+  /// is dead.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || _restoring) return;
+    unawaited(_api.validateSession().then((alive) {
+      if (!alive) _routeToLogin();
+    }));
+  }
+
+  void _routeToLogin() {
+    if (!mounted) return;
+    setState(() => _home = LoginScreen(api: _api));
   }
 
   Future<void> _restore() async {
