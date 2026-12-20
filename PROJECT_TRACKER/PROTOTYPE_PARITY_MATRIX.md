@@ -791,3 +791,114 @@ Live probe basis (`:3100`, real student token — `POST /api/v1/auth/login {scho
 - `flutter test test/principal_*.dart` was NOT re-run in this round (no principal file was touched; `flutter analyze` is 0 errors) — UNVERIFIED for the 211 baseline.
 - `PHOTO MISSING` is asserted from a `local://` placeholder; a real `https://` photo URL path is untested (the demo campus has no stored photo).
 
+
+
+---
+
+<!-- CONSOLIDATED 2026-12-20 from D:\EDUMID\PROJECT_TRACKER (that file is now ARCHIVE — do not edit) -->
+
+## 16. Principal — Design & Proof Studio (PR3) full setup flow + variable-data preview + proof-reading PDF (2026-12-20)
+
+UI truth: `02_DESIGN/Mobile_Design/principal_app_prototype.html` — module `PR_studioInit()`
+:1923 (state), `PR_stuSteps()` :1987, `PR_stuSubNav()` :1995, `PR_stuCardFront`/`PR_stuIdPreview`
+:2003-2011, `PR_stuLockGate()` :2012, `PR_screenStudio()` :2035, CSS `.id-mock` :1651,
+handlers `PR_studioAction()` :2406. Business rules kept 1:1 (:1916-1922): no default design,
+>1 rule match = Conflict (never prioritized), 0 match = Unassigned (the project's tenant-wide
+selection is the server fallback), lock gate = pre-conditions AND the 3 Principal
+confirmations, locked = immutable → change request.
+
+Built: `03_SOURCE_CODE/mobile/lib/principal/principal_studio.dart` (`StudioScreen`, rewritten
+from the old blocked-stub version — every "live in the web Design Studio / no school route
+exposes them" dialog is GONE). Contract: `lib/api.dart` APPEND-only block
+:2487-2680 + `StudioApiException` (carries `LOCK_GATE_FAILED`'s `failing[]`).
+Backend: `backend/src/modules/school/school-design.controller.ts` (:37-162),
+`school-design.service.ts` (:186-894).
+
+| # | Step | Prototype anchor | Built file:line | API method + path | Status | Evidence (live :3100, principal@demo.edumid) |
+|---|---|---|---|---|---|---|
+| 1 | Project | :2059 `PR_stuScreenProjects` | `principal_studio.dart:951` | `schoolDesignProjects` GET /school/design-projects | DONE | `200` 3 projects `{id,name,scope,designCount,status,due,stat,locked}` — cards render name/scope/`N designs`/status/`Due —`/`Estimated volume · 6 cards`/locked badge |
+| 2 | Design library + tenant-wide Select + LIVE PREVIEW | :2079 `PR_stuScreenDesigns`, `.id-mock` :1651, `PR_stuIdPreview` :2007 | `:1050` (+ `_previewCard:1188`, `_cardMock:1331`, `_selectDesign:592`) | `schoolDesigns` GET /school/designs · `schoolDesignSelection` GET · `setSchoolDesignSelection` PUT /school/design-selection · `studentCardPayload` GET /school/students/:id/card-payload | DONE | `200` 5 designs (Eco Green, Classic Blue, Pink Elegance, Royal Gold, Doraemon Fun) + `200` 2 selections. PUT is tenant-wide; the tile says "Applies to the whole school (tenant)". Preview = real payload (28 fields, `show:true` only), Student/Parent toggle, `—` for a null value, `PHOTO MISSING` placeholder, design colour band 104×158 |
+| 3 | Instances (W-06) | :2153 `PR_stuScreenInstances` | `:1437` | derived from `schoolDesignSelection` + `schoolDesignRules` + `schoolDesignAllocation` (no per-instance school route exists) | DONE (derived, labelled) | assigned/unassigned/conflicts computed from the real `GET /school/design-allocation` rows; mapping count = the real Form Settings field count; `rev —` where the API has no revision. **Backend gap: no `GET /school/design-projects/:id/instances`** (probed 404) — asked for in the report |
+| 4 | Assignments (rule CRUD) | :2218 `PR_stuScreenRules`, `PR_ruleMatch` :1966 | `:1583` (+ `_saveRule`, `_deleteRule`) | `schoolDesignRules` GET /school/design-rules?projectId= · `createDesignRule` POST · `deleteDesignRule` DELETE · field list = `schoolFormFields('students')` GET /school/forms/students | DONE | `200` rules `[{id,designId,field:'cf_1',op:'eq',values:['A']}]`; field dropdown = the 28-field Form Settings doc; 5 operators (Is one of / Is equal to / Is not equal to / Has any value / Is empty); values from the field's own `options` or typed |
+| 5 | Allocation | :2254 `PR_stuScreenAllocation`, `PR_alloc` :1975 | `:1846` | `schoolDesignAllocation` GET /school/design-allocation?class=&projectId= | DONE | `200` 3 rows for `?class=10-A` (`Kabir Singh`/`Aarav Sharma`/`Diya Patel`, source `Selection`, `Classic Blue`); badges Allocated/Rule/**Conflict**/**Unassigned**; a conflict row prints BOTH rules (`cls Is one of 10-A`, `gender Is equal to Male`) from `conflictWith[]` |
+| 6 | Validation | :2281 `PR_stuScreenValidation` | `:2004` | `validateDesignProject` POST /school/design-projects/:id/validate | DONE | `200 {checks:[5 × {key,label,pass,detail}], allPass:true}` — every row renders its server detail verbatim |
+| 7 | Proofs + PROOF-READING PDF | :2309 `PR_stuScreenProofs` | `:2105` (+ `_downloadPdf:694`) | `schoolProofs` GET /school/proofs · `signOffProof` POST …/sign-off · `proofReadingPdf` GET /school/proof-reading/:projectId/pdf?class= (teacher variant `/teacher/proof-reading/…`) | DONE | proofs `200 {"data":[]}` → honest empty; PDF `200 application/pdf`, 19,225 B, class picker All/Class 10-A/Class 10-B; teacher route `200` for the same project; `CLASS_SCOPE` → honest error, never a fake file. Bytes are fetched with the Bearer token then opened as a blob URL (`lib/principal/pdf_open_web.dart`) |
+| 8 | Approve & lock | :2339 `PR_stuScreenApproval`, gate `PR_stuLockGate` :2012 | `:2270` (+ `_lock:729`) | `lockDesignProject` POST /school/design-projects/:id/lock | DONE | incomplete confirmations → `400 {"code":"LOCK_GATE_FAILED","failing":["confirm.photos","confirm.layout"]}` → exactly those rows highlight (`Failed` / `Required`); the button stays disabled until every check + all 3 confirmations pass (client mirror of the server gate) |
+| 9 | Change requests | :2366 `PR_stuScreenChanges` | `:2463` | `schoolDesignChanges` GET /school/design-change-requests?projectId= · `raiseDesignChange` POST · `decideDesignChange` POST …/:id/decide | DONE | `200` 2 rows (one `status:"approve"` decided, one `pending`); decide chips only on the undecided row; type+reason submit → `POST` |
+| 10 | Version history | :2391 `PR_stuScreenHistory` | `:2608` | `schoolDesignHistory` GET /school/design-history?projectId= | DONE | `200` 100 events `{at,actor,action,detail}` (selection.set / change.approve / project.locked) |
+
+Tests: `test/principal_studio_wiring_test.dart` (9 tests: step navigation over all 10 steps,
+tenant-wide selection PUT, Conflict-with-both-rules, `LOCK_GATE_FAILED` highlight, PDF per class
++ `CLASS_SCOPE`, PDF URL shape school/teacher, preview fields + `PHOTO MISSING` + Parent toggle,
+single-field rule POST, change raise/decide). `test/principal_wave1_honesty_test.dart` +
+`test/principal_wave5_honesty_test.dart` studio groups rewritten to the new contract (same test
+count). Suite: `flutter test test/principal_*.dart` → **220 passed** (baseline 211 + 9 new).
+`flutter analyze` → **0 errors**.
+
+Open gaps (honest): (a) no `GET /school/design-projects/:id/instances` — the Instances step is
+derived from selection + rules + allocation and says so; (b) `GET /school/proofs` carries no
+student/design per row (those columns stay `—`; the PDF is the real per-student sheet);
+(c) `design-change-requests.status` stores the decision verbatim (`approve`/`reject`), so both
+spellings are treated as decided.
+
+## 18. Parent — prototype parity + real API wiring (2026-12-20)
+
+Prototype: `02_DESIGN/Mobile_Design/parent_app_prototype.html` (16 `data-screen`). Truth of the
+parent endpoints: `backend/src/modules/parent/parent.controller.ts` + `parent.service.ts` (live
+`:3100`, commit `88cc3de`/`7cdaa9b`). The Flutter screens are a faithful port of the prototype's
+`SCREENS`/`NAV`/`appbarFor` (`lib/parent/parent_app.dart`) and load the REAL parent endpoints via
+`ParLiveController` (`lib/parent/parent_live.dart`); a field an endpoint does not return renders
+the honest `—` (C28) — never a prototype sample.
+
+| # | Screen (prototype) | Prototype anchor | Built file | API method + path | Status | Evidence |
+|---|---|---|---|---|---|---|
+| P1 | Home / Wards | `screenHome()` | `lib/parent/parent_screens.dart` `ParentHomeScreen` | `parentProfile` GET /parent/profile · `parentWards` GET /parent/wards · `parentIdCardStatus` GET /parent/id-card-status · `parentProofs` GET /parent/proofs · `parentTransport` GET /parent/transport · `notifications` GET /notifications | DONE | real identity `Hi, Rakesh`; ward chip `Aarav`; `Captured`; proof `sent`; honest `—` relation/school; real own-child bus row |
+| P2 | ID Card | `screenIdcard()` `idCardBlock()`/`cardFront()`/`cardBack()` | `parent_screens.dart` `ParentIdCardScreen` (StatefulWidget, front/back segmented) | `parentWardCardPayload` GET /parent/wards/:id/card-payload · `studentIdCardPdfFor` GET /student/id-card/pdf?student_id= | DONE (payload route pending backend) | card renders design band + `—` fields + `PHOTO MISSING` + named not-live banner; PDF downloads the real watermarked copy |
+| P3 | Verify | `screenVerify()` | `parent_screens.dart` `ParentVerifyScreen` | `parentProofs` GET /parent/proofs · `parentProfile` GET /parent/profile · `parentWardProfile` GET /parent/wards/:id/profile | DONE (approve/confirm honest-blocked) | real proof `v2`/`sent`; co-guardians honest `—`; approve/confirm name the missing route |
+| P4 | Correction | `screenCorrection()` | `parent_screens.dart` `ParentCorrectionScreen` | `parentCorrections` GET /parent/corrections · `raiseCorrection` POST /school/corrections | DONE | real `CR-2211` list; submit → real POST (raisedByRole=parent), list refreshes |
+| P5 | Attendance | `screenAttendance()` | `parent_screens.dart` `ParentAttendanceScreen` | `parentAttendance` GET /parent/attendance | DONE | real records → 1 present/1 absent/50%; honest empty when none |
+| P6 | Notices | `screenNotices()` | `parent_screens.dart` `ParentNoticesScreen` | `parentNotices` GET /parent/notices | DONE | real notice title; prototype sample gone |
+| P7 | Bus | `screenBus()` | `parent_screens.dart` `ParentBusScreen` | `parentTransport` GET /parent/transport | DONE | real route/driver/vehicle/trip; no ETA/speed/capacity/stops fabricated |
+| P8 | Wards | `screenWards()` | `parent_screens.dart` `ParentWardsScreen` | `parentWards` GET /parent/wards | DONE | real phone-matched wards; prototype sample gone |
+| P9 | Ward Dashboard | `screenWardDash()` | `parent_screens.dart` `ParentWardDashScreen` | `parentWards` · `parentWardProfile` GET /parent/wards/:id/profile · `parentIdCardStatus` · `parentProofs` | DONE | Details table shows real DOB/gender/blood/father/mother/address; sample address gone |
+| P10 | Notifications | `screenNotifications()` | `parent_live_screens.dart` `ParentNotificationsLiveScreen` | `notifications` GET /notifications · POST /notifications/:id/read | DONE | real user-scoped inbox; mark-all-read honest-blocked (no route) |
+| P11 | Social | `screenSocial()` | `parent_screens.dart` `ParentSocialScreen` | `parentSocialCards` GET /parent/social-cards | DONE | honest-empty (`no-social-cards-table`); reach 0 (never 18,200) |
+| P12 | More | `screenMore()` | `parent_screens.dart` `ParentMoreScreen` | `parentProfile` GET /parent/profile · notifications prefs · change password/edit profile (real dialogs) | DONE | real parent identity; theme/biometric/language honest-blocked (no parent route) |
+
+Child detail uses `GET /parent/wards/:id/profile` (D-88 parent-side replacement — `GET /student/profile?student_id=` is 403 by design). Backend gap (open, honest): **`GET /parent/wards/:id/card-payload` is not live yet** — the app renders the honest `—` card + `PHOTO MISSING` + a named not-live banner and reports the route to the backend agent (the twin of `GET /school/students/:id/card-payload` reusing `FormSettingsService.buildStudentCardPayload`).
+
+Tests: `test/parent_wiring_test.dart` (12) + `test/parent_ward_profile_card_test.dart` (3 — ward-profile render, card-payload fields + design name, honest `—`/PHOTO MISSING on 404) + `test/parent_correction_submit_test.dart` (7) → **22 passed**. Regression: `test/student_*.dart` **32 passed**, `test/principal_*.dart` **220 passed**. `flutter analyze` → **0 errors**. Build `flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:3100/api/v1` → `build/web/main.dart.js` md5 `3e366bf91517ddbb19c8fedeaed7a086`.
+
+---
+
+## 19. FULL AUDIT PASS — 5 roles + backend contracts (2026-12-20, read-only auditor)
+
+**Verdict:** DONE 30 · UI ONLY 3 · BROKEN 4 · UNVERIFIED 8 (wiring present, live write not exercised by the auditor).
+
+### 19.1 BROKEN (auditor proof; fixes dispatched to `edumid-backend`, `audit_fixes_backend_task.txt`)
+| # | Finding | Proof |
+|---|---|---|
+| P0-1 | **Teacher class-scope PII leak** — class-teacher of 10-A: `GET /school/students/<10-B student>/card-payload` → **200, 28 fields** (`pphone 9876500004`, `mother_mobile`, `address`, `aadhaar`) | live probe (teacher token) |
+| P0-2 | **vendorCode not enforced** — `POST /auth/login` `vendorCode=WRONG` → **200 + token**, `=null` → **200**; enforcement only on `/auth/login/identifier` | `flows.service.ts:163-169` |
+| P1-1 | **Principal detail card 5 fields** — live `GET /school/students` row keys lack `fatherName/motherName/dateOfBirth/parentMobile/address` → card renders `—` | live row keys |
+| P1-2 | **Student ID-card PDF = text sheet** — `GET /student/id-card/pdf` **1,014 B**, text only (Name/Adm/Class), no design band/photo/QR; principal proof PDF 36 KB real | live PDF |
+
+### 19.2 UI ONLY (renders, no live call)
+1. Photo/correction toggles (principal) · 2. Teacher products gallery (`teacher_ops.dart:1876` honest empty; `TData.products:2001` dead lookup) · 3. Principal corrections review honest block.
+
+### 19.3 UNVERIFIED (wiring exists, live write not exercised by auditor)
+send-print clarification gate · popup photo upload · studio selection PUT · studio lock · student reprint POST · parent verify POST · mark-all-read POST · teacher print-block.
+
+### 19.4 Corrections to earlier rows (these SUPERSEDE the cited text)
+- **§9 row 5 + §14 default view:** earlier text says `_view='compact'` — **WRONG now**. Live code `principal_extras.dart:768 String _view = 'detail'`; the detailed card is the default (PR5 round 3, §15 point 2).
+- **§1 T2/T4 + §13 teacher approval buttons:** earlier text says "buttons REMOVED / no approval route" — **STALE**. Mobile calls `teacher_ops.dart:782`/`:1066` → `api.dart:2056 POST /corrections/:id/teacher-approve` (route live). **OWNER DECISION PENDING** (prototype wins unless the owner rules otherwise).
+- **§10.1(1) roster fields "DONE 2026-12-17":** live list response lacks the 5 fields → **BROKEN** (fix in flight, 19.1 P1-1).
+- **§17.2 (student card-payload/events 403, no reprint POST):** **RESOLVED** — `GET /student/id-card/payload` 200 (28 fields), `GET /student/id-card/events` 200, `POST /student/id-card/reprint` 201, `GET /parent/wards/:id/card-payload` 200 (live-proven 2026-12-20).
+- **§18 gaps (card-payload pending, verify/mark-all-read honest-blocked):** **RESOLVED** — `POST /parent/verify` 201 (`{student_id}`), `GET /parent/wards/:id/verification` 200, `POST /notifications/mark-all-read` 200 (commit `9021d37`, migration 0076).
+- **Matrix build hashes** (`91a55f41`, `173d0a4b`, `5cb1480e`, `3e366bf9`, `c7937942`) are historical snapshots. **Current served == disk:** `main.dart.js` **4,999,559 B · md5 `f3fd024cf23abb20ecc12bea941eabaa`** (commit `d94ee20`, `:8181`).
+
+### 19.5 Flutter test state (HEAD `d94ee20`)
+`flutter test` → **506 pass / 10 fail**, all 10 pre-existing and unrelated to the parent change: `role_option_audit_wiring_test` (teacher student-detail), `school_live_wiring_test` + `sp_live_wiring_test` ("Full Name *" label missing in `NewMemberScreen`). Principal/student/parent/idcard suites green.
+
+### 19.6 Matrix housekeeping
+`D:\EDUMID\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md` is **ARCHIVE — do not edit** (its §16 + §18 were merged here 2026-12-20). This file (`D:\_edumid_main_all\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md`) is the single truth.
