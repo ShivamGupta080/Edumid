@@ -10,6 +10,28 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    // EdumID — Web Push worker for voice-call notices (P13 "PUSH").
+    //
+    // Scope `/push/` is deliberately DIFFERENT from Flutter's own
+    // `flutter_service_worker.js` scope (`/`), because a scope must be a path
+    // prefix and a second worker at `/` would be rejected (same scope). The
+    // push subscription made from the Dart side binds to the registration the
+    // page owns for its scope, so push events land in push_sw.js while Flutter
+    // keeps its asset-cache worker. See web/push_sw.js.
+    //
+    // Registration is best-effort: an insecure context (plain HTTP on a LAN
+    // IP — NOT localhost) has no navigator.serviceWorker, and web push itself
+    // is unavailable there. That is reported honestly in the app's
+    // "Call alerts" state, never faked.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('push_sw.js', { scope: '/push/' })
+        .catch(function (e) {
+          console.warn('[edumid] push service worker not registered:', e);
+        });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

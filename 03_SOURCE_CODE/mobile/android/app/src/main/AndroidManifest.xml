@@ -1,9 +1,29 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- P13 "PUSH": lock-screen voice-call notices (FCM data-push →
+         full-screen intent). All four are required for the call notification to
+         ring over the lock screen and wake the device. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
     <application
         android:label="edumid_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- FCM: default channel + icon when a message arrives in the
+             background (our data-push path renders its own notification, so
+             these are the fallback used by any plain notification payload). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="edumid_calls" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <!-- Notification action taps (Accept/Decline) must reach MainActivity
+             so flutter_local_notifications can dispatch them. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -24,6 +44,15 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- flutter_local_notifications action buttons (Accept / Decline)
+                 open the activity with these flags; without them the button tap
+                 is delivered to the notification service instead. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="edumid" android:host="call" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

@@ -5,6 +5,23 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// ── P13 "PUSH": Firebase is OPTIONAL ─────────────────────────────────────────
+// The google-services Gradle plugin is applied ONLY when
+// `android/app/google-services.json` exists. Without that file the APK still
+// builds and every other feature keeps working — Firebase stays OFF (the Dart
+// side catches `Firebase.initializeApp()` failing and logs it honestly, see
+// lib/push/android_push.dart). The classpath is declared in android/build.gradle
+// so `apply plugin` resolves in both cases.
+def googleServicesJson = file('google-services.json')
+def hasFirebase = googleServicesJson.exists()
+if (hasFirebase) {
+    apply plugin: 'com.google.gms.google-services'
+    logger.lifecycle("[EdumID] google-services.json found → Firebase/FCM ENABLED")
+} else {
+    logger.lifecycle("[EdumID] google-services.json missing → Firebase/FCM OFF " +
+            "(APK builds; push call alerts are disabled until the owner adds the file)")
+}
+
 android {
     namespace = "com.edumid.edumid_app"
     compileSdk = 35
@@ -24,7 +41,9 @@ android {
         applicationId = "com.edumid.edumid_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // P13 "PUSH": firebase_messaging / flutter_local_notifications require
+        // API 23+; 23 also keeps USE_FULL_SCREEN_INTENT behaviour consistent.
+        minSdk = 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

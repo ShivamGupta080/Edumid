@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../push/push_alerts.dart';
 import 'parent_data.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 import 'parent_live_screens.dart';
+import 'parent_push_stub.dart'
+    if (dart.library.js_interop) 'parent_push_web.dart';
 import 'parent_screens.dart';
 
 /// EdumID Parent app — a faithful port of the prototype
@@ -45,8 +48,19 @@ import 'parent_screens.dart';
 /// (proof sign-off/preview, biometric enrolment, language) honest-blocks
 /// naming the missing route — see `parent_screens.dart`.
 class ParentApp extends StatefulWidget {
-  const ParentApp({super.key, required this.api});
+  const ParentApp({
+    super.key,
+    required this.api,
+    this.pushStatus = webPushStatus,
+    this.enablePush = enableWebPushAlerts,
+  });
   final Api api;
+
+  /// The "Call alerts (notifications)" state reader / enabler. Defaults to the
+  /// conditional-import platform implementation (web PushManager on web,
+  /// honest `unsupported` elsewhere); tests inject fakes.
+  final PushAlertsStatus Function({String school}) pushStatus;
+  final Future<PushAlertsStatus> Function(Api api, {String school}) enablePush;
 
   static const String roleLabel = 'Parent';
 
@@ -96,6 +110,17 @@ class _ParentAppState extends State<ParentApp> {
   /// The voice-call notice currently ringing (full-screen overlay), if any.
   ParentCallNotice? _call;
 
+  /// A deep-link / push notice id that must ring as soon as the notices load
+  /// (`?voiceCall=<noticeId>` on web, FCM data on Android, SW postMessage).
+  String? _pendingCallId;
+
+  /// "Call alerts" banner: shown once per session until the parent enables
+  /// alerts (permission is requested on the button tap — never auto-prompted).
+  PushAlertsStatus _pushStatus = const PushAlertsStatus.off();
+  bool _pushBannerDismissed = false;
+  bool _pushBusy = false;
+  bool _pushChecked = false;
+
   /// The live wards, adapted to the prototype model ([liveParWard]) so the
   /// screens keep their approved visuals but render REAL data. Honest empty
   /// list when the school has no phone-matched ward for this parent.
@@ -119,19 +144,115 @@ class _ParentAppState extends State<ParentApp> {
     super.initState();
     _live = ParLiveController(widget.api)..addListener(_onLive);
     _live.load();
+    // P13 PUSH deep links:
+    //  • web: `?voiceCall=<noticeId>` in the URL (SW Accept / cold start)
+    //  • web: the /push/ service worker's postMessage while the app runs
+    //  • Android: PushAlerts.emitVoiceCall from the FCM / full-screen intent
+    _pendingCallId = pendingVoiceCallNoticeId();
+    listenForSwVoiceCalls();
+    PushAlerts.clearHandlers();
+    PushAlerts.onVoiceCall((t) {
+      if (!mounted) return;
+      _ringNotice(t.noticeId);
+    });
+    if (_pendingCallId != null) {
+      // Notices may already be loaded; otherwise _onLive picks it up.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeRing());
+    }
   }
 
   void _onLive() {
     if (!mounted) return;
     setState(() {});
     _maybeRing();
+    if (!_live.loading && !_pushChecked) {
+      _pushChecked = true;
+      _refreshPushStatus();
+    }
+  }
+
+  /// Read the current call-alert state (no prompt) — called once after the
+  /// session loads so the banner only appears when alerts are actually off.
+  void _refreshPushStatus() {
+    final s = widget.pushStatus(school: _live.schoolName);
+    if (!mounted) return;
+    if (s.state != _pushStatus.state) setState(() => _pushStatus = s);
+  }
+
+  /// The banner's "Enable call alerts" tap — the ONLY place permission is
+  /// requested (a real user gesture, per the browser rule).
+  Future<void> _enableAlerts() async {
+    if (_pushBusy) return;
+    setState(() {
+      _pushBusy = true;
+      _pushStatus = const PushAlertsStatus(state: PushAlertsState.pending);
+    });
+    PushAlertsStatus s;
+    try {
+      s = await widget.enablePush(widget.api, school: _live.schoolName);
+    } catch (e) {
+      s = PushAlertsStatus(
+          state: PushAlertsState.error, detail: 'Call alerts failed: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _pushBusy = false;
+      _pushStatus = s;
+      if (s.isEnabled) _pushBannerDismissed = true;
+    });
+    if (s.state != PushAlertsState.enabled && s.detail.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.detail)));
+    }
+  }
+
+  /// Rings one specific notice by id (push deep link). The row comes from the
+  /// REAL GET /parent/notices list; a notice the backend did not return is
+  /// never fabricated — the pending id is dropped honestly.
+  void _ringNotice(String noticeId) {
+    if (noticeId.isEmpty || _call != null) return;
+    final rows = parCallNoticesFrom(_live.notices);
+    ParentCallNotice? match;
+    for (final n in rows) {
+      if (n.id == noticeId) {
+        match = n;
+        break;
+      }
+    }
+    if (match == null) {
+      // Notices not loaded yet — retry when they arrive.
+      _pendingCallId = noticeId;
+      _maybeRing();
+      return;
+    }
+    _pendingCallId = null;
+    _callRang.add(match.id);
+    setState(() => _call = match);
   }
 
   /// Trigger: once the parent session has loaded, ring the newest unread notice
   /// with `voiceCallEnabled:true` (GET /parent/notices — real rows). Each notice
   /// rings at most once per session; Decline/End adds it to [_callRang].
+  ///
+  /// A push deep link (`_pendingCallId`) wins over the "newest unread" pick so
+  /// tapping the lock-screen notification rings exactly that notice.
   void _maybeRing() {
     if (_call != null || _live.loading) return;
+    final pending = _pendingCallId;
+    if (pending != null) {
+      final rows = parCallNoticesFrom(_live.notices);
+      for (final n in rows) {
+        if (n.id == pending) {
+          _pendingCallId = null;
+          _callRang.add(n.id);
+          setState(() => _call = n);
+          return;
+        }
+      }
+      // Not in the loaded list yet — keep waiting (a later _onLive retries).
+      if (rows.isEmpty) return;
+      _pendingCallId = null; // backend does not know it → drop, never fake.
+    }
     final n = newestVoiceCallNotice(parCallNoticesFrom(_live.notices), _callRang);
     if (n == null) return;
     _callRang.add(n.id);
@@ -261,7 +382,9 @@ class _ParentAppState extends State<ParentApp> {
           ward: w,
           actions: _actions,
           onSignOut: _signOut,
-          live: _live),
+          live: _live,
+          pushStatus: widget.pushStatus,
+          enablePush: widget.enablePush),
       _ => ParentHomeScreen(
           wards: _wards,
           selected: _wardIdx,
@@ -300,10 +423,64 @@ class _ParentAppState extends State<ParentApp> {
     };
   }
 
+  /// Shown right under the app bar while call alerts are off / blocked /
+  /// unsupported — the honest state plus the one user-gesture path to enable.
+  Widget? _pushBanner() {
+    final s = _pushStatus;
+    if (_pushBannerDismissed || s.isEnabled) return null;
+    final cs = Theme.of(context).colorScheme;
+    final blocked = s.state == PushAlertsState.blocked ||
+        s.state == PushAlertsState.unsupported;
+    final busy = s.state == PushAlertsState.pending || _pushBusy;
+    return Material(
+      color: blocked ? cs.errorContainer : cs.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+        child: Row(children: [
+          Icon(blocked ? Icons.notifications_off_outlined : Icons.phone_in_talk,
+              size: 20,
+              color: blocked ? cs.onErrorContainer : cs.onSecondaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Call alerts',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: blocked ? cs.onErrorContainer : cs.onSecondaryContainer)),
+              Text(
+                  busy
+                      ? 'Enabling…'
+                      : (s.state == PushAlertsState.off
+                          ? 'Not enabled · tap to allow — ring on this device when the app is closed'
+                          : s.label),
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: blocked ? cs.onErrorContainer : cs.onSecondaryContainer)),
+            ]),
+          ),
+          if (!blocked)
+            TextButton(
+              onPressed: busy ? null : _enableAlerts,
+              child: const Text('Enable'),
+            ),
+          IconButton(
+            tooltip: 'Dismiss',
+            onPressed: () => setState(() => _pushBannerDismissed = true),
+            icon: Icon(Icons.close,
+                size: 18,
+                color: blocked ? cs.onErrorContainer : cs.onSecondaryContainer),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = _titleFor(_route);
     final idx = _screenNumber;
+    final banner = _pushBanner();
     final shell = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -313,7 +490,7 @@ class _ParentAppState extends State<ParentApp> {
         screenId: _route,
         screenNumber: idx <= 0 ? '' : 'P$idx',
         title: t.$1,
-        body: _body(),
+        body: banner == null ? _body() : Column(children: [banner, Expanded(child: _body())]),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

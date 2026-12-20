@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -5,6 +6,7 @@ import 'app_theme_store.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
 import 'login_screen.dart';
+import 'push/android_push.dart';
 import 'role_router.dart';
 
 Future<void> main() async {
@@ -14,6 +16,10 @@ Future<void> main() async {
   // On web, file_picker's singleton is not auto-registered (see
   // file_picker_web_register.dart) — must happen before any picker use.
   registerFilePickerWeb();
+  // P13 "PUSH": Firebase is OPTIONAL — without android/app/google-services.json
+  // initCallPush() returns false (honest log) and the app runs normally. The
+  // local-notifications channel + action routing are set up either way.
+  await initCallPush();
   runApp(const EdumIdApp());
 }
 
@@ -65,6 +71,15 @@ class _EdumIdAppState extends State<EdumIdApp> {
         // is still good we get a fresh role; otherwise the session clears and we
         // fall back to login.
         final freshRole = await _api.refreshSession();
+        if (freshRole != null && !kIsWeb) {
+          // P13 "PUSH": register this Android device's FCM token for the
+          // restored session (honest failure — the app never blocks on it).
+          try {
+            await registerFcmToken(_api);
+          } catch (_) {
+            // initCallPush() already logged why Firebase is off.
+          }
+        }
         home = freshRole != null
             ? RoleRouter.homeFor(freshRole, api: _api, clientId: _api.clientId ?? '')
             : LoginScreen(api: _api);

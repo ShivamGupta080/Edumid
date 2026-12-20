@@ -41,3 +41,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# P13 "PUSH": the Firebase project file is per-installation (contains the
+# project API key). The owner drops it in place to ENABLE FCM; the Gradle
+# google-services plugin is applied only when it exists, so the APK builds
+# without it. Never commit it.
+/android/app/google-services.json

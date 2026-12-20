@@ -8,6 +8,9 @@ import '../student/pdf_download.dart' as dl;
 import 'parent_data.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
+import 'parent_push_stub.dart'
+    if (dart.library.js_interop) 'parent_push_web.dart';
+import '../push/push_alerts.dart';
 
 /// Faithful port of the Parent prototype's data screens
 /// (`screenHome`, `screenIdcard`, `screenVerify`, `screenBus`,
@@ -1988,7 +1991,7 @@ class ParentSocialScreen extends StatelessWidget {
 /* Screen: More (settings & account)                                   */
 /* ------------------------------------------------------------------ */
 
-class ParentMoreScreen extends StatelessWidget {
+class ParentMoreScreen extends StatefulWidget {
   const ParentMoreScreen({
     super.key,
     required this.api,
@@ -1996,6 +1999,8 @@ class ParentMoreScreen extends StatelessWidget {
     required this.actions,
     required this.onSignOut,
     required this.live,
+    this.pushStatus = webPushStatus,
+    this.enablePush = enableWebPushAlerts,
   });
   final Api api;
   final ParWard ward;
@@ -2003,24 +2008,68 @@ class ParentMoreScreen extends StatelessWidget {
   final VoidCallback onSignOut;
   final ParLiveController live;
 
+  /// "Call alerts (notifications)" — the platform implementation (web
+  /// PushManager on web, honest `unsupported` elsewhere); tests inject fakes.
+  final PushAlertsStatus Function({String school}) pushStatus;
+  final Future<PushAlertsStatus> Function(Api api, {String school}) enablePush;
+
+  @override
+  State<ParentMoreScreen> createState() => _ParentMoreScreenState();
+}
+
+class _ParentMoreScreenState extends State<ParentMoreScreen> {
+  /// The call-alert toggle's honest state — read without prompting, refreshed
+  /// after every enable attempt so the subtitle never lies.
+  late PushAlertsStatus _push = widget.pushStatus(school: widget.live.schoolName);
+  bool _pushBusy = false;
+
+  Future<void> _enableAlerts() async {
+    if (_pushBusy) return;
+    setState(() {
+      _pushBusy = true;
+      _push = const PushAlertsStatus(state: PushAlertsState.pending);
+    });
+    PushAlertsStatus s;
+    try {
+      s = await widget.enablePush(widget.api, school: widget.live.schoolName);
+    } catch (e) {
+      s = PushAlertsStatus(
+          state: PushAlertsState.error, detail: 'Call alerts failed: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _pushBusy = false;
+      _push = s;
+    });
+    if (s.state != PushAlertsState.enabled && s.detail.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.detail)));
+    }
+  }
+
   /// A preference with no parent-scoped SERVER route. Theme is device-local
   /// (AppThemeStore — it really re-themes); biometric enrolment and language
   /// are device capabilities this build does not bundle, so they name that
   /// honestly instead of pretending to save.
   void _pref(String what) {
-    actions.onBlocked(
+    widget.actions.onBlocked(
         what,
         'No parent-scoped settings route exists for this preference (PUT '
-            '/api/settings/:scope and PATCH /api/auth/profile are '
-            'school/platform routes). Theme is stored on THIS device '
-            '(AppThemeStore) and works offline; biometric enrolment is not '
-            'bundled in this build, and the language pack is English-only — '
-            'so nothing was saved to your school account.');
+        '/api/settings/:scope and PATCH /api/auth/profile are '
+        'school/platform routes). Theme is stored on THIS device '
+        '(AppThemeStore) and works offline; biometric enrolment is not '
+        'bundled in this build, and the language pack is English-only — '
+        'so nothing was saved to your school account.');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final actions = widget.actions;
+    final live = widget.live;
+    final api = widget.api;
+    final ward = widget.ward;
+    final onSignOut = widget.onSignOut;
     Widget nav(IconData icon, String title, String sub, String navId) => ListTile(
           leading: Icon(icon, color: theme.colorScheme.primary),
           title: Text(title),
@@ -2088,6 +2137,25 @@ class ParentMoreScreen extends StatelessWidget {
             onChanged: (_) => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationPrefsScreen(api: api),
             )),
+          ),
+          // P13 "PUSH" — device-level call alerts (lock-screen / closed-app
+          // ringing). Real state, three honest labels: "Not enabled · tap to
+          // allow" / "Enabled on this device" / "Blocked in browser settings".
+          SwitchListTile(
+            title: const Text('Call alerts (notifications)'),
+            subtitle: Text(
+              _push.detail.isEmpty || _push.isEnabled
+                  ? _push.label
+                  : '${_push.label} — ${_push.detail}',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            value: _push.isEnabled,
+            onChanged: (_pushBusy ||
+                    _push.state == PushAlertsState.unsupported ||
+                    _push.state == PushAlertsState.blocked)
+                ? null
+                : (v) => v ? _enableAlerts() : null,
           ),
           // Device-local preference (the prototype persists the theme on the
           // device, not the school account) — the switch really re-themes.

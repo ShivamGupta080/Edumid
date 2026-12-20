@@ -1,3 +1,18 @@
+// ── P13 "PUSH": google-services plugin classpath ─────────────────────────────
+// Declared unconditionally (so `apply plugin: 'com.google.gms.google-services'`
+// in app/build.gradle resolves) but APPLIED only when
+// android/app/google-services.json exists — see app/build.gradle. The
+// buildscript block must be the FIRST block in this file (Gradle rule).
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.google.gms:google-services:4.4.2'
+    }
+}
+
 allprojects {
     repositories {
         google()

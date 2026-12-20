@@ -2857,6 +2857,92 @@ class Api {
   /// `TEACHER_APPROVAL_REQUIRED`). Returns the updated correction row.
   Future<Map<String, dynamic>> signOffCorrection(String id) =>
       _schoolPost('/corrections/$id/sign-off', <String, dynamic>{});
+
+  // ─── Push notifications (P13 "PUSH") ─────────────────────────────────────
+  //
+  // Backend lane contract (owner-approved 2026-12-20, NOT yet merged on the
+  // :3100 build — the app codes against this shape and reports honestly when
+  // the route 404s):
+  //   GET  /push/public-key   → VAPID application server key (base64url)
+  //   POST /push/subscribe    → web push subscription {endpoint, keys}
+  //   POST /push/device       → FCM token {kind:'android', token, deviceLabel}
+
+  /// GET /push/public-key → the VAPID application server key as a base64url
+  /// string. Accepts both the bare `{data:'<key>'}` / `{publicKey:…}` shapes and
+  /// a plain `{"publicKey":"…"}` body. Returns '' when the backend has no key
+  /// configured (honest "not enabled", never a fabricated key). Throws on
+  /// non-2xx (the caller reports the missing backend lane).
+  Future<String> pushPublicKey() async {
+    final r = await _get('/push/public-key');
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('push/public-key ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body);
+    if (j is String) return j.trim();
+    if (j is Map) {
+      for (final k in const ['publicKey', 'key', 'vapidPublicKey', 'public_key']) {
+        final v = j[k];
+        if (v is String && v.trim().isNotEmpty) return v.trim();
+      }
+      final d = j['data'];
+      if (d is String && d.trim().isNotEmpty) return d.trim();
+      if (d is Map) {
+        for (final k in const ['publicKey', 'key', 'vapidPublicKey']) {
+          final v = d[k];
+          if (v is String && v.trim().isNotEmpty) return v.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  /// POST /push/subscribe — register a web push subscription for this browser
+  /// on this device. [subscription] is the browser's PushSubscription JSON
+  /// (`{endpoint, expirationTime, keys:{p256dh, auth}}`). Returns the backend
+  /// body (usually `{id, active}`). Throws on non-2xx.
+  Future<Map<String, dynamic>> pushSubscribe(
+      Map<String, dynamic> subscription, {String? deviceLabel}) async {
+    final r = await _post('/push/subscribe', {
+      'subscription': subscription,
+      if (deviceLabel != null && deviceLabel.isNotEmpty)
+        'deviceLabel': deviceLabel,
+    });
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('push/subscribe ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body);
+    if (j is Map) {
+      final d = j['data'];
+      if (d is Map) return d.cast<String, dynamic>();
+      return j.cast<String, dynamic>();
+    }
+    return <String, dynamic>{};
+  }
+
+  /// POST /push/device — register an FCM registration token for this device.
+  /// [kind] is 'android' (or 'ios' later). Throws on non-2xx.
+  Future<Map<String, dynamic>> pushRegisterDevice({
+    required String token,
+    String kind = 'android',
+    String? deviceLabel,
+  }) async {
+    final r = await _post('/push/device', {
+      'kind': kind,
+      'token': token,
+      if (deviceLabel != null && deviceLabel.isNotEmpty)
+        'deviceLabel': deviceLabel,
+    });
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('push/device ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body);
+    if (j is Map) {
+      final d = j['data'];
+      if (d is Map) return d.cast<String, dynamic>();
+      return j.cast<String, dynamic>();
+    }
+    return <String, dynamic>{};
+  }
 }
 
 /// A non-2xx from `PATCH /school/settings` (D8 parent/student channels).
