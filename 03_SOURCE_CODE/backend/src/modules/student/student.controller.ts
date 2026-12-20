@@ -1,6 +1,7 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
 import { StudentService } from './student.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
+import { StudentReprintRequestDto } from './id-card.dto';
 
 /**
  * Student console (student role app) — read-only profile + honest-empty
@@ -79,5 +80,42 @@ export class StudentController {
   @RequireScope('client')
   async reprints(@Req() req: any, @Query('student_id') studentId?: string) {
     return this.student.reprints(req.user, studentId);
+  }
+
+  /**
+   * GET /api/student/id-card/payload — the caller's OWN ID-card payload, the
+   * exact shape `GET /school/students/:id/card-payload` returns: only the Form
+   * Settings `show:true` fields (key/label/type/required/locked/options/value),
+   * the `hidden` keys, `missingRequired`, and the project's selected `design`.
+   * Own record only — another student's id is 403.
+   */
+  @Get('id-card/payload')
+  @RequireScope('client')
+  async idCardPayload(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.cardPayload(req.user, studentId);
+  }
+
+  /**
+   * GET /api/student/id-card/events — the caller's OWN card stage history
+   * (append-only `card_events`, the student-scoped mirror of
+   * `GET /school/students/:id/card-events`).
+   */
+  @Get('id-card/events')
+  @RequireScope('client')
+  async idCardEvents(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.cardEvents(req.user, studentId);
+  }
+
+  /**
+   * POST /api/student/id-card/reprint — raise a reprint request for the
+   * caller's OWN card (`{reason, quantity?, note?}`), reusing the existing
+   * `reprint_requests` pipeline (request_channel='app', status 'pending') and
+   * recording a `reprint / reprint_requested` card event.
+   */
+  @Post('id-card/reprint')
+  @HttpCode(201)
+  @RequireScope('client')
+  async requestIdCardReprint(@Req() req: any, @Body() dto: StudentReprintRequestDto) {
+    return this.student.requestReprint(req.user, dto);
   }
 }

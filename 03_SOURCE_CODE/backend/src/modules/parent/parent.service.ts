@@ -1,7 +1,8 @@
-import { Inject, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { FormSettingsService } from '../forms/form-settings.service';
 
 /**
  * Parent console read endpoints (parent role app).
@@ -20,7 +21,17 @@ import { AuthedUser } from '../../common/guards/auth.guard';
  */
 @Injectable()
 export class ParentService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /** Form Settings is the tenant's single source of truth for the card fields. */
+    @Optional() private formSettings?: FormSettingsService,
+  ) {}
+
+  /** The Form Settings service, lazily built over the same pool (spec-friendly). */
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
 
   /**
    * Resolve the caller's ward ids (parent role only).
@@ -301,5 +312,41 @@ export class ParentService {
   /** GET /api/parent/social-cards — no social-cards table yet → honest empty. */
   async socialCards() {
     return { data: [], meta: { available: false, reason: 'no-social-cards-table' } };
+  }
+
+  /**
+   * GET /api/parent/wards/:id/card-payload — the ward's ID-card payload, the
+   * exact shape `GET /school/students/:id/card-payload` returns (only the Form
+   * Settings `show:true` fields, the `hidden` keys, `missingRequired`, and the
+   * project's selected `design`), so the parent app can render the child's card.
+   *
+   * Ward-scoped: the id MUST resolve through the caller's own ward set
+   * (`parent_user_id` link or the phone contract), so another family's child is
+   * 404 (no id oracle) and a non-parent role is 403 — never a widen.
+   */
+  async wardCardPayload(user: AuthedUser, wardId: string) {
+    const wards = await this.wardIds(user);
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(wardId) || !wards.includes(wardId)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.admission_no, s.roll_no, s.full_name, s.profile,
+              s.custom_fields, c.name AS class_name, s.class_id
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [wardId, user.client],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const payload = await this.forms.buildStudentCardPayload(
+      row.client_id ?? user.client!,
+      row,
+      'students',
+      row.class_id ?? null,
+    );
+    return { data: payload };
   }
 }

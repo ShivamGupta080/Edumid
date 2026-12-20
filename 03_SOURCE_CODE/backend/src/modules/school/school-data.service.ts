@@ -185,7 +185,7 @@ export class SchoolDataService {
     const allowed = await this.resolveReadCampuses(user);
     const r = await this.pool.query(
       `SELECT s.id, s.client_id, s.admission_no, s.full_name, s.roll_no,
-              s.profile, s.custom_fields, c.name AS class_name
+              s.profile, s.custom_fields, c.name AS class_name, s.class_id
          FROM students s
          LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
         WHERE s.id = $1 AND s.client_id = ANY($2::uuid[]) AND s.deleted_at IS NULL
@@ -194,7 +194,7 @@ export class SchoolDataService {
     );
     const row = r.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    const payload = await this.forms.buildStudentCardPayload(row.client_id, row);
+    const payload = await this.forms.buildStudentCardPayload(row.client_id, row, 'students', row.class_id ?? null);
     return {
       data: {
         ...payload,

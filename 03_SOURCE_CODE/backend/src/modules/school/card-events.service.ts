@@ -65,4 +65,51 @@ export class CardEventsService {
       await this.recordCardEvent({ ...base, studentId: id });
     }
   }
+
+  /**
+   * Read ONE student's card stage history, tenant-bounded (the read half used by
+   * the end-recipient surfaces: `GET /student/id-card/events` and the school
+   * tracker). Append-only: this never derives or invents an event, and the
+   * `client_id` predicate is mandatory so a caller can never read another
+   * school's row. `actorName` is resolved for a school-side reader only —
+   * end recipients get the stage/status/time, never the staff identity.
+   */
+  async listForStudent(
+    studentId: string,
+    clientId: string,
+    opts: { withActor?: boolean } = {},
+  ): Promise<
+    Array<{
+      stage: string;
+      status: string;
+      actorId: string | null;
+      actorName: string | null;
+      note: string | null;
+      at: Date | string;
+    }>
+  > {
+    const r = await this.pool.query(
+      opts.withActor
+        ? `SELECT ce.stage, ce.status, ce.actor_id, u.full_name AS actor_name, ce.note, ce.created_at
+             FROM card_events ce
+             LEFT JOIN users u ON u.id = ce.actor_id
+            WHERE ce.student_id = $1 AND ce.client_id = $2
+            ORDER BY ce.created_at ASC, ce.id ASC
+            LIMIT 500`
+        : `SELECT ce.stage, ce.status, ce.note, ce.created_at
+             FROM card_events ce
+            WHERE ce.student_id = $1 AND ce.client_id = $2
+            ORDER BY ce.created_at ASC, ce.id ASC
+            LIMIT 500`,
+      [studentId, clientId],
+    );
+    return r.rows.map((x: any) => ({
+      stage: x.stage,
+      status: x.status,
+      actorId: opts.withActor ? (x.actor_id ?? null) : null,
+      actorName: opts.withActor ? (x.actor_name ?? (x.actor_id ? null : 'System')) : null,
+      note: x.note ?? null,
+      at: x.created_at,
+    }));
+  }
 }

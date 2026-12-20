@@ -25,6 +25,17 @@ export class ParentController {
     return this.parent.wardProfile(req.user, id);
   }
 
+  /**
+   * GET /api/parent/wards/:id/card-payload — the child's ID-card payload (same
+   * shape as GET /school/students/:id/card-payload, incl. the selected design).
+   * Only the caller's OWN ward resolves; another family's child is 404.
+   */
+  @Get('wards/:id/card-payload')
+  @RequireScope('client')
+  async wardCardPayload(@Req() req: any, @Param('id') id: string) {
+    return this.parent.wardCardPayload(req.user, id);
+  }
+
   /** GET /api/parent/transport — the parent's OWN children's bus (safeguard 3). */
   @Get('transport')
   @RequireScope('client')

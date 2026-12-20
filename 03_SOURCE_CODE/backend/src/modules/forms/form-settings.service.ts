@@ -144,10 +144,16 @@ export class FormSettingsService {
   }
 
   /**
-   * GET /school/students/:id/card-payload — the exact data the mobile ID-card
-   * preview and the print order consume: ONLY the school's `show:true` fields.
-   * A field switched off in Form Settings is absent from `fields` and listed in
-   * `hidden` (key + label only, never the value).
+   * GET /school/students/:id/card-payload (and its student/parent mirrors) —
+   * the exact data the mobile ID-card preview and the print order consume: ONLY
+   * the school's `show:true` fields. A field switched off in Form Settings is
+   * absent from `fields` and listed in `hidden` (key + label only, never the
+   * value).
+   *
+   * `classId` (optional) additionally resolves the class's project ACTIVE
+   * design selection → `design:{designId,designName,color,accent}` so the app
+   * can show the design name/colour it is rendering. Honest nulls when the
+   * class/project/selection does not exist — never a made-up design.
    */
   async buildStudentCardPayload(
     clientId: string,
@@ -161,6 +167,7 @@ export class FormSettingsService {
       custom_fields: any;
     },
     entity: EntityKey = 'students',
+    classId?: string | null,
   ) {
     const { doc, updatedAt } = await this.entityDoc(clientId, entity);
     const p = (student.profile ?? {}) as Record<string, any>;
@@ -222,6 +229,8 @@ export class FormSettingsService {
         value: values[c.id] ?? null,
       }));
     const hidden = doc.fields.filter((f) => !f.show).map((f) => ({ key: f.key, label: f.label }));
+    // What the card would still be missing (honest, never a made-up value).
+    const missing = fields.filter((f) => f.required && (f.value === null || f.value === ''));
     return {
       entity,
       source: 'form_settings' as const,
@@ -230,11 +239,61 @@ export class FormSettingsService {
       fields,
       custom,
       hidden,
+      // Alias form of the same list, so a client that expects plain keys does
+      // not have to re-map it (identical data, never a second source of truth).
+      hiddenKeys: hidden.map((h) => h.key),
       hiddenCount: hidden.length,
-      // What the card would still be missing (honest, never a made-up value).
-      missingRequired: fields.filter((f) => f.required && (f.value === null || f.value === '')).map((f) => f.key),
+      missingRequired: missing.map((f) => f.key),
+      missingRequiredFields: missing.map((f) => ({ key: f.key, label: f.label })),
       admissionMode: doc.admissionMode,
+      // The design the app should render (project ACTIVE selection, tenant-wide).
+      design: await this.selectedCardDesign(clientId, classId ?? null),
     };
+  }
+
+  /**
+   * The class's project ACTIVE design selection (tenant-wide, migration 0072)
+   * → `{designId, designName, color, accent}`. `color` is the design's
+   * background colour from its latest template_version design_json. Every value
+   * is null when the class, its project or the project's selection is missing —
+   * a caller renders "—", never an invented design.
+   */
+  async selectedCardDesign(
+    clientId: string,
+    classId: string | null | undefined,
+  ): Promise<{ designId: string | null; designName: string | null; color: string | null; accent: string | null }> {
+    const none = { designId: null, designName: null, color: null, accent: null };
+    if (!classId || !clientId) return none;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(classId)) return none;
+    try {
+      const r = await this.pool.query(
+        `SELECT ds.design_id, t.name AS design_name, tv.design_json
+           FROM classes c
+           JOIN projects p ON p.id = c.project_id AND p.client_id = $2
+           JOIN design_selections ds ON ds.project_id = p.id AND ds.active AND ds.client_id = $2
+           JOIN templates t ON t.id = ds.design_id
+           LEFT JOIN LATERAL (
+             SELECT design_json FROM template_versions
+              WHERE template_id = t.id ORDER BY version DESC LIMIT 1
+           ) tv ON TRUE
+          WHERE c.id = $1 AND c.deleted_at IS NULL
+          LIMIT 1`,
+        [classId, clientId],
+      );
+      const row = r.rows[0];
+      if (!row) return none;
+      const design = (row.design_json ?? {}) as Record<string, any>;
+      return {
+        designId: row.design_id ?? null,
+        designName: row.design_name ?? null,
+        color: design.background ?? design.color ?? null,
+        accent: design.accent ?? null,
+      };
+    } catch {
+      // Pre-0072 database (no design_selections): the payload must still serve
+      // its fields — an absent design is the honest answer.
+      return none;
+    }
   }
 
   /** The three entities, in display order (used by the owner console read). */

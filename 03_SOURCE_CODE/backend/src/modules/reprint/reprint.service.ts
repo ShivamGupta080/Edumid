@@ -217,10 +217,14 @@ export class ReprintService {
   /**
    * Shared FROM: a reprint is scoped through order → project → client (robust even
    * when reprint_requests.project_id is null, since order_id is NOT NULL).
+   * Migration 0075 made `order_id` NULLABLE for an app-originated request that
+   * has no print order yet (a student's own card), so the order join is a LEFT
+   * join — an order-less request still belongs to its project/client and must
+   * appear in the school's ledger.
    */
   private static readonly BASE_FROM = `
     FROM reprint_requests r
-    JOIN print_orders po ON po.id = r.order_id
+    LEFT JOIN print_orders po ON po.id = r.order_id
     JOIN projects p ON p.id = COALESCE(r.project_id, po.project_id)
     JOIN clients c ON c.id = p.client_id
     LEFT JOIN students s ON s.id = r.original_student_id`;
@@ -713,6 +717,16 @@ export class ReprintService {
       throw new BadRequestException({
         code: 'NOT_APPROVED',
         message: 'Only an approved reprint (school-approved + vendor-resolved) can be released to production (C8=A)',
+      });
+    }
+    // Migration 0075: an app-originated request may have no originating print
+    // order (the student's card was not in an order yet). Production needs a
+    // real order to attach the linked sub-batch, so refuse honestly instead of
+    // inserting a null print_order_id.
+    if (!row.order_id) {
+      throw new BadRequestException({
+        code: 'REPRINT_ORDER_REQUIRED',
+        message: 'This reprint has no originating print order — attach it to an order before releasing to production (C8=A)',
       });
     }
     const job = await this.pool.query(

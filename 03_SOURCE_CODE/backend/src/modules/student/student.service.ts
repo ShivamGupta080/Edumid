@@ -1,8 +1,10 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { clientSettingEnabled } from '../settings/settings.service';
+import { FormSettingsService } from '../forms/form-settings.service';
+import { CardEventsService } from '../school/card-events.service';
 
 /** P1-4 module switch (owner D3 "c"): the whole student module sits behind this
  *  key, default ON, toggled by the Principal (existing `settings` table, P1-3 helpers). */
@@ -56,7 +58,25 @@ function isUuid(s: string | undefined | null): boolean {
  */
 @Injectable()
 export class StudentService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    /** Form Settings is the tenant's single source of truth for the card fields. */
+    @Optional() private formSettings?: FormSettingsService,
+    /** Append-only card history (optional so the unit specs can build the service bare). */
+    @Optional() private cardEventsSvc?: CardEventsService,
+  ) {}
+
+  /** The Form Settings service, lazily built over the same pool (spec-friendly). */
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
+
+  /** The card-history service, lazily built over the same pool. */
+  private get cardHistory(): CardEventsService {
+    if (!this.cardEventsSvc) this.cardEventsSvc = new CardEventsService(this.pool);
+    return this.cardEventsSvc;
+  }
 
   /** Resolve the student a caller may read, strictly within their own client. */
   private async resolveStudentId(user: AuthedUser, requested?: string): Promise<string | null> {
@@ -402,4 +422,235 @@ export class StudentService {
         : { available: false, reason: 'no-reprint-rows' },
     };
   }
+
+  // ────────────── ID-card self-service (student role, own record only) ──────────────
+
+  /**
+   * The caller's OWN student row (with its class) — the ONE resolver the card
+   * self-service routes use. A student user is linked to `students` either by
+   * `students.id = users.id` (D-021 provisioning) or by the newer
+   * `students.user_id` column (migration 0074); both are accepted so a
+   * re-provisioned login still resolves. Tenant-bounded to the token campus.
+   */
+  private async ownStudentRow(
+    user: AuthedUser,
+  ): Promise<{ id: string; client_id: string; class_id: string | null } | null> {
+    if (!user?.client || !user?.sub) return null;
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.class_id
+         FROM students s
+        WHERE (s.id = $1 OR s.user_id = $1) AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [user.sub, user.client],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  /**
+   * Resolve the student a STUDENT caller may read for the card payload/history:
+   * always their OWN record. `requested` (an optional `?student_id=`) is
+   * accepted only when it names that same record — any other id is a hard 403
+   * (`NOT_AUTHORISED`), thrown before any existence lookup so a student cannot
+   * probe other ids. Non-student roles are refused here: they have their own
+   * scoped surfaces (`/school/students/:id/card-payload`, `/parent/wards/:id/...`).
+   */
+  private async resolveOwnCardStudent(user: AuthedUser, requested?: string) {
+    if (user?.role !== 'student') {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'This surface serves the student\'s own ID card; use /school/students/:id/card-payload or /parent/wards/:id/card-payload',
+      });
+    }
+    const own = await this.ownStudentRow(user);
+    if (!own) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    if (requested && requested !== own.id && requested !== user.sub) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'A student may only read their own ID card',
+      });
+    }
+    return own;
+  }
+
+  /**
+   * GET /api/student/id-card/payload — the SAME payload
+   * `GET /school/students/:id/card-payload` serves, resolved from the token:
+   * ONLY the school's Form Settings `show:true` fields (+ `hidden` keys, the
+   * `missingRequired` list, and the project's selected `design`). Owner rule
+   * 2026-12-19: the tenant Form Settings document is the single source of
+   * truth — a field switched off there never reaches the card.
+   */
+  async cardPayload(user: AuthedUser, requestedStudentId?: string) {
+    const own = await this.resolveOwnCardStudent(user, requestedStudentId);
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.profile, s.custom_fields,
+              c.name AS class_name, s.class_id
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [own.id, own.client_id],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const payload = await this.forms.buildStudentCardPayload(
+      own.client_id,
+      row,
+      'students',
+      row.class_id ?? own.class_id ?? null,
+    );
+    return { data: payload };
+  }
+
+  /**
+   * GET /api/student/id-card/events — the caller's OWN card stage history, the
+   * student-scoped mirror of `GET /school/students/:id/card-events` (same row
+   * shape). The staff identity of an actor is NOT exposed to an end recipient:
+   * `actorId`/`actorName` are null here, stage/status/note/time are real rows.
+   */
+  async cardEvents(user: AuthedUser, requestedStudentId?: string) {
+    const own = await this.resolveOwnCardStudent(user, requestedStudentId);
+    const rows = await this.cardHistory.listForStudent(own.id, own.client_id);
+    return { data: rows, meta: { count: rows.length } };
+  }
+
+  /**
+   * POST /api/student/id-card/reprint — the prototype's "New reprint request"
+   * (student_app_prototype.html → Reprint Requests → reason + quantity +
+   * optional note). It reuses the EXISTING reprint pipeline
+   * (`reprint_requests` + `reprint_audit`, C31/C38) with
+   * `request_channel='app'` and `requester_role='student'`, so the request lands
+   * in the school's own reprint ledger for the Principal to endorse/approve.
+   * `card_events` records `reprint / reprint_requested` for the tracker.
+   *
+   * The prototype's reason list maps to the schema's canonical codes
+   * (lost_damaged | changed_photo | school_data_error | other); the student's
+   * own words are kept verbatim in `sub_reason`.
+   */
+  async requestReprint(user: AuthedUser, dto: StudentReprintDto) {
+    const own = await this.resolveOwnCardStudent(user);
+    const reason = String(dto?.reason ?? '').trim();
+    if (reason.length < 5) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'reason is required (min 5 characters) — e.g. "Damaged card"',
+      });
+    }
+    const quantity = dto?.quantity === undefined || dto?.quantity === null ? 1 : Number(dto.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'quantity must be an integer 1..5' });
+    }
+    const note = typeof dto?.note === 'string' && dto.note.trim() ? dto.note.trim() : null;
+
+    // The originating print order, when the student's class project has one.
+    // An order-less request is legitimate (the card may not be in an order yet);
+    // reprint_requests.order_id is nullable for that case (migration 0075).
+    const ord = await this.pool.query(
+      `SELECT po.id AS order_id, po.project_id
+         FROM students s
+         JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+         JOIN print_orders po ON po.project_id = c.project_id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        ORDER BY po.created_at DESC
+        LIMIT 1`,
+      [own.id, own.client_id],
+    );
+    const order = ord.rows[0] ?? null;
+    const cls = await this.pool.query(
+      `SELECT c.project_id FROM students s
+         JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [own.id, own.client_id],
+    );
+    const projectId =
+      order?.project_id ??
+      cls.rows[0]?.project_id ??
+      // No class/project on the record: fall back to the caller's own school's
+      // newest project so the request still lands in that school's ledger
+      // (reprint_requests.project_id + the ledger's project→client scope).
+      (
+        await this.pool.query(
+          `SELECT id FROM projects WHERE client_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+          [own.client_id],
+        )
+      ).rows[0]?.id ??
+      null;
+    const canonical = canonicalReprintReason(reason);
+
+    const insert = async (withRole: boolean) =>
+      this.pool.query(
+        withRole
+          ? `INSERT INTO reprint_requests
+               (order_id, project_id, original_student_id, reason, quantity, requester_id, status,
+                request_channel, sub_reason, requester_role)
+             VALUES ($1,$2,$3,$4,$5,$6,'pending','app',$7,'student')
+             RETURNING id, order_id, project_id, reason, quantity, status, sub_reason, created_at`
+          : `INSERT INTO reprint_requests
+               (order_id, project_id, original_student_id, reason, quantity, requester_id, status,
+                request_channel, sub_reason)
+             VALUES ($1,$2,$3,$4,$5,$6,'pending','app',$7)
+             RETURNING id, order_id, project_id, reason, quantity, status, sub_reason, created_at`,
+        [order?.order_id ?? null, projectId, own.id, canonical, quantity, user.sub, note ?? reason],
+      );
+    let row: any;
+    try {
+      row = (await insert(true)).rows[0];
+    } catch {
+      // Pre-0075 database (no requester_role column): keep the request, drop the role.
+      row = (await insert(false)).rows[0];
+    }
+
+    await this.pool.query(
+      `INSERT INTO reprint_audit (reprint_id, action, actor_id, from_status, to_status, detail)
+       VALUES ($1,'create',$2,NULL,'pending',$3::jsonb)`,
+      [row.id, user.sub, JSON.stringify({ reason: canonical, quantity, channel: 'app', requester_role: 'student', note })],
+    );
+    await this.cardHistory.recordCardEvent({
+      studentId: own.id,
+      clientId: own.client_id,
+      stage: 'reprint',
+      status: 'reprint_requested',
+      actorId: user.sub,
+      note: `${reason} ×${quantity}`,
+    });
+
+    return {
+      data: {
+        id: row.id,
+        orderId: row.order_id ?? null,
+        projectId: row.project_id ?? null,
+        originalStudentId: own.id,
+        reason: row.reason,
+        reasonText: reason,
+        quantity: row.quantity,
+        status: row.status,
+        requestChannel: 'app',
+        requesterRole: 'student',
+        note: row.sub_reason ?? null,
+        createdAt: row.created_at,
+      },
+    };
+  }
+}
+
+/** POST /student/id-card/reprint body (prototype: reason + quantity + note). */
+export interface StudentReprintDto {
+  reason?: string;
+  quantity?: number;
+  note?: string;
+}
+
+/**
+ * The prototype's free-text reason → the schema's canonical reprint reason
+ * (reprint_requests.reason CHECK). Never invents a code the DB rejects.
+ */
+export function canonicalReprintReason(reason: string): string {
+  const r = reason.toLowerCase();
+  if (r.includes('damag') || r.includes('lost') || r.includes('torn')) return 'lost_damaged';
+  if (r.includes('photo')) return 'changed_photo';
+  if (r.includes('name') || r.includes('correct') || r.includes('detail') || r.includes('data') || r.includes('wrong')) {
+    return 'school_data_error';
+  }
+  return 'other';
 }
