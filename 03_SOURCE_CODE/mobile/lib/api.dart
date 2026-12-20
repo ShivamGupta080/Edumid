@@ -220,12 +220,17 @@ class Api {
           )
           .timeout(const Duration(seconds: 10));
       if (r.statusCode == 200) {
-        final body = jsonDecode(r.body);
-        if (body is Map) {
-          _accessToken = body['accessToken'] as String?;
-          _refreshToken = body['refreshToken'] as String?;
+        final decoded = jsonDecode(r.body);
+        if (decoded is Map) {
+          final body = Map<String, dynamic>.from(decoded);
+          _accessToken = _tokenString(body['accessToken']);
+          _refreshToken = _tokenString(body['refreshToken']);
+          // Never persist the raw field — a rotated token must be a STRING in
+          // storage (shared_preferences_web JSON-decodes it on read).
+          body['accessToken'] = _accessToken;
+          body['refreshToken'] = _refreshToken;
           _noteTokenExpiry();
-          await _persistSession(Map<String, dynamic>.from(body));
+          await _persistSession(body);
           _sessionRevoked = false;
           return _accessToken != null && _accessToken!.isNotEmpty;
         }
@@ -245,6 +250,18 @@ class Api {
       // Network/timeout — keep the session (offline tolerance).
     }
     return false;
+  }
+
+  /// Extract a token string from a response field that is *supposed* to be a
+  /// string. `POST /auth/refresh` used to return `refreshToken` as the whole
+  /// `{refreshToken, ttlSeconds}` object (backend auth.service.ts destructuring
+  /// bug); an `as String?` cast then threw a TypeError that the outer catch
+  /// swallowed, so a browser reload logged the user out. Accept both shapes so
+  /// the session survives a rotation regardless of the backend's version.
+  static String? _tokenString(Object? v) {
+    if (v is String) return v.isEmpty ? null : v;
+    if (v is Map) return _tokenString(v['refreshToken'] ?? v['token'] ?? v['accessToken']);
+    return null;
   }
 
   /// Refresh ahead of time when the access token has under 3 minutes left, so
@@ -296,8 +313,8 @@ class Api {
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       if (body is Map) {
-        _accessToken = body['accessToken'] as String?;
-        _refreshToken = body['refreshToken'] as String?;
+        _accessToken = _tokenString(body['accessToken']);
+        _refreshToken = _tokenString(body['refreshToken']);
         _noteTokenExpiry();
         _sessionRevoked = false;
         await _persistSession(Map<String, dynamic>.from(body));
@@ -334,8 +351,8 @@ class Api {
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       if (body is Map) {
-        _accessToken = body['accessToken'] as String?;
-        _refreshToken = body['refreshToken'] as String?;
+        _accessToken = _tokenString(body['accessToken']);
+        _refreshToken = _tokenString(body['refreshToken']);
         _noteTokenExpiry();
         _sessionRevoked = false;
         await _persistSession(Map<String, dynamic>.from(body));
@@ -1097,8 +1114,10 @@ class Api {
       final b = jsonDecode(r.body);
       if (b is Map) {
         final body = Map<String, dynamic>.from(b);
-        _accessToken = body['accessToken'] as String?;
-        _refreshToken = body['refreshToken'] as String?;
+        _accessToken = _tokenString(body['accessToken']);
+        _refreshToken = _tokenString(body['refreshToken']);
+        body['accessToken'] = _accessToken;
+        body['refreshToken'] = _refreshToken;
         _noteTokenExpiry();
         _sessionRevoked = false;
         await _persistSession(body);

@@ -558,7 +558,10 @@ export class AuthService {
       { sub: match.user_id, role: roleKey, vendor: match.owner_vendor_id ?? null, client: match.client_id ?? null },
       { expiresIn: accessTtl },
     );
-    const refreshToken = await this.createSession(match.user_id, meta);
+    // createSession returns {refreshToken, ttlSeconds} — destructure the token
+    // string. Returning the whole object here broke every client's reload
+    // restore (an `as String?` cast throws, the refresh is swallowed, logout).
+    const { refreshToken } = await this.createSession(match.user_id, meta);
     return { accessToken, refreshToken, role: roleKey, clientId: match.client_id };
   }
 
