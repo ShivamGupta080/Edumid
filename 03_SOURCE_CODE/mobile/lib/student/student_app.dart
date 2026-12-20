@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
-import 'student_data.dart';
 import 'student_live_screens.dart';
 import 'student_notices_screen.dart';
 import 'student_screens.dart';
@@ -16,23 +15,24 @@ import '../my_digital_vcard_screen.dart';
 /// The shell reproduces the prototype's screen router ([StudentApp.screens]
 /// order, driving the `S#` screen-number badge), bottom nav ([StudentApp._nav]:
 /// Home / ID Card / Verify / More), app-bar titles (`appbarFor`) and the
-/// ID-card → QR-verify → vCard → reprint workflow EXACTLY. The auth screens the
-/// prototype renders (login/signup/otp/forgot/resetpass) are intentionally NOT
-/// here: real sign-in is the shared email/OTP flow whose JWT resolves the
-/// `student` role server-side (§13.5) — the app never decides its own role.
+/// ID-card → QR-verify → vCard → reprint workflow EXACTLY.
 ///
-/// LIVE endpoints are threaded ONLY where the controller guard confirms the
-/// student role (verified against the live backend on 127.0.0.1:3000):
-///   • GET   /student/id-card        — own digital ID + signed verify token;
-///   • GET   /student/id-card/pdf    — watermarked Digital Copy PDF;
-///   • GET   /student/vcard          — .vcf contact card (C28 projection);
-///   • GET   /school/notices         — the caller's own school notices;
+/// Every screen below is wired to a student-reachable endpoint (probed live on
+/// 127.0.0.1:3100 with a real student token, 2026-12-20):
+///   • GET  /student/profile        — identity (name / class / roll / session);
+///   • GET  /school/profile         — the school row (name + code) for the
+///     app-bar subtitle, the ID-card header and the More hub;
+///   • GET  /student/attendance, /timetable, /notices, /documents, /transport,
+///     /school-extras, /social-cards, /reprints — one per screen section;
+///   • GET  /student/id-card + /id-card/pdf — the digital card + watermarked PDF;
+///   • GET  /student/vcard          — .vcf contact card (C28 projection);
+///   • GET  /school/notices         — the caller's own school notices;
 ///   • PATCH /school/notices/:id/read + /read-all — mark read (migration 0028);
-///   • GET   /notifications          — user-scoped in-app notifications;
-///   • POST  /auth/logout            — sign-out (C61).
-/// Every other action (attendance, reprint request, timetable/bus/documents/
-/// profile writes, preferences, social share) honest-blocks with the missing
-/// endpoint/rule named — never a fake success, never a dead button (R-1/R-2).
+///   • GET  /notifications          — user-scoped in-app notifications;
+///   • POST /auth/logout            — sign-out (C61).
+/// What the backend genuinely does not expose to a student yet
+/// (`/school/students/:id/card-events`, the reprint POST) renders an honest
+/// blocked note naming the missing route — never a fake success (R-1/R-2).
 class StudentApp extends StatefulWidget {
   const StudentApp({super.key, required this.api});
   final Api api;
@@ -73,16 +73,55 @@ class _StudentAppState extends State<StudentApp> {
   Map<String, dynamic>? _idCard;
   int _unread = 0;
 
+  /// The school row (GET /school/profile — student-reachable) and the student's
+  /// own profile. Both feed the prototype's app-bar subtitles and the ID-card
+  /// header. A failed read leaves `—`, never a sample school.
+  Map<String, dynamic>? _school;
+  Map<String, dynamic>? _profile;
+
   int get _screenNumber => StudentApp.screens.indexOf(_route) + 1;
   bool get _isNavTab => _navIds.contains(_route);
 
   /// Screens that carry a back arrow in the prototype app-bar (`appbarFor`).
   bool get _showBack => _backScreens.contains(_route);
 
+  String _or(String? v) =>
+      (v is String && v.trim().isNotEmpty) ? v.trim() : '\u2014';
+
+  String get _schoolName => _or(_school?['schoolName'] as String?);
+  String get _schoolCode => _or(_school?['schoolCode'] as String?);
+  String get _studentName => _or(_profile?['fullName'] as String?);
+  String get _className => _or(_profile?['className'] as String?);
+  String get _session {
+    final p = _profile?['profile'];
+    if (p is Map) return _or('${p['session'] ?? ''}');
+    return '\u2014';
+  }
+
   @override
   void initState() {
     super.initState();
     _refreshBell();
+    _loadIdentity();
+  }
+
+  /// Real school + student identity for the app-bar subtitles (prototype
+  /// `appbarFor`: school, class, name). Each read is isolated so one failure
+  /// cannot blank the other.
+  Future<void> _loadIdentity() async {
+    Map<String, dynamic>? school;
+    Map<String, dynamic>? profile;
+    try {
+      school = await widget.api.schoolProfile();
+    } catch (_) {}
+    try {
+      profile = await widget.api.studentProfile();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _school = school;
+      _profile = profile;
+    });
   }
 
   void _go(String id) {
@@ -128,20 +167,26 @@ class _StudentAppState extends State<StudentApp> {
   Widget _body() => switch (_route) {
         'student' => StudentHomeScreen(
             api: widget.api,
-            schoolName: stu.school,
+            schoolName: _schoolName,
             onBlocked: _blocked,
             onNav: _go,
           ),
-        'idcard' => StudentIdCardLiveScreen(api: widget.api, onBlocked: _blocked,
+        'idcard' => StudentIdCardLiveScreen(
+            api: widget.api,
+            onBlocked: _blocked,
+            schoolName: _schoolName,
+            schoolCode: _schoolCode,
             onCard: (c) => setState(() => _idCard = c)),
         'qrverify' => StudentQrVerifyLiveScreen(card: _idCard, onBlocked: _blocked),
         'vcard' => StudentVcardLiveScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'reprint' => StudentReprintScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'more' => StudentMoreScreen(
-            schoolName: stu.school,
+            schoolName: _schoolName,
+            schoolCode: _schoolCode,
+            studentName: _studentName,
             onBlocked: _blocked,
             onNav: _go,
             onSignOut: _signOut,
@@ -150,41 +195,42 @@ class _StudentAppState extends State<StudentApp> {
             )),
           ),
         'attendance' => StudentAttendanceScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'notices' => StudentNoticesLiveScreen(api: widget.api, onBlocked: _blocked),
         'timetable' => StudentTimetableScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'profile' => StudentProfileScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'documents' => StudentDocumentsScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
-        'bus' => StudentBusScreen(api: widget.api, schoolName: stu.school),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
+        'bus' => StudentBusScreen(api: widget.api, schoolName: _schoolName),
         'social' => StudentSocialScreen(
-            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         _ => StudentHomeScreen(
             api: widget.api,
-            schoolName: stu.school,
+            schoolName: _schoolName,
             onBlocked: _blocked,
             onNav: _go),
       };
 
-  /// Title/subtitle reproduced exactly from the prototype's `appbarFor` map.
+  /// Title/subtitle reproduced exactly from the prototype's `appbarFor` map —
+  /// subtitles now come from the REAL reads (school / class / name / session).
   (String, String) _titleFor(String id) => switch (id) {
-        'student' => ('EdumID', stu.school),
+        'student' => ('EdumID', _schoolName),
         'idcard' => ('Digital ID', 'Watermarked PDF · QR'),
         'qrverify' => ('QR Verify', 'Public signed link'),
         'vcard' => ('vCard', 'Contact card'),
         'myvcard' => ('My Digital V-Card', 'Live data · encrypted link'),
         'reprint' => ('Reprint', 'Class-scoped requests'),
         'more' => ('More', 'Settings & account'),
-        'attendance' => ('Attendance', stu.session),
+        'attendance' => ('Attendance', _session),
         'notices' => ('Notifications', 'School alerts'),
-        'timetable' => ('Timetable', stu.className),
-        'profile' => ('Profile', stu.name),
+        'timetable' => ('Timetable', _className),
+        'profile' => ('Profile', _studentName),
         'documents' => ('Documents', 'Permission-controlled'),
-        'bus' => ('Live Bus Tracking', stuBus.route),
+        'bus' => ('Live Bus Tracking', '\u2014'),
         'social' => ('Social', 'Recognition & sharing'),
-        _ => ('EdumID', stu.school),
+        _ => ('EdumID', _schoolName),
       };
 
   @override

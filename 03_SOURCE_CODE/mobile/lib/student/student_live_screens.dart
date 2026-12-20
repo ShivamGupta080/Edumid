@@ -26,9 +26,17 @@ class StudentIdCardLiveScreen extends StatefulWidget {
       {super.key,
       required this.api,
       required this.onBlocked,
-      this.onCard});
+      this.onCard,
+      this.schoolName = '\u2014',
+      this.schoolCode = '\u2014'});
   final Api api;
   final void Function(String title, String reason) onBlocked;
+
+  /// Real school identity from `GET /school/profile` (student-reachable), fed by
+  /// the app shell. The prototype's card header prints school + school code;
+  /// when the read fails the shell passes `—`, never a sample school name.
+  final String schoolName;
+  final String schoolCode;
 
   /// Notifies the shell when a signed ID card is fetched, so the Verify tab
   /// can consume the real card + verification token (not a fabricated state).
@@ -49,10 +57,30 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
   String? _correctionError;
   bool _correctionBusy = false;
 
+  /// Prototype `state.cardSide` — the Front / Back segmented control.
+  String _side = 'front';
+
+  /// `GET /student/school-extras` envelope. The prototype's fee block renders
+  /// ONLY when the school configured fee data (`if (!feeHas()) return ''`), so
+  /// an honest-empty payload hides the block instead of inventing an amount.
+  Map<String, dynamic>? _extras;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadExtras();
+  }
+
+  Future<void> _loadExtras() async {
+    try {
+      final b = await widget.api.studentSchoolExtras();
+      if (!mounted) return;
+      setState(() => _extras = b);
+    } catch (_) {
+      // Honest: no extras → the fee block stays hidden (prototype behaviour).
+      if (mounted) setState(() => _extras = null);
+    }
   }
 
   Future<void> _load() async {
@@ -384,19 +412,35 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           style: theme.textTheme.bodySmall),
       const SizedBox(height: 14),
       _idCardBlock(context),
+      const SizedBox(height: 10),
+      Center(
+        child: SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'front', label: Text('Front')),
+            ButtonSegment(value: 'back', label: Text('Back')),
+          ],
+          selected: {_side},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _side = s.first),
+        ),
+      ),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
-          child: PrButton('Download PDF',
+          child: PrButton('PDF',
               icon: Icons.picture_as_pdf_outlined,
               outlined: true,
               onTap: _busy ? null : _downloadPdf),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: PrButton('Copy link', icon: Icons.link, onTap: _copyLink),
+          child: PrButton('Share', icon: Icons.share, onTap: _copyLink),
         ),
       ]),
+      const SizedBox(height: 14),
+      _feeBlock(context),
+      const SizedBox(height: 14),
+      _journeyBlock(context),
       const SizedBox(height: 14),
       PrButton('Report a correction',
           icon: Icons.edit_note_outlined,
@@ -405,75 +449,391 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
       const SizedBox(height: 16),
       _correctionHistoryBlock(context),
       const SizedBox(height: 16),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Icon(Icons.shield_outlined, color: theme.colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Signed verification link',
+                      style: theme.textTheme.titleSmall),
+                  Text(
+                      'Valid until ${_fieldText('valid_till')} · expires after viewing',
+                      style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            TextButton(
+                onPressed: _copyLink,
+                child: const Text('Copy')),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 16),
       PrBanner(
         icon: Icons.shield_outlined,
         child: Text(
-            'Signed verification link — valid until '
-            '${_fields.firstWhere((f) => f.key == 'valid_till',
-                    orElse: () => const MapEntry('valid_till', 'the printed date'))
-                .value} · expires after viewing · rate-limited on the server.'),
+            'Signed verification link — valid until ${_fieldText('valid_till')} '
+            '· expires after viewing · rate-limited on the server.'),
       ),
     ]);
   }
 
+  /// The value the server put on the card for [key]; a missing/blank value is
+  /// the honest em-dash (C28) — never a sample.
+  String _fieldText(String key) {
+    for (final f in _fields) {
+      if (f.key.toLowerCase() == key.toLowerCase() && f.value.trim().isNotEmpty) {
+        return f.value.trim();
+      }
+    }
+    return '\u2014';
+  }
+
+  String get _designName {
+    final t = _card?['template'] as Map?;
+    final n = t?['name'];
+    return (n is String && n.trim().isNotEmpty) ? n.trim() : '\u2014';
+  }
+
+  /// The design's colour band (the school's chosen design background).
+  Color _designColor(ColorScheme scheme) {
+    final raw = (_card?['card'] as Map?)?['background'];
+    if (raw is String && raw.trim().isNotEmpty) {
+      final v = raw.trim().replaceFirst('#', '');
+      final parsed = int.tryParse(v, radix: 16);
+      if (parsed != null) {
+        return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
+      }
+    }
+    return scheme.primary;
+  }
+
+  /// The real photo URL when the server returns an http(s) asset; a `local://`
+  /// placeholder (or nothing) means no photo is stored → "PHOTO MISSING".
+  String? get _photoUrl {
+    final direct = _card?['photo_url'];
+    final nested = (_card?['card'] as Map?)?['photo'];
+    final url = (direct is String && direct.isNotEmpty)
+        ? direct
+        : (nested is Map ? '${nested['url'] ?? ''}' : '');
+    return (url.startsWith('http://') || url.startsWith('https://')) ? url : null;
+  }
+
+  /// The prototype's fee/payment block — rendered ONLY when the school actually
+  /// configured fee data on `GET /student/school-extras` (its own `feeHas()`).
+  Widget _feeBlock(BuildContext context) {
+    final data = _extras?['data'];
+    if (data is! Map) return const SizedBox.shrink();
+    final amount = '${data['feeAmount'] ?? ''}'.trim();
+    final upi = '${data['upiId'] ?? ''}'.trim();
+    final payLink = '${data['paymentLink'] ?? ''}'.trim();
+    if (amount.isEmpty && upi.isEmpty && payLink.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Card(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.colorScheme.outlineVariant)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.qr_code_2, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Pay Fees Online', style: theme.textTheme.titleSmall),
+                    Text('Fees jama karne ke liye scan karein',
+                        style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ]),
+            if (amount.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text('Amount: $amount',
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+            ],
+            if (upi.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('UPI ID: $upi', style: theme.textTheme.bodySmall),
+            ],
+            if (payLink.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              PrButton('Pay Online',
+                  icon: Icons.open_in_new,
+                  onTap: () => _copyLinkText(payLink, 'Payment link copied')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _copyLinkText(String text, String msg) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// Per-student ID-card journey (prototype `STU_C_journeyBlock`) — the stage
+  /// feed lives behind `GET /school/students/:id/card-events`, which answers
+  /// 403 `Missing permission: student.view` for a student token (probed
+  /// 2026-12-20). The block is rendered (prototype parity) with the honest
+  /// blocker named — never an invented stage.
+  Widget _journeyBlock(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.timeline, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                  child:
+                      Text('Card journey', style: theme.textTheme.titleSmall)),
+              const PrPill('\u2014'),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+                'The per-card stage feed is not readable by a student account '
+                'yet: GET /school/students/:id/card-events answers 403 '
+                '(student.view). Stages render as — until the backend exposes '
+                'the student\'s own card events.',
+                style: theme.textTheme.bodySmall),
+            const SizedBox(height: 10),
+            _stageStrip(context),
+            const SizedBox(height: 12),
+            Text('Status history', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text('No event rows available to this account (\u2014).',
+                style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The prototype's 8-stage strip, rendered with no stage asserted (no feed).
+  Widget _stageStrip(BuildContext context) {
+    const stages = [
+      'Data', 'Photo', 'Design', 'Send', 'Print', 'Receive', 'Reprint', 'Issue',
+    ];
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final s in stages)
+          Chip(
+            label: Text(s, style: theme.textTheme.labelSmall),
+            visualDensity: VisualDensity.compact,
+          ),
+      ],
+    );
+  }
+
+  /// The prototype's `cardFront()` / `cardBack()` (`idCardBlock()`), rendered
+  /// from the REAL bundle: the design's colour band + name come from
+  /// `template`/`card.background`, the printed values from `card.fields`
+  /// (a blank value renders `—`, no photo renders PHOTO MISSING).
   Widget _idCardBlock(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final band = _designColor(scheme);
+    final onBand = ThemeData.estimateBrightnessForColor(band) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+    final photo = _photoUrl;
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.tertiary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: band,
         borderRadius: BorderRadius.circular(18),
       ),
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Watermark (prototype: "Digital Copy — For Verification Only").
+        Align(
+          alignment: Alignment.topRight,
+          child: Text('Digital Copy — For Verification Only',
+              style: TextStyle(
+                  color: onBand.withOpacity(.6), fontSize: 9)),
+        ),
+        // Header: ED logo + school + school code (real, from /school/profile).
         Row(children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: scheme.onPrimary,
-            child: Icon(Icons.person, color: scheme.primary),
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: onBand.withOpacity(.18),
+                borderRadius: BorderRadius.circular(8)),
+            child: Text('ED',
+                style: TextStyle(
+                    color: onBand, fontWeight: FontWeight.bold, fontSize: 13)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${_student['full_name'] ?? ''}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold)),
-                  Text(
-                      'Admission ${_student['admission_no'] ?? ''} · Roll ${_student['roll_no'] ?? ''}',
-                      style: const TextStyle(color: Colors.white70)),
+                  Text(widget.schoolName,
+                      style: TextStyle(
+                          color: onBand,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                  Text('School Code ${widget.schoolCode} · Design $_designName',
+                      style: TextStyle(
+                          color: onBand.withOpacity(.8), fontSize: 10)),
                 ]),
           ),
         ]),
-        const SizedBox(height: 14),
-        for (final f in _fields)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text('${f.key}: ${f.value}',
-                style: const TextStyle(color: Colors.white, fontSize: 12)),
-          ),
-        const SizedBox(height: 14),
-        Row(children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.qr_code_2, size: 56, color: Colors.black),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-                'Signed QR token (server-minted)\n$_token',
-                style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          ),
+        const SizedBox(height: 10),
+        Text('Student Identity Card',
+            style: TextStyle(
+                color: onBand, fontSize: 11, letterSpacing: .6)),
+        const SizedBox(height: 10),
+        if (_side == 'front') ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Photo — or the honest PHOTO MISSING marker.
+            Container(
+              width: 78,
+              height: 96,
+              decoration: BoxDecoration(
+                color: onBand.withOpacity(.16),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: photo != null
+                  ? Image.network(photo, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          _photoMissing(onBand))
+                  : _photoMissing(onBand),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _cf(context, 'Student Name', _fieldText('name'), onBand),
+                  _cf(context, 'Class & Section', _fieldText('class'), onBand),
+                  _cf(context, 'Roll Number', _fieldText('roll_no'), onBand),
+                  Row(children: [
+                    Expanded(
+                        child: _cf(context, 'Admission No.',
+                            _fieldText('admission_no'), onBand)),
+                    Expanded(
+                        child: _cf(context, 'Blood Group',
+                            _fieldText('blood_group'), onBand)),
+                  ]),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.qr_code_2, size: 52, color: Colors.black),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                  'Signed QR token (server-minted)\n${_token.isEmpty ? '\u2014' : _token}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: onBand.withOpacity(.85), fontSize: 10)),
+            ),
+            Column(children: [
+              Container(
+                  width: 90,
+                  height: 1,
+                  color: onBand.withOpacity(.7)),
+              Text('Principal',
+                  style: TextStyle(
+                      color: onBand.withOpacity(.85), fontSize: 10)),
+            ]),
+          ]),
+        ] else ...[
+          Text(widget.schoolName,
+              style: TextStyle(color: onBand, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Divider(color: onBand.withOpacity(.4), height: 1),
+          const SizedBox(height: 8),
+          Text('Emergency & Contact',
+              style: TextStyle(color: onBand, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+              'In case of emergency, please contact the school office.',
+              style: TextStyle(
+                  color: onBand.withOpacity(.85), fontSize: 10)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+                child: _cf(context, 'Date of Birth', _fieldText('dob'), onBand)),
+            Expanded(
+                child:
+                    _cf(context, 'Blood Group', _fieldText('blood_group'), onBand)),
+          ]),
+          Row(children: [
+            Expanded(
+                child: _cf(context, 'Academic Year',
+                    _fieldText('academic_year'), onBand)),
+            Expanded(
+                child:
+                    _cf(context, 'Valid Till', _fieldText('valid_till'), onBand)),
+          ]),
+          const SizedBox(height: 10),
+          Text('This card is the property of ${widget.schoolName}.',
+              style: TextStyle(
+                  color: onBand.withOpacity(.7), fontSize: 9)),
+        ],
+      ]),
+    );
+  }
+
+  Widget _photoMissing(Color onBand) => Center(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.person_off_outlined,
+              color: onBand.withOpacity(.8), size: 24),
+          const SizedBox(height: 4),
+          Text('PHOTO MISSING',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: onBand, fontSize: 8, fontWeight: FontWeight.w700)),
         ]),
+      );
+
+  /// One `cf(key, value)` cell of the prototype's card.
+  Widget _cf(BuildContext context, String label, String value, Color onBand) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: TextStyle(
+                color: onBand.withOpacity(.75), fontSize: 8)),
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: onBand, fontSize: 12, fontWeight: FontWeight.w600)),
       ]),
     );
   }

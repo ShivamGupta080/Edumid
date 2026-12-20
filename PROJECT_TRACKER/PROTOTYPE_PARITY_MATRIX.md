@@ -195,6 +195,8 @@
 
 ## 8. Why student screens S1/S6/S7/S9/S10/S11/S12 show 'no endpoint' dialogs
 
+> **SUPERSEDED (2026-12-20) by §17** — the student-reachable reads now exist and are wired; the only remaining blocks are named in §17.2 (card-events / card-payload / reprint POST). Kept for history.
+
 These are **deliberate honest-blocks (R-1/R-2)**, NOT wiring bugs. The route may exist, but the *student-scoped* call the screen needs does not — so the app blocks rather than faking success:
 
 - **S1 Home** — No separate student contact/dial endpoint — the home screen has no student-scoped call to make beyond the already-wired card/vcard/notices; contact actions honest-block.
@@ -736,3 +738,56 @@ Probe student `3d233e58-05c3-42c0-92b2-0164a8fd4ecb` created with `fullName`+`do
 
 - Live browser walk of the round-3 UI on the real `:3100` build was not run this round (widget tests + live API probes only).
 - The demo campus Form-Settings `settings` nested document and the `PUT /school/forms/students` FLAT write contract were already live-probed in §14.1; this round re-confirmed the read (`GET /school/forms/students` → 200).
+
+## 17. Student app — prototype parity + real API wiring (2026-12-20)
+
+> Supersedes §8: the S1/S6/S7/S9/S10/S11/S12 "no endpoint" dialogs are gone for every section that HAS a student-reachable read. Source of truth: prototype `02_DESIGN/Mobile_Design/student_app_prototype.html` (SCREENS L1332, `screenStudent` L1922, `screenIdcard` L2050, `screenQrverify` L2072, `screenVcard` L2109, `screenReprint` L2143, `screenMore` L2204, `screenTimetable` L2523, `screenProfile` L2545, `screenDocuments` L2795, `screenBus` L2822, `social` L2876, `screenAttendance` L3178, `screenNotices` L3221). Endpoints resolved from `lib/api.dart` + the NestJS controllers, NEVER from the prototype's mock `api.js`.
+
+Live probe basis (`:3100`, real student token — `POST /api/v1/auth/login {schoolCode:'DEMO100', admissionNo:'DEMOADM001', password:'EdumidDemo@123'}` → 200 `role=student`): `/student/{profile,timetable,events,notices,documents,transport,school-extras,social-cards,attendance,reprints,id-card}`, `/school/notices`, `/school/profile`, `/notifications` all 200.
+
+| # | Prototype screen (anchor) | Built file:line | API (method → route) | Status |
+|---|---|---|---|---|
+| S1 | Home `screenStudent` L1922 | `student_screens.dart:108` | `studentProfile` GET /student/profile · `studentAttendance` GET /student/attendance · `studentNotices` GET /school/notices · `studentEvents` GET /student/events · `studentTransport` GET /student/transport · `studentTimetable` GET /student/timetable · `studentSocialCards` GET /student/social-cards | DONE (7 isolated reads; ID-status stepper asserts only stage 1 = card data exists) |
+| S2 | Digital ID `screenIdcard` L2050 | `student_live_screens.dart:24` | `studentIdCard` GET /student/id-card (design `template.name` + `card.background` band + `card.fields` + photo/QR) · `studentIdCardPdf` GET /student/id-card/pdf · `studentSchoolExtras` GET /student/school-extras (fee block, hidden when unconfigured) · `raiseCorrection` POST /corrections · `studentCorrections` | DONE |
+| S3 | QR Verify `screenQrverify` L2072 | `student_live_screens.dart:844` | `verify_url` / `verification_token` from GET /student/id-card → public GET /verify-card/:token | DONE |
+| S4 | vCard `screenVcard` L2109 | `student_live_screens.dart:960` | `studentVcard` GET /student/vcard (+ real .vcf download via `pdf_download_web.dart` pattern) | DONE |
+| S5 | Reprint `screenReprint` L2143 | `student_screens.dart:668` | `studentReprints` GET /student/reprints | DONE (read) · request POST = BLOCKED (no student reprint POST on the backend) |
+| S6 | More `screenMore` L2204 | `student_screens.dart:841` | `schoolProfile` GET /school/profile (real school + code) · `studentProfile` · `notifications`/`logout` · `AppThemeStore` (device-local theme, prototype copy) | DONE |
+| S7 | Attendance `screenAttendance` L3178 | `student_screens.dart:1074` | `studentAttendance` GET /student/attendance (date part of the ISO `attDate`) | DONE (read; no self-mark endpoint → read-only by design) |
+| S8 | Notices `screenNotices` L3221 | `student_notices_screen.dart:23` | `studentNotices` GET /school/notices · `studentMarkNoticeRead`/`studentMarkAllNoticesRead` · `fetchNoticeAssetBytes` | DONE |
+| S9 | Timetable `screenTimetable` L2523 | `student_screens.dart:1342` | `studentTimetable` GET /student/timetable (`class_timetable` rows) | DONE (honest-empty `no-timetable-rows` on demo data) |
+| S10 | Profile `screenProfile` L2545 | `student_screens.dart:1513` | `studentProfile` GET /student/profile (`profile` + `customFields`) | DONE (read; no student self-edit endpoint → edit honest-blocked) |
+| S11 | Documents `screenDocuments` L2795 | `student_screens.dart:1852` | `studentDocuments` GET /student/documents (+ real id-card PDF link) | DONE (read; no student upload endpoint) |
+| S12 | Bus `screenBus` L2822 | `student_screens.dart:2032` | `studentTransport` GET /student/transport | DONE (honest-empty `no-assignment`; no student location share) |
+| S13 | Social `social` L2876 | `student_screens.dart:2239` | `studentSocialCards` GET /student/social-cards | DONE (honest-empty `no-social-cards-table`) |
+| shell | `appbarFor` L2495 + NAV L1333 | `student_app.dart:36` | GET /school/profile (subtitle = real school), GET /student/profile (class/name/session), GET /notifications (bell) | DONE — the demo school name ("Green Valley") is gone from every subtitle |
+
+### 17.1 What changed in the code
+
+- `student_screens.dart`: the 3 unrouted mock copies (`StudentIdCardScreen`, `StudentQrVerifyScreen`, `StudentVcardScreen`) and the `_idCard` sample placeholder are DELETED; `DemoBanner` gone; the home's notices/events/transport/timetable/recognition/ID-status sections now read the live endpoints; hero = prototype `.hero-name` (`Hi, <first name>`) + `.hero-meta` chips (admission, session) + `ID Verified` only when the profile read succeeded; More's school row opens the REAL school (name + code) and the Theme switch drives `AppThemeStore` (device-local, as the prototype states).
+- `student_live_screens.dart`: the ID card is the prototype's `cardFront()/cardBack()` — design colour band (`card.background` #219b79 on the demo), template/design name, watermark, ED header + real school + school code, photo (real http asset, else **PHOTO MISSING**), the five printed values (blank → `—`), QR + Principal line, Front/Back segmented control, PDF/Share, fee block (only when the school configured it), the 8-stage journey strip + status history (honest: the stage feed needs card-events), and the signed-verification-link card.
+- `student_app.dart`: fetches `/school/profile` + `/student/profile` once and feeds every screen + app-bar subtitle with REAL values (`—` when a read fails). No `stu.*` demo value remains in the shell.
+- `lib/api.dart`: **no change** — every method already existed (`studentIdCard`, `studentIdCardPdf`, `studentSchoolExtras`, `studentProfile`, `studentAttendance`, `studentNotices`, `studentEvents`, `studentTransport`, `studentTimetable`, `studentDocuments`, `studentSocialCards`, `studentReprints`, `schoolProfile`, `raiseCorrection`, `studentCorrections`).
+
+### 17.2 Backend asks (routes the student role cannot reach — NOT faked)
+
+1. `GET /school/students/:id/card-events` → **403 `Missing permission: student.view`** for a student token. The per-card journey/status-history block therefore renders `—` + the named blocker. Ask: a student-reachable own-card event read (e.g. `GET /student/id-card/events`).
+2. `GET /school/students/:id/card-payload` → **403** for a student (same permission). The 28 Form-Settings `show:true` fields are therefore NOT readable by a student; the ID card renders the 5 fields the `/student/id-card` bundle carries. Ask: expose the own-card payload to the student role (read-only, own record only).
+3. No student reprint POST (only `GET /student/reprints`); the "New reprint request" CTA stays honest-blocked.
+4. `/student/profile` carries no `schoolName`/`schoolCode` (the shell uses `GET /school/profile`, which IS student-reachable) — no ask, recorded so nobody re-derives it.
+
+### 17.3 Tests / build
+
+- `flutter test test/student_parity_test.dart` → **7/7** (ID-card design band + PHOTO MISSING + blank→`—` + Back side; notices from API + honest empty; home aggregated reads + honest-empty reasons; **login flow** against a real loopback `POST /auth/login` asserting `schoolCode`/`admissionNo` in the body and `role=student` in the response)
+- `flutter test test/student_home_wiring_test.dart` → **2/2** (one assertion updated to the prototype's `Hi, <first name>` hero)
+- `flutter test test/student_att_reprint_wiring_test.dart` → **4/4**
+- `flutter test test/role_router_test.dart` → **3/3**
+- `flutter analyze` → **0 errors** (student lane: infos only)
+- Build `flutter build web --dart-define=API_BASE_URL=http://127.0.0.1:3100/api/v1` → `build/web/main.dart.js` **4,977,218 B · md5 `173d0a4b79f23761a62f329301820dad`**
+
+### 17.4 Still UNVERIFIED
+
+- No browser walk of the wired screens against the live `:3100` build this round (widget tests + live API probes only). UNVERIFIED: pixel comparison of the ID card band/photo against the prototype.
+- `flutter test test/principal_*.dart` was NOT re-run in this round (no principal file was touched; `flutter analyze` is 0 errors) — UNVERIFIED for the 211 baseline.
+- `PHOTO MISSING` is asserted from a `local://` placeholder; a real `https://` photo URL path is untested (the demo campus has no stored photo).
+

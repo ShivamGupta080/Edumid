@@ -93,8 +93,9 @@ void main() {
     // Both live reads fired.
     expect(api.calls, contains('studentProfile'));
     expect(api.calls, contains('studentAttendance'));
-    // Real hero identity from the endpoint, not the prototype sample.
-    expect(find.textContaining('Diya Realname'), findsWidgets);
+    // Real hero identity from the endpoint, not the prototype sample. The
+    // prototype's `.hero-name` is `Hi, <first name>` (student.name.split(' ')[0]).
+    expect(find.textContaining('Hi, Diya'), findsWidgets);
     expect(find.textContaining('Class 9-B'), findsWidgets);
     expect(find.textContaining('9B-07'), findsWidgets);
     expect(find.textContaining('Aarav'), findsNothing);

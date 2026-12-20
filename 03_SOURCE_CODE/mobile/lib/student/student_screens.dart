@@ -1,18 +1,22 @@
 /// Student role screens — ported from the approved Student mobile prototype
 /// (`02_DESIGN/Mobile_Design/student_app_prototype.html`).
 ///
-/// DEMO/SAMPLE DATA ONLY — these screens have no backend wired. The login /
-/// OTP security flow stays server-side and is intentionally not ported here.
-/// Sample data mirrors the prototype's design mocks (see `student_data.dart`);
-/// per-student fields mirror the prototype's demo student.
+/// Every section reads a REAL student-scoped endpoint (probed live with a
+/// student token on 2026-12-20): /student/profile, /student/attendance,
+/// /student/timetable, /school/notices, /student/events, /student/documents,
+/// /student/transport, /student/school-extras, /student/social-cards,
+/// /student/reprints. A section the backend genuinely does not have renders its
+/// honest empty reason (`no-events-table`, `no-timetable-rows`, …) — never
+/// sample rows. `student_data.dart` is kept only for the prototype's static
+/// LABELS (e.g. the ID-card status stage names), never for values.
 library;
 
 import 'package:flutter/material.dart';
 
 
 import '../api.dart';
+import '../app_theme_store.dart';
 import 'student_data.dart';
-import '../vendor/vendor_theme.dart' show DemoBanner;
 
 /// Honest empty marker (C28): a field the endpoint does not return renders `—`.
 const String _empty = '\u2014';
@@ -97,78 +101,6 @@ Widget _honestEmpty(BuildContext context, String title, String detail,
   );
 }
 
-/// Card-shaped ID card placeholder (front/back toggle shown as two blocks).
-Widget _idCard(BuildContext context) {
-  final scheme = Theme.of(context).colorScheme;
-  return Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [scheme.primary, scheme.tertiary],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: scheme.onPrimary,
-              child: Icon(Icons.person, color: scheme.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(stu.name,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold)),
-                  Text('${stu.className} · Roll ${stu.roll}',
-                      style: const TextStyle(color: Colors.white70)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text('Admission ${stu.admission} · Blood ${stu.blood}',
-            style: const TextStyle(color: Colors.white)),
-        Text('Valid till ${stu.validTill}',
-            style: const TextStyle(color: Colors.white70, fontSize: 12)),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            // QR placeholder — real signed QR replaces this when the API lands.
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.qr_code_2, size: 52, color: Colors.black),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Signed QR token (demo)\n${stu.qrToken}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
 // ---------------------------------------------------------------------------
 // HOME
 // ---------------------------------------------------------------------------
@@ -194,6 +126,13 @@ class StudentHomeScreen extends StatefulWidget {
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _attendance = const [];
+  List<Map<String, dynamic>> _notices = const [];
+  List<Map<String, dynamic>> _events = const [];
+  Map<String, dynamic>? _transport;
+  String? _transportReason;
+  List<Map<String, dynamic>> _timetable = const [];
+  String? _timetableReason;
+  int _socialCards = 0;
   bool _loading = true;
 
   @override
@@ -202,32 +141,93 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     _load();
   }
 
+  /// The prototype's home aggregates SEVEN real reads (hero identity, ID-card
+  /// status, attendance, notices, events, recognition, transport, today's
+  /// timetable). Each read is isolated: one failure renders its own honest
+  /// empty and never blanks the rest of the screen.
   Future<void> _load() async {
-    // Two independent reads; one failing must not blank the other (skill rule:
-    // a home that aggregates several reads fetches each in its own try/catch).
     Map<String, dynamic>? profile;
     List<Map<String, dynamic>> attendance = const [];
+    List<Map<String, dynamic>> notices = const [];
+    List<Map<String, dynamic>> events = const [];
+    Map<String, dynamic>? transport;
+    String? transportReason;
+    List<Map<String, dynamic>> timetable = const [];
+    String? timetableReason;
+    var socialCards = 0;
+
     try {
       profile = await widget.api.studentProfile();
     } catch (_) {
       profile = null;
     }
     try {
-      final b = await widget.api.studentAttendance();
-      final d = b['data'];
-      if (d is List) {
-        attendance =
-            d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
+      attendance = _rows((await widget.api.studentAttendance())['data']);
     } catch (_) {
       attendance = const [];
     }
+    try {
+      notices = _rows((await widget.api.studentNotices()));
+    } catch (_) {
+      notices = const [];
+    }
+    try {
+      events = _rows((await widget.api.studentEvents())['data']);
+    } catch (_) {
+      events = const [];
+    }
+    try {
+      final b = await widget.api.studentTransport();
+      final d = b['data'];
+      transport = d is Map ? Map<String, dynamic>.from(d) : null;
+      final m = b['meta'];
+      if (m is Map && m['reason'] != null) transportReason = '${m['reason']}';
+    } catch (_) {
+      transport = null;
+    }
+    try {
+      final b = await widget.api.studentTimetable();
+      timetable = _rows(b['data']);
+      final m = b['meta'];
+      if (m is Map && m['reason'] != null) timetableReason = '${m['reason']}';
+    } catch (_) {
+      timetable = const [];
+    }
+    try {
+      socialCards = _rows((await widget.api.studentSocialCards())['data']).length;
+    } catch (_) {
+      socialCards = 0;
+    }
+
     if (!mounted) return;
     setState(() {
       _profile = profile;
       _attendance = attendance;
+      _notices = notices;
+      _events = events;
+      _transport = transport;
+      _transportReason = transportReason;
+      _timetable = timetable;
+      _timetableReason = timetableReason;
+      _socialCards = socialCards;
       _loading = false;
     });
+  }
+
+  static List<Map<String, dynamic>> _rows(Object? d) => d is List
+      ? d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+      : const [];
+
+  /// The prototype's ID-card status flow. A student token cannot read the
+  /// per-card event feed (`GET /school/students/:id/card-events` → 403
+  /// student.view), so the flow is derived from what the student CAN read:
+  /// a returned card bundle proves the card data + design exist. Later stages
+  /// stay unasserted — never invented.
+  bool get _cardExists => _profile != null;
+
+  String get _idStatus {
+    if (_profile == null) return _empty;
+    return 'Card data ready';
   }
 
   // Live hero identity — real endpoint value or the honest em-dash (C28).
@@ -243,7 +243,22 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
   String get _roll {
     final r = _profile?['rollNo'];
-    return (r is String && r.trim().isNotEmpty) ? r : '\u2014';
+    final s = r is String ? r.trim() : '${r ?? ''}'.trim();
+    return s.isEmpty || s == 'null' ? '\u2014' : s;
+  }
+
+  String get _admission {
+    final a = _profile?['admissionNo'];
+    return (a is String && a.trim().isNotEmpty) ? a : '\u2014';
+  }
+
+  String get _session {
+    final p = _profile?['profile'];
+    if (p is Map) {
+      final s = p['session'];
+      if (s is String && s.trim().isNotEmpty) return s;
+    }
+    return '\u2014';
   }
 
   // Live attendance summary — DERIVED from the fetched rows (never hardcoded).
@@ -273,12 +288,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        DemoBanner(
-            message: _profile != null
-                ? 'Live identity + attendance (GET /student/profile, '
-                    '/student/attendance)'
-                : 'Live attendance where available; identity unavailable'),
-        // Hero
+        // Hero (prototype `.id-hero`)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -290,7 +300,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               CircleAvatar(
                 radius: 26,
                 backgroundColor: scheme.primary,
-                child: Text(_name.substring(0, 1),
+                child: Text(_name == '\u2014' ? '?' : _name.substring(0, 1),
                     style: TextStyle(
                         color: scheme.onPrimary,
                         fontSize: 20,
@@ -301,12 +311,18 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Hi, $_name',
+                    Text('Hi, ${_name.split(' ').first}',
                         style: theme.textTheme.headlineSmall),
                     Text('$_className · Roll $_roll',
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 6),
-                    _pill(context, 'ID Verified'),
+                    // `.hero-meta` chips: admission no + session (real reads).
+                    Wrap(spacing: 6, runSpacing: 4, children: [
+                      _metaChip(context, Icons.badge_outlined, _admission),
+                      _metaChip(context, Icons.calendar_today_outlined, _session),
+                    ]),
+                    const SizedBox(height: 6),
+                    _pill(context, _profile == null ? _empty : 'ID Verified'),
                   ],
                 ),
               ),
@@ -325,7 +341,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('ID Card Status', style: theme.textTheme.titleSmall),
-                    _pill(context, stu.idStatus),
+                    _pill(context, _idStatus,
+                        fg: _cardExists ? null : scheme.outline),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -335,10 +352,16 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       Expanded(
                         child: Column(
                           children: [
+                            // Only the FIRST stage is asserted: a returned
+                            // student profile proves the card data exists. The
+                            // later stages live behind card-events (403 for a
+                            // student token) and stay unasserted — never faked.
                             Icon(
-                              i <= 2 ? Icons.check_circle : Icons.circle_outlined,
+                              i == 0 && _cardExists
+                                  ? Icons.check_circle
+                                  : Icons.circle_outlined,
                               size: 18,
-                              color: i <= 2
+                              color: i == 0 && _cardExists
                                   ? scheme.primary
                                   : scheme.outlineVariant,
                             ),
@@ -351,6 +374,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                Text(
+                    'Stage feed needs GET /school/students/:id/card-events, '
+                    'which answers 403 for a student account (student.view) — '
+                    'later stages render as — until the backend exposes it.',
+                    style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -444,78 +473,158 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             ),
           ),
         ),
-        // Notices preview
+        // Notices preview (GET /school/notices — the caller's own notices)
         _sectionTitle(context, 'Notices'),
         Card(
           child: Column(
             children: [
-              for (final n in notices.take(3))
+              if (_notices.isEmpty)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.campaign),
-                  title: Text(n.title),
-                  subtitle: Text(n.time),
-                  onTap: () => onNav?.call('notices'),
-                ),
+                  leading: const Icon(Icons.inbox_outlined),
+                  title: const Text('No notices'),
+                  subtitle: const Text('\u2014'),
+                )
+              else
+                for (final n in _notices.take(3))
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.campaign),
+                    title: Text('${n['title'] ?? _empty}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                        '${_datePart(n['createdAt'])} · ${n['targetScope'] ?? _empty}'),
+                    onTap: () => onNav?.call('notices'),
+                  ),
+              ListTile(
+                dense: true,
+                title: const Text('See all'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => onNav?.call('notices'),
+              ),
             ],
           ),
         ),
-        // Upcoming events
+        // Upcoming events (GET /student/events — honest-empty: no events table)
         _sectionTitle(context, 'Upcoming events'),
         Card(
           child: Column(
             children: [
-              for (final e in events)
-                ListTile(
+              if (_events.isEmpty)
+                const ListTile(
                   dense: true,
-                  leading: const Icon(Icons.event),
-                  title: Text(e.title),
-                  subtitle: Text('${e.date} · ${e.tag}'),
-                ),
+                  leading: Icon(Icons.event_outlined),
+                  title: Text('No events'),
+                  subtitle: Text('no-events-table'),
+                )
+              else
+                for (final e in _events)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.event),
+                    title: Text('${e['title'] ?? _empty}'),
+                    subtitle: Text(
+                        '${_datePart(e['date'] ?? e['startsAt'])} · ${e['tag'] ?? _empty}'),
+                  ),
             ],
           ),
         ),
-        // Transport
+        // Recognition (GET /student/social-cards — honest-empty today)
+        Card(
+          child: InkWell(
+            onTap: () => onNav?.call('social'),
+            child: ListTile(
+              leading: Icon(Icons.star_outline, color: scheme.primary),
+              title: Text('$_socialCards',
+                  style: theme.textTheme.headlineSmall),
+              subtitle: const Text('My achievements'),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+        ),
+        // Transport (GET /student/transport)
         _sectionTitle(context, 'Transport'),
         Card(
           child: InkWell(
             onTap: () => onNav?.call('bus'),
             child: ListTile(
               leading: Icon(Icons.directions_bus, color: scheme.primary),
-              title: const Text('Route 3 · Green Valley'),
-              subtitle:
-                  const Text('GVPS-07 · MG Road (Stop 12) · pickup 07:15 AM'),
-              trailing: _pill(context, 'Live', dot: true),
+              title: Text(_transport == null
+                  ? _empty
+                  : '${_transport!['route'] ?? _transport!['routeName'] ?? _empty}'),
+              subtitle: Text(_transport == null
+                  ? (_transportReason ?? 'no-assignment')
+                  : '${_transport!['busNo'] ?? _transport!['vehicleNo'] ?? _empty} · '
+                      '${_transport!['stop'] ?? _transport!['stopName'] ?? _empty} · '
+                      'pickup ${_transport!['pickupTime'] ?? _empty}'),
+              trailing: _transport == null
+                  ? null
+                  : _pill(context, 'Live', dot: true),
             ),
           ),
         ),
-        // Today's timetable
+        // Today's timetable (GET /student/timetable — real class_timetable rows)
         _sectionTitle(context, 'Today’s timetable'),
         Card(
           child: Column(
             children: [
-              for (final p in timetable['Mon']!.take(4))
+              if (_timetable.isEmpty)
                 ListTile(
                   dense: true,
-                  leading: Text('P${p.no}', style: theme.textTheme.titleSmall),
-                  title: Text(p.subj),
-                  subtitle: Text('${p.start} · ${p.teacher}'),
-                  onTap: () => onNav?.call('timetable'),
-                ),
+                  leading: const Icon(Icons.schedule),
+                  title: const Text('No periods'),
+                  subtitle: Text(_timetableReason ?? 'no-timetable-rows'),
+                )
+              else
+                for (final p in _timetable.take(4))
+                  ListTile(
+                    dense: true,
+                    leading: Text('P${p['period'] ?? _empty}',
+                        style: theme.textTheme.titleSmall),
+                    title: Text('${p['subject'] ?? _empty}'),
+                    subtitle: Text(
+                        '${p['startTime'] ?? _empty} · ${p['teacherName'] ?? _empty}'),
+                    onTap: () => onNav?.call('timetable'),
+                  ),
               ListTile(
                 dense: true,
                 title: Text('View full timetable '
-                    '(${timetable['Mon']!.length} periods)'),
+                    '(${_timetable.length} periods)'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => onNav?.call('timetable'),
               ),
             ],
           ),
         ),
-        Text('Campus · ${schoolName} (demo)',
+        Text('Campus · $schoolName',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall),
       ],
+    );
+  }
+
+  /// `2026-12-16T18:30:00.000Z` → `2026-12-16` (backend note: date columns come
+  /// back as ISO timestamps — use the date part only).
+  static String _datePart(Object? v) {
+    final s = '${v ?? ''}';
+    if (s.length >= 10 && s.contains('-')) return s.substring(0, 10);
+    return s.isEmpty ? '\u2014' : s;
+  }
+
+  /// Prototype `.hm-chip` — one small icon + value chip in the hero.
+  Widget _metaChip(BuildContext context, IconData icon, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 13, color: scheme.primary),
+        const SizedBox(width: 4),
+        Text(value, style: Theme.of(context).textTheme.labelSmall),
+      ]),
     );
   }
 }
@@ -548,301 +657,6 @@ class _Quick extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// ID CARD
-// ---------------------------------------------------------------------------
-
-class StudentIdCardScreen extends StatelessWidget {
-  const StudentIdCardScreen({super.key, required this.schoolName,
-      this.onBlocked});
-  final String schoolName;
-
-  /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
-  /// action has no confirmed endpoint/permission. Null keeps the body view-only.
-  final void Function(String title, String reason)? onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Text('Digital ID Card', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(
-          'Front and back of your identity card. The PDF is watermarked for '
-          'verification; the QR is a signed, time-limited token.',
-          style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 14),
-        _idCard(context),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonal(
-                onPressed: () => onBlocked?.call('ID-card PDF',
-                    'The watermarked Digital Copy PDF comes from the LIVE '
-                    'GET /api/student/id-card/pdf endpoint (rendered on the ID '
-                    'Card tab). This demo copy is not downloaded.'),
-                child: const Text('PDF (demo)'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => onBlocked?.call('Share signed link',
-                    'Sharing uses the signed, time-limited token minted by '
-                    'GET /api/student/id-card (verification_token). This demo '
-                    'has no token, so sharing is honest-blocked.'),
-                child: const Text('Share (demo)'),
-              ),
-            ),
-          ],
-        ),
-        _sectionTitle(context, 'Pay Fees Online'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.qr_code, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Text('School-configurable UPI (demo)',
-                        style: theme.textTheme.titleSmall),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Center(
-                  child: SizedBox(
-                    width: 140,
-                    height: 140,
-                    child: Icon(Icons.qr_code_2, size: 140),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Center(child: Text('Amount: 2500 · gvps@upi (demo)')),
-              ],
-            ),
-          ),
-        ),
-        _sectionTitle(context, 'Signed verification link'),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.shield, color: scheme.primary),
-            title: Text('Valid until ${stu.validTill}'),
-            subtitle: const Text('Expires after viewing (demo)'),
-            trailing: const Icon(Icons.share),
-          ),
-        ),
-        Text('Issued by ${schoolName} (demo)',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// QR VERIFY
-// ---------------------------------------------------------------------------
-
-class StudentQrVerifyScreen extends StatelessWidget {
-  const StudentQrVerifyScreen({super.key, required this.schoolName,
-      this.onBlocked});
-  final String schoolName;
-
-  /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
-  /// action has no confirmed endpoint/permission. Null keeps the body view-only.
-  final void Function(String title, String reason)? onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Icon(Icons.verified, size: 48, color: scheme.primary),
-                const SizedBox(height: 8),
-                Text('Identity Verified', style: theme.textTheme.titleLarge),
-                Text('Signed token is valid and not revoked',
-                    style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 10),
-                _pill(context, 'Enrolled · Active', dot: true),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                      child: Icon(Icons.person, size: 36, color: scheme.primary),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(stu.name, style: theme.textTheme.titleLarge),
-                          Text(stu.className, style: theme.textTheme.bodyMedium),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _kvRow(context, 'Enrolment status', 'Verified'),
-                _kvRow(context, 'Admission number', stu.admission),
-                _kvRow(context, 'Academic year', stu.session),
-                _kvRow(context, 'Valid until', stu.validTill),
-                _kvRow(context, 'Issued by', schoolName),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.info, color: scheme.primary),
-            title: const Text('Public, read-only page'),
-            subtitle: const Text(
-                'Shows only approved fields. The token is HMAC-signed, expires '
-                'after viewing and is rate-limited on the server.'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonal(
-                onPressed: () => onBlocked?.call('Copy verification link',
-                    'The verification link needs a signed token from the LIVE '
-                    'GET /api/student/id-card endpoint (verify_url). This demo '
-                    'token is a design mock, so there is nothing real to copy.'),
-                child: const Text('Copy link (demo)'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => onBlocked?.call('Share verification link',
-                    'The shareable link needs a signed, time-limited token from '
-                    'the LIVE GET /api/student/id-card endpoint (verify_url). '
-                    'This demo token is a design mock, so there is nothing real '
-                    'to share.'),
-                child: const Text('Share (demo)'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text('· GET /api/verify-card/:token — signed, single-use token (demo)',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// vCARD
-// ---------------------------------------------------------------------------
-
-class StudentVcardScreen extends StatelessWidget {
-  const StudentVcardScreen({super.key, required this.schoolName,
-      this.onBlocked});
-  final String schoolName;
-
-  /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
-  /// action has no confirmed endpoint/permission. Null keeps the body view-only.
-  final void Function(String title, String reason)? onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Text('vCard Contact', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(
-          'Download your contact card (.vcf) to save the institution and '
-          'emergency details to any phone.',
-          style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.contact_page, color: scheme.primary),
-            title: Text(stu.name),
-            subtitle: Text('Student · ${schoolName}'),
-          ),
-        ),
-        _sectionTitle(context, 'Details'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                _kvRow(context, 'Full name', stu.name),
-                _kvRow(context, 'Institution', schoolName),
-                _kvRow(context, 'Class & section', stu.className),
-                _kvRow(context, 'Admission no.', stu.admission),
-                _kvRow(context, 'Emergency helpline', '1800-XXX-XXXX'),
-                _kvRow(context, 'School office', '+91 98765 43210'),
-                _kvRow(context, 'Blood group', stu.blood),
-                _kvRow(context, 'Valid till', stu.validTill),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.warning, color: scheme.error),
-            title: const Text('Privacy note'),
-            subtitle: const Text(
-                'Parent phone and national ID are excluded from the vCard until '
-                'privacy review approves them.'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonal(
-                onPressed: () => onBlocked?.call('Download .vcf',
-                    'The .vcf contact card is downloaded from the LIVE '
-                    'GET /api/student/vcard endpoint (rendered on the vCard '
-                    'screen). This demo body is design sample data only.'),
-                child: const Text('.vcf (demo)'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => onBlocked?.call('Share vCard',
-                    'Sharing uses the .vcf downloaded from the LIVE '
-                    'GET /api/student/vcard endpoint (rendered on the vCard '
-                    'screen). This demo body is design sample data only.'),
-                child: const Text('Share (demo)'),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -949,10 +763,6 @@ class _StudentReprintScreenState extends State<StudentReprintScreen> {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        DemoBanner(
-            message: _rows.isNotEmpty
-                ? 'Live reprints (GET /student/reprints) — ${_rows.length} request(s)'
-                : 'No reprint requests for your ID yet ($empty)'),
         Row(
           children: [
             Expanded(
@@ -1032,11 +842,18 @@ class StudentMoreScreen extends StatelessWidget {
   const StudentMoreScreen(
       {super.key,
       required this.schoolName,
+      this.schoolCode = '\u2014',
+      this.studentName = '\u2014',
       this.onBlocked,
       this.onNav,
       this.onSignOut,
       this.onNotificationPrefs});
   final String schoolName;
+
+  /// Real school code + student name from `GET /school/profile` and
+  /// `GET /student/profile` (fed by the app shell); `—` when unavailable.
+  final String schoolCode;
+  final String studentName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
   /// action has no confirmed endpoint/permission. Null keeps the body view-only.
@@ -1074,10 +891,11 @@ class StudentMoreScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(stu.name, style: theme.textTheme.titleMedium),
+                      Text(studentName, style: theme.textTheme.titleMedium),
                       Text(schoolName, style: theme.textTheme.bodySmall),
                       const SizedBox(height: 4),
-                      _pill(context, 'ID Verified'),
+                      _pill(context,
+                          studentName == '\u2014' ? '\u2014' : 'ID Verified'),
                     ],
                   ),
                 ),
@@ -1156,14 +974,18 @@ class StudentMoreScreen extends StatelessWidget {
                 title: const Text('Notifications'),
                 subtitle: const Text('Channels sync through PUT /api/auth/profile'),
               ),
-              SwitchListTile(
-                value: false,
-                onChanged: (_) => onBlocked?.call('Theme',
-                    'Theme is a device-local preference in the prototype; no '
-                    'confirmed endpoint persists it for the student role, so it '
-                    'is left view-only rather than faking a saved setting.'),
-                title: const Text('Theme'),
-                subtitle: const Text('Light · Material You'),
+              // Device-local preference (prototype persists it on the device,
+              // not the school account) — the switch really re-themes the app.
+              ValueListenableBuilder<ThemeMode>(
+                valueListenable: AppThemeStore.mode,
+                builder: (context, mode, _) => SwitchListTile(
+                  value: mode == ThemeMode.dark,
+                  onChanged: (v) => AppThemeStore.setDark(v),
+                  title: const Text('Theme'),
+                  subtitle: Text(mode == ThemeMode.dark
+                      ? 'Dark · Material You'
+                      : 'Light · Material You'),
+                ),
               ),
               SwitchListTile(
                 value: false,
@@ -1190,14 +1012,27 @@ class StudentMoreScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.school),
                 title: const Text('School information'),
-                subtitle: Text('${stu.schoolCode} · ${schoolName} (demo)'),
+                subtitle: Text('$schoolCode · $schoolName'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => onBlocked?.call('School information',
-                    'The school row behind this screen is read through the '
-                    'client-scoped GET /school/overview, which a student token '
-                    'does not carry a confirmed permission for (the notices '
-                    'route is the one student-reachable school read). The '
-                    'details shown are the prototype design sample.'),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('School information'),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _PfRow(k: 'School', v: schoolName),
+                        _PfRow(k: 'School code', v: schoolCode),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close')),
+                    ],
+                  ),
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.shield),
@@ -1221,9 +1056,9 @@ class StudentMoreScreen extends StatelessWidget {
           ),
           onPressed: onSignOut == null
               ? () => onBlocked?.call('Log out',
-                  'Sign-out is wired to the LIVE POST /auth/logout endpoint on '
-                  'the More tab of the app shell. This demo body is design '
-                  'sample data.')
+                  'Sign-out is wired to the LIVE POST /auth/logout endpoint, '
+                  'which the app shell passes in. This body has no session '
+                  'handle, so nothing is faked.')
               : () => onSignOut!(),
           child: const Text('Log out'),
         ),
@@ -1325,10 +1160,6 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        DemoBanner(
-            message: _rows.isNotEmpty
-                ? 'Live attendance (GET /student/attendance) — ${_rows.length} marks'
-                : 'No attendance marks recorded yet ($empty)'),
         Row(
           children: [
             Expanded(
