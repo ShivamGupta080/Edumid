@@ -175,7 +175,7 @@ void main() {
     await boot(tester, api);
 
     final reasons = {
-      'Trip': 'trip lifecycle is not persisted',
+      'Trip': 'POST /transport/trips/start',
       'Students': 'student-roster',
       'Incident': 'incident-submission endpoint',
       'Social': 'recognition/share endpoint',

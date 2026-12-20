@@ -88,6 +88,11 @@ dependencies:
   device_info_plus: ^11.3.0
   battery_plus: 6.1.0
   connectivity_plus: 6.0.5
+  # GPS stream for the LIVE driver trip. PINNED to 13.x: geolocator_android 5.x
+  # (pulled by geolocator 14) calls `Color.toARGB32`, which only exists on
+  # Flutter 3.27+ — this project builds on Flutter 3.24.5.
+  geolocator: ^13.0.2
+  flutter_foreground_task: ^9.2.2
 
 dev_dependencies:
   flutter_test:

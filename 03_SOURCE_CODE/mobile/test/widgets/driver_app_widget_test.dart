@@ -68,8 +68,10 @@ void main() {
     await tester.pumpWidget(_wrap(_DriverLiveFakeApi()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Live driver row (GET /transport/driver/me) — your route, '
-        'vehicle and status. GPS movement stays B3-blocked.'), findsOneWidget);
+    expect(
+        find.text('Live driver row (GET /transport/driver/me) + live trip '
+            '(POST /transport/trips/start · /transport/locations).'),
+        findsOneWidget);
     // hero card = real name + code
     expect(find.text('Suresh Kumar'), findsOneWidget);
     // trip band shows the real route + vehicle (not sample data)
@@ -89,7 +91,8 @@ void main() {
 
     // the honest sample-data banner stays; no fabricated route shown
     expect(
-        find.text('Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        find.text('Sample route/vehicle — GET /transport/driver/me returned no '
+            'linked driver row for this login (admin must bind it).'),
         findsWidgets);
   });
 }

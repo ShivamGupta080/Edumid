@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../principal/principal_widgets.dart';
 import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'driver_data.dart';
+import 'driver_live_map.dart';
+import 'trip/trip_state.dart';
 
 /// EdumID Driver screens — a faithful Flutter port of the prototype
 /// `driver_app_prototype.html` screens (D_screenHome / Route / Trip / Students /
@@ -13,16 +16,16 @@ import 'driver_data.dart';
 /// copy EXACTLY.
 ///
 /// Honest-block discipline (R-1/R-2): any control whose backend endpoint or
-/// permission is NOT confirmed — LIVE GPS movement (B3: no legal/privacy
-/// approval), pickup/drop persistence, incident submit, profile send/print,
-/// social share — calls [onBlocked] ([showBlockedDialog]) naming the missing
-/// endpoint/rule. Nothing is faked as a success, no button is a dead end, and
-/// no GPS movement is simulated.
+/// permission is NOT confirmed — trip pause/resume, pickup/drop persistence,
+/// incident submit, profile send/print, social share, one-tap guardian call —
+/// calls [onBlocked] ([showBlockedDialog]) naming the missing endpoint/rule.
+/// Nothing is faked as a success, no button is a dead end, and no GPS movement
+/// is simulated.
 ///
-/// The only LIVE wires are the user-scoped notification routes (GET
-/// /notifications + POST /notifications/:id/read — auth-only, any authenticated
-/// role → OWN rows) and sign-out (POST /auth/logout), which the guard confirms
-/// for the driver role.
+/// LIVE now (owner request 2026-12-21): the driver's own trip lifecycle
+/// (POST /transport/trips/start → POST /transport/locations every 15 s via a
+/// foreground service → POST /transport/trips/:id/end), the own registry row
+/// (GET /transport/driver/me) and the user-scoped notifications.
 
 /// Signature of the honest blocked-state callback (title + reason).
 typedef DriverBlocked = void Function(String title, String reason);
@@ -31,40 +34,9 @@ typedef DriverBlocked = void Function(String title, String reason);
 // Shared bits
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The prototype's `.dr-gps` chip. Tapping it honest-blocks: LIVE GPS movement
-/// is B3-blocked (no legal/privacy approval), so the "Active" status is a design
-/// preview, never a live fix.
-class DriverGpsChip extends StatelessWidget {
-  const DriverGpsChip({super.key, required this.onBlocked});
-  final DriverBlocked onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final on = DriverData.gpsStatus == 'Active';
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: () => onBlocked(
-          'Live GPS movement',
-          'Live GPS tracking / movement is BLOCKED (B3) — no legal/privacy '
-              'approval yet. The GPS device status shown here is a design '
-              'preview (C75); no live location is read or reported.'),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: on ? cs.secondaryContainer : cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.gps_fixed, size: 14, color: cs.onSecondaryContainer),
-          const SizedBox(width: 5),
-          Text(on ? 'GPS preview (B3)' : 'GPS inactive',
-              style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer)),
-        ]),
-      ),
-    );
-  }
-}
+/// The prototype's `.dr-gps` chip (D_gpsChip) — now a REAL indicator, defined in
+/// `driver_live_map.dart` as [DriverGpsStatusChip]: the dot pulses only while
+/// device fixes are actually arriving.
 
 /// The prototype's `.dr-pill` trip-status pill (D_tripPill).
 Widget driverTripPill(String status) => switch (status) {
@@ -74,19 +46,13 @@ Widget driverTripPill(String status) => switch (status) {
       _ => StatusChip('Not Started', tone: PillTone.neutral, icon: Icons.schedule, dot: true),
     };
 
-/// The prototype's `.b3` "design preview" info banner (route map / GPS device).
-Widget _previewBanner(String text) => PrBanner(
-      icon: Icons.info_outline,
-      child: Text(text),
-    );
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Home (spec A) — D_screenHome
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverHomeScreen extends StatelessWidget {
   const DriverHomeScreen({
     super.key,
-    required this.tripStatus,
+    this.trip = const DriverTripView(),
     required this.unread,
     required this.notes,
     this.driver,
@@ -94,9 +60,11 @@ class DriverHomeScreen extends StatelessWidget {
     required this.onNav,
     required this.onTrip,
     required this.onBlocked,
+    required this.onRetry,
+    required this.onRetryWrites,
   });
 
-  final String tripStatus;
+  final DriverTripView trip;
   final int unread;
   final List<Map<String, dynamic>> notes;
   final Map<String, dynamic>? driver;
@@ -104,25 +72,28 @@ class DriverHomeScreen extends StatelessWidget {
   final void Function(String id) onNav;
   final void Function(String action) onTrip;
   final DriverBlocked onBlocked;
+  final VoidCallback onRetry;
+  final VoidCallback onRetryWrites;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final s = tripStatus;
+    final s = trip.statusLabel;
     final d = driver;
     final live = driverLoaded && d != null;
-    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
-    final vehicleNo = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
+    final routeName = trip.route ?? (live ? '${d['route'] ?? ''}' : DriverData.routeName);
+    final vehicleNo = trip.vehicle ?? (live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         if (live)
           const DemoBanner(
-              message: 'Live driver row (GET /transport/driver/me) — your route, '
-                  'vehicle and status. GPS movement stays B3-blocked.')
+              message: 'Live driver row (GET /transport/driver/me) + live trip '
+                  '(POST /transport/trips/start · /transport/locations).')
         else
           const DemoBanner(
-              message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+              message: 'Sample route/vehicle — GET /transport/driver/me returned no '
+                  'linked driver row for this login (admin must bind it).'),
         HeroCard(
           name: live ? '${d['name'] ?? ''}' : DriverData.driverFirst,
           subtitle: live
@@ -140,15 +111,40 @@ class DriverHomeScreen extends StatelessWidget {
               const Icon(Icons.schedule, size: 18),
               const SizedBox(width: 8),
               const Expanded(child: Text("Today's trip", style: TextStyle(fontWeight: FontWeight.w600))),
-              DriverGpsChip(onBlocked: onBlocked),
+              DriverGpsStatusChip(
+                ok: trip.gpsOk,
+                supported: trip.supported,
+                onTap: () => onNav('route'),
+              ),
             ]),
             const SizedBox(height: 12),
             PrKvTable(rows: [
               MapEntry('Route', routeName),
               MapEntry('Type', '${DriverData.tripType} · ${DriverData.tripDate}'),
               MapEntry('Vehicle', vehicleNo),
+              MapEntry('Trip ID', trip.tripId ?? '—'),
+              MapEntry('Start', trip.startTime),
             ]),
           ],
+        ),
+        const SizedBox(height: 14),
+        DriverGpsReadout(
+          speedKmh: trip.speedKmh,
+          gpsOk: trip.gpsOk,
+          sent: trip.sent,
+          queued: trip.queued,
+          statusText: trip.statusText,
+          blockedCode: trip.blockedCode,
+          onRetryWrites: onRetryWrites,
+        ),
+        const SizedBox(height: 14),
+        DriverLiveMapCard(
+          trail: trip.trail,
+          last: trip.lastFix,
+          supported: trip.supported,
+          statusText: trip.statusText,
+          height: 200,
+          onRetry: onRetry,
         ),
         const SizedBox(height: 14),
         // Stat taps (goto-route / goto-students / goto-notifications)
@@ -315,11 +311,19 @@ class DriverHomeScreen extends StatelessWidget {
 // Route (spec D) — D_screenRoute
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverRouteScreen extends StatelessWidget {
-  const DriverRouteScreen(
-      {super.key, this.driver, this.driverLoaded = false, required this.onBlocked});
+  const DriverRouteScreen({
+    super.key,
+    this.driver,
+    this.driverLoaded = false,
+    this.trip = const DriverTripView(),
+    required this.onBlocked,
+    required this.onRetry,
+  });
   final Map<String, dynamic>? driver;
   final bool driverLoaded;
+  final DriverTripView trip;
   final DriverBlocked onBlocked;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -333,9 +337,11 @@ class DriverRouteScreen extends StatelessWidget {
         if (live)
           const DemoBanner(
               message: 'Live driver row (GET /transport/driver/me) — assigned '
-                  'route/vehicle. GPS route map stays a B3-blocked preview.')
+                  'route/vehicle. The map below is your own live trip trail.')
         else
-          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+          const DemoBanner(
+              message: 'Sample route — GET /transport/driver/me returned no linked '
+                  'driver row for this login (admin must bind it).'),
         SectionHead('Route', marginTop: 0, trailing: StatusChip(DriverData.routeStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text(
@@ -358,17 +364,26 @@ class DriverRouteScreen extends StatelessWidget {
         ),
         SectionHead(
           'Route map',
-          trailing: PrActionChip('Live GPS (Phase 2)', icon: Icons.map, onTap: () => onBlocked(
-              'Live GPS route map',
-              'Live GPS tracking / movement is BLOCKED (B3) — no legal/privacy '
-                  'approval yet (C75). The route map below is a static design '
-                  'preview; no live bus position is read or rendered.')),
+          trailing: DriverGpsStatusChip(ok: trip.gpsOk, supported: trip.supported),
         ),
-        _previewBanner(
-            'Live GPS tracking and route telemetry are a Phase 2 expansion '
-            'capability (C75). The map preview is static — no live movement.'),
+        const SizedBox(height: 8),
+        DriverGpsReadout(
+          speedKmh: trip.speedKmh,
+          gpsOk: trip.gpsOk,
+          sent: trip.sent,
+          queued: trip.queued,
+          statusText: trip.statusText,
+          blockedCode: trip.blockedCode,
+        ),
         const SizedBox(height: 10),
-        _routeMap(context),
+        DriverLiveMapCard(
+          trail: trip.trail,
+          last: trip.lastFix,
+          supported: trip.supported,
+          statusText: trip.statusText,
+          height: 240,
+          onRetry: onRetry,
+        ),
         SectionHead('Route stops'),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -377,22 +392,6 @@ class DriverRouteScreen extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _routeMap(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      height: 180,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: CustomPaint(
-        painter: _RouteMapPainter(cs),
-        size: Size.infinite,
-      ),
     );
   }
 
@@ -433,81 +432,40 @@ class DriverRouteScreen extends StatelessWidget {
   }
 }
 
-/// Static dashed route preview (the prototype's SVG path). Decorative only —
-/// NOT a live map.
-class _RouteMapPainter extends CustomPainter {
-  _RouteMapPainter(this.cs);
-  final ColorScheme cs;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final track = Paint()
-      ..color = cs.outlineVariant
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(size.width * 0.04, size.height * 0.12)
-      ..cubicTo(size.width * 0.2, size.height * 0.2, size.width * 0.4, size.height * 0.08,
-          size.width * 0.65, size.height * 0.16)
-      ..cubicTo(size.width * 0.85, size.height * 0.22, size.width * 0.94, size.height * 0.18,
-          size.width * 0.96, size.height * 0.14);
-    canvas.drawPath(path, track);
-
-    final dashed = Paint()
-      ..color = cs.primary
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    for (final st in DriverData.stops) {
-      final dx = size.width * (0.08 + 0.15 * (st.seq - 1));
-      final dy = size.height * (0.25 + 0.09 * ((st.seq % 3)));
-      canvas.drawCircle(Offset(dx, dy), 7, dashed..style = PaintingStyle.fill);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Trip management (spec E) — D_screenTrip
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverTripScreen extends StatelessWidget {
   const DriverTripScreen({
     super.key,
-    required this.tripStatus,
-    required this.tripStart,
-    required this.tripEnd,
-    required this.paused,
+    this.trip = const DriverTripView(),
     required this.onTrip,
     required this.onBlocked,
+    required this.onRetry,
   });
 
-  final String tripStatus;
-  final String tripStart;
-  final String tripEnd;
-  final int paused;
+  final DriverTripView trip;
   final void Function(String action) onTrip;
   final DriverBlocked onBlocked;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final s = tripStatus;
-    final started = s != 'Not Started';
-    final ended = s == 'Completed';
+    final s = trip.statusLabel;
+    final started = trip.phase != TripPhase.idle;
+    final ended = trip.phase == TripPhase.ended;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         const DemoBanner(
-            message: 'Sample data — trip start/end and GPS actions are '
-                'on-device only; trip lifecycle is not persisted yet '
-                '(no driver-trip endpoint).'),
+            message: 'Live trip: POST /transport/trips/start → a 15 s GPS fix to '
+                'POST /transport/locations (foreground service) → '
+                'POST /transport/trips/:id/end.'),
         SectionHead('Trip', marginTop: 0, trailing: driverTripPill(s)),
         const SizedBox(height: 6),
         const Text(
-          'Trip start/end and GPS actions capture a timestamp and GPS '
-          'coordinates, subject to permissions and connectivity.',
+          'GPS sirf active trip ke dauraan bheja jaata hai (safeguard 2: start '
+          'aur end ke beech). Trip end hote hi location band ho jaati hai.',
           style: TextStyle(fontSize: 13),
         ),
         const SizedBox(height: 14),
@@ -515,15 +473,15 @@ class DriverTripScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
             PrKvTable(rows: [
-              MapEntry('Trip ID', DriverData.tripId),
+              MapEntry('Trip ID', trip.tripId ?? '—'),
               MapEntry('Date', DriverData.tripDate),
               MapEntry('Trip type', DriverData.tripType),
-              MapEntry('Route', DriverData.routeName),
-              MapEntry('Vehicle', DriverData.vehicleNo),
+              MapEntry('Route', trip.route ?? DriverData.routeName),
+              MapEntry('Vehicle', trip.vehicle ?? DriverData.vehicleNo),
               MapEntry('Driver', '${DriverData.driverName} · ${DriverData.driverId}'),
-              MapEntry('Start time', started ? tripStart : '— (not started)'),
-              MapEntry('End time', ended ? tripEnd : '—'),
-              MapEntry('Pauses', '$paused${paused == 1 ? ' time' : ' times'}'),
+              MapEntry('Start time', trip.startTime),
+              MapEntry('End time', trip.endTime),
+              MapEntry('Fixes sent', '${trip.sent}${trip.queued > 0 ? ' · ${trip.queued} queued' : ''}'),
             ]),
           ],
         ),
@@ -532,38 +490,54 @@ class DriverTripScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           children: [
             _timeline(context, true, 'Trip start',
-                '$tripStart · GPS ${_gpsBlockedNote()}'),
+                '${trip.startTime}${trip.gpsCoords == null ? '' : ' · GPS ${trip.gpsCoords}'}'),
             const SizedBox(height: 14),
             _timeline(context, started && !ended, 'Trip end',
-                ended ? '$tripEnd · captured' : (started ? 'Pending — end the trip to capture' : 'Not started')),
+                ended
+                    ? '${trip.endTime} · closed'
+                    : (started
+                        ? 'Pending — end the trip to stop location sharing'
+                        : 'Not started')),
           ],
         ),
         const SizedBox(height: 14),
         _tripActions(),
         const SizedBox(height: 10),
+        if (!trip.gpsOk) ...[
+          const SizedBox(height: 10),
+          PrBanner(
+            icon: Icons.location_off,
+            child: Row(children: [
+              Expanded(child: Text(trip.statusText)),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ]),
+          ),
+        ],
+        if (trip.error != null) ...[
+          const SizedBox(height: 8),
+          PrBanner(icon: Icons.error_outline, child: Text(trip.error!)),
+        ],
+        const SizedBox(height: 10),
         PrBanner(
           icon: Icons.info_outline,
           child: const Text(
-            'Pause/Resume is available when the school configures it for this '
-            'route (trip setting). Emergency sends an alert to the school '
-            'transport desk.',
+            'Pause backend par nahi hai — trip sirf start aur end hoti hai, '
+            'isliye Pause koi fake state nahi banata. Emergency school '
+            'transport desk ko alert bhejta hai.',
           ),
         ),
       ],
     );
   }
 
-  String _gpsBlockedNote() =>
-      'B3-blocked (no legal/privacy approval) — no live GPS captured';
-
   Widget _timeline(BuildContext context, bool on, String k, String v) {
     final cs = Theme.of(context).colorScheme;
-    final ended = tripStatus == 'Completed';
+    final done = trip.phase == TripPhase.ended;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Column(children: [
         Container(width: 12, height: 12, decoration: BoxDecoration(
             color: on ? cs.primary : cs.outlineVariant, shape: BoxShape.circle)),
-        if (on && !ended)
+        if (on && !done)
           Container(width: 2, height: 34, color: cs.primary)
         else
           Container(width: 2, height: 34, color: cs.outlineVariant),
@@ -578,27 +552,24 @@ class DriverTripScreen extends StatelessWidget {
   }
 
   Widget _tripActions() {
-    final s = tripStatus;
-    final canStart = s == 'Not Started';
-    final canPause = s == 'Active';
-    final canResume = s == 'Paused';
-    final canEnd = s == 'Active' || s == 'Paused';
-    final startLabel = s == 'Completed' ? 'New Trip' : 'Start Trip';
+    final canStart = !trip.isActive;
+    final startLabel = trip.phase == TripPhase.ended ? 'New Trip' : 'Start Trip';
     return Column(children: [
-      PrButton(startLabel,
-          icon: s == 'Completed' ? Icons.refresh : Icons.play_arrow,
-          onTap: canStart ? () => onTrip('start-trip') : null, expanded: true),
-      if (canPause) ...[
-        const SizedBox(height: 8),
-        PrButton('Pause Trip', icon: Icons.pause, onTap: () => onTrip('pause-trip'), expanded: true),
+      if (canStart) ...[
+        PrButton(trip.busy ? 'Please wait…' : startLabel,
+            icon: trip.phase == TripPhase.ended ? Icons.refresh : Icons.play_arrow,
+            onTap: trip.busy ? null : () => onTrip('start-trip'),
+            expanded: true),
       ],
-      if (canResume) ...[
+      if (trip.isActive) ...[
         const SizedBox(height: 8),
-        PrButton('Resume Trip', icon: Icons.play_arrow, onTap: () => onTrip('resume-trip'), expanded: true),
-      ],
-      if (canEnd) ...[
+        PrButton('End Trip',
+            icon: Icons.stop,
+            onTap: trip.busy ? null : () => onTrip('end-trip'),
+            expanded: true),
         const SizedBox(height: 8),
-        PrButton('End Trip', icon: Icons.stop, onTap: () => onTrip('end-trip'), expanded: true),
+        PrButton('Pause Trip',
+            icon: Icons.pause, outlined: true, onTap: () => onTrip('pause-trip'), expanded: true),
       ],
       const SizedBox(height: 8),
       PrButton('Emergency Alert', icon: Icons.warning, error: true, onTap: () => onTrip('emergency'), expanded: true),
@@ -833,7 +804,9 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
                     'Photo attachment is captured in the real app with the device '
                     'camera; no upload endpoint is confirmed for the driver role.'))),
             _field(context, 'GPS location', Icons.gps_fixed,
-                Text('B3-blocked — no legal/privacy approval (no live GPS captured)',
+                Text('Live trip GPS chalu ho sakta hai, par incident ke saath '
+                    'location attach karne ka endpoint nahi hai — isliye yahan '
+                    'koi coordinate nahi dikhaya jaata.',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
           ],
         ),
@@ -915,20 +888,32 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
 // Vehicle (spec C) — D_screenVehicle
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverVehicleScreen extends StatelessWidget {
-  const DriverVehicleScreen(
-      {super.key, required this.onBlocked, this.driver, this.driverLoaded = false});
+  const DriverVehicleScreen({
+    super.key,
+    required this.onBlocked,
+    this.driver,
+    this.driverLoaded = false,
+    this.trip = const DriverTripView(),
+    required this.onRetry,
+  });
   final DriverBlocked onBlocked;
   /// LIVE: the signed-in driver's own registry row (GET /transport/driver/me).
   final Map<String, dynamic>? driver;
   final bool driverLoaded;
+  final DriverTripView trip;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final d = driver;
     final live = driverLoaded && d != null;
-    final vehicleNo = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
-    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
+    final vehicleNo = trip.vehicle ?? (live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo);
+    final routeName = trip.route ?? (live ? '${d['route'] ?? ''}' : DriverData.routeName);
     final reg = live ? '${d['license'] ?? ''}' : DriverData.vehicleReg;
+    final gpsDeviceStatus = trip.gpsOk ? 'Active (device)' : 'Inactive';
+    final lastSeen = trip.lastFix == null
+        ? '—'
+        : '${DriverTripView.hhmm(trip.lastFix!.recordedAt)} · ${trip.gpsCoords}';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -936,7 +921,7 @@ class DriverVehicleScreen extends StatelessWidget {
           const DemoBanner(
               message: 'Live driver row (GET /transport/driver/me) — assigned '
                   'vehicle/route. Type/capacity are not in the registry row and '
-                  'stay sample; GPS stays B3-blocked.')
+                  'stay sample; the GPS device row now comes from this phone.')
         else
           const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Vehicle', marginTop: 0, trailing: StatusChip(DriverData.vehicleStatus, tone: PillTone.ok, icon: Icons.check)),
@@ -962,19 +947,20 @@ class DriverVehicleScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
             PrKvTable(rows: [
-              MapEntry('Device ID', DriverData.gpsId),
-              const MapEntry('Device status', DriverData.gpsStatus),
-              MapEntry('Last seen', DriverData.gpsStatus == 'Active' ? 'Just now (design preview)' : '—'),
+              MapEntry('Device ID', 'This phone · ${DriverData.gpsId}'),
+              MapEntry('Device status', gpsDeviceStatus),
+              MapEntry('Last seen', lastSeen),
             ]),
           ],
         ),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.info_outline,
-          child: const Text(
-            'Live GPS tracking and route telemetry are a Phase 2 expansion '
-            'capability (C75). The status shown here is a design preview — '
-            'LIVE GPS movement is B3-blocked (no legal/privacy approval).',
+          child: Text(
+            trip.gpsOk
+                ? 'GPS isi phone se aa raha hai (foreground service, har 15 s). '
+                    'Fix sirf active trip ke dauraan bheja jaata hai.'
+                : '${trip.statusText}. ${trip.supported ? 'Permission / device location check karo, phir Retry.' : 'Web par background GPS nahi hoti — mobile app chahiye.'}',
           ),
         ),
       ],
@@ -1258,6 +1244,8 @@ class DriverMoreScreen extends StatelessWidget {
     required this.onSignOut,
     required this.onBlocked,
     required this.onNotificationPrefs,
+    this.trip = const DriverTripView(),
+    required this.onRetry,
   });
 
   final bool notifPref;
@@ -1268,6 +1256,8 @@ class DriverMoreScreen extends StatelessWidget {
   final VoidCallback onSignOut;
   final DriverBlocked onBlocked;
   final VoidCallback onNotificationPrefs;
+  final DriverTripView trip;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -1313,6 +1303,15 @@ class DriverMoreScreen extends StatelessWidget {
               value: bioPref,
               onChanged: (v) => onPref('bio', v),
             ),
+            ListTile(
+              leading: Icon(trip.gpsOk ? Icons.gps_fixed : Icons.gps_off),
+              title: const Text('Live tracking', style: TextStyle(fontSize: 15)),
+              subtitle: Text(
+                  '${trip.statusText} · ${trip.usesService ? 'background service (trip end par band)' : 'sirf app khula hone par'}',
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              trailing: TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ),
+            const PerfSettingTile(),
           ],
         ),
         const SizedBox(height: 14),

@@ -4,7 +4,10 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'driver_data.dart';
+import 'driver_live_map.dart';
 import 'driver_screens.dart';
+import 'trip/driver_location_service.dart';
+import 'trip/trip_state.dart';
 
 /// EdumID Driver app — a faithful port of the prototype
 /// `driver_app_prototype.html` (`D_` namespace + `D_SCREENS` + `D_NAV`).
@@ -15,19 +18,18 @@ import 'driver_screens.dart';
 /// the route → trip → students → incident workflow EXACTLY.
 ///
 /// The role is server-side (login JWT resolves `driver`); this app never decides
-/// its own role. LIVE endpoints are threaded ONLY where the controller guard
-/// confirms the driver role:
-///   • GET  /notifications            — auth-only, user-scoped (OWN rows);
-///   • POST /notifications/:id/read   — auth-only, owner of the notification;
-///   • POST /auth/logout              — sign-out (C61).
-/// Every transport/GPS route (GET/POST /transport/locations, GET
-/// /transport/drivers) and the staff bus-manifest are `@RequireScope('client')`
-/// — a tenant-claim guard whose DRIVER linkage is a documented NOT-built
-/// follow-up (migration 0026) — so they are honest-blocked, never assumed
-/// (R-1/R-2). LIVE GPS movement is additionally B3-blocked (no legal/privacy
-/// approval) and is NEVER simulated. Every other action whose endpoint or
-/// permission is unconfirmed renders the honest blocked-state dialog
-/// ([showBlockedDialog]).
+/// its own role. LIVE endpoints threaded here:
+///   • GET  /transport/driver/me       — own registry row (route/vehicle);
+///   • POST /transport/consent         — safeguard 1 (recorded once, v1 notice);
+///   • POST /transport/trips/start     — opens the ONE active trip;
+///   • POST /transport/trips/:id/end   — closes it;
+///   • POST /transport/locations       — 15 s GPS fix while the trip is active
+///                                       (foreground service, own engine);
+///   • GET  /notifications, POST /notifications/:id/read, POST /auth/logout.
+/// Anything the backend genuinely does not have (pause/resume, boarding write,
+/// emergency alert, one-tap call) renders the honest blocked-state dialog
+/// ([showBlockedDialog]) — never a fake success. Live GPS is never simulated:
+/// no fix means an honest "pehla fix ka wait" card.
 class DriverApp extends StatefulWidget {
   const DriverApp({super.key, required this.api});
   final Api api;
@@ -65,13 +67,9 @@ class _DriverAppState extends State<DriverApp> {
   String _route = 'home';
   final List<String> _stack = [];
 
-  // Trip workflow state (prototype D_state) — device-local, faithful to the
-  // prototype which keeps trip status in memory only. NOT presented as a
-  // server-persisted record (no trip endpoint exists).
-  String _tripStatus = 'Not Started';
-  String _tripStart = '—';
-  String _tripEnd = '—';
-  int _tripPaused = 0;
+  // LIVE trip workflow + GPS (owner request 2026-12-21). The state machine and
+  // the fix pipeline live in `trip/`; this shell only renders + triggers.
+  late final DriverLocationService _loc;
 
   // Students roster (mutable pickup/drop mirrors D_students) + roster search.
   List<DriverStudent> _students = List.from(DriverData.students);
@@ -102,8 +100,33 @@ class _DriverAppState extends State<DriverApp> {
   @override
   void initState() {
     super.initState();
+    _loc = DriverLocationService(api: widget.api);
+    _loc.addListener(_onLiveTrip);
+    _loc.restore();
     _refreshBell();
     _loadDriverMe();
+  }
+
+  void _onLiveTrip() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _loc.removeListener(_onLiveTrip);
+    _loc.dispose();
+    super.dispose();
+  }
+
+  DriverTripView get _trip => DriverTripView.of(_loc);
+
+  void _retryLocation() {
+    _loc.retryPermission();
+  }
+
+  void _retryWrites() {
+    _loc.retryWrites();
+    _snack('Fix bhejne ki koshish dobara…');
   }
 
   /// GET /transport/driver/me — the driver's own registry row. A failure (no
@@ -151,45 +174,30 @@ class _DriverAppState extends State<DriverApp> {
     }).catchError((_) {});
   }
 
-  // ── Trip workflow (local state, faithful to the prototype) ────────────────
-  void _onTrip(String action) {
+  // ── Trip workflow (LIVE: consent → start → fixes → end) ──────────────────
+  Future<void> _onTrip(String action) async {
     switch (action) {
       case 'start-trip':
-        if (_tripStatus == 'Completed') {
-          setState(() {
-            _tripStatus = 'Not Started';
-            _tripStart = '—';
-            _tripEnd = '—';
-            _tripPaused = 0;
-          });
-          _snack('New trip ready — tap Start Trip to begin');
-        } else {
-          setState(() {
-            _tripStatus = 'Active';
-            _tripStart = _now();
-            _tripEnd = '—';
-            _tripPaused = 0;
-          });
-          _snack('Trip started at $_tripStart · GPS is B3-blocked (not captured)');
-        }
-        break;
-      case 'pause-trip':
-        setState(() {
-          _tripStatus = 'Paused';
-          _tripPaused++;
-        });
-        _snack('Trip paused — $_tripPaused${_tripPaused == 1 ? ' time' : ' times'}');
-        break;
-      case 'resume-trip':
-        setState(() => _tripStatus = 'Active');
-        _snack('Trip resumed at ${_now()}');
+        if (_loc.phase == TripPhase.ended) _loc.resetTrip();
+        final err = await _loc.startTrip();
+        _snack(err == null
+            ? 'Trip started · live GPS on (har 15 s fix) · trip id ${_loc.state.tripId}'
+            : 'Trip start nahi hua — $err');
         break;
       case 'end-trip':
-        setState(() {
-          _tripStatus = 'Completed';
-          _tripEnd = _now();
-        });
-        _snack('Trip completed at $_tripEnd · timestamps kept locally, GPS B3-blocked');
+        final err = await _loc.endTrip();
+        _snack(err == null
+            ? 'Trip ended · live GPS band · end time ${_trip.endTime}'
+            : 'Trip end fail — $err');
+        break;
+      case 'pause-trip':
+      case 'resume-trip':
+        _blocked(
+            'Pause / Resume trip',
+            'Backend par pause/resume endpoint nahi hai — trip sirf start aur '
+                'end hoti hai, aur ek hi active trip ho sakti hai (409 '
+                'ALREADY_ACTIVE). Isliye Pause koi fake state nahi banata. '
+                'Rukna ho to End Trip karo aur dobara Start Trip.');
         break;
       case 'emergency':
         _blocked('Emergency alert',
@@ -237,11 +245,6 @@ class _DriverAppState extends State<DriverApp> {
     }
   }
 
-  String _now() {
-    final d = DateTime.now();
-    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-
   void _snack(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -249,7 +252,7 @@ class _DriverAppState extends State<DriverApp> {
 
   Widget _body() => switch (_route) {
         'home' => DriverHomeScreen(
-            tripStatus: _tripStatus,
+            trip: _trip,
             unread: _unread,
             notes: _notes,
             driver: _driver,
@@ -257,18 +260,24 @@ class _DriverAppState extends State<DriverApp> {
             onNav: _go,
             onTrip: _onTrip,
             onBlocked: _blocked,
+            onRetry: _retryLocation,
+            onRetryWrites: _retryWrites,
           ),
-        'route' => DriverRouteScreen(driver: _driver, driverLoaded: _driverLoaded, onBlocked: _blocked),
+        'route' => DriverRouteScreen(
+            driver: _driver,
+            driverLoaded: _driverLoaded,
+            trip: _trip,
+            onBlocked: _blocked,
+            onRetry: _retryLocation,
+          ),
         'trip' => DriverTripScreen(
-            tripStatus: _tripStatus,
-            tripStart: _tripStart,
-            tripEnd: _tripEnd,
-            paused: _tripPaused,
+            trip: _trip,
             onTrip: _onTrip,
             onBlocked: _blocked,
+            onRetry: _retryLocation,
           ),
         'students' => DriverStudentsScreen(
-            tripStatus: _tripStatus,
+            tripStatus: _trip.statusLabel,
             view: _studentView,
             search: _search,
             students: _students,
@@ -287,7 +296,9 @@ class _DriverAppState extends State<DriverApp> {
         'vehicle' => DriverVehicleScreen(
             onBlocked: _blocked,
             driver: _driver,
-            driverLoaded: _driverLoaded),
+            driverLoaded: _driverLoaded,
+            trip: _trip,
+            onRetry: _retryLocation),
         'notifications' => DriverNotificationsScreen(
             api: widget.api,
             onChanged: _refreshBell,
@@ -314,6 +325,8 @@ class _DriverAppState extends State<DriverApp> {
             }),
             onSignOut: _signOut,
             onBlocked: _blocked,
+            trip: _trip,
+            onRetry: _retryLocation,
             onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationPrefsScreen(api: widget.api),
             )),
@@ -336,12 +349,14 @@ class _DriverAppState extends State<DriverApp> {
         'otp' => DriverOtpScreen(onBlocked: _blocked),
         'resetpass' => DriverResetPassScreen(onBlocked: _blocked),
         _ => DriverHomeScreen(
-            tripStatus: _tripStatus,
+            trip: _trip,
             unread: _unread,
             notes: _notes,
             onNav: _go,
             onTrip: _onTrip,
             onBlocked: _blocked,
+            onRetry: _retryLocation,
+            onRetryWrites: _retryWrites,
           ),
       };
 

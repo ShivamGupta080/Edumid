@@ -20,6 +20,25 @@ allprojects {
     }
 }
 
+// ── DRIVER LIVE TRIP (2026-12-21): geolocator_android 4.6.2 reads
+// `flutter.compileSdkVersion` / `flutter.minSdkVersion` inside its own
+// `android {}` block. This project's Flutter 3.24 Gradle setup only creates that
+// `flutter` extension on :app, so the GPS plugin module fails to evaluate
+// ("Could not get unknown property 'flutter'") and `flutter build apk` dies.
+// Expose the same values as a project extra for every plugin module — Groovy
+// then resolves `flutter.<x>` inside their android block.
+subprojects { project ->
+    if (project.name != 'app' && project.extensions.findByName('flutter') == null) {
+        project.ext.flutter = [
+            compileSdkVersion: 35,
+            minSdkVersion    : 23,
+            targetSdkVersion : 35,
+            flutterVersionCode: '1',
+            flutterVersionName: '1.0',
+        ]
+    }
+}
+
 rootProject.buildDir = "../build"
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"

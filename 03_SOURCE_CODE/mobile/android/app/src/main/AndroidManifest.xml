@@ -15,6 +15,15 @@
          When it is unavailable (API < 26 / OEM quirk) the app falls back to the
          full-screen-intent notification above (Option A). -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS"/>
+    <!-- DRIVER LIVE TRIP (owner request 2026-12-21): real device GPS while a
+         trip runs. FINE is the runtime prompt; BACKGROUND lets the foreground
+         service keep reporting when the driver app is minimised; the service
+         itself is type=location (Android 14+ requires the matching
+         FOREGROUND_SERVICE_LOCATION permission). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <application
         android:label="edumid_app"
         android:name="${applicationName}"
@@ -73,6 +82,14 @@
                 <action android:name="android.telecom.ConnectionService" />
             </intent-filter>
         </service>
+        <!-- DRIVER LIVE TRIP: flutter_foreground_task's own service, started
+             with serviceTypes=[location]. Android 14+ refuses a location FGS
+             without this type (and the FOREGROUND_SERVICE_LOCATION permission
+             above). Warning: do not rename. -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="location"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

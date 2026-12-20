@@ -60,6 +60,11 @@ class Api {
   /// The tenant/campus id carried by the session, if the backend returned one.
   String? get clientId => _clientId;
 
+  /// The in-memory access token. Read by the driver trip's foreground service,
+  /// which POSTs fixes from its OWN isolate (the UI isolate's token is not
+  /// reachable from there).
+  String? get accessToken => _accessToken;
+
 
   Map<String, String> get _auth => {
         'Content-Type': 'application/json',
@@ -2488,6 +2493,58 @@ class Api {
   /// on the client (B3/C75) — this is the read surface, not live GPS.
   Future<Map<String, dynamic>> transportDriverMe() =>
       _schoolMap('/transport/driver/me');
+
+  // ── LIVE trip lifecycle (driver device, owner request 2026-12-21) ─────────
+  // Backend: src/modules/transport/transport.controller.ts. All four routes are
+  // `@RequirePermission('transport.driver.view_own')` + `@RequireScope('client')`
+  // and resolve the caller's OWN transport_drivers row server-side — the body
+  // never carries a driverId (a mismatched one would be 403 anyway).
+
+  /// POST /transport/consent {given, noticeVersion?} — safeguard 1. The trip
+  /// start is 403 CONSENT_REQUIRED until a current consent row exists.
+  Future<Map<String, dynamic>> transportConsent({
+    required bool given,
+    String? noticeVersion,
+  }) =>
+      _schoolPost('/transport/consent', {
+        'given': given,
+        if (noticeVersion != null) 'noticeVersion': noticeVersion,
+      });
+
+  /// POST /transport/trips/start {route?, vehicle?} — opens the driver's ONE
+  /// active trip. A second active trip -> 409 ALREADY_ACTIVE.
+  Future<Map<String, dynamic>> startTransportTrip({
+    String? route,
+    String? vehicle,
+  }) =>
+      _schoolPost('/transport/trips/start', {
+        if (route != null) 'route': route,
+        if (vehicle != null) 'vehicle': vehicle,
+      });
+
+  /// POST /transport/trips/:id/end {reason} — closes the driver's OWN trip.
+  Future<Map<String, dynamic>> endTransportTrip(String tripId,
+          {String reason = 'driver'}) =>
+      _schoolPost('/transport/trips/$tripId/end', {'reason': reason});
+
+  /// POST /transport/locations {lat,lng,speed?,heading?} — a live GPS fix from
+  /// the driver device. The server requires an ACTIVE trip (409 NO_ACTIVE_TRIP)
+  /// and the C75 platform setting `live_location.enabled` (403
+  /// LIVE_LOCATION_DISABLED when off). `accuracy` stays client-side: the backend
+  /// DTO does not declare it.
+  Future<Map<String, dynamic>> transportReportFix({
+    required double lat,
+    required double lng,
+    double? speed,
+    double? heading,
+  }) =>
+      _schoolPost('/transport/locations', {
+        'lat': lat,
+        'lng': lng,
+        if (speed != null && speed.isFinite) 'speed': speed,
+        if (heading != null && heading.isFinite) 'heading': heading,
+      });
+
 
   /// GET /student/vcard — the caller's own .vcf contact card (raw text).
   Future<String> studentVcard() async {
