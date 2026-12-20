@@ -12,6 +12,7 @@ import { CardEventsService } from './card-events.service';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
 import { mediaPhotoUrl } from '../photos/media-url';
+import { currentStudentPhoto } from '../photos/student-photo';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -241,28 +242,19 @@ export class SchoolDataService {
     // approved photo URL (photo_asset_id first, then the legacy match_key link)
     // and hand it to the payload builder so the card's `photo` field and the
     // top-level `photoUrl` are the real link the moment an upload lands.
-    const photo = await this.pool.query(
-      `SELECT COALESCE(pa.processed_url, pa.original_url) AS photo_url, pa.id AS photo_id
-         FROM photo_assets pa
-        WHERE pa.client_id = $1
-          AND (pa.id = (SELECT photo_asset_id FROM students WHERE id = $2)
-               OR pa.match_key = $2)
-          AND pa.review_status = 'approved'
-        ORDER BY (pa.id = (SELECT photo_asset_id FROM students WHERE id = $2)) DESC,
-                 pa.created_at DESC
-        LIMIT 1`,
-      [row.client_id, studentId],
-    );
-    const photoRow = photo.rows[0] ?? null;
+    // ONE resolver for every surface (`currentStudentPhoto`) — the inline copy
+    // that lived here compared `photo_assets.match_key` (text) to a uuid param
+    // and raised `operator does not exist: text = uuid` at runtime.
+    const photo = await currentStudentPhoto(this.pool, row.client_id, studentId);
     const payload = await this.forms.buildStudentCardPayload(
       row.client_id, row, 'students', row.class_id ?? null,
-      photoRow ? mediaPhotoUrl(photoRow.photo_url, photoRow.photo_id) : null,
+      photo.url,
     );
     return {
       data: {
         ...payload,
         /** Owner ruling 2026-12-20 — the live photo link (new link on upload). */
-        photoUrl: photoRow ? mediaPhotoUrl(photoRow.photo_url, photoRow.photo_id) : null,
+        photoUrl: photo.url,
         /** Owner rule 2 (2026-12-20): the recorded reasons for any blank
          *  required field this record was released with. */
         clarifications: await this.loadClarifications([row.client_id], studentId),

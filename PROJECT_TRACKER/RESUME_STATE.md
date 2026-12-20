@@ -24,7 +24,7 @@ Health: `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3100/api/v1/hea
 
 | Lane (proc id) | Profile | Task file (scratch) | State |
 |---|---|---|---|
-| `proc_072b295adf4d` | edumid-backend | `photo_pipeline_task.txt` | **adhoora** — WIP `2061f35` me safe. Resume karo: `hermes -p edumid-backend chat -q "<photo_pipeline_task.txt> + WIP 2061f35 se aage badho, pehle git show 2061f35 dekho>"` |
+| `proc_072b295adf4d` | edumid-backend | `photo_pipeline_task.txt` | **DONE (2026-12-20, backend)** — WIP `2061f35` finished: migration `0078` applied (teacher/staff grant + `photo_jobs.meta`), no review gate + instant profile link, in-process worker (crop+beautify+imgly BG removal) live-proven, unit suite green. Client wiring (Flutter "Processing…" UI) still pending. |
 | `proc_a4975d53d8e6` | edumid-flutter | `push_flutter_task.txt` | **bas shuru hua tha** — poora dobara dispatch karo |
 
 Task files path: `C:\Users\shiva\AppData\Local\hermes\profiles\edumid-lead\cache\scratch\`
@@ -69,7 +69,7 @@ Task files path: `C:\Users\shiva\AppData\Local\hermes\profiles\edumid-lead\cache
 - Incoming call screen ka **asli aawaz** (headless Chrome me audio device nahi; element+blob+`paused=false` proven)
 - Design Studio home tile ka **live browser walk**
 - Native (Android/iOS) clip playback — abhi honest message + download
-- Photo pipeline ka end-to-end (BG removal library `@imgly/background-removal-node` — **AGPL license warning**, prod se pehle owner ko batana)
+- Photo pipeline **backend ab VERIFIED** (2026-12-20): upload → instant profile link → queue → crop/beautify/imgly BG removal → new `?v=<photoId>` link; fail path `failed` + original intact. **Baaki:** Flutter/web client wiring ("Processing…" UI) + `@imgly/background-removal-node` **AGPL-3.0 license** — prod se pehle owner ko batana
 - Web Push LAN HTTP par **kaam nahi karega** (secure context) — localhost ya Railway HTTPS par hi
 
 ---

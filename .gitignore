@@ -30,6 +30,9 @@ uploads/private/
 storage/private/
 backups/
 03_SOURCE_CODE/backend/uploads/
+# Photo worker runtime helper (the ONNX background-removal child script the
+# PhotoProcessingWorker writes next to node_modules at first use)
+03_SOURCE_CODE/backend/.photo-worker/
 uploads/kyc/
 *.probe.txt
 

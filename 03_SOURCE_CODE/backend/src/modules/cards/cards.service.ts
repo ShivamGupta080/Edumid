@@ -79,7 +79,7 @@ export class CardsService {
       `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
         JOIN students s ON s.id = $2 AND s.client_id = $1
        WHERE pa.client_id = $1
-         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
          AND pa.review_status = 'approved'
        ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
        LIMIT 1`,
@@ -159,7 +159,7 @@ export class CardsService {
       `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
         JOIN students s ON s.id = $2 AND s.client_id = $1
        WHERE pa.client_id = $1
-         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
          AND pa.review_status = 'approved'
        ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
        LIMIT 1`,
@@ -214,7 +214,7 @@ export class CardsService {
       `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
         JOIN students s ON s.id = $2 AND s.client_id = $1
        WHERE pa.client_id = $1
-         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
          AND pa.review_status = 'approved'
        ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
        LIMIT 1`,

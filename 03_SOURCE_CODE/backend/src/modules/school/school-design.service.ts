@@ -888,9 +888,12 @@ export class SchoolDesignService {
     } else {
       try {
         const r = await this.pool.query(
-          `SELECT original_url, processed_url, thumbnail_url, temp_paths FROM photo_assets
-            WHERE match_key = $1 OR id = (SELECT photo_asset_id FROM students WHERE id = $1 AND photo_asset_id IS NOT NULL)
-            ORDER BY processed_url IS NOT NULL DESC LIMIT 1`,
+          `SELECT original_url, processed_url, thumbnail_url, temp_paths FROM photo_assets pa
+            WHERE pa.match_key = $1
+               OR pa.id = (SELECT s.photo_asset_id FROM students s
+                            WHERE s.id::text = $1 AND s.photo_asset_id IS NOT NULL)
+            ORDER BY (pa.id = (SELECT s2.photo_asset_id FROM students s2 WHERE s2.id::text = $1)) DESC,
+                     processed_url IS NOT NULL DESC LIMIT 1`,
           [studentId],
         );
         if (r.rows[0]) {

@@ -445,9 +445,16 @@ export class StudentIdentityService {
               c.name AS client_name, pa.processed_url AS photo_url, pa.original_url AS photo_orig
          FROM students s
          JOIN clients c ON c.id = s.client_id
-         LEFT JOIN photo_assets pa ON pa.match_key = s.id::text AND pa.review_status = 'approved'
+         -- Owner ruling 2026-12-20: the photo the student POINTS AT first
+         -- (students.photo_asset_id, set at upload), then the legacy match_key
+         -- links (student id / admission number).
+         LEFT JOIN photo_assets pa
+                ON (pa.id = s.photo_asset_id
+                    OR pa.match_key = s.id::text
+                    OR pa.match_key = s.admission_no)
+               AND pa.review_status = 'approved'
         WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
-        ORDER BY pa.created_at DESC NULLS LAST
+        ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC NULLS LAST
         LIMIT 1`,
       [payload.sid, payload.cid],
     );

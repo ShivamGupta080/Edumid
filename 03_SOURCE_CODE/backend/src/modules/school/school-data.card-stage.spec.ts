@@ -33,6 +33,7 @@ describe('SchoolDataService — per-student card stage (C28)', () => {
               status: 'active', class_id: 'cls1', class_name: 'Class 1st',
               print_release_status: 'sent', gender: 'M', guardian: 'G', blood_group: 'B+',
               photo_uploaded: true, proof_approved: true,
+              photo_url: 'uploads/p1.png', photo_asset_key: 'ph-1',
               delivered_to_school: true, school_receipt_confirmed: true,
             },
             {
@@ -61,6 +62,9 @@ describe('SchoolDataService — per-student card stage (C28)', () => {
     expect(a.cardStage).toEqual({
       dataComplete: true,
       photoUploaded: true,
+      // Owner ruling 2026-12-20 — the live photo link travels with the row
+      // (`?v=<photoId>` cache-bust), so an upload is visible immediately.
+      photoUrl: expect.stringContaining('/media/photos/p1.png?v=ph-1'),
       sentForPrinting: true,
       proofApproved: true,
       deliveredToSchool: true,
@@ -71,6 +75,7 @@ describe('SchoolDataService — per-student card stage (C28)', () => {
     expect(b.cardStage).toEqual({
       dataComplete: false,
       photoUploaded: false,
+      photoUrl: null,
       sentForPrinting: false,
       proofApproved: false,
       deliveredToSchool: true,
