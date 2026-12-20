@@ -218,11 +218,11 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
       .rejects.toMatchObject({ response: { code: 'NO_CLIENT_SCOPE' } });
   });
 
-  it('rejects a NON-self-service role (vendor / school_admin) with 403', async () => {
+  it('rejects a role OUTSIDE the upload set (vendor / driver) with 403', async () => {
     await expect(svc.uploadOwnStudentPhoto(vendor as any, 's1', { data_base64: 'QQ==', mime: 'image/jpeg', filename: 'me.jpg' }))
       .rejects.toMatchObject({ status: 403, response: { code: 'NOT_AUTHORISED' } });
-    await expect(svc.uploadOwnStudentPhoto(principal as any, 's1', { data_base64: 'QQ==', mime: 'image/jpeg', filename: 'me.jpg' }))
-      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.uploadOwnStudentPhoto(driver as any, 's1', { data_base64: 'QQ==', mime: 'image/jpeg', filename: 'me.jpg' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_AUTHORISED' } });
   });
 
   it('rejects a FOREIGN-school student with 404 STUDENT_NOT_FOUND', async () => {
@@ -239,6 +239,7 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
     const pool = mockPool([
       (sql, params) => {
         if (sql.includes('FROM students WHERE id = $1')) return [{ id: 's1', admission_no: 'A1', client_id: 'c1' }];
+        if (sql.includes('JOIN users u ON u.id = $3')) return [{ one: 1 }]; // own-record gate: student's own row
         if (sql.includes('INSERT INTO photo_assets')) {
           captured.push({ sql, params });
           return [{ id: 'ph1', original_url: 'uploads/abc.jpg', match_key: 'A1', review_status: 'pending' }];
@@ -259,6 +260,42 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
     expect(ins.params[0]).toBe('c1');            // client = caller's own school
     expect(ins.params[1]).toMatch(/^uploads\//); // original_url = saved file
     expect(ins.params[2]).toBe('A1');            // match_key = student admission
+  });
+
+  it('a PRINCIPAL (school_admin) may upload — the principal app popup photo route', async () => {
+    const pool = mockPool([
+      (sql) => {
+        if (sql.includes('FROM students WHERE id = $1')) return [{ id: 's1', admission_no: 'A1', client_id: 'c1' }];
+        if (sql.includes('INSERT INTO photo_assets')) {
+          return [{ id: 'ph2', original_url: 'uploads/p.png', match_key: 'A1', review_status: 'pending' }];
+        }
+        return undefined;
+      },
+    ]);
+    const s = new SchoolDataService(pool as unknown as Pool);
+    (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
+    const r = await s.uploadOwnStudentPhoto(principal as any, 's1', { data_base64: 'QQ==', mime: 'image/png', filename: 'p.png' });
+    expect(r.data.id).toBe('ph2');
+    expect(r.data.review_status).toBe('pending');
+  });
+
+  it('SELF-SERVICE scope: a student / parent may not write ANOTHER child\'s photo (404, no insert)', async () => {
+    let inserts = 0;
+    const pool = mockPool([
+      (sql) => {
+        if (sql.includes('FROM students WHERE id = $1')) return [{ id: 's2', admission_no: 'A2', client_id: 'c1' }];
+        if (sql.includes('JOIN users u ON u.id = $3')) return []; // NOT this caller's own record / ward
+        if (sql.includes('INSERT INTO photo_assets')) { inserts++; return [{ id: 'ph3' }]; }
+        return undefined;
+      },
+    ]);
+    const s = new SchoolDataService(pool as unknown as Pool);
+    (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
+    await expect(s.uploadOwnStudentPhoto(student as any, 's2', { data_base64: 'QQ==', mime: 'image/png', filename: 'p.png' }))
+      .rejects.toMatchObject({ status: 404, response: { code: 'STUDENT_NOT_FOUND' } });
+    await expect(s.uploadOwnStudentPhoto(parent as any, 's2', { data_base64: 'QQ==', mime: 'image/png', filename: 'p.png' }))
+      .rejects.toMatchObject({ status: 404, response: { code: 'STUDENT_NOT_FOUND' } });
+    expect(inserts).toBe(0);
   });
 
   it('rejects a base64 payload that is empty/not valid base64 with VALIDATION', async () => {

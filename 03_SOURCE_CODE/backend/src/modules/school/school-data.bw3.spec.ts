@@ -109,6 +109,7 @@ describe('BW3 — tracker (card events, lock, parent link, student-user link)', 
       (sql) => (sql.includes('SELECT id, admission_no, profile_locked_at FROM students')
         ? [{ id: SID, admission_no: 'DEMOADM001', profile_locked_at: '2026-12-18T00:00:00Z' }]
         : undefined),
+      (sql) => (sql.includes('JOIN users u ON u.id = $3') ? [{ one: 1 }] : undefined), // own-record gate
     ]);
     const svc = new SchoolDataService(pool, cardEventsSpy());
     await expect(svc.updateStudent(principal, SID, { fullName: 'X' } as any)).rejects.toMatchObject({

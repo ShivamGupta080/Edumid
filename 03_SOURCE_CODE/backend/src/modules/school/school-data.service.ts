@@ -113,7 +113,23 @@ const ROSTER_PII_ROLES = ADMIN_OR_COORDINATOR_ROLES;
 const SCHOOL_SETTINGS_ROLES = ADMIN_MANAGE_ROLES;
 const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
 
-/** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
+/**
+ * Who may upload a student's photo (matrix §3.7 "Popup photo upload").
+ *
+ * The route is a SCHOOL-side write (`POST /school/students/:id/photo`,
+ * `@RequirePermission('student.photo.upload')`, client scope) — the principal
+ * app's student popup calls it — PLUS the D8-gated self-service channel for the
+ * student/parent own-profile flow. The self-service pair is additionally
+ * restricted to the caller's OWN record in `uploadOwnStudentPhoto` (a student
+ * only their own row via `students.user_id`, a parent only their OWN ward via
+ * `parent_user_id` / the shared guardian phone). A role outside this set is
+ * refused 403 NOT_AUTHORISED.
+ */
+const PHOTO_UPLOAD_ROLES = [
+  'student', 'parent',
+  'school_admin', 'super_principal', 'vice_principal', 'school_coordinator',
+] as const;
+/** The subset of PHOTO_UPLOAD_ROLES that is own-record (self-service) only. */
 const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
 
 /**
@@ -1203,8 +1219,8 @@ export class SchoolDataService {
   async uploadOwnStudentPhoto(user: AuthedUser, studentId: string, dto: UploadStudentPhotoDto) {
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
-    if (!this.isSuperAdmin(user) && !(SELF_SERVICE_PHOTO_ROLES as readonly string[]).includes(user.role)) {
-      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Self-service photo upload is for the student/parent only' });
+    if (!this.isSuperAdmin(user) && !(PHOTO_UPLOAD_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'You are not permitted to upload a student photo' });
     }
     // P1-3 §20.8 / D8 — the Principal can turn the parent/student photo channel
     // OFF per school. Owner-recorded default: ON. Only the self-service roles
@@ -1236,6 +1252,26 @@ export class SchoolDataService {
     );
     const studentRow = st.rows[0];
     if (!studentRow) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // OWN-RECORD scope for the self-service channel (matrix §3.7). Granting the
+    // key to student/parent must not let one family write another child's photo:
+    // a student may only touch the row linked to their OWN login
+    // (`students.user_id`, migration 0074), a parent only their OWN ward — the
+    // SAME ward resolution the parent console uses (`parent_user_id`, else the
+    // shared guardian phone). Anything else is 404 (empty-not-leak, no id oracle).
+    if (!this.isSuperAdmin(user) && (SELF_SERVICE_PHOTO_ROLES as readonly string[]).includes(user.role)) {
+      const own = await this.pool.query(
+        `SELECT 1 FROM students s
+           JOIN users u ON u.id = $3
+          WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+            AND (s.user_id = $3
+                 OR ($4 = 'parent'
+                     AND (s.parent_user_id = $3
+                          OR (COALESCE(u.phone, '') <> '' AND s.custom_fields->>'parent_phone' = u.phone))))
+          LIMIT 1`,
+        [studentId, clientId, user.sub, user.role],
+      );
+      if (!own.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
     // BW3 item 2: a locked (verified) profile also refuses a photo change.
     this.assertNotLocked(studentRow);
 
