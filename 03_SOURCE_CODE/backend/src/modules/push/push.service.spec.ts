@@ -560,5 +560,111 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
       await service.recipientUserIds(CID, 'teacher', [123 as any, null as any]);
       expect(pool.query.mock.calls[0][1]).toEqual([CID, 'teacher', []]);
     });
+
+    // ── deleted / inactive USER must never become a recipient ──────────────
+    // Owner ruling (2026-12-20): a user deleted from the school record (soft or
+    // hard) or deactivated gets NO notification — students.deleted_at alone was
+    // not enough (the student row can stay while the login dies).
+    it('student scope: BOTH branches join users and require an alive user', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 'st1' }] });
+      await service.recipientUserIds(CID, 'student', []);
+      const sql = sqlOf();
+      expect(sql).toContain('SELECT s.user_id AS uid FROM students s');
+      expect(sql).toContain('SELECT s.parent_user_id AS uid FROM students s');
+      expect(sql).toContain('JOIN users u ON u.id = s.user_id');
+      expect(sql).toContain('JOIN users u ON u.id = s.parent_user_id');
+      // full_school + 2 student + 2 class + user_classes + teacher/staff = 7 alive filters
+      expect(sql.split("u.status = 'active' AND u.deleted_at IS NULL")).toHaveLength(8);
+    });
+
+    it('class scope: student user, parent user AND user_classes all require an alive user', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+      await service.recipientUserIds(CID, 'class', ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa']);
+      const sql = sqlOf();
+      expect(sql).toContain('JOIN users u ON u.id = s.user_id');
+      expect(sql).toContain('JOIN users u ON u.id = s.parent_user_id');
+      expect(sql).toContain('JOIN users u ON u.id = uc.user_id');
+      expect(sql.split("u.status = 'active' AND u.deleted_at IS NULL")).toHaveLength(8);
+    });
+
+    it('full_school / teacher / staff keep their own alive filter (untouched)', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+      await service.recipientUserIds(CID, 'full_school', []);
+      const sql = sqlOf();
+      expect(sql).toContain("$2::text = 'full_school' AND u.client_id = $1::uuid");
+      expect(sql).toContain("AND r.key = $2::text");
+      expect(sql).toContain("u.status = 'active' AND u.deleted_at IS NULL");
+    });
+  });
+
+  // ── sendToUsers: a deleted/inactive user is never pushed to ───────────────
+  it('sendToUsers SELECT joins users and requires status=active + deleted_at IS NULL', async () => {
+    process.env.VAPID_PUBLIC_KEY = 'pub-key';
+    process.env.VAPID_PRIVATE_KEY = 'priv-key';
+    const s2 = new PushService(pool as unknown as Pool);
+    webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
+    pool.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('AS uid')) return { rows: [{ uid: 'u1' }] };
+      if (String(sql).includes('SELECT name FROM clients')) return { rows: [{ name: 'S' }] };
+      if (String(sql).includes('FROM push_subscriptions')) {
+        return {
+          rows: [
+            { id: SUB_ID, user_id: 'u1', kind: 'web', endpoint: 'e', p256dh: 'p', auth: 'a', fcm_token: null },
+          ],
+        };
+      }
+      return { rows: [] };
+    });
+
+    await s2.notifyVoiceCall({
+      clientId: 'c1',
+      noticeId: NOTICE_ID,
+      noticeTitle: 't',
+      targetScope: 'full_school',
+      targetIds: [],
+      pushEnabled: true,
+      voiceCallEnabled: true,
+    });
+
+    const subsCall = pool.query.mock.calls.find((c: any[]) =>
+      String(c[0]).includes('FROM push_subscriptions'),
+    );
+    const sql = String(subsCall![0]);
+    expect(sql).toContain('JOIN users u ON u.id = ps.user_id');
+    expect(sql).toContain("u.status = 'active'");
+    expect(sql).toContain('u.deleted_at IS NULL');
+    // Still scoped to the resolved recipients and still only active rows.
+    expect(sql).toContain('ps.user_id = ANY($1::uuid[])');
+    expect(sql).toContain('ps.active IS TRUE');
+    expect(subsCall![1]).toEqual([['u1']]);
+  });
+
+  it('a subscription whose user is deleted/inactive → DB returns no row → 0 sends', async () => {
+    process.env.VAPID_PUBLIC_KEY = 'pub-key';
+    process.env.VAPID_PRIVATE_KEY = 'priv-key';
+    const s2 = new PushService(pool as unknown as Pool);
+    webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
+    pool.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('AS uid')) return { rows: [{ uid: 'deleted-user' }] };
+      if (String(sql).includes('SELECT name FROM clients')) return { rows: [{ name: 'S' }] };
+      // The JOIN + alive filter drops the row: the deleted user has no live row.
+      if (String(sql).includes('FROM push_subscriptions')) {
+        expect(String(sql)).toContain('JOIN users u ON u.id = ps.user_id');
+        return { rows: [] };
+      }
+      return { rows: [] };
+    });
+
+    const out = await s2.notifyVoiceCall({
+      clientId: 'c1',
+      noticeId: NOTICE_ID,
+      noticeTitle: 't',
+      targetScope: 'full_school',
+      targetIds: [],
+      pushEnabled: true,
+      voiceCallEnabled: true,
+    });
+    expect(out).toMatchObject({ sent: 0, failed: 0, skipped: 0 });
+    expect(webpush.sendNotification).not.toHaveBeenCalled();
   });
 });

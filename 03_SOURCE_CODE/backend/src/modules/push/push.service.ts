@@ -474,23 +474,33 @@ export class PushService implements OnModuleInit {
               AND u.status = 'active' AND u.deleted_at IS NULL
            UNION
            SELECT s.user_id AS uid FROM students s
+             JOIN users u ON u.id = s.user_id
             WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+              AND u.status = 'active' AND u.deleted_at IS NULL
               AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))
            UNION
            SELECT s.parent_user_id AS uid FROM students s
+             JOIN users u ON u.id = s.parent_user_id
             WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+              AND u.status = 'active' AND u.deleted_at IS NULL
               AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))
            UNION
            SELECT s.user_id AS uid FROM students s
+             JOIN users u ON u.id = s.user_id
             WHERE $2::text = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+              AND u.status = 'active' AND u.deleted_at IS NULL
               AND s.class_id::text = ANY($3::text[])
            UNION
            SELECT s.parent_user_id AS uid FROM students s
+             JOIN users u ON u.id = s.parent_user_id
             WHERE $2::text = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+              AND u.status = 'active' AND u.deleted_at IS NULL
               AND s.class_id::text = ANY($3::text[])
            UNION
            SELECT uc.user_id AS uid FROM user_classes uc
+             JOIN users u ON u.id = uc.user_id
             WHERE $2::text = 'class' AND uc.class_id::text = ANY($3::text[])
+              AND u.status = 'active' AND u.deleted_at IS NULL
            UNION
            SELECT u.id AS uid
              FROM users u
@@ -526,9 +536,13 @@ export class PushService implements OnModuleInit {
   ): Promise<PushSendResult> {
     if (!userIds.length) return { sent: 0, failed: 0, skipped: 0, reason: 'no_recipients' };
     const r = await this.pool.query(
-      `SELECT id, user_id, kind, endpoint, p256dh, auth, fcm_token
-         FROM push_subscriptions
-        WHERE user_id = ANY($1::uuid[]) AND active IS TRUE`,
+      `SELECT ps.id, ps.user_id, ps.kind, ps.endpoint, ps.p256dh, ps.auth, ps.fcm_token
+         FROM push_subscriptions ps
+         JOIN users u ON u.id = ps.user_id
+        WHERE ps.user_id = ANY($1::uuid[])
+          AND ps.active IS TRUE
+          AND u.status = 'active'
+          AND u.deleted_at IS NULL`,
       [userIds],
     );
     const subs = r.rows as SubscriptionRow[];
