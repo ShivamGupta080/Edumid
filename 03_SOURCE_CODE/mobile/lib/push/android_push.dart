@@ -226,6 +226,22 @@ Future<void> showCallNotification(PushCallTarget t) async {
   );
 }
 
+/// Cancels the lock-screen call notification (ring timeout / missed call /
+/// Decline). Returns false when nothing could be cancelled (web, no plugin).
+///
+/// Owner bug 1 (2026-12-20): the notification's own ringtone kept playing after
+/// the in-app ring screen closed — the two are cancelled together now.
+Future<bool> cancelCallNotification() async {
+  if (kIsWeb) return false;
+  try {
+    await _notifications.cancel(kCallNotificationId);
+    return true;
+  } catch (e) {
+    debugPrint('[EdumID PUSH] cancel call notification failed: $e');
+    return false;
+  }
+}
+
 /// In the FOREGROUND the tap arrives on the platform channel; in the background
 /// isolate the same logic runs (SharedPreferences is available there).
 Future<void> _onNotificationResponse(NotificationResponse r) async {

@@ -6,6 +6,7 @@ import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import '../student/pdf_download.dart' as dl;
 import 'parent_data.dart';
+import 'parent_clip_player.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 import 'parent_push_stub.dart'
@@ -1607,15 +1608,22 @@ class ParentNoticesScreen extends StatefulWidget {
       required this.ward,
       required this.actions,
       required this.live,
-      this.api});
+      this.api,
+      this.outcomes});
 
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
 
   /// Real API client — needed for the voice-call "Replay call" affordance
-  /// (clip bytes + PATCH read). Null keeps the plain list (older call sites).
+  /// (clip bytes + PATCH read) and the inline clip player. Null keeps the
+  /// plain list (older call sites).
   final Api? api;
+
+  /// How each call ended this session (`missed` / `declined` / `answered`) —
+  /// rendered as an honest pill on the notice row ("Missed call" after the
+  /// 45 s ring timeout, owner bug 1, 2026-12-20).
+  final Map<String, ParentCallOutcome>? outcomes;
 
   @override
   State<ParentNoticesScreen> createState() => _ParentNoticesScreenState();
@@ -1638,10 +1646,80 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
         schoolName: widget.live.schoolName,
         wardName: widget.ward.name,
         wardClass: widget.ward.className,
-        onFinished: (_) => Navigator.of(context).maybePop(),
+        // A replay is not a live call: any outcome just closes the prompt.
+        onEnded: (_, __) => Navigator.of(context).maybePop(),
       ),
     ));
   }
+
+  /// Notice detail — the notice text plus the INLINE clip player (owner bug 3:
+  /// "voice message play nahi hua, download button aaya"). The clip is fetched
+  /// through Api.fetchNoticeAssetBytes, which URL-encodes the assetId (the raw
+  /// `uploads/<uuid>.m4a` path answers 404).
+  void _openDetail(ParentCallNotice n) {
+    final api = widget.api;
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Icon(
+                    n.voiceCallEnabled
+                        ? Icons.phone_in_talk_outlined
+                        : Icons.campaign_outlined,
+                    size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(n.title, style: theme.textTheme.titleMedium)),
+              ]),
+              const SizedBox(height: 4),
+              Text('${n.scopeLabel} · ${parDate(n.createdAt)}',
+                  style: theme.textTheme.bodySmall),
+              const SizedBox(height: 12),
+              Text(n.body, style: theme.textTheme.bodyMedium),
+              if (n.hasClip && api != null) ...[
+                const SizedBox(height: 14),
+                ParentClipPlayer(
+                  api: api,
+                  assetId: n.clipAssetId!,
+                  name: n.clipName ?? 'voice-note.m4a',
+                  durationSec: n.clipDurationSec,
+                ),
+              ],
+              if (n.voiceCallEnabled && api != null) ...[
+                const SizedBox(height: 12),
+                PrButton('Replay call', icon: Icons.call, onTap: () {
+                  Navigator.of(ctx).pop();
+                  _replay(n);
+                }),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  ParentCallOutcome? _outcome(String noticeId) => widget.outcomes?[noticeId];
+
+  String _outcomeLabel(ParentCallOutcome o) => switch (o) {
+        ParentCallOutcome.missed => 'Missed call',
+        ParentCallOutcome.declined => 'Declined',
+        ParentCallOutcome.answered => 'Answered',
+      };
+
+  PillTone _outcomeTone(ParentCallOutcome o) => switch (o) {
+        ParentCallOutcome.missed => PillTone.warn,
+        ParentCallOutcome.declined => PillTone.err,
+        ParentCallOutcome.answered => PillTone.ok,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -1678,6 +1756,7 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
           child: Column(children: [
             for (final n in list)
               ListTile(
+                onTap: widget.api == null ? null : () => _openDetail(n),
                 leading: Icon(n.voiceCallEnabled
                     ? Icons.phone_in_talk_outlined
                     : Icons.campaign_outlined),
@@ -1686,6 +1765,11 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
                   if (n.voiceCallEnabled) ...[
                     const SizedBox(width: 6),
                     const PrPill('Voice call', tone: PillTone.ok),
+                  ],
+                  if (_outcome(n.id) != null) ...[
+                    const SizedBox(width: 6),
+                    PrPill(_outcomeLabel(_outcome(n.id)!),
+                        tone: _outcomeTone(_outcome(n.id)!)),
                   ],
                 ]),
                 subtitle: Text(

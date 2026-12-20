@@ -133,6 +133,11 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
   /// The voice-call notice currently ringing (full-screen overlay), if any.
   ParentCallNotice? _call;
 
+  /// How each call ended in THIS session (`missed` / `declined` / `answered`) —
+  /// the notices list shows it honestly ("Missed call" after the 45 s timeout).
+  final Map<String, ParentCallOutcome> _callOutcomes =
+      <String, ParentCallOutcome>{};
+
   /// A deep-link / push notice id that must ring as soon as the notices load
   /// (`?voiceCall=<noticeId>` on web, FCM data on Android, SW postMessage).
   String? _pendingCallId;
@@ -287,9 +292,15 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
   String get _callWardName => _wards.isEmpty ? kParEmpty : _ward.name;
   String get _callWardClass => _wards.isEmpty ? kParEmpty : _ward.className;
 
-  void _endCall(String noticeId) {
+  /// The call screen ended (Decline / End call / 45 s ring timeout). The shell
+  /// drops the prompt, remembers the outcome for the notices list, and never
+  /// rings the same notice again in this session.
+  void _endCall(String noticeId, ParentCallOutcome outcome) {
     if (!mounted) return;
-    setState(() => _call = null);
+    setState(() {
+      _call = null;
+      if (noticeId.isNotEmpty) _callOutcomes[noticeId] = outcome;
+    });
   }
 
   @override
@@ -384,7 +395,11 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           live: _live,
         ),
       'notices' => ParentNoticesScreen(
-          ward: w, actions: _actions, live: _live, api: widget.api),
+          ward: w,
+          actions: _actions,
+          live: _live,
+          api: widget.api,
+          outcomes: _callOutcomes),
       'wards' => ParentWardsScreen(
           wards: _wards,
           selected: _wardIdx,
@@ -545,7 +560,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           schoolName: _live.schoolName,
           wardName: _callWardName,
           wardClass: _callWardClass,
-          onFinished: _endCall,
+          onEnded: _endCall,
         ),
       ),
     ]);

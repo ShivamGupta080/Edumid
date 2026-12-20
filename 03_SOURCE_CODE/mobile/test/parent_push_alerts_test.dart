@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/parent/parent_app.dart';
+import 'package:edumid_app/parent/parent_incoming_call.dart';
 import 'package:edumid_app/parent/parent_live.dart';
 import 'package:edumid_app/parent/parent_screens.dart';
 import 'package:edumid_app/push/push_alerts.dart';
@@ -87,6 +88,11 @@ Map<String, dynamic> _voiceNotice(String id) => {
     };
 
 void main() {
+  // The call screen's 1 Hz ripple is an infinite animation — `pumpAndSettle`
+  // never settles with it running (production keeps it on).
+  setUp(() => ParentIncomingCallScreen.pulseAnimation = false);
+  tearDown(() => ParentIncomingCallScreen.pulseAnimation = true);
+
   group('push payload parse (unit)', () {
     test('voice_call with camelCase keys → target', () {
       final t = parsePushCallPayload({
