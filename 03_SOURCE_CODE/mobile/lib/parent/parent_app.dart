@@ -4,6 +4,7 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'parent_data.dart';
+import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 import 'parent_live_screens.dart';
 import 'parent_screens.dart';
@@ -88,6 +89,13 @@ class _ParentAppState extends State<ParentApp> {
   int _wardIdx = 0; // the active ward (`setWard`) — default w1.
   late final ParLiveController _live;
 
+  /// Voice-call notices that already rang in THIS session — one notice rings
+  /// once per session, so Decline/End never re-opens the same prompt.
+  final Set<String> _callRang = <String>{};
+
+  /// The voice-call notice currently ringing (full-screen overlay), if any.
+  ParentCallNotice? _call;
+
   /// The live wards, adapted to the prototype model ([liveParWard]) so the
   /// screens keep their approved visuals but render REAL data. Honest empty
   /// list when the school has no phone-matched ward for this parent.
@@ -116,6 +124,28 @@ class _ParentAppState extends State<ParentApp> {
   void _onLive() {
     if (!mounted) return;
     setState(() {});
+    _maybeRing();
+  }
+
+  /// Trigger: once the parent session has loaded, ring the newest unread notice
+  /// with `voiceCallEnabled:true` (GET /parent/notices — real rows). Each notice
+  /// rings at most once per session; Decline/End adds it to [_callRang].
+  void _maybeRing() {
+    if (_call != null || _live.loading) return;
+    final n = newestVoiceCallNotice(parCallNoticesFrom(_live.notices), _callRang);
+    if (n == null) return;
+    _callRang.add(n.id);
+    setState(() => _call = n);
+  }
+
+  /// The call screen's caller identity — REAL values, honest `—` when the
+  /// parent has no phone-matched ward or the school name did not answer.
+  String get _callWardName => _wards.isEmpty ? kParEmpty : _ward.name;
+  String get _callWardClass => _wards.isEmpty ? kParEmpty : _ward.className;
+
+  void _endCall(String noticeId) {
+    if (!mounted) return;
+    setState(() => _call = null);
   }
 
   @override
@@ -209,7 +239,8 @@ class _ParentAppState extends State<ParentApp> {
           actions: _actions,
           live: _live,
         ),
-      'notices' => ParentNoticesScreen(ward: w, actions: _actions, live: _live),
+      'notices' => ParentNoticesScreen(
+          ward: w, actions: _actions, live: _live, api: widget.api),
       'wards' => ParentWardsScreen(
           wards: _wards,
           selected: _wardIdx,
@@ -273,7 +304,7 @@ class _ParentAppState extends State<ParentApp> {
   Widget build(BuildContext context) {
     final t = _titleFor(_route);
     final idx = _screenNumber;
-    return PopScope(
+    final shell = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _stack.isNotEmpty) _back();
@@ -301,5 +332,22 @@ class _ParentAppState extends State<ParentApp> {
             : null,
       ),
     );
+    final call = _call;
+    if (call == null) return shell;
+    // Voice-call notice → full-screen prompt over the whole shell (prototype
+    // note :9382 "Full-screen in the Parent app — looks like a normal call").
+    return Stack(children: [
+      shell,
+      Positioned.fill(
+        child: ParentIncomingCallScreen(
+          api: widget.api,
+          notice: call,
+          schoolName: _live.schoolName,
+          wardName: _callWardName,
+          wardClass: _callWardClass,
+          onFinished: _endCall,
+        ),
+      ),
+    ]);
   }
 }

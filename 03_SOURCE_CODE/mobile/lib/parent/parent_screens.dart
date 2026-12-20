@@ -6,6 +6,7 @@ import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import '../student/pdf_download.dart' as dl;
 import 'parent_data.dart';
+import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 
 /// Faithful port of the Parent prototype's data screens
@@ -1601,10 +1602,16 @@ class ParentNoticesScreen extends StatefulWidget {
       {super.key,
       required this.ward,
       required this.actions,
-      required this.live});
+      required this.live,
+      this.api});
+
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
+
+  /// Real API client — needed for the voice-call "Replay call" affordance
+  /// (clip bytes + PATCH read). Null keeps the plain list (older call sites).
+  final Api? api;
 
   @override
   State<ParentNoticesScreen> createState() => _ParentNoticesScreenState();
@@ -1613,14 +1620,35 @@ class ParentNoticesScreen extends StatefulWidget {
 class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
   String _filter = 'All';
 
+  /// Re-opens the full-screen incoming-call prompt for an already-read notice
+  /// (owner: "we will see and listen after reading"). Accept plays the clip /
+  /// speaks the notice; Decline or End just closes the prompt.
+  void _replay(ParentCallNotice n) {
+    final api = widget.api;
+    if (api == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => ParentIncomingCallScreen(
+        api: api,
+        notice: n,
+        schoolName: widget.live.schoolName,
+        wardName: widget.ward.name,
+        wardClass: widget.ward.className,
+        onFinished: (_) => Navigator.of(context).maybePop(),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final w = widget.ward;
-    final cats = <String>{'All', for (final n in w.notices) n.cat}.toList();
-    final list = _filter == 'All'
-        ? w.notices
-        : w.notices.where((n) => n.cat == _filter).toList();
+    // REAL rows from GET /parent/notices (id, title, body, createdAt,
+    // targetScope, attachments, voiceCallEnabled) — never prototype samples.
+    final rows = parCallNoticesFrom(widget.live.notices);
+    final cats = <String>{'All', for (final n in rows) n.scopeLabel}.toList();
+    final list =
+        _filter == 'All' ? rows : rows.where((n) => n.scopeLabel == _filter).toList();
     return ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [
         Expanded(child: Text('Ward Notices', style: theme.textTheme.titleLarge)),
@@ -1633,11 +1661,11 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
               onTap: () => setState(() => _filter = c)),
       ]),
       const SizedBox(height: 12),
-      if (w.notices.isEmpty)
+      if (rows.isEmpty)
         PrEmpty(
           icon: Icons.campaign_outlined,
           title: 'No notices',
-          sub: 'The school has no notices yet (honest empty from '
+          sub: 'The school has no notices for ${w.name} yet (honest empty from '
               'GET /parent/notices — no invented rows).',
           action: PrButton('Refresh', icon: Icons.refresh, onTap: widget.live.load),
         )
@@ -1646,10 +1674,27 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
           child: Column(children: [
             for (final n in list)
               ListTile(
-                leading: const Icon(Icons.campaign_outlined),
-                title: Text(n.title),
-                subtitle: Text('${n.body}\n${n.cat} · ${n.time}'),
+                leading: Icon(n.voiceCallEnabled
+                    ? Icons.phone_in_talk_outlined
+                    : Icons.campaign_outlined),
+                title: Row(children: [
+                  Expanded(child: Text(n.title)),
+                  if (n.voiceCallEnabled) ...[
+                    const SizedBox(width: 6),
+                    const PrPill('Voice call', tone: PillTone.ok),
+                  ],
+                ]),
+                subtitle: Text(
+                    '${n.body}\n${n.scopeLabel} · ${parDate(n.createdAt)}'
+                    '${n.voiceCallEnabled && n.hasClip ? ' · ${n.clipName}' : ''}'),
                 isThreeLine: true,
+                trailing: n.voiceCallEnabled && widget.api != null
+                    ? TextButton.icon(
+                        onPressed: () => _replay(n),
+                        icon: const Icon(Icons.call, size: 16),
+                        label: const Text('Replay call'),
+                      )
+                    : null,
               ),
           ]),
         ),

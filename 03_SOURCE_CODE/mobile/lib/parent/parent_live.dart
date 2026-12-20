@@ -86,6 +86,9 @@ class ParLiveController extends ChangeNotifier {
   String? error;
 
   Map<String, dynamic> _profile = const {};
+  /// Real school name for the incoming-call screen (GET /school/profile →
+  /// `schoolName`, which answers 200 for a parent token). Honest `—` until read.
+  String _schoolName = kParEmpty;
   List<Map<String, dynamic>> _wards = const [];
   List<Map<String, dynamic>> _attendance = const [];
   List<Map<String, dynamic>> _idCardStatus = const [];
@@ -149,6 +152,13 @@ class ParLiveController extends ChangeNotifier {
     final notifs = await _safeNotifs();
 
     final transportData = await _safeBody(() => api.parentTransport());
+    // School identity (GET /school/profile) — the call screen's "Incoming call"
+    // name. A parent token gets 200 with `schoolName` (verified on :3100).
+    final schoolBody = await _safeBody(() => api.schoolProfile());
+    final schoolData = schoolBody['data'];
+    _schoolName = schoolData is Map
+        ? parTxt(schoolData['schoolName'])
+        : kParEmpty;
     _transportRows = _rowsFrom(transportData);
     final transportReason = _reasonFrom(transportData);
     final socialReason = await _safeReason(() => api.parentSocialCards());
@@ -271,6 +281,10 @@ class ParLiveController extends ChangeNotifier {
   String get role => parTxt(_profile['role']);
   String get clientId => parTxt(_profile['clientId']);
   String get createdAt => parDate(_profile['createdAt']);
+
+  /// Real school name (GET /school/profile `schoolName`) — the incoming-call
+  /// screen's caller identity. Honest `—` when the read did not answer.
+  String get schoolName => _schoolName;
 
   // ── wards (GET /parent/wards) ────────────────────────────────────────────
   List<Map<String, dynamic>> get wards => _wards;
