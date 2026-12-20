@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../push/notice_deeplink.dart';
 import '../push/push_alerts.dart';
 import '../push/push_auto.dart';
+import '../school/notification_center.dart';
 import 'parent_data.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
@@ -142,6 +144,10 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
   /// (`?voiceCall=<noticeId>` on web, FCM data on Android, SW postMessage).
   String? _pendingCallId;
 
+  /// Push deep link for the NOTIFICATION CENTER (`?noticeId=<id>`): the app
+  /// starts on the notification center and opens that notice full-screen.
+  String? _pendingNoticeId;
+
   /// "Call alerts" banner: shown once per session until the parent enables
   /// alerts (permission is requested on the button tap — never auto-prompted).
   PushAlertsStatus _pushStatus = const PushAlertsStatus.off();
@@ -172,6 +178,9 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
     super.initState();
     _live = ParLiveController(widget.api)..addListener(_onLive);
     _live.load();
+    // Push deep link → notification center, then that notice full-screen.
+    _pendingNoticeId = pendingNoticeId();
+    if (_pendingNoticeId != null) _route = 'notifications';
     // P13 PUSH deep links:
     //  • web: `?voiceCall=<noticeId>` in the URL (SW Accept / cold start)
     //  • web: the /push/ service worker's postMessage while the app runs
@@ -303,6 +312,20 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
     });
   }
 
+  /// Notice ids whose voice call ended missed/declined THIS session — rendered
+  /// as honest "Missed call" rows in the notification center.
+  Set<String> get _missedIds => {
+        for (final e in _callOutcomes.entries)
+          if (e.value != ParentCallOutcome.answered) e.key,
+      };
+
+  /// "Call again" from the notification center's full-screen view: leave the
+  /// viewer first, then ring the REAL notice through the call screen.
+  void _callAgainFromNotification(NotifyItem item) {
+    Navigator.of(context).maybePop();
+    _ringNotice(item.id);
+  }
+
   @override
   void dispose() {
     _live.removeListener(_onLive);
@@ -383,7 +406,13 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           ward: w, actions: _actions, live: _live, api: widget.api),
       'bus' => ParentBusScreen(ward: w, actions: _actions, live: _live),
       'notifications' => ParentNotificationsLiveScreen(
-          api: widget.api, onBlocked: _blocked),
+          api: widget.api,
+          onBlocked: _blocked,
+          schoolName: _live.schoolName,
+          missedIds: _missedIds,
+          onCallAgain: _callAgainFromNotification,
+          initialNoticeId: _pendingNoticeId,
+        ),
       'correction' => ParentCorrectionScreen(
           ward: w, actions: _actions, live: _live, api: widget.api),
       'attendance' => ParentAttendanceScreen(

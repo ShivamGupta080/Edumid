@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
+import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
@@ -83,6 +84,17 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   int _unread = 0;
   final List<String> _stack = [];
 
+  /// Push deep link (`?noticeId=<id>`): start on the notification center and
+  /// open that notice full-screen.
+  String? _pendingNoticeId;
+
+  @override
+  void initState() {
+    super.initState();
+    _pendingNoticeId = pendingNoticeId();
+    if (_pendingNoticeId != null) _route = 'notifications';
+  }
+
   // Live contract-backed collections (best-effort; empty -> TData fallback).
   List<dynamic> _liveStudents = const [];
   List<dynamic> _liveProofs = const [];
@@ -162,7 +174,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'timetable' => TeacherTimetableScreen(api: widget.api),
         'reports' => TeacherReportsScreen(api: widget.api),
         'support' => TeacherSupportScreen(api: widget.api),
-        'notifications' => TeacherNotificationsScreen(api: widget.api),
+        'notifications' => TeacherNotificationsScreen(
+            api: widget.api, initialNoticeId: _pendingNoticeId),
         'profile' => TeacherProfileScreen(api: widget.api),
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'products' => TeacherProductsScreen(onOpenProduct: (id) {

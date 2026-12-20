@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
 import 'student_live_screens.dart';
 import 'student_notices_screen.dart';
@@ -77,6 +78,10 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
   String _route = 'student';
   final List<String> _stack = [];
 
+  /// Push deep link (`?noticeId=<id>`): start on the notification center and
+  /// open that notice full-screen.
+  String? _pendingNoticeId;
+
   // LIVE data.
   Map<String, dynamic>? _idCard;
   int _unread = 0;
@@ -109,6 +114,8 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
   @override
   void initState() {
     super.initState();
+    _pendingNoticeId = pendingNoticeId();
+    if (_pendingNoticeId != null) _route = 'notices';
     _refreshBell();
     _loadIdentity();
   }
@@ -204,7 +211,11 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
           ),
         'attendance' => StudentAttendanceScreen(
             api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
-        'notices' => StudentNoticesLiveScreen(api: widget.api, onBlocked: _blocked),
+        'notices' => StudentNoticesLiveScreen(
+            api: widget.api,
+            onBlocked: _blocked,
+            schoolName: _schoolName,
+            initialNoticeId: _pendingNoticeId),
         'timetable' => StudentTimetableScreen(
             api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         'profile' => StudentProfileScreen(

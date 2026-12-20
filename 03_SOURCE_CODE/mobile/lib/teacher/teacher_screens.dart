@@ -18,6 +18,7 @@ import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
+import '../school/notification_center.dart';
 import 'teacher_data.dart';
 import 'teacher_push.dart';
 
@@ -2919,213 +2920,85 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// J. Notifications
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherNotificationsScreen extends StatefulWidget {
-  const TeacherNotificationsScreen({super.key, required this.api});
+/// NOTIFICATION CENTER for the teacher app (owner ruling 2026-12-20 —
+/// OkCredit-style list + full-screen viewer). Role adapter only: the UI is the
+/// shared [NotificationCenterScreen] (`lib/school/notification_center.dart`).
+///
+///   GET   /school/notices             — client-scoped notices + attachments
+///   GET   /teacher/notifications      — the teacher's own in-app rows
+///   PATCH /school/notices/:id/read, /school/notices/read-all  (migration 0028)
+///   POST  /notifications/:id/read, /notifications/mark-all-read
+class TeacherNotificationsScreen extends StatelessWidget {
+  const TeacherNotificationsScreen(
+      {super.key, required this.api, this.initialNoticeId});
   final Api api;
-  @override
-  State<TeacherNotificationsScreen> createState() =>
-      _TeacherNotificationsScreenState();
-}
 
-class _TeacherNotificationsScreenState
-    extends State<TeacherNotificationsScreen> {
-  bool _allRead = false;
-  bool _loading = true;
-  String? _error;
-  List<Map<String, dynamic>> _rows = const [];
-  int _unread = 0;
+  /// Push deep link (`?noticeId=<id>`) — opens that notice full-screen.
+  final String? initialNoticeId;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  Future<List<NotifyItem>> _load() async {
+    final items = <NotifyItem>[];
+    Object? firstError;
+    var failures = 0;
+    try {
+      items.addAll(noticeItemsFrom(await api.schoolNotices()));
+    } catch (e) {
+      failures++;
+      firstError = e;
+    }
+    try {
+      final d = await api.teacherNotifications();
+      final data = d['data'] ?? d;
+      items.addAll(appNotificationItems(data));
+    } catch (e) {
+      failures++;
+      firstError ??= e;
+    }
+    if (items.isEmpty && failures == 2) throw Exception('$firstError');
+    return items;
   }
 
-  /// LIVE notifications: GET /teacher/notifications -> {data:{unread,
-  /// notifications:[...]}}. The rows are the teacher's own in-app notifications
-  /// (real `notifications` table); honest-empty when there are none.
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final d = await widget.api.teacherNotifications();
-      if (!mounted) return;
-      final data = d['data'];
-      final list = (data is Map && data['notifications'] is List)
-          ? data['notifications'] as List
-          : const <dynamic>[];
-      setState(() {
-        _rows = [
-          for (final n in list)
-            if (n is Map) _mapNotif(Map<String, dynamic>.from(n)),
-        ];
-        _unread = (data is Map && data['unread'] is int)
-            ? data['unread'] as int
-            : _rows.where((n) => n['unread'] == true).length;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'Could not load notifications.';
-      });
+  Future<void> _markRead(NotifyItem n) async {
+    if (n.appNotification) {
+      await api.markNotificationRead(n.id);
+    } else {
+      await api.markNoticeRead(n.id);
     }
   }
 
-  Map<String, dynamic> _mapNotif(Map<String, dynamic> n) {
-    return {
-      'type': _typeFor('${n['event_key'] ?? ''}'),
-      'title': n['title'] ?? '\u2014',
-      'body': n['body'] ?? '',
-      'time': _fmt('${n['created_at'] ?? ''}'),
-      'unread': n['read'] == false,
-    };
-  }
-
-  String _typeFor(String key) {
-    final k = key.toLowerCase();
-    if (k.contains('attend')) return 'school';
-    if (k.contains('proof') || k.contains('verify')) return 'fact_check';
-    if (k.contains('correction') || k.contains('change')) return 'assignment';
-    if (k.contains('class') || k.contains('timetable')) return 'school';
-    if (k.contains('urgent') || k.contains('alert')) return 'warn';
-    return 'badge';
-  }
-
-  String _fmt(String iso) {
-    if (iso.isEmpty || iso == 'null') return '\u2014';
-    final d = DateTime.tryParse(iso);
-    if (d == null) return iso;
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(d.day)} ${_mon(d.month)} \u00b7 ${two(d.hour)}:${two(d.minute)}';
-  }
-
-  static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  String _mon(int m) => (m >= 1 && m <= 12) ? _months[m - 1] : '';
-
-  /// Mark all of the caller's school notices read — real PATCH /school/notices/read-all (0028).
-  Future<void> _markAllRead() async {
+  Future<int?> _markAllRead() async {
     try {
-      await widget.api.markAllNoticesRead();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('All notices marked as read.')));
-      setState(() => _allRead = true);
+      await api.markAllNoticesRead();
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Could not mark notices as read.')));
+      // The notices half failed; the app half below still runs.
+    }
+    try {
+      return await api.notificationsMarkAllRead();
+    } catch (_) {
+      return null;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    if (_loading) {
-      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
-    }
-    final list = _rows;
-    final unread = _allRead ? 0 : _unread;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Notifications',
-            trailing: unread > 0
-                ? PrActionChip('Mark all read',
-                    icon: Icons.task_alt,
-                    onTap: _markAllRead)
-                : StatusChip('All read', dot: true)),
-        Text(
-            'Attendance, verification, proof review, timetable, class changes, '
-            'announcements and urgent alerts.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 10),
-        // P13 "PUSH": honest call-alert state for this device + the manual
-        // enable path (the device also registers automatically after login).
-        TeacherPush.callAlertsTile(widget.api),
-        const SizedBox(height: 12),
-        if (_error != null) ...[
-          PrError(message: _error!, onRetry: _load),
-          const SizedBox(height: 12),
-        ],
-        if (list.isEmpty && _error == null)
-          PrEmpty(
-            icon: Icons.notifications_none_outlined,
-            title: 'No notifications yet',
-            sub: 'Attendance, verification and announcement alerts for your '
-                'classes will appear here.',
-          )
-        else
-          SectionCard(
-            children: [
-              for (final n in list)
-                _notifRow(context, n, unread: unread > 0 && n['unread'] == true),
-            ],
-          ),
-      ],
+    return NotificationCenterScreen(
+      api: api,
+      load: _load,
+      markRead: _markRead,
+      markAllRead: _markAllRead,
+      header: TeacherPush.callAlertsTile(api),
+      initialNoticeId: initialNoticeId,
+      emptyTitle: 'No notifications yet',
+      emptySub: 'Attendance, verification, proof review, timetable, class '
+          'changes, announcements and urgent alerts for your classes will '
+          'appear here.',
     );
   }
-
-  Widget _notifRow(BuildContext context, Map<String, dynamic> n,
-      {required bool unread}) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: unread ? cs.surfaceContainerLow : null,
-        borderRadius: unread ? BorderRadius.circular(12) : null,
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(_icon('${n['type']}'),
-              size: 20,
-              color: unread ? cs.primary : cs.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${n['title']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-                Text('${n['body']}',
-                    style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${n['time']}',
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          if (unread)
-            Icon(Icons.check_circle_outline,
-                size: 18, color: cs.onSurfaceVariant),
-        ],
-      ),
-    );
-  }
-
-  static IconData _icon(String t) => switch (t) {
-        'warn' => Icons.warning_amber_outlined,
-        'badge' => Icons.badge_outlined,
-        'check' => Icons.check_circle_outline,
-        'school' => Icons.school_outlined,
-        'assignment' => Icons.assignment_outlined,
-        'fact_check' => Icons.fact_check_outlined,
-        _ => Icons.notifications_outlined,
-      };
 }
+
+// The pre-2026-12-20 list-only implementation (StatefulWidget + its own row
+// builder) was replaced by the shared NotificationCenterScreen above; the old
+// state class is deleted, not left as a second source of truth.
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// B. Profile

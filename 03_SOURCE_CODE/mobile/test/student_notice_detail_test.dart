@@ -7,16 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/student/student_notices_screen.dart';
 
-/// Receiver-side notice-detail regression guards (PR21 rich notices):
+/// Receiver-side notice guards for the STUDENT notification center.
 ///
-///   • tapping a notification OPENS a detail sheet (it no longer just marks
-///     read — the tap is the entry point to see attachments);
-///   • a voice-call notice shows the red "Missed call" banner;
-///   • every attachment renders a tile (image / pdf / voice) with a size label
-///     and a Download action;
-///   • tapping an image opens an in-app viewer (Dialog + InteractiveViewer);
-///   • tapping a voice attachment attempts playback (off the web build this
-///     resolves to the io stub, which surfaces the honest "Download" hint).
+/// UPDATED 2026-12-20 (owner ruling: OkCredit-style notification center + a
+/// FULL-SCREEN viewer). The old assertions targeted the pre-ruling bottom sheet
+/// (`Attachments (n)` tiles with `open_in_new` / `play_circle` and the
+/// "Playback unavailable" hint). The screen now renders the shared
+/// `NotificationCenterScreen`, so the guards moved to the new behaviour:
+///
+///   • tapping a row opens the full-screen view (it no longer just marks read);
+///   • a voice-call notice shows the honest call banner;
+///   • every attachment renders for real — image inline, PDF open/download,
+///     voice as the INLINE player (the reused `ParentClipPlayer`);
+///   • tapping the inline image opens the pinch-zoom viewer;
+///   • the notice is marked read on open.
 ///
 /// A hand-rolled `implements Api` stub records calls; every other Api member
 /// resolves via noSuchMethod. No real network, no database.
@@ -47,9 +51,16 @@ class _StubApi implements Api {
             'size': 2048,
           },
           {
+            'type': 'pdf',
+            'assetId': 'uploads/abc.pdf',
+            'name': 'circular.pdf',
+            'size': 4096,
+          },
+          {
             'type': 'voice',
             'assetId': 'uploads/abc.m4a',
             'name': 'voicemail.m4a',
+            'durationSec': 12,
             'size': 4096,
           },
         ],
@@ -81,6 +92,11 @@ class _StubApi implements Api {
 
 void main() {
   Future<void> pump(WidgetTester tester, _StubApi api) async {
+    // Tall surface: the full-screen view lists every attachment, and an
+    // off-screen ListView child is never built.
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: StudentNoticesLiveScreen(api: api, onBlocked: (_, __) {}),
@@ -89,7 +105,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('tap opens the detail sheet with Missed-call banner + attachments',
+  /// Opens the first row's full-screen view. Bounded pumps (the inline image
+  /// decode + route transition are async and never settle under
+  /// pumpAndSettle).
+  Future<void> openDetail(WidgetTester tester) async {
+    await tester.tap(find.text('Fee reminder'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  testWidgets('tap opens the full-screen view with call banner + attachments',
       (tester) async {
     final api = _StubApi();
     await pump(tester, api);
@@ -97,47 +123,54 @@ void main() {
     expect(find.text('Fee reminder'), findsOneWidget);
     expect(find.text('Pay by Friday.'), findsOneWidget);
 
-    await tester.tap(find.text('Fee reminder'));
-    await tester.pumpAndSettle();
+    await openDetail(tester);
 
-    // Detail sheet content.
-    expect(find.textContaining('Missed call'), findsOneWidget);
-    expect(find.text('Attachments (2)'), findsOneWidget);
+    // Full-screen view: app-bar title, school, stamp, full body.
+    expect(find.text('Notification'), findsOneWidget);
+    expect(find.text('Attachments (3)'), findsOneWidget);
     expect(find.text('fee-slip.png'), findsOneWidget);
+    expect(find.text('circular.pdf'), findsOneWidget);
     expect(find.text('voicemail.m4a'), findsOneWidget);
-    expect(find.text('2 KB'), findsOneWidget);
-    expect(find.text('4 KB'), findsOneWidget);
+    expect(find.textContaining('Voice call notice'), findsOneWidget);
     // The notice was marked read on open.
     expect(api.calls, contains('markNoticeRead:notice-1'));
   });
 
-  testWidgets('image attachment opens an in-app viewer', (tester) async {
+  testWidgets('image attachment renders inline and opens the zoom viewer',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final api = _StubApi();
     await pump(tester, api);
-    await tester.tap(find.text('Fee reminder'));
-    await tester.pumpAndSettle();
+    await openDetail(tester);
 
-    // The image tile's "View" (open_in_new) action. Use bounded pumps — the
-    // in-app image decode is async and never settles under pumpAndSettle.
-    await tester.tap(find.byIcon(Icons.open_in_new).first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    expect(api.calls, contains('asset:uploads/abc.png'));
+    expect(find.byType(Image), findsWidgets);
+
+    await tester.ensureVisible(find.byIcon(Icons.zoom_out_map));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    await tester.tap(find.byIcon(Icons.zoom_out_map));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(api.calls, contains('asset:uploads/abc.png'));
   });
 
-  testWidgets('voice attachment shows the honest playback hint off-web',
+  testWidgets('voice attachment plays through the INLINE player',
       (tester) async {
     final api = _StubApi();
     await pump(tester, api);
-    await tester.tap(find.text('Fee reminder'));
-    await tester.pumpAndSettle();
+    await openDetail(tester);
 
-    await tester.tap(find.byIcon(Icons.play_circle));
-    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.textContaining('Playback unavailable'), findsOneWidget);
     expect(api.calls, contains('asset:uploads/abc.m4a'));
   });
 }
