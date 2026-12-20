@@ -11,6 +11,7 @@ import { D8_SETTINGS, clientSettingEnabled, upsertClientSetting } from '../setti
 import { CardEventsService } from './card-events.service';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
+import { mediaPhotoUrl } from '../photos/media-url';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -116,21 +117,31 @@ const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_prin
 /**
  * Who may upload a student's photo (matrix §3.7 "Popup photo upload").
  *
- * The route is a SCHOOL-side write (`POST /school/students/:id/photo`,
- * `@RequirePermission('student.photo.upload')`, client scope) — the principal
- * app's student popup calls it — PLUS the D8-gated self-service channel for the
- * student/parent own-profile flow. The self-service pair is additionally
- * restricted to the caller's OWN record in `uploadOwnStudentPhoto` (a student
- * only their own row via `students.user_id`, a parent only their OWN ward via
- * `parent_user_id` / the shared guardian phone). A role outside this set is
- * refused 403 NOT_AUTHORISED.
+ * OWNER RULING (2026-12-20): photo upload is a TENANT-WIDE school action with
+ * NO review gate — "jab teacher photo upload karega to wo usko turant dikhegi,
+ * koi review gate nahi … same photo kahi se bhi upload ho across the tenant
+ * visible hogi". So every school-side role that touches the roster is on this
+ * set (teacher/staff added; migration 0078 grants the permission key), and the
+ * upload lands `review_status='approved'` + `students.photo_asset_id` in the
+ * SAME request.
+ *
+ * The route is `POST /school/students/:id/photo` (client scope) PLUS the D8-gated
+ * self-service channel for the student/parent own-profile flow. The
+ * self-service pair is restricted to the caller's OWN record in
+ * `uploadOwnStudentPhoto` (a student only their own row via `students.user_id`,
+ * a parent only their OWN ward via `parent_user_id` / the shared guardian
+ * phone), and a teacher only their own assigned class. A role outside this set
+ * is refused 403 NOT_AUTHORISED.
  */
 const PHOTO_UPLOAD_ROLES = [
   'student', 'parent',
   'school_admin', 'super_principal', 'vice_principal', 'school_coordinator',
+  'teacher', 'staff',
 ] as const;
 /** The subset of PHOTO_UPLOAD_ROLES that is own-record (self-service) only. */
 const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
+/** The subset gated by the Principal's D8 `parents/students.photo_upload` toggle. */
+const D8_GATED_PHOTO_ROLES = ['student', 'parent'] as const;
 
 /**
  * School-side roles that may release a student's ID-card data for printing
@@ -226,10 +237,32 @@ export class SchoolDataService {
     // another class is 403 CLASS_SCOPE (no PII leak). Principal / Super
     // Principal / VP / Co-ordinator / Owner stay school-wide.
     await this.assertTeacherClassScope(user, row.class_id ?? null);
-    const payload = await this.forms.buildStudentCardPayload(row.client_id, row, 'students', row.class_id ?? null);
+    // Owner ruling 2026-12-20 (no review gate): resolve the student's CURRENT
+    // approved photo URL (photo_asset_id first, then the legacy match_key link)
+    // and hand it to the payload builder so the card's `photo` field and the
+    // top-level `photoUrl` are the real link the moment an upload lands.
+    const photo = await this.pool.query(
+      `SELECT COALESCE(pa.processed_url, pa.original_url) AS photo_url, pa.id AS photo_id
+         FROM photo_assets pa
+        WHERE pa.client_id = $1
+          AND (pa.id = (SELECT photo_asset_id FROM students WHERE id = $2)
+               OR pa.match_key = $2)
+          AND pa.review_status = 'approved'
+        ORDER BY (pa.id = (SELECT photo_asset_id FROM students WHERE id = $2)) DESC,
+                 pa.created_at DESC
+        LIMIT 1`,
+      [row.client_id, studentId],
+    );
+    const photoRow = photo.rows[0] ?? null;
+    const payload = await this.forms.buildStudentCardPayload(
+      row.client_id, row, 'students', row.class_id ?? null,
+      photoRow ? mediaPhotoUrl(photoRow.photo_url, photoRow.photo_id) : null,
+    );
     return {
       data: {
         ...payload,
+        /** Owner ruling 2026-12-20 — the live photo link (new link on upload). */
+        photoUrl: photoRow ? mediaPhotoUrl(photoRow.photo_url, photoRow.photo_id) : null,
         /** Owner rule 2 (2026-12-20): the recorded reasons for any blank
          *  required field this record was released with. */
         clarifications: await this.loadClarifications([row.client_id], studentId),
@@ -629,8 +662,27 @@ export class SchoolDataService {
               COALESCE(s.custom_fields, '{}'::jsonb) AS custom_fields,
               EXISTS(SELECT 1 FROM photo_assets pa
                       WHERE pa.client_id = s.client_id
-                        AND pa.match_key = s.id::text
+                        AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
                         AND pa.review_status = 'approved') AS photo_uploaded,
+              -- OWNER RULING 2026-12-20 (no review gate): the row carries the
+              -- photo URL itself so an upload is visible IMMEDIATELY.
+              -- Resolution order: the asset the student POINTS AT
+              -- (students.photo_asset_id, set by the upload), then the legacy
+              -- match_key link; the mapper appends ?v=<asset id> (cache-bust).
+              (SELECT COALESCE(pa.processed_url, pa.original_url)
+                 FROM photo_assets pa
+                WHERE pa.client_id = s.client_id
+                  AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
+                  AND pa.review_status = 'approved'
+                ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+                LIMIT 1) AS photo_url,
+              (SELECT pa.id
+                 FROM photo_assets pa
+                WHERE pa.client_id = s.client_id
+                  AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
+                  AND pa.review_status = 'approved'
+                ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+                LIMIT 1) AS photo_asset_key,
               -- Phase 2 (C28 honest): proof & delivery are DERIVED from real
               -- class→project sources (design proof revision + order shipment),
               -- never fabricated. Class-level truth projected per student.
@@ -720,6 +772,8 @@ export class SchoolDataService {
         cardStage: {
           dataComplete: !!(s.full_name && s.roll_no != null && s.admission_no),
           photoUploaded: s.photo_uploaded === true,
+          /** Owner ruling 2026-12-20: the live photo link on this row. */
+          photoUrl: mediaPhotoUrl(s.photo_url, s.photo_asset_key),
           sentForPrinting: s.print_release_status === 'sent',
           proofApproved: s.proof_approved === true,
           deliveredToSchool: s.delivered_to_school === true,
@@ -754,8 +808,27 @@ export class SchoolDataService {
               s.print_release_status, s.sent_for_printing_at, s.created_at, s.verified_at,
               EXISTS(SELECT 1 FROM photo_assets pa
                       WHERE pa.client_id = s.client_id
-                        AND pa.match_key = s.id::text
+                        AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
                         AND pa.review_status = 'approved') AS photo_uploaded,
+              -- OWNER RULING 2026-12-20 (no review gate): the row carries the
+              -- photo URL itself so an upload is visible IMMEDIATELY.
+              -- Resolution order: the asset the student POINTS AT
+              -- (students.photo_asset_id, set by the upload), then the legacy
+              -- match_key link; the mapper appends ?v=<asset id> (cache-bust).
+              (SELECT COALESCE(pa.processed_url, pa.original_url)
+                 FROM photo_assets pa
+                WHERE pa.client_id = s.client_id
+                  AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
+                  AND pa.review_status = 'approved'
+                ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+                LIMIT 1) AS photo_url,
+              (SELECT pa.id
+                 FROM photo_assets pa
+                WHERE pa.client_id = s.client_id
+                  AND (pa.id = s.photo_asset_id OR pa.match_key = s.id::text)
+                  AND pa.review_status = 'approved'
+                ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+                LIMIT 1) AS photo_asset_key,
               EXISTS(SELECT 1 FROM shipments sh
                       JOIN print_orders po ON po.id = sh.print_order_id
                      WHERE po.project_id = c.project_id
@@ -857,6 +930,8 @@ export class SchoolDataService {
         cardStage: {
           dataComplete: !!(s.full_name && s.roll_no != null && s.admission_no),
           photoUploaded: s.photo_uploaded === true,
+          /** Owner ruling 2026-12-20: the live photo link on this row. */
+          photoUrl: mediaPhotoUrl(s.photo_url, s.photo_asset_key),
           sentForPrinting: s.print_release_status === 'sent',
           proofApproved: proof.rows.length > 0,
           deliveredToSchool: s.delivered_to_school === true,
@@ -1204,17 +1279,24 @@ export class SchoolDataService {
   }
 
   /**
-   * POST /school/students/:id/photo — self-service own-student photo upload
-   * (matrix §3.7: "Student/Parent photo.upload — own profile, where permitted").
-   * Phase B adds the client-scoped route the self-service app needs: the caller
-   * is the student/parent (own client claim), the target student MUST belong to
-   * the caller's OWN school (tenant isolation — a foreign student → 404), and
-   * the asset is registered `source='self_upload'`, `ai_status='processed'`,
-   * `review_status='pending'` (C20/C29 — a processed photo is NEVER auto-applied;
-   * human review remains the gate). The stronger per-student ownership link
-   * (guardian↔ward) is not modelled in the schema, so the strongest available
-   * scope is client_id — cross-school access is impossible; the own-student
-   * scoping within the school is a documented schema limitation.
+   * POST /school/students/:id/photo — student photo upload, school-side (any
+   * school role) or self-service (student/parent, D8-gated).
+   *
+   * OWNER RULING 2026-12-20 — "NO REVIEW GATE + tenant-wide + processing queue":
+   *   • the asset is registered `review_status='approved'`, so the roster
+   *     (`photo_uploaded:true`) and every card surface see it IMMEDIATELY;
+   *   • `students.photo_asset_id` is pointed at the new asset in the SAME
+   *     request — the photo URL every read returns is therefore already the new
+   *     one (with `?v=<id>` cache-busting);
+   *   • one `photo_jobs` row is queued (`status='queued'`) for the in-process
+   *     worker (`PhotoProcessingWorker`: crop 3:4 + beautify + local background
+   *     removal). On success it writes a NEW processed file and bumps
+   *     `photo_assets.version`, so the surfaces self-update to a NEW link.
+   *
+   * Scoping is unchanged: the target student must belong to the caller's OWN
+   * school (foreign → 404), a student/parent may only touch their OWN record /
+   * ward (else 404 — no id oracle), and a teacher only their OWN assigned class
+   * (else 403 CLASS_SCOPE). A locked (verified) profile still refuses (409).
    */
   async uploadOwnStudentPhoto(user: AuthedUser, studentId: string, dto: UploadStudentPhotoDto) {
     const clientId = await this.resolveClient(user);
@@ -1223,31 +1305,29 @@ export class SchoolDataService {
       throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'You are not permitted to upload a student photo' });
     }
     // P1-3 §20.8 / D8 — the Principal can turn the parent/student photo channel
-    // OFF per school. Owner-recorded default: ON. Only the self-service roles
-    // (parent/student) are gated by this setting; school-side uploads are not.
-    if (user.role === 'parent' || user.role === 'student') {
+    // OFF per school (owner-recorded default: ON). ONLY the self-service pair is
+    // gated: a school-side upload (teacher/staff/principal/VP/co-ordinator) is
+    // always allowed — owner ruling 2026-12-20.
+    if ((D8_GATED_PHOTO_ROLES as readonly string[]).includes(user.role)) {
       const photoKey = user.role === 'parent' ? D8_SETTINGS.parentPhotoUpload : D8_SETTINGS.studentPhotoUpload;
       if (!(await clientSettingEnabled(this.pool, clientId, photoKey))) {
         throw new ForbiddenException({ code: 'PHOTO_UPLOAD_DISABLED', message: 'Photo uploads are currently disabled for your role' });
       }
     }
-    if (!dto.data_base64 || !Buffer.from(dto.data_base64, 'base64').length) {
-      throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 is required and must be valid base64' });
+    // A body with no file at all is a 400 FILE_REQUIRED (the route used to die
+    // on a 500 when the client posted an empty body).
+    if (!dto?.data_base64) {
+      throw new BadRequestException({ code: 'FILE_REQUIRED', message: 'data_base64 (the photo bytes) is required' });
     }
     if (!dto.mime || !dto.filename) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'mime and filename are required for a base64 upload' });
     }
-    // P1-3 §20.8 / D8 — Principal per-school toggle. When the Parents group has
-    // photo upload OFF, a self-service upload is DENIED (defaults ON per owner).
-    const parentPhotoEnabled = await clientSettingEnabled(this.pool, clientId, 'parent.photo_upload', true);
-    if (!parentPhotoEnabled) {
-      throw new ForbiddenException({
-        code: 'PHOTO_UPLOAD_DISABLED',
-        message: 'The school has disabled parent/student photo upload',
-      });
+    const buffer = Buffer.from(dto.data_base64, 'base64');
+    if (!buffer.length) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 is required and must be valid base64' });
     }
     const st = await this.pool.query(
-      `SELECT id, admission_no, profile_locked_at FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      `SELECT id, admission_no, class_id, profile_locked_at FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
     );
     const studentRow = st.rows[0];
@@ -1272,29 +1352,113 @@ export class SchoolDataService {
       );
       if (!own.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     }
+    // Matrix §6 teacher class-scope: a teacher uploads only for a student in one
+    // of their OWN classes (another class → 403 CLASS_SCOPE, no PII/photo write).
+    await this.assertTeacherClassScope(user, studentRow.class_id ?? null);
     // BW3 item 2: a locked (verified) profile also refuses a photo change.
     this.assertNotLocked(studentRow);
 
-    const buffer = Buffer.from(dto.data_base64, 'base64');
     const relPath = this.saveUpload(buffer, extForMime(dto.mime));
+    // OWNER RULING: no review gate — the upload is approved on arrival.
     const res = await this.pool.query(
       `INSERT INTO photo_assets (client_id, source, original_url, processed_url, match_key, version, ai_status, review_status)
-       VALUES ($1,'self_upload',$2,$2,$3,1,'processed','pending')
-       RETURNING id, original_url, match_key, review_status`,
+       VALUES ($1,'self_upload',$2,$2,$3,1,'queued','approved')
+       RETURNING id, original_url, match_key, review_status, version`,
       [clientId, relPath, studentRow.admission_no],
     );
     const asset = res.rows[0];
-    // BW3 item 1: photo stage change → one card event (self-service upload).
+    // PROFILE PHOTO, SAME REQUEST: point the student at the new asset so the
+    // roster / card-payload / parent / student reads all resolve the new link.
+    await this.pool.query(
+      `UPDATE students SET photo_asset_id = $2, updated_at = now() WHERE id = $1 AND client_id = $3`,
+      [studentId, asset.id, clientId],
+    );
+    // PROCESSING QUEUE: one job row; the in-process worker picks it up (≤2s),
+    // crops/beautifies/removes the background and writes a NEW processed url.
+    const job = await this.pool.query(
+      `INSERT INTO photo_jobs (photo_id, queue, status, attempts)
+       VALUES ($1,'single','queued',0) RETURNING id`,
+      [asset.id],
+    );
+    // BW3 item 1: photo stage change → one card event.
     await this.recordCardEvent({
       studentId,
       clientId,
       stage: 'photo',
       status: 'uploaded',
       actorId: user.sub,
-      note: `self-service upload (${dto.mime})`,
+      note: `photo upload (${dto.mime}) by ${user.role}`,
     });
-    return { data: { id: asset.id, url: asset.original_url, student_id: asset.match_key, review_status: asset.review_status } };
+    return {
+      data: {
+        id: asset.id,
+        photoId: asset.id,
+        url: mediaPhotoUrl(asset.original_url, asset.id),
+        student_id: asset.match_key,
+        studentId,
+        reviewStatus: 'approved',
+        review_status: 'approved',
+        processing: true,
+        jobId: job.rows[0]?.id ?? null,
+      },
+    };
   }
+
+  /**
+   * GET /school/students/:id/photo-jobs — the student's photo processing
+   * history (the app's "Processing…" indicator). Same read gate as the card
+   * payload (school roster roles; a teacher is limited to their own classes).
+   * Rows come straight from `photo_jobs` (created per upload attempt); the URL
+   * fields are the public media URLs of the original and the processed file.
+   */
+  async listPhotoJobs(user: AuthedUser, studentId: string) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the student roster may read photo jobs',
+    );
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    const allowed = await this.resolveReadCampuses(user);
+    const st = await this.pool.query(
+      `SELECT id, class_id FROM students
+        WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL LIMIT 1`,
+      [studentId, allowed],
+    );
+    const student = st.rows[0];
+    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await this.assertTeacherClassScope(user, student.class_id ?? null);
+    const r = await this.pool.query(
+      `SELECT pj.id, pj.status, pj.attempts, pj.duration_ms, pj.processed_url,
+              pj.error, pj.meta, pj.created_at, pj.updated_at,
+              pa.original_url, pa.processed_url AS asset_processed_url, pa.version
+         FROM photo_jobs pj
+         JOIN photo_assets pa ON pa.id = pj.photo_id
+        WHERE pa.client_id = ANY($2::uuid[])
+          AND (pa.id = (SELECT photo_asset_id FROM students WHERE id = $1)
+               OR pa.match_key = (SELECT id::text FROM students WHERE id = $1)
+               OR pa.match_key = (SELECT admission_no FROM students WHERE id = $1))
+        ORDER BY pj.created_at DESC
+        LIMIT 20`,
+      [studentId, allowed],
+    );
+    return {
+      data: r.rows.map((j) => ({
+        id: j.id,
+        status: j.status,
+        attempts: Number(j.attempts ?? 0),
+        durationMs: j.duration_ms ?? null,
+        originalUrl: mediaPhotoUrl(j.original_url, j.version),
+        processedUrl: mediaPhotoUrl(j.processed_url ?? j.asset_processed_url, j.version),
+        error: j.error ?? null,
+        note: j.meta?.note ?? null,
+        bgRemoved: j.meta?.bg_removed === true,
+        createdAt: j.created_at,
+        updatedAt: j.updated_at,
+      })),
+    };
+  }
+
 
   /** Write a decoded base64 upload under uploads/ and return its relative path. */
   private saveUpload(buffer: Buffer, ext: string): string {

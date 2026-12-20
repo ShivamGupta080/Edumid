@@ -4,6 +4,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
+import { currentStudentPhoto } from '../photos/student-photo';
 
 /**
  * Parent console read endpoints (parent role app).
@@ -232,6 +233,8 @@ export class ParentService {
     );
     const s = r.rows[0];
     if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // Owner ruling 2026-12-20 (no review gate): the ward's CURRENT photo link.
+    const photo = await currentStudentPhoto(this.pool, user.client!, wardId);
     const p = (s.profile ?? {}) as Record<string, any>;
     return {
       data: {
@@ -242,7 +245,8 @@ export class ParentService {
         classId: s.class_id,
         className: s.class_name,
         status: s.status,
-        hasPhoto: !!s.has_photo,
+        hasPhoto: !!s.has_photo || !!photo.id,
+        photoUrl: photo.url,
         // Flat, prototype-shaped detail table (ward-dash "Details").
         dob: p.dob ?? null,
         gender: p.gender ?? null,
@@ -344,13 +348,16 @@ export class ParentService {
     );
     const row = r.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // Owner ruling 2026-12-20 (no review gate): the ward's CURRENT photo link.
+    const photo = await currentStudentPhoto(this.pool, row.client_id ?? user.client!, wardId);
     const payload = await this.forms.buildStudentCardPayload(
       row.client_id ?? user.client!,
       row,
       'students',
       row.class_id ?? null,
+      photo.url,
     );
-    return { data: payload };
+    return { data: { ...payload, photoUrl: photo.url } };
   }
 
   /**

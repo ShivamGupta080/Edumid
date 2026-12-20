@@ -235,14 +235,14 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
       .rejects.toMatchObject({ status: 404, response: { code: 'STUDENT_NOT_FOUND' } });
   });
 
-  it('a student uploads for their OWN-school student: photo_asset inserted, review pending, source self_upload', async () => {
+  it('a student uploads for their OWN-school student: photo_asset inserted, review APPROVED (no gate), source self_upload', async () => {
     const pool = mockPool([
       (sql, params) => {
         if (sql.includes('FROM students WHERE id = $1')) return [{ id: 's1', admission_no: 'A1', client_id: 'c1' }];
         if (sql.includes('JOIN users u ON u.id = $3')) return [{ one: 1 }]; // own-record gate: student's own row
         if (sql.includes('INSERT INTO photo_assets')) {
           captured.push({ sql, params });
-          return [{ id: 'ph1', original_url: 'uploads/abc.jpg', match_key: 'A1', review_status: 'pending' }];
+          return [{ id: 'ph1', original_url: 'uploads/abc.jpg', match_key: 'A1', review_status: 'approved' }];
         }
         return undefined;
       },
@@ -251,12 +251,12 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
     const r = await s.uploadOwnStudentPhoto(student as any, 's1', { data_base64: 'QQ==', mime: 'image/jpeg', filename: 'me.jpg' });
     expect(r.data.id).toBe('ph1');
-    expect(r.data.review_status).toBe('pending');
+    expect(r.data.review_status).toBe('approved');
+    expect(r.data.processing).toBe(true);
     const ins = captured[0];
     expect(ins.sql).toContain('INSERT INTO photo_assets');
     expect(ins.sql).toContain("'self_upload'"); // source literal
-    expect(ins.sql).toContain("'processed'");   // ai_status literal (C20/C29)
-    expect(ins.sql).toContain("'pending'");     // review_status — never auto-approved
+    expect(ins.sql).toContain("'approved'");    // review_status — OWNER RULING: no review gate
     expect(ins.params[0]).toBe('c1');            // client = caller's own school
     expect(ins.params[1]).toMatch(/^uploads\//); // original_url = saved file
     expect(ins.params[2]).toBe('A1');            // match_key = student admission
@@ -267,7 +267,7 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
       (sql) => {
         if (sql.includes('FROM students WHERE id = $1')) return [{ id: 's1', admission_no: 'A1', client_id: 'c1' }];
         if (sql.includes('INSERT INTO photo_assets')) {
-          return [{ id: 'ph2', original_url: 'uploads/p.png', match_key: 'A1', review_status: 'pending' }];
+          return [{ id: 'ph2', original_url: 'uploads/p.png', match_key: 'A1', review_status: 'approved' }];
         }
         return undefined;
       },
@@ -276,7 +276,9 @@ describe('SchoolDataService — self-service own-student photo upload (§3.7)', 
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
     const r = await s.uploadOwnStudentPhoto(principal as any, 's1', { data_base64: 'QQ==', mime: 'image/png', filename: 'p.png' });
     expect(r.data.id).toBe('ph2');
-    expect(r.data.review_status).toBe('pending');
+    expect(r.data.review_status).toBe('approved');
+    expect(r.data.reviewStatus).toBe('approved');
+    expect(r.data.url).toContain('/media/photos/');
   });
 
   it('SELF-SERVICE scope: a student / parent may not write ANOTHER child\'s photo (404, no insert)', async () => {

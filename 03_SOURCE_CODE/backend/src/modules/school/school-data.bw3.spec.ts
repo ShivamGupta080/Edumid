@@ -106,7 +106,7 @@ describe('BW3 — tracker (card events, lock, parent link, student-user link)', 
       (sql) => (sql.includes('SELECT * FROM students WHERE id = $1')
         ? [{ id: SID, client_id: CID, profile: { dob: '2015-01-01' }, custom_fields: {}, class_id: null, profile_locked_at: '2026-12-18T00:00:00Z' }]
         : undefined),
-      (sql) => (sql.includes('SELECT id, admission_no, profile_locked_at FROM students')
+      (sql) => (sql.includes('profile_locked_at FROM students')
         ? [{ id: SID, admission_no: 'DEMOADM001', profile_locked_at: '2026-12-18T00:00:00Z' }]
         : undefined),
       (sql) => (sql.includes('JOIN users u ON u.id = $3') ? [{ one: 1 }] : undefined), // own-record gate

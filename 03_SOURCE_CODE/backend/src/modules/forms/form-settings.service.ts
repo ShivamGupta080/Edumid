@@ -168,6 +168,13 @@ export class FormSettingsService {
     },
     entity: EntityKey = 'students',
     classId?: string | null,
+    /**
+     * Owner ruling 2026-12-20 — the student's CURRENT approved photo URL
+     * (`students.photo_asset_id` → photo_assets). Passed by the caller that has
+     * already resolved it, so the card's `photo` field is the real link and not
+     * a stale `profile.photo` string.
+     */
+    photoUrl?: string | null,
   ) {
     const { doc, updatedAt } = await this.entityDoc(clientId, entity);
     const p = (student.profile ?? {}) as Record<string, any>;
@@ -193,7 +200,7 @@ export class FormSettingsService {
       mother_wa: p.motherWhatsapp ?? null,
       email: p.email ?? null,
       address: p.address ?? null,
-      photo: p.photo ?? null,
+      photo: photoUrl ?? p.photo ?? null,
       aadhaar: p.aadhaar ?? null,
       session: p.session ?? null,
       rfid: p.rfid ?? null,

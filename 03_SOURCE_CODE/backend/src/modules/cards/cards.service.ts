@@ -72,11 +72,17 @@ export class CardsService {
     );
     const design = v.rows[0]?.design_json ?? null;
 
-    // Photo for this student: approved asset matched by match_key = student_id.
+    // Photo for this student: the asset the student POINTS AT first
+    // (students.photo_asset_id — set at upload, owner ruling 2026-12-20), then
+    // the legacy match_key = student id link. No review gate: approved only.
     const photo = await this.pool.query(
-      `SELECT id, original_url, processed_url FROM photo_assets
-       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
-       ORDER BY created_at DESC LIMIT 1`,
+      `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
+        JOIN students s ON s.id = $2 AND s.client_id = $1
+       WHERE pa.client_id = $1
+         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND pa.review_status = 'approved'
+       ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+       LIMIT 1`,
       [clientId, studentId],
     );
     const photoRow = photo.rows[0] ?? null;
@@ -146,10 +152,17 @@ export class CardsService {
     );
     const design = v.rows[0]?.design_json ?? null;
 
+    // Photo for this student: the asset the student POINTS AT first
+    // (students.photo_asset_id — set at upload, owner ruling 2026-12-20), then
+    // the legacy match_key = student id link. No review gate: approved only.
     const photo = await this.pool.query(
-      `SELECT id, original_url, processed_url FROM photo_assets
-       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
-       ORDER BY created_at DESC LIMIT 1`,
+      `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
+        JOIN students s ON s.id = $2 AND s.client_id = $1
+       WHERE pa.client_id = $1
+         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND pa.review_status = 'approved'
+       ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+       LIMIT 1`,
       [clientId, studentId],
     );
     const photoRow = photo.rows[0] ?? null;
@@ -194,10 +207,17 @@ export class CardsService {
     if (!st.rows.length) return null;
     const student = st.rows[0];
 
+    // Photo for this student: the asset the student POINTS AT first
+    // (students.photo_asset_id — set at upload, owner ruling 2026-12-20), then
+    // the legacy match_key = student id link. No review gate: approved only.
     const photo = await this.pool.query(
-      `SELECT id, original_url, processed_url FROM photo_assets
-       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
-       ORDER BY created_at DESC LIMIT 1`,
+      `SELECT pa.id, pa.original_url, pa.processed_url FROM photo_assets pa
+        JOIN students s ON s.id = $2 AND s.client_id = $1
+       WHERE pa.client_id = $1
+         AND (pa.id = s.photo_asset_id OR pa.match_key = $2)
+         AND pa.review_status = 'approved'
+       ORDER BY (pa.id = s.photo_asset_id) DESC, pa.created_at DESC
+       LIMIT 1`,
       [clientId, studentId],
     );
     const photoRow = photo.rows[0] ?? null;

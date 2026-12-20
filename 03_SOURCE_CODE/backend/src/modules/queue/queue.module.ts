@@ -13,6 +13,7 @@ import {
   PHOTO_QUEUE_SERVICE_OPTIONS,
 } from './photo-queue.service';
 import { PhotoQueueProcessor } from './photo-queue.processor';
+import { PhotoProcessingWorker } from './photo-processing.worker';
 
 /**
  * Global Redis + BullMQ queue infrastructure (M4, C20).
@@ -65,6 +66,12 @@ const schoolHoursProvider = {
     },
     PhotoQueueService,
     PhotoQueueProcessor,
+    /**
+     * OWNER RULING 2026-12-20 — the DEFAULT processing lane: an in-process
+     * worker that needs no Redis and no external AI service (sharp + local
+     * ONNX). The BullMQ lane above still runs when REDIS_URL is configured.
+     */
+    PhotoProcessingWorker,
     {
       provide: PHOTO_AI_CLIENT_OPTIONS,
       useValue: {

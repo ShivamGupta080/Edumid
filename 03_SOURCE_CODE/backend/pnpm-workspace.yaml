@@ -4,6 +4,11 @@ allowBuilds:
   '@nestjs/core': true
   argon2: true
   msgpackr-extract: true
+  # Photo processing (owner ruling 2026-12-20): @imgly/background-removal-node
+  # ships onnxruntime-node + its own sharp@0.32.6, both of which need their
+  # postinstall to place the prebuilt win32-x64 native binding.
+  sharp: true
+  onnxruntime-node: true
 overrides:
   multer: ">=2.5.0"
   body-parser: ">=1.20.9"

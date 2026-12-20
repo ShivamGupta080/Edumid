@@ -5,6 +5,7 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 import { clientSettingEnabled } from '../settings/settings.service';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
+import { currentStudentPhoto } from '../photos/student-photo';
 
 /** P1-4 module switch (owner D3 "c"): the whole student module sits behind this
  *  key, default ON, toggled by the Principal (existing `settings` table, P1-3 helpers). */
@@ -129,6 +130,8 @@ export class StudentService {
     );
     const s = r.rows[0];
     if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // Owner ruling 2026-12-20 (no review gate): the student's CURRENT photo link.
+    const photo = await currentStudentPhoto(this.pool, user.client!, studentId);
     return {
       data: {
         id: s.id,
@@ -138,6 +141,8 @@ export class StudentService {
         classId: s.class_id,
         className: s.class_name,
         status: s.status,
+        hasPhoto: !!photo.id,
+        photoUrl: photo.url,
         profile: s.profile ?? {},
         customFields: s.custom_fields ?? {},
       },
@@ -493,13 +498,16 @@ export class StudentService {
     );
     const row = r.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // Owner ruling 2026-12-20 (no review gate): the student's CURRENT photo link.
+    const photo = await currentStudentPhoto(this.pool, own.client_id, own.id);
     const payload = await this.forms.buildStudentCardPayload(
       own.client_id,
       row,
       'students',
       row.class_id ?? own.class_id ?? null,
+      photo.url,
     );
-    return { data: payload };
+    return { data: { ...payload, photoUrl: photo.url } };
   }
 
   /**

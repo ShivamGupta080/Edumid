@@ -204,6 +204,17 @@ export class SchoolDataController {
     return this.schoolData.uploadOwnStudentPhoto(req.user as AuthedUser, id, dto);
   }
 
+  /** GET /school/students/:id/photo-jobs — the student's photo processing
+   *  history (owner ruling 2026-12-20: the app shows "Processing…" until the
+   *  crop/beautify/background-removal job lands). Same read gate as the card
+   *  payload; a teacher is limited to their own classes. */
+  @Get('students/:id/photo-jobs')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async listPhotoJobs(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.listPhotoJobs(req.user as AuthedUser, id);
+  }
+
   /** POST /school/students/:id/send-print (P1-3 §20.8 / D8) — a school-side role
    *  releases ONE student's ID-card data for printing. This is the explicit
    *  school release that the vendor card build gate (cards.buildCard) requires;
