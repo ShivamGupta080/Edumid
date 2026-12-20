@@ -932,3 +932,18 @@ Not a regression: the Form-Settings label is the prototype's own text — the pr
 
 ### 19.6 Matrix housekeeping
 `D:\EDUMID\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md` is **ARCHIVE — do not edit** (its §16 + §18 were merged here 2026-12-20). This file (`D:\_edumid_main_all\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md`) is the single truth.
+
+### 19.7 Principal → Add Notification — voice note + Text-to-Speech (2026-12-20, FIXED + browser-proven)
+
+Web-only bug. The upload route was never the problem (`POST /school/notices/asset` → live 201); the **browser JS interop** was.
+
+| # | Symptom (user) | Root cause (`file:line`, pre-fix) | Fix | Proof |
+|---|---|---|---|---|
+| A | Voice note attach karne par "attached" pill nahi dikhti | `lib/principal/voice_web.dart:17-23` `fetchBlobBytes` — `(resp as JSObject).getProperty('blob')` → detached `callAsFunction()` (same for `Blob.arrayBuffer`, and `window.fetch` itself) ⇒ Chrome `TypeError: … Illegal invocation`; `notice_compose.dart:192` swallowed it into "Could not read the recording." so `_upload` never ran and no pill was added | `globalContext.callMethod('fetch', url)`, `resp.callMethod('blob')`, `blob.callMethod('arrayBuffer')` (receiver preserved); pill subtitle now the prototype's wording `Voice note · 0:12 · plays on every call` (`principal_app_prototype.html:9285`) | real Chrome headless, same page, before/after: **BEFORE** `OLD_FETCH_FAIL TypeError: Failed to execute 'fetch' on 'Window': Illegal invocation` → **AFTER** `FETCH_BLOB_OK len=11 text=probe-bytes` |
+| B | Text-to-Speech kaam nahi karta | `lib/principal/voice_web.dart:28-35` `speakTts` — `SpeechSynthesisUtterance` ko `callAsFunction()` se banaya (DOM constructor ko `new` chahiye) + `speechSynthesis.speak` detached call | `bool speakTts(...)` (honest false, never throws) + `ctor.callAsConstructor(text.toJS)` + `synth.callMethod('speak', utter)`; `voice_stub.dart` matching `bool speakTts(...) => false`; `_handleSpeak` false par honest snackbar | real Chrome: **BEFORE** `OLD_SPEAK_FAIL Failed to construct 'SpeechSynthesisUtterance': Please use the 'new' operator` → **AFTER** `SPEAK result=true hasSpeechSynthesis=true hasUtteranceCtor=true` |
+
+**TTS placement (app-only feature, not in the prototype):** the TTS switch moved OUT of `Call recording` into the always-visible `Attachments` section (`notice_compose.dart` `_ttsArea`), so it is reachable even with Call recording OFF; the voice-note recorder stays inside `Call recording` per the prototype.
+
+**Evidence:** `flutter test` **525/525 pass** (521 baseline + 4 new in `test/principal_notice_compose_test.dart`: TTS switch always visible, `speakTts == false` honest message, voice `file-pill` with `Voice note · 0:12 · plays on every call`, `attachErrorText` keeps the real reason); `flutter analyze` **0 errors** (652 pre-existing info/warning, unchanged); release web build `--dart-define=API_BASE_URL=http://127.0.0.1:3100/api/v1` → `main.dart.js` **5,015,868 B · md5 `484d4e39f2d4981de363262baaa54d13`**, served on `:8282` and `curl` md5 matched disk exactly.
+
+**UNVERIFIED:** the full in-browser UI flow (login → quick action → record → pill) was **not** automated — no Playwright/Puppeteer here, and driving the Flutter canvas needs coordinate clicks. The web-only half is proven at the interop boundary by the real-Chrome probe (before/after above); the pill/state half is proven by the widget test. Probe sources: `…\edumid-flutter\cache\scratch\voice_probe_js.dart` (fixed `voice_web.dart`) and `voice_probe_old.dart` (pre-fix pattern), compiled with `dart compile js` and run in headless Chrome.

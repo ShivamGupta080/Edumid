@@ -9,5 +9,5 @@ bool get ttsSupported => false;
 Future<Uint8List> fetchBlobBytes(String blobUrl) async =>
     throw UnsupportedError('fetchBlobBytes is web-only');
 
-/// Not available off web — callers guard with kIsWeb / ttsSupported.
-void speakTts(String text) => throw UnsupportedError('speakTts is web-only');
+/// Off web there is no SpeechSynthesis: report honestly instead of throwing.
+bool speakTts(String text) => false;

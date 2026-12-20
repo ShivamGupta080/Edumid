@@ -129,4 +129,69 @@ void main() {
       expect(body['targetIds'], contains('cls-10a'));
     });
   });
+
+  // Bug fix 2026-12-20 (Principal → Add Notification): the voice note must
+  // show as a pill and TTS must be reachable. TTS is app-only, so it cannot
+  // live behind the Call-recording switch.
+  group('NoticeComposeScreen — voice note + text-to-speech', () {
+    testWidgets('Text to speech is always visible (Call recording is OFF)',
+        (tester) async {
+      final api = _RecordingApi();
+      await pump(tester, NoticeComposeScreen(api: api));
+
+      // Defaults: Call recording OFF → the recorder block is not rendered…
+      expect(find.text('Tap to record voice note'), findsNothing);
+      // …but TTS still is, in the Attachments section.
+      expect(find.text('Text to speech'), findsOneWidget);
+      expect(find.text('Attachments'), findsOneWidget);
+    });
+
+    testWidgets('speakTts == false → honest "nothing was spoken" message',
+        (tester) async {
+      final api = _RecordingApi();
+      await pump(tester, NoticeComposeScreen(api: api));
+
+      await tester.tap(find.text('Text to speech'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byType(TextField).last, 'Parents meeting on Friday');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speak aloud'));
+      await tester.pumpAndSettle();
+
+      // flutter test runs on the VM: the stub returns false, so the screen
+      // must say so instead of pretending it spoke.
+      expect(find.textContaining('nothing was spoken'), findsOneWidget);
+    });
+
+    testWidgets('voice attachment renders a prototype file-pill', (tester) async {
+      final api = _RecordingApi();
+      await pump(
+        tester,
+        NoticeComposeScreen(api: api, initialAttachments: const [
+          {
+            'type': 'voice',
+            'assetId': 'asset-1',
+            'name': 'voice-note.m4a',
+            'durationSec': 12,
+          },
+        ]),
+      );
+
+      expect(find.text('voice-note.m4a'), findsOneWidget);
+      // Prototype wording (`principal_app_prototype.html:9285`).
+      expect(find.text('Voice note · 0:12 · plays on every call'),
+          findsOneWidget);
+      expect(find.byIcon(Icons.mic), findsWidgets);
+    });
+
+    test('attachErrorText keeps the real reason, drops the exception prefix',
+        () {
+      final msg = attachErrorText(
+          'voice note', Exception('POST /school/notices/asset 403 Forbidden'));
+      expect(msg, startsWith('Could not attach voice note: '));
+      expect(msg, contains('403 Forbidden'));
+      expect(attachErrorText('PDF', Exception()), 'Could not attach PDF.');
+    });
+  });
 }

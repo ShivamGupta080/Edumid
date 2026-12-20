@@ -14,13 +14,39 @@ import '../m3/m3_theme.dart';
 import 'voice_stub.dart' if (dart.library.js_interop) 'voice_web.dart';
 import 'principal_widgets.dart';
 
+/// Builds the honest attachment-failure message: a user-friendly prefix plus
+/// the real reason (HTTP status / plugin error) so a failed upload never shows
+/// a silent generic line with no way to tell what went wrong.
+String attachErrorText(String what, Object error) {
+  var reason = error.toString().trim();
+  for (final prefix in const ['Exception: ', 'ClientException: ']) {
+    if (reason.startsWith(prefix)) {
+      reason = reason.substring(prefix.length).trim();
+      break;
+    }
+  }
+  // A bare `Exception()` stringifies to "Exception" — no reason at all.
+  if (reason == 'Exception' || reason == 'ClientException') reason = '';
+  if (reason.isEmpty) return 'Could not attach $what.';
+  return 'Could not attach $what: $reason';
+}
+
 /// Full-screen Add Notice compose (PR21) — matches the prototype quick-action
 /// sheet (title / description / send-to / push / voice-call / call-recording)
 /// plus image, PDF and voice-note attachments, a Preview screen and Publish.
 class NoticeComposeScreen extends StatefulWidget {
-  const NoticeComposeScreen({super.key, required this.api, this.onPublished});
+  const NoticeComposeScreen({
+    super.key,
+    required this.api,
+    this.onPublished,
+    this.initialAttachments = const [],
+  });
   final Api api;
   final VoidCallback? onPublished;
+
+  /// Already-attached items (a resumed draft, and the seam the widget tests
+  /// use to render a real attachment pill without driving a platform picker).
+  final List<Map<String, dynamic>> initialAttachments;
 
   @override
   State<NoticeComposeScreen> createState() => _NoticeComposeScreenState();
@@ -48,6 +74,14 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
   late final AnimationController _pulseCtrl;
   final List<Map<String, dynamic>> _attachments = [];
 
+  /// Display label per attachment kind (prototype: `file-pill`).
+  static String _kindLabel(String type) => switch (type) {
+        'voice' => 'voice note',
+        'pdf' => 'PDF',
+        'image' => 'image',
+        _ => 'file',
+      };
+
   // PR21 full targeting — full_school | class | student | teacher | staff.
   String _targetMode = 'full_school';
   List<dynamic> _students = const [];
@@ -61,6 +95,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
   @override
   void initState() {
     super.initState();
+    _attachments.addAll(widget.initialAttachments);
     _pulseCtrl = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 700));
     _loadClasses();
@@ -107,12 +142,13 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
           if (durationSec != null) 'durationSec': durationSec,
         });
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$type attached.')));
-    } catch (_) {
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not attach the file.')));
+          SnackBar(content: Text('${_kindLabel(type)} attached.')));
+    } catch (e) {
+      if (!mounted) return;
+      // Show the real reason (route + status) — a generic line hides the cause.
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(attachErrorText(_kindLabel(type), e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -189,10 +225,10 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
               ? null
               : DateTime.now().difference(_recStart!).inSeconds;
           await _upload('voice', 'voice-note.m4a', bytes, durationSec: dur);
-        } catch (_) {
+        } catch (e) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not read the recording.')));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(attachErrorText('voice note', e))));
           }
         }
       }
@@ -214,17 +250,23 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
           .showSnackBar(const SnackBar(content: Text('Type something to speak.')));
       return;
     }
-    if (!ttsSupported) {
+    bool ok;
+    try {
+      // speakTts reports honestly: false when the browser has no speech API
+      // (it must never throw, and must never pretend it spoke).
+      ok = speakTts(text);
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Text-to-speech is available in the web app (demo).')));
+          content: Text(kIsWeb
+              ? 'This browser has no speech support — nothing was spoken.'
+              : 'Text-to-speech runs in the web app — nothing was spoken here.')));
       return;
     }
-    try {
-      speakTts(text);
-    } catch (_) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Speech not supported here.')));
-    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Speaking the message…')));
   }
 
   Future<void> _startRecording() async {
@@ -630,6 +672,9 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
             for (var i = 0; i < _attachments.length; i++)
               _attachmentPill(cs, i),
           ],
+          // TTS is app-only (not in the prototype) → always visible here, never
+          // hidden behind the Call-recording switch.
+          _ttsArea(cs),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -753,8 +798,18 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
         const SizedBox(height: 8),
         if (voice.isEmpty)
           _attachButton(cs, 'Attach audio file', Icons.attach_file, _pickVoiceFile),
-        const SizedBox(height: 12),
-        // Text-to-speech: type the message and read it aloud (web demo).
+      ],
+    );
+  }
+
+  /// Text-to-speech (app-only — the prototype has no TTS control). It sits in
+  /// the always-visible Attachments section, NOT inside `Call recording`, so a
+  /// user who never switches call recording on still finds it.
+  Widget _ttsArea(ColorScheme cs) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
@@ -822,8 +877,10 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
             ? Icons.picture_as_pdf_outlined
             : Icons.mic;
     final dur = a['durationSec'];
+    // Prototype wording (`principal_app_prototype.html:9285`):
+    // "Voice note · 0:12 · plays on every call".
     final sub = dur != null
-        ? 'Voice note · $dur sec'
+        ? 'Voice note · ${_fmtDur(dur)} · plays on every call'
         : '${a['name'] ?? t} · ${_fmtSize(a['size'])}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -853,6 +910,12 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen>
         ],
       ),
     );
+  }
+
+  /// `m:ss` — the prototype's clip duration format ("0:12").
+  String _fmtDur(Object? sec) {
+    final s = sec is num ? sec.toInt() : 0;
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
   }
 
   String _fmtSize(Object? size) {
