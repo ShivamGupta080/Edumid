@@ -883,6 +883,13 @@ Tests: `test/parent_wiring_test.dart` (12) + `test/parent_ward_profile_card_test
 | P1-1 | **Principal detail card 5 fields** — live `GET /school/students` row keys lack `fatherName/motherName/dateOfBirth/parentMobile/address` → card renders `—` | live row keys |
 | P1-2 | **Student ID-card PDF = text sheet** — `GET /student/id-card/pdf` **1,014 B**, text only (Name/Adm/Class), no design band/photo/QR; principal proof PDF 36 KB real | live PDF |
 
+**19.1.1 FIXED + LIVE-PROVEN 2026-12-20 (commit `be02548`, `:3100` fresh build):**
+- vendorCode: `WRONG` → **401**, missing → **401**, `mID1008` → **200**, principal (no code) → **200** ✓
+- teacher 10-A → 10-B `card-payload` → **403 `CLASS_SCOPE`** ("This student is not in one of your assigned classes") · own class 10-A → **200** ✓
+- principal `GET /school/students` row now carries `fatherName, motherName, dateOfBirth, parentMobile, address, phone` (sample: `Rakesh Sharma`, `2010-04-12`, `9876500001`, `12 MG Road, Indore`; `motherName` null because the demo row has no mother name) ✓
+- `GET /student/id-card/pdf` → **54,277 B** (was 1,014) real card layout ✓
+- unit **928/928** green; e2e 486 pass / 22 fail — **identical 22 at baseline HEAD**, so regression zero.
+
 ### 19.2 UI ONLY (renders, no live call)
 1. Photo/correction toggles (principal) · 2. Teacher products gallery (`teacher_ops.dart:1876` honest empty; `TData.products:2001` dead lookup) · 3. Principal corrections review honest block.
 
