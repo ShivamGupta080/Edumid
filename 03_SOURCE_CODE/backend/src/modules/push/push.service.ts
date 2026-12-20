@@ -448,7 +448,8 @@ export class PushService implements OnModuleInit {
   /**
    * Target audience → user ids (owner scope ruling, 2026-12-20):
    *   full_school → every active user of the campus (every role)
-   *   student     → the student accounts + their parent accounts
+   *   student     → the student accounts + their parent accounts (empty target list =
+   *                 ALL students of the campus and their parents; owner ruling)
    *   class       → students of the class + their parents + the class teachers
    *   teacher     → ONLY users holding role key 'teacher' in this campus
    *   staff       → ONLY users holding role key 'staff' in this campus
@@ -474,11 +475,11 @@ export class PushService implements OnModuleInit {
            UNION
            SELECT s.user_id AS uid FROM students s
             WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
-              AND s.id::text = ANY($3::text[])
+              AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))
            UNION
            SELECT s.parent_user_id AS uid FROM students s
             WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
-              AND s.id::text = ANY($3::text[])
+              AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))
            UNION
            SELECT s.user_id AS uid FROM students s
             WHERE $2::text = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL

@@ -509,6 +509,38 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
       expect(sql).toContain('SELECT s.parent_user_id AS uid FROM students s');
     });
 
+    // Bug #2 (owner ruling): an EMPTY target list on `student` means "all students
+    // and their parents" — the compose screen's "All students" mode sends no ids.
+    it('student scope with EMPTY target_ids → all students + parents (no id filter)', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 'st1' }, { uid: 'pa1' }, { uid: 'st2' }] });
+      const ids = await service.recipientUserIds(CID, 'student', []);
+      expect(ids).toEqual(['st1', 'pa1', 'st2']);
+      const sql = sqlOf();
+      const opt = 'AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))';
+      // Both student branches are optional; the hard condition must be gone.
+      expect(sql.split(opt)).toHaveLength(3);
+      expect(sql).not.toContain('AND s.id::text = ANY($3::text[])');
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'student', []]);
+    });
+
+    it('student scope with target_ids still narrows to those students', async () => {
+      const t = ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'];
+      pool.query.mockResolvedValue({ rows: [{ uid: 'st1' }] });
+      const ids = await service.recipientUserIds(CID, 'student', t);
+      expect(ids).toEqual(['st1']);
+      expect(sqlOf()).toContain('AND (cardinality($3::text[]) = 0 OR s.id::text = ANY($3::text[]))');
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'student', t]);
+    });
+
+    it('class scope keeps class ids REQUIRED (empty list = no recipients)', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+      const ids = await service.recipientUserIds(CID, 'class', []);
+      expect(ids).toEqual([]);
+      const sql = sqlOf();
+      expect(sql).toContain('AND s.class_id::text = ANY($3::text[])');
+      expect(sql).not.toContain('cardinality($3::text[]) = 0 OR s.class_id');
+    });
+
     it('class scope is unchanged: students + parents + user_classes', async () => {
       pool.query.mockResolvedValue({ rows: [{ uid: 'x' }] });
       await service.recipientUserIds(CID, 'class', ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa']);
