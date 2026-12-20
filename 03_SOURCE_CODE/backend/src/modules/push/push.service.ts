@@ -363,22 +363,30 @@ export class PushService implements OnModuleInit {
   /** POST /push/test — dev convenience: push to the caller's OWN devices only. */
   async test(user: AuthedUser) {
     this.init();
+    // Owner ruling (2026-12-20): even the test push names the school.
+    const schoolName = user.client ? await this.schoolName(user.client) : 'EdumID';
+    const title = `${schoolName} · Push test`;
+    const body = 'Push delivery test — if you see this, push works.';
     return this.sendToUsers(
       [user.sub],
       {
         type: 'test',
         noticeId: '',
-        title: 'EdumID · Test',
-        body: 'Push delivery test — if you see this, push works.',
+        title,
+        body,
+        school: schoolName,
+        noticeTitle: '',
         url: '/',
         tag: 'push-test',
       },
       {
         type: 'test',
         noticeId: '',
-        title: 'EdumID · Test',
+        title,
         body: 'Push delivery test',
-        schoolName: 'EdumID',
+        school: schoolName,
+        schoolName,
+        noticeTitle: '',
       },
     );
   }
@@ -403,22 +411,31 @@ export class PushService implements OnModuleInit {
         return { sent: 0, failed: 0, skipped: 0, reason: 'no_recipients' };
       }
       const schoolName = await this.schoolName(input.clientId);
+      // OWNER RULING (2026-12-20): the lock-screen line must carry the SCHOOL
+      // name and the exact words "Important call from EdumID"; the notice title
+      // is the body. `school` + `noticeTitle` ride in the data payload so the
+      // app UI can re-render the same wording in its own call screen.
+      const callTitle = `${schoolName} · Important call from EdumID`;
       return await this.sendToUsers(
         userIds,
         {
           type: 'voice_call',
           noticeId: input.noticeId,
-          title: `${schoolName} · Voice call`,
+          title: callTitle,
           body: input.noticeTitle,
+          school: schoolName,
+          noticeTitle: input.noticeTitle,
           url: '/',
           tag: `notice-${input.noticeId}`,
         },
         {
           type: 'voice_call',
           noticeId: input.noticeId,
-          title: `${schoolName} · Voice call`,
+          title: callTitle,
           body: input.noticeTitle,
+          school: schoolName,
           schoolName,
+          noticeTitle: input.noticeTitle,
         },
       );
     } catch (e) {
@@ -429,13 +446,18 @@ export class PushService implements OnModuleInit {
   }
 
   /**
-   * Target audience → user ids (the same visibility rule the parent/student
-   * notice readers apply, one scope at a time):
-   *   full_school → every active user of the campus
+   * Target audience → user ids (owner scope ruling, 2026-12-20):
+   *   full_school → every active user of the campus (every role)
    *   student     → the student accounts + their parent accounts
    *   class       → students of the class + their parents + the class teachers
-   *   teacher     → target_ids are user ids
-   *   staff       → target_ids are user ids
+   *   teacher     → ONLY users holding role key 'teacher' in this campus
+   *   staff       → ONLY users holding role key 'staff' in this campus
+   *
+   * `users` has NO `role` column — a role is `user_roles` → `roles.key`, so the
+   * teacher/staff scopes MUST join through it (without the join "All teachers"
+   * fanned out to every user of the campus: parents, students, admins, vendors).
+   * When target_ids is non-empty it NARROWS the role set (a principal picking
+   * two teachers); an empty list means "all of that role in the campus".
    */
   async recipientUserIds(
     clientId: string,
@@ -447,31 +469,37 @@ export class PushService implements OnModuleInit {
       `SELECT DISTINCT t.uid::text AS uid
          FROM (
            SELECT u.id AS uid FROM users u
-            WHERE $2 = 'full_school' AND u.client_id = $1::uuid
+            WHERE $2::text = 'full_school' AND u.client_id = $1::uuid
               AND u.status = 'active' AND u.deleted_at IS NULL
            UNION
            SELECT s.user_id AS uid FROM students s
-            WHERE $2 = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+            WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
               AND s.id::text = ANY($3::text[])
            UNION
            SELECT s.parent_user_id AS uid FROM students s
-            WHERE $2 = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+            WHERE $2::text = 'student' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
               AND s.id::text = ANY($3::text[])
            UNION
            SELECT s.user_id AS uid FROM students s
-            WHERE $2 = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+            WHERE $2::text = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
               AND s.class_id::text = ANY($3::text[])
            UNION
            SELECT s.parent_user_id AS uid FROM students s
-            WHERE $2 = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
+            WHERE $2::text = 'class' AND s.client_id = $1::uuid AND s.deleted_at IS NULL
               AND s.class_id::text = ANY($3::text[])
            UNION
            SELECT uc.user_id AS uid FROM user_classes uc
-            WHERE $2 = 'class' AND uc.class_id::text = ANY($3::text[])
+            WHERE $2::text = 'class' AND uc.class_id::text = ANY($3::text[])
            UNION
-           SELECT u.id AS uid FROM users u
-            WHERE $2 IN ('teacher','staff') AND u.client_id = $1::uuid
-              AND u.deleted_at IS NULL AND u.id::text = ANY($3::text[])
+           SELECT u.id AS uid
+             FROM users u
+             JOIN user_roles ur ON ur.user_id = u.id
+             JOIN roles r ON r.id = ur.role_id
+            WHERE $2::text IN ('teacher','staff')
+              AND r.key = $2::text
+              AND u.client_id = $1::uuid
+              AND u.status = 'active' AND u.deleted_at IS NULL
+              AND (cardinality($3::text[]) = 0 OR u.id::text = ANY($3::text[]))
          ) t
         WHERE t.uid IS NOT NULL`,
       [clientId, scope, ids],

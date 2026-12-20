@@ -234,8 +234,10 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
     expect(payload).toEqual({
       type: 'voice_call',
       noticeId: NOTICE_ID,
-      title: 'Demo School · Voice call',
+      title: 'Demo School · Important call from EdumID',
       body: 'School closed tomorrow',
+      school: 'Demo School',
+      noticeTitle: 'School closed tomorrow',
       url: '/',
       tag: `notice-${NOTICE_ID}`,
     });
@@ -381,9 +383,11 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
     expect(body.message.data).toEqual({
       type: 'voice_call',
       noticeId: NOTICE_ID,
-      title: 'S · Voice call',
+      title: 'S · Important call from EdumID',
       body: 'School closed',
+      school: 'S',
       schoolName: 'S',
+      noticeTitle: 'School closed',
     });
     expect(body.message.android).toEqual({ priority: 'high', ttl: '300s' });
     const upd = pool.query.mock.calls.find((c: any[]) =>
@@ -425,6 +429,9 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
     const s2 = new PushService(pool as unknown as Pool);
     webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
     pool.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('SELECT name FROM clients')) {
+        return { rows: [{ name: 'Demo School' }] };
+      }
       if (String(sql).includes('FROM push_subscriptions')) {
         return {
           rows: [
@@ -436,8 +443,90 @@ describe('PushService — subscriptions + voice-call fan-out', () => {
     });
     const out = await s2.test(user);
     expect(out.sent).toBe(1);
-    expect(pool.query.mock.calls[0][1]).toEqual([['u1']]);
+    const subsCall = pool.query.mock.calls.find((c: any[]) =>
+      String(c[0]).includes('FROM push_subscriptions'),
+    );
+    // Only the CALLER's own subscriptions.
+    expect(subsCall![1]).toEqual([['u1']]);
     const payload = JSON.parse(webpush.sendNotification.mock.calls[0][1]);
     expect(payload.type).toBe('test');
+    // Owner ruling (2026-12-20): the test push names the school too.
+    expect(payload.title).toBe('Demo School · Push test');
+    expect(payload.school).toBe('Demo School');
+  });
+
+  // ── SCOPE → recipient resolution (owner ruling 2026-12-20) ────────────────
+  describe('recipientUserIds — scope semantics', () => {
+    const CID = 'c1';
+    const sqlOf = () => String(pool.query.mock.calls[0][0]);
+
+    it('teacher scope joins user_roles→roles and filters key=teacher (active users only)', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 't1' }] });
+      const ids = await service.recipientUserIds(CID, 'teacher', []);
+      expect(ids).toEqual(['t1']);
+      const sql = sqlOf();
+      expect(sql).toContain('JOIN user_roles ur ON ur.user_id = u.id');
+      expect(sql).toContain('JOIN roles r ON r.id = ur.role_id');
+      expect(sql).toContain('AND r.key = $2::text');
+      expect(sql).toContain("u.status = 'active' AND u.deleted_at IS NULL");
+      // Empty target list = ALL teachers of the campus (never every user).
+      expect(sql).toContain('cardinality($3::text[]) = 0');
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'teacher', []]);
+    });
+
+    it('staff scope filters key=staff (never teacher, never every user)', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 's1' }] });
+      const ids = await service.recipientUserIds(CID, 'staff', []);
+      expect(ids).toEqual(['s1']);
+      expect(sqlOf()).toContain('AND r.key = $2::text');
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'staff', []]);
+    });
+
+    it('teacher scope with explicit target_ids narrows to those users', async () => {
+      const t = ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'];
+      pool.query.mockResolvedValue({ rows: [{ uid: t[0] }] });
+      const ids = await service.recipientUserIds(CID, 'teacher', t);
+      expect(ids).toEqual(t);
+      expect(sqlOf()).toContain('u.id::text = ANY($3::text[])');
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'teacher', t]);
+    });
+
+    it('full_school scope is unchanged: every active user of the campus', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 'u1' }, { uid: 'u2' }] });
+      const ids = await service.recipientUserIds(CID, 'full_school', []);
+      expect(ids).toHaveLength(2);
+      const sql = sqlOf();
+      expect(sql).toContain("$2::text = 'full_school' AND u.client_id = $1::uuid");
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'full_school', []]);
+    });
+
+    it('student scope is unchanged: student accounts + their parents', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 'st1' }, { uid: 'pa1' }] });
+      const ids = await service.recipientUserIds(CID, 'student', ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa']);
+      expect(ids).toEqual(['st1', 'pa1']);
+      const sql = sqlOf();
+      expect(sql).toContain('SELECT s.user_id AS uid FROM students s');
+      expect(sql).toContain('SELECT s.parent_user_id AS uid FROM students s');
+    });
+
+    it('class scope is unchanged: students + parents + user_classes', async () => {
+      pool.query.mockResolvedValue({ rows: [{ uid: 'x' }] });
+      await service.recipientUserIds(CID, 'class', ['aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa']);
+      const sql = sqlOf();
+      expect(sql).toContain('FROM user_classes uc');
+      expect(sql).toContain('SELECT s.parent_user_id AS uid FROM students s');
+    });
+
+    it('unknown scope → no branch matches → 0 recipients (never a campus-wide send)', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+      const ids = await service.recipientUserIds(CID, 'everyone_please', []);
+      expect(ids).toEqual([]);
+    });
+
+    it('malformed target_ids (non-strings) are dropped before the query', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+      await service.recipientUserIds(CID, 'teacher', [123 as any, null as any]);
+      expect(pool.query.mock.calls[0][1]).toEqual([CID, 'teacher', []]);
+    });
   });
 });
