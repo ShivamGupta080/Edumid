@@ -42,17 +42,36 @@ class _StubApi implements Api {
   final List<String> updatedIds = [];
   final List<Map<String, dynamic>> updatedBodies = [];
   final List<String> deletedIds = [];
+  final List<String> verifiedIds = [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({});
 
   // ── Teacher student-detail (GAP 1) ────────────────────────────────────────
+  // The detail is class-scoped now: GET /teacher/students (the backend keeps
+  // the teacher's assigned-class scope), NOT the client-wide
+  // GET /school/students — that was the pre-scope contract.
   @override
-  Future<List<dynamic>> schoolStudents({bool unassigned = false}) async {
-    calls.add('schoolStudents');
+  Future<List<dynamic>> teacherStudents() async {
+    calls.add('teacherStudents');
     if (throwOnStudents) throw Exception('network down');
     return roster;
+  }
+
+  /// BW3 card-events history (GET /teacher/students/:id/card-events).
+  @override
+  Future<List<dynamic>> teacherCardEvents(String id) async {
+    calls.add('teacherCardEvents');
+    return const [];
+  }
+
+  /// POST /teacher/students/:id/verify — real class-scoped verify.
+  @override
+  Future<Map<String, dynamic>> teacherVerifyStudent(String id) async {
+    calls.add('teacherVerifyStudent');
+    verifiedIds.add(id);
+    return {'data': {'id': id, 'verified': true}};
   }
 
   @override
@@ -223,8 +242,8 @@ void main() {
       await pump(tester, TeacherStudentDetailScreen(
           studentId: 'stu-live-1', api: api));
 
-      expect(api.calls, contains('schoolStudents'),
-          reason: 'the row must come from GET /school/students');
+      expect(api.calls, contains('teacherStudents'),
+          reason: 'the row must come from the class-scoped GET /teacher/students');
       expect(find.text('Aarav Live'), findsWidgets,
           reason: 'the real fullName must render');
       expect(find.textContaining('ADM-LIVE-9001'), findsWidgets,
@@ -280,28 +299,39 @@ void main() {
           reason: 'a real confirmation must be shown');
     });
 
-    testWidgets('Verify data + Request correction stay HONEST-BLOCK (no api)',
+    // Contract change: Verify data is a REAL wire now
+    // (POST /teacher/students/:id/verify, class-scoped server-side) and
+    // Request correction opens the shared live sheet that POSTs /corrections
+    // with raisedByRole=teacher — neither is an honest-block any more.
+    testWidgets('Verify data + Request correction are REAL class-scoped wires',
         (tester) async {
       final api = _StubApi()..roster = [liveStudent];
       await pump(tester, TeacherStudentDetailScreen(
           studentId: 'stu-live-1', api: api));
 
       await tapButton(tester, 'Verify data');
+      expect(api.calls, contains('teacherVerifyStudent'),
+          reason: 'Verify data must hit POST /teacher/students/:id/verify');
+      expect(api.verifiedIds, ['stu-live-1'],
+          reason: 'the live student id must be sent');
+      expect(find.text('Student data marked as verified.'), findsOneWidget,
+          reason: 'a real 2xx must show the real confirmation');
       expect(find.textContaining('No teacher-scoped verify endpoint'),
-          findsOneWidget,
-          reason: 'the honest no-teacher-endpoint reason must be shown');
-      await tester.tap(find.text('Got it'));
-      await tester.pumpAndSettle();
+          findsNothing,
+          reason: 'the old honest-block reason must be gone');
 
       await tapButton(tester, 'Request correction');
-      expect(find.textContaining('no correction-request endpoint'),
-          findsOneWidget);
-      await tester.tap(find.text('Got it'));
+      expect(find.text('Request Correction'), findsOneWidget,
+          reason: 'the shared live correction sheet must open');
+      await tester.tap(find.widgetWithText(InkWell, 'Send request'));
       await tester.pumpAndSettle();
 
-      expect(api.calls, isNot(contains('updateStudent')),
-          reason: 'a blocked action must not mutate');
-      expect(api.calls, isNot(contains('deleteStudent')));
+      expect(api.raiseCalls.length, 1,
+          reason: 'Send request must POST exactly one correction');
+      expect(api.raiseCalls.first['studentId'], 'stu-live-1',
+          reason: 'the preset live student id must travel');
+      expect(api.raiseCalls.first['raisedByRole'], 'teacher',
+          reason: 'a teacher submit MUST send raised_by_role=teacher');
     });
 
     testWidgets('error + Retry re-issues the roster read', (tester) async {
@@ -320,8 +350,8 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(api.calls.where((c) => c == 'schoolStudents').length, 2,
-          reason: 'Retry must re-issue GET /school/students');
+      expect(api.calls.where((c) => c == 'teacherStudents').length, 2,
+          reason: 'Retry must re-issue the class-scoped GET /teacher/students');
       expect(find.text('Aarav Live'), findsWidgets);
     });
 

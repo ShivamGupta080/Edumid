@@ -904,8 +904,25 @@ send-print clarification gate · popup photo upload · studio selection PUT · s
 - **§18 gaps (card-payload pending, verify/mark-all-read honest-blocked):** **RESOLVED** — `POST /parent/verify` 201 (`{student_id}`), `GET /parent/wards/:id/verification` 200, `POST /notifications/mark-all-read` 200 (commit `9021d37`, migration 0076).
 - **Matrix build hashes** (`91a55f41`, `173d0a4b`, `5cb1480e`, `3e366bf9`, `c7937942`) are historical snapshots. **Current served == disk:** `main.dart.js` **4,999,559 B · md5 `f3fd024cf23abb20ecc12bea941eabaa`** (commit `d94ee20`, `:8181`).
 
-### 19.5 Flutter test state (HEAD `d94ee20`)
-`flutter test` → **506 pass / 10 fail**, all 10 pre-existing and unrelated to the parent change: `role_option_audit_wiring_test` (teacher student-detail), `school_live_wiring_test` + `sp_live_wiring_test` ("Full Name *" label missing in `NewMemberScreen`). Principal/student/parent/idcard suites green.
+### 19.5 Flutter test state (HEAD `7ab96c9` → fixed on top, 2026-12-20)
+**`flutter test` → 516 pass / 0 fail** (was 506 / 10 at `d94ee20`; the same 10 tests now pass, no test deleted or skipped). `flutter analyze` → **0 errors** (652 pre-existing info/warning). Web release build `--dart-define=API_BASE_URL=http://127.0.0.1:3100/api/v1` → `main.dart.js` md5 `f3fd024cf23abb20ecc12bea941eabaa` (test-only change ⇒ byte-identical to the served build in §19.4).
+
+The 10 failures were **stale tests, not app bugs** — every one asserted a contract the code had already moved past (both changes are the owner-approved ones recorded in §19.1.1 / owner ruling 2026-12-19). No app code was reverted.
+
+| # | Test (`file:line` of the failing assert) | Root cause | Fix type | Evidence |
+|---|---|---|---|---|
+| 1 | `role_option_audit_wiring_test` §4.6 `renders the LIVE student` (:226) | screen reads the **class-scoped** `GET /teacher/students` (`api.dart:2030`, teacher_screens.dart:1169); the stub only served `schoolStudents` | test | `expect(calls, contains('teacherStudents'))` — passes |
+| 2 | §4.6 `Edit calls Api.updateStudent` (:198 `tapButton`) | same: no roster ⇒ no `Edit` button in the tree (`Bad state: No element`) | test | roster loads → dialog `Edit student` → `updateStudent('stu-live-1')` |
+| 3 | §4.6 `Soft-delete confirms then calls Api.deleteStudent` (:198) | same | test | confirm dialog → `deleteStudent('stu-live-1')` + `Student soft-deleted.` |
+| 4 | §4.6 `Verify data + Request correction stay HONEST-BLOCK` (:198) | **behaviour changed**: Verify is now `POST /teacher/students/:id/verify` (`api.dart:2118`) and Request correction opens the live shared sheet (`POST /corrections`, `raisedByRole=teacher`) — the honest-block is gone | test | test rewritten → `teacherVerifyStudent` + `raiseCalls[0].raisedByRole == 'teacher'` |
+| 5 | §4.6 `error + Retry re-issues the roster read` (:323) | retry now re-issues `/teacher/students`, assertion counted `schoolStudents` (0) | test | count `teacherStudents == 2` |
+| 6 | §4.6 `honest-empty: student missing` (:334) | same stub mismatch; the honest message itself is unchanged (`… was not found in the live school roster.`) | test | message found once |
+| 7 | `school_live_wiring_test` `Teachers → Add teacher` (:305) | form is **Form-Settings driven** (owner ruling 2026-12-19): label = prototype `PR_FS_FIELDS.name` **"Full name"** + required `' *'` (`principal_app_prototype.html:5558`), not the old hardcoded `"Full Name *"` | test | `find.text('Full name *')` findsOneWidget |
+| 8 | `school_live_wiring_test` `Staff → Add staff` (:330) | same label truth (`staff` list, same prototype line) | test | same |
+| 9 | `sp_live_wiring_test` `Teachers → Add teacher` (:314) | same as #7 (Super Principal copy) | test | same |
+| 10 | `sp_live_wiring_test` `Staff → Add staff` (:341) | same as #8 | test | same |
+
+Not a regression: the Form-Settings label is the prototype's own text — the prototype renders `f.label + (f.req ? ' *' : '')` (`principal_app_prototype.html:5842,5873`), and `PR_FS_FIELDS.teacher[1].label` is `"Full name"`. So the **app was already parity-correct**; the tests were asserting the pre-Form-Settings label.
 
 ### 19.6 Matrix housekeeping
 `D:\EDUMID\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md` is **ARCHIVE — do not edit** (its §16 + §18 were merged here 2026-12-20). This file (`D:\_edumid_main_all\PROJECT_TRACKER\PROTOTYPE_PARITY_MATRIX.md`) is the single truth.

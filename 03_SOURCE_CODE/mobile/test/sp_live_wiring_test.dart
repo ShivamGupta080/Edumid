@@ -311,7 +311,9 @@ void main() {
       await tester.pumpAndSettle();
       while (tester.takeException() != null) {}
 
-      expect(find.text('Full Name *'), findsOneWidget,
+      // Label truth: Form-Settings driven form → prototype PR_FS_FIELDS
+      // "Full name" + required ' *' (principal_app_prototype.html:5558).
+      expect(find.text('Full name *'), findsOneWidget,
           reason: 'Add teacher now opens the real NewMemberScreen form');
       expect(find.text('Why is this blocked?'), findsNothing,
           reason: 'the blocked dialog must NOT appear');
@@ -338,7 +340,7 @@ void main() {
       await tester.pumpAndSettle();
       while (tester.takeException() != null) {}
 
-      expect(find.text('Full Name *'), findsOneWidget,
+      expect(find.text('Full name *'), findsOneWidget,
           reason: 'Add staff now opens the real NewMemberScreen form');
       expect(find.text('Why is this blocked?'), findsNothing);
     });
