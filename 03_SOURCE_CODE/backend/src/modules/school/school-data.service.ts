@@ -13,6 +13,7 @@ import { FormSettingsService } from '../forms/form-settings.service';
 import { mintIdentityToken, tokenHash } from '../student-identity/card-token';
 import { mediaPhotoUrl } from '../photos/media-url';
 import { currentStudentPhoto } from '../photos/student-photo';
+import { PushService } from '../push/push.service';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -196,6 +197,13 @@ export class SchoolDataService {
      * Optional so the existing unit specs (mocked pool only) keep working.
      */
     @Optional() private formSettings?: FormSettingsService,
+    /**
+     * PUSH INFRASTRUCTURE (owner-approved "A+B", 2026-12-20) — the voice-call
+     * fan-out after a notice is published. Optional so the existing unit specs
+     * (mocked pool only) keep constructing the service; the Nest module injects
+     * the real PushService (SchoolModule imports PushModule).
+     */
+    @Optional() private pushService?: PushService,
   ) {}
 
   /** The Form Settings service, lazily built over the same pool (spec-friendly). */
@@ -2601,6 +2609,26 @@ export class SchoolDataService {
       [clientId, dto.title, dto.body ?? null, user.sub, scope, targetIds, JSON.stringify(attachments), push, voiceCall],
     );
     const n = r.rows[0];
+    // PUSH INFRASTRUCTURE (owner-approved "A+B", 2026-12-20): a voice-call
+    // notice fans out to every target user's active subscriptions. FIRE AND
+    // FORGET on purpose — a push failure (or an unconfigured channel) must
+    // never fail or slow the notice create. PushService never throws.
+    if (this.pushService) {
+      void this.pushService
+        .notifyVoiceCall({
+          clientId,
+          noticeId: n.id,
+          noticeTitle: n.title,
+          targetScope: n.target_scope ?? scope,
+          targetIds: Array.isArray(n.target_ids) ? n.target_ids : targetIds,
+          pushEnabled: n.push_enabled ?? push,
+          voiceCallEnabled: n.voice_call_enabled ?? voiceCall,
+        })
+        .catch((e) => {
+          // eslint-disable-next-line no-console
+          console.error(`push: notice ${n.id} fan-out rejected: ${e?.message ?? e}`);
+        });
+    }
     return {
       data: {
         id: n.id,

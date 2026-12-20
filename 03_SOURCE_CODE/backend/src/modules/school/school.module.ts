@@ -9,10 +9,11 @@ import { SchoolVcardService } from './school-vcard.service';
 import { SchoolDesignController } from './school-design.controller';
 import { SchoolDesignService } from './school-design.service';
 import { FormsModule } from '../forms/forms.module';
+import { PushModule } from '../push/push.module';
 
 /** School-side operations (proof sign-off) gated by RBAC + ABAC delegation. */
 @Module({
-  imports: [FormsModule],
+  imports: [FormsModule, PushModule],
   controllers: [SchoolProofController, SchoolDataController, SchoolAccessController, SchoolAuditController, SchoolVcardController, SchoolDesignController],
   providers: [SchoolProofService, SchoolDataService, SchoolAccessService, SchoolAuditService, SchoolVcardService, SchoolDesignService],
   exports: [SchoolDataService],

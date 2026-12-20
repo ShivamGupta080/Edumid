@@ -180,7 +180,8 @@ export class ParentService {
     // class/student-targeted notice that is not their family's.
     const wardList = wards.length ? wards : [];
     const r = await this.pool.query(
-      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.target_scope, n.attachments,
+      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.read_at,
+              n.target_scope, n.attachments,
               n.push_enabled, n.voice_call_enabled
          FROM notices n
         WHERE n.client_id = $1 AND n.deleted_at IS NULL
@@ -198,6 +199,10 @@ export class ParentService {
     return { data: r.rows.map((n) => ({
       id: n.id, title: n.title, body: n.body,
       createdBy: n.created_by, createdAt: n.created_at,
+      // PUSH ROUND FIX (2026-12-20): the parent app needs the read state to
+      // show an unread badge across sessions — `readAt` was simply missing here
+      // while /school/notices already projected it.
+      readAt: n.read_at ?? null,
       targetScope: n.target_scope ?? 'full_school',
       attachments: n.attachments ?? [],
       pushEnabled: n.push_enabled ?? false,
