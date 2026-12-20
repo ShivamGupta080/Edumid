@@ -1991,6 +1991,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _trendLoading = false;
   String? _trendError;
 
+  // ── Corrections review (GET /corrections + POST …/sign-off) ───────────────
+  List<Map<String, dynamic>> _corrItems = const [];
+  bool _corrLoaded = false;
+  bool _corrLoading = false;
+  String? _corrError;
+  String? _corrBusyId;
+
   static String _fmt(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
@@ -2013,6 +2020,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _refreshAll() async {
     await Future.wait([_loadSummary(), _loadClasses()]);
     if (_tab == 1 && _trendDays.isEmpty) await _loadTrend();
+    if (_tab == 2) await _loadCorrections();
     if (_classId != null) await _loadRecords();
   }
 
@@ -2151,7 +2159,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               trailing:
                   StatusChip(_sumLoading ? '…' : '${_pct()}% today', dot: true)),
           Text('School-wide view (C16 · C34) · GET /attendance/summary · '
-              'GET /attendance/records · PATCH /attendance/:id/override.',
+              'GET /attendance/records · PATCH /attendance/:id/override · '
+              'GET /corrections.',
               style:
                   TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
@@ -2161,6 +2170,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             onSelect: (i) {
               setState(() => _tab = i);
               if (i == 1 && _trendDays.isEmpty && !_trendLoading) _loadTrend();
+              if (i == 2 && !_corrLoaded && !_corrLoading) _loadCorrections();
             },
           ),
           const SizedBox(height: 12),
@@ -2570,15 +2580,285 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _corrections(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _requiresApi(
-      cs,
-      Icons.rule_outlined,
-      'Corrections require API',
-      'There is no corrections-queue endpoint yet, so this tab shows no rows. '
-      'Each override is recorded per student in the By class roster '
-      '(previous → new, reason, timestamp) and audited server-side (C16 · C34). '
-      'Use the By class tab to run an override.',
+    // First visit: fetch the live list (GET /corrections). The tab is inside the
+    // parent ListView, so the load runs post-frame — never setState in build.
+    if (!_corrLoaded && !_corrLoading && _corrError == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCorrections();
+      });
+    }
+    final open = _corrItems
+        .where((c) => '${c['status']}' != 'signed_off' && '${c['status']}' != 'rejected')
+        .length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Correction requests',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            StatusChip(_corrLoading ? '…' : '$open open',
+                tone: open > 0 ? PillTone.warn : PillTone.neutral, dot: true),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+            'Live GET /corrections (school-scoped) · final sign-off is '
+            'POST /corrections/:id/sign-off (Principal / Super Principal / Owner).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        if (_corrLoading)
+          const PrSkeletonList()
+        else if (_corrError != null)
+          PrError(message: _corrError!, onRetry: _loadCorrections)
+        else if (_corrItems.isEmpty)
+          const PrEmpty(
+            icon: Icons.rule_outlined,
+            title: 'No correction requests',
+            sub: 'No data-correction request is on record for this school right now.',
+          )
+        else
+          for (final c in _corrItems) ...[
+            _corrCard(context, c),
+            const SizedBox(height: 10),
+          ],
+      ],
     );
+  }
+
+  /// GET /corrections — the school's data-correction requests (never
+  /// `/school/corrections`: that route is 404).
+  Future<void> _loadCorrections() async {
+    setState(() {
+      _corrLoading = true;
+      _corrError = null;
+    });
+    try {
+      final rows = await widget.api.schoolCorrections();
+      if (!mounted) return;
+      setState(() {
+        _corrItems = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _corrLoaded = true;
+        _corrLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _corrLoading = false;
+        _corrError = 'Could not read the correction requests (GET /corrections).';
+      });
+    }
+  }
+
+  /// POST /corrections/:id/sign-off. The server decides eligibility
+  /// (`SIGN_OFF_NOT_PERMITTED` / `TEACHER_APPROVAL_REQUIRED`); success refreshes
+  /// the list and confirms honestly — a refusal shows the server's own message.
+  Future<void> _signOffCorrection(Map<String, dynamic> c) async {
+    final id = '${c['id'] ?? ''}';
+    if (id.isEmpty || _corrBusyId != null) return;
+    setState(() => _corrBusyId = id);
+    try {
+      await widget.api.signOffCorrection(id);
+      if (!mounted) return;
+      setState(() => _corrBusyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Correction signed off — the student card stage moved to '
+              'the correction event (audited).')));
+      await _loadCorrections();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _corrBusyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Sign-off refused: ${_errMessage(e)}')));
+    }
+  }
+
+  /// One correction request card — student, class, reason (field + old→new),
+  /// status. A field the API does not return renders the honest `—`.
+  Widget _corrCard(BuildContext context, Map<String, dynamic> c) {
+    final cs = Theme.of(context).colorScheme;
+    final status = '${c['status'] ?? '—'}';
+    final teacherFault = '${c['fault_party'] ?? ''}' == 'teacher';
+    final canSign = status == 'teacher_approved' || (teacherFault && status == 'pending');
+    final busy = _corrBusyId == '${c['id']}';
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.rule_outlined, color: cs.onPrimaryContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text('${c['student_name'] ?? '—'}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                      ),
+                      const SizedBox(width: 8),
+                      _corrChip(status),
+                    ],
+                  ),
+                  Text(
+                      'Class ${_shortId(c['class_id'])} · ${c['field'] ?? '—'} · '
+                      '${_change(c)}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text(
+                      'Raised by ${c['raised_by_role'] ?? '—'} · '
+                      '${_fmtDate('${c['created_at'] ?? ''}')}',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          PrActionChip('Detail',
+              icon: Icons.open_in_new, onTap: () => _openCorrDetail(c)),
+          if (busy)
+            const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2))
+          else if (canSign)
+            PrButton('Sign off',
+                icon: Icons.verified_outlined,
+                expanded: false,
+                onTap: () => _signOffCorrection(c))
+          else if (status == 'pending')
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text('Awaiting the class teacher\u2019s endorsement (C24).',
+                  style: TextStyle(
+                      fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ),
+        ]),
+      ],
+    );
+  }
+
+  /// The prototype's request-detail sheet: every live field, `—` when absent.
+  void _openCorrDetail(Map<String, dynamic> c) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return AlertDialog(
+          title: Text('Correction ${_shortId(c['id'])}'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PrKvTable(rows: [
+                    MapEntry('Student', '${c['student_name'] ?? '—'}'),
+                    MapEntry('Class', _shortId(c['class_id'])),
+                    MapEntry('Field', '${c['field'] ?? '—'}'),
+                    MapEntry('Current value', '${c['old_value'] ?? '—'}'),
+                    MapEntry('Requested value', '${c['new_value'] ?? '—'}'),
+                    MapEntry('Reason / note', '${c['note'] ?? '—'}'),
+                    MapEntry('Raised by', '${c['raised_by_role'] ?? '—'}'),
+                    MapEntry('Fault party', '${c['fault_party'] ?? '—'}'),
+                    MapEntry('Teacher note', '${c['teacher_note'] ?? '—'}'),
+                    MapEntry('Status', '${c['status'] ?? '—'}'),
+                    MapEntry('Signed off at', _fmtDate('${c['signed_off_at'] ?? ''}')),
+                    MapEntry('Reject reason', '${c['reject_reason'] ?? '—'}'),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(
+                      'A non-teacher-fault correction needs the class teacher\u2019s '
+                      'endorsement first; the server enforces it (TEACHER_APPROVAL_REQUIRED).',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Close')),
+            if (_corrBusyId == null &&
+                ('${c['status']}' == 'teacher_approved' ||
+                    ('${c['fault_party']}' == 'teacher' && '${c['status']}' == 'pending')))
+              FilledButton(
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  await _signOffCorrection(c);
+                },
+                child: const Text('Sign off'),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  StatusChip _corrChip(String status) => switch (status) {
+        'signed_off' => const StatusChip('Signed off', tone: PillTone.ok, dot: true),
+        'teacher_approved' =>
+          const StatusChip('Teacher approved', tone: PillTone.warn, dot: true),
+        'rejected' => const StatusChip('Rejected', tone: PillTone.err, dot: true),
+        'pending' => const StatusChip('Pending', tone: PillTone.warn, dot: true),
+        _ => StatusChip(status),
+      };
+
+  /// Honest old→new for the changed field; `—` when neither is returned.
+  String _change(Map<String, dynamic> c) {
+    final o = c['old_value'];
+    final n = c['new_value'];
+    if (o == null && n == null) return '—';
+    return '${o ?? '—'} → ${n ?? '—'}';
+  }
+
+  /// `—` for an empty id, else the short (first 8) form of a UUID.
+  static String _shortId(dynamic v) {
+    final s = '${v ?? ''}'.trim();
+    if (s.isEmpty || s == 'null') return '—';
+    return s.length > 8 ? s.substring(0, 8) : s;
+  }
+
+  String _fmtDate(String iso) {
+    if (iso.isEmpty || iso == 'null') return '—';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${two(d.day)} ${months[d.month - 1]} ${two(d.hour)}:${two(d.minute)}';
   }
 
   Widget _audit(BuildContext context) {

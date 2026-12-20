@@ -6194,6 +6194,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final Map<String, bool> _values = {};
   bool _notifyError = false;
 
+  /// D8 parent/student channels — LIVE `GET/PATCH /school/settings`
+  /// (`{parents|students} × {photo_upload|correction}`). A value the server has
+  /// not returned stays `null` → the row renders an honest `—` and its switch
+  /// stays disabled (never an invented ON/OFF).
+  Map<String, dynamic>? _channels;
+  bool _channelsLoading = true;
+  String? _channelsError;
+  String? _channelBusyKey;
+
   /// R-2 delegation ledger (GET /school/delegations) — null until loaded.
   List<dynamic>? _delegations;
   String? _delegError;
@@ -6212,6 +6221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _load();
     _loadDelegations();
     _loadVcard();
+    _loadChannels();
   }
 
   Future<void> _load() async {
@@ -6238,6 +6248,126 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       if (mounted) setState(() => _values[key] = !v);
     }
+  }
+
+  /// D8 — read the live parent/student channels (`GET /school/settings`).
+  Future<void> _loadChannels() async {
+    setState(() {
+      _channelsLoading = true;
+      _channelsError = null;
+    });
+    try {
+      final data = await widget.api.schoolChannelSettings();
+      if (!mounted) return;
+      setState(() {
+        _channels = data;
+        _channelsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _channelsLoading = false;
+        _channelsError = 'Could not read the school channel settings '
+            '(GET /school/settings) — nothing is shown as ON or OFF until the read succeeds.';
+      });
+    }
+  }
+
+  /// Live value of one channel; `null` = the server did not return it (renders
+  /// an honest `—`, never an invented ON/OFF).
+  bool? _channelValue(String group, String setting) {
+    final g = _channels?[group];
+    if (g is! Map) return null;
+    final v = g[setting];
+    return v is bool ? v : null;
+  }
+
+  /// D8 — `PATCH /school/settings` with the EXACT body
+  /// `{group, setting, enabled}`. Optimistic switch + server re-read on success;
+  /// on 400 VALIDATION the switch flips BACK to the server truth and the
+  /// server's own message is shown (no fake flip, no invented success).
+  Future<void> _toggleChannel(String group, String setting, bool v) async {
+    final key = '$group.$setting';
+    final prev = _channelValue(group, setting);
+    setState(() {
+      _channelBusyKey = key;
+      final g = Map<String, dynamic>.from(
+          (_channels?[group] is Map) ? _channels![group] as Map : const {});
+      g[setting] = v;
+      _channels = {...?_channels, group: g};
+    });
+    try {
+      await widget.api.schoolChannelSettingsUpdate(
+          group: group, setting: setting, enabled: v);
+      if (!mounted) return;
+      await _loadChannels(); // confirm with the server's own state
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Saved · $group ${setting.replaceAll('_', ' ')} '
+              '${v ? 'allowed' : 'blocked'} (PATCH /school/settings).')));
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is SchoolSettingsException
+          ? (e.message.isEmpty ? 'HTTP ${e.statusCode}' : e.message)
+          : _errText(e);
+      setState(() {
+        _channelBusyKey = null;
+        final g = Map<String, dynamic>.from(
+            (_channels?[group] is Map) ? _channels![group] as Map : const {});
+        g[setting] = prev; // server truth — the switch never keeps a fake flip
+        _channels = {...?_channels, group: g};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Not saved — server refused: $msg')));
+    } finally {
+      if (mounted) setState(() => _channelBusyKey = null);
+    }
+  }
+
+  /// Strip the `Exception: ` prefix the Api throws (`_errText` style).
+  static String _errText(Object e) {
+    final t = e.toString();
+    return t.startsWith('Exception: ') ? t.substring('Exception: '.length) : t;
+  }
+
+  /// One D8 toggle row: the prototype's `.toggle-row` (title + sub + switch).
+  Widget _channelRow(BuildContext context, String group, String setting,
+      String title, String sub) {
+    final cs = Theme.of(context).colorScheme;
+    final value = _channelValue(group, setting);
+    final busy = _channelBusyKey == '$group.$setting';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                Text(sub,
+                    style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (value == null)
+            Text('—',
+                style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant))
+          else if (busy)
+            const SizedBox(
+                width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            Switch(
+              value: value,
+              activeColor: cs.primary,
+              onChanged:
+                  _channelsLoading ? null : (v) => _toggleChannel(group, setting, v),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadDelegations() async {
@@ -6572,6 +6702,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'In-app + email are on by default; SMS is optional. Changes apply to your School Admin account only.',
           ),
         ),
+        const SizedBox(height: 12),
+
+        // ── Parent & student self-service (D8) — LIVE GET/PATCH /school/settings
+        _card(context, 'Parent & student self-service', [
+          _row(
+            context,
+            'Parents',
+            'D8 · what a parent may do themselves in the app (default ON)',
+          ),
+          _channelRow(context, 'parents', 'photo_upload', 'Photo upload',
+              'Parent may upload the student photo themselves'),
+          _channelRow(context, 'parents', 'correction', 'Correction request',
+              'Parent may raise a data correction (C23 · C29)'),
+          const Divider(height: 18),
+          _row(
+            context,
+            'Students',
+            'D8 · what a student may do themselves in the app (default ON)',
+          ),
+          _channelRow(context, 'students', 'photo_upload', 'Photo upload',
+              'Student may upload their own photo'),
+          _channelRow(context, 'students', 'correction', 'Correction request',
+              'Student may raise a data correction'),
+          if (_channelsLoading)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Reading the live channels (GET /school/settings)…',
+                  style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ),
+          if (_channelsError != null)
+            Text(_channelsError!,
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.error)),
+          const SizedBox(height: 6),
+          Text(
+            'Switching a channel OFF blocks that self-service on the server '
+            '(PHOTO_UPLOAD_DISABLED / CORRECTION_DISABLED); school-side work is '
+            'never gated. Every change is audited (settings.school_updated).',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+          ),
+        ]),
         const SizedBox(height: 12),
 
         // ── Approval delegation (C36) — live R-2 ledger ──

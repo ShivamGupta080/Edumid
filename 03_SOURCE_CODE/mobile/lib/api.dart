@@ -2782,6 +2782,104 @@ class Api {
     if (r.statusCode == 200) return r.bodyBytes;
     throw StudioApiException.fromResponse(r.body, r.statusCode);
   }
+
+  // ── D8 school channel settings + correction review (2026-12-20) ───────────
+  // Live-proven on :3100 with the demo Principal token:
+  //   GET   /school/settings → 200 {data:{parents:{photo_upload,correction},
+  //                                      students:{photo_upload,correction}}}
+  //   PATCH /school/settings {group, setting, enabled} → 200
+  //         {data:{key,value:{enabled}}}; a wrong body → 400 VALIDATION.
+  //   GET   /corrections → 200 {data:[{id,student_id,class_id,field,old_value,
+  //         new_value,raised_by_role,status,student_name,…}]} (school-scoped
+  //         for a client token; /school/corrections is 404 — NOT the route).
+  //   POST  /corrections/:id/sign-off → 200 {data:{…status:'signed_off'}}.
+
+  /// GET /school/settings — the parent/student channels the Principal toggles.
+  /// Returns the inner `data` map: `{parents:{photo_upload,correction},
+  /// students:{photo_upload,correction}}` (server defaults ON).
+  Future<Map<String, dynamic>> schoolChannelSettings() async {
+    final body = await _envelope('/school/settings');
+    final data = body['data'];
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return <String, dynamic>{};
+  }
+
+  /// PATCH /school/settings — toggle ONE channel (Principal / Super Principal /
+  /// Owner only, enforced server-side). `group` ∈ {parents, students};
+  /// `setting` ∈ {photo_upload, correction}; `enabled` boolean. A malformed body
+  /// is refused 400 `VALIDATION` with the server's own message — never faked.
+  Future<Map<String, dynamic>> schoolChannelSettingsUpdate({
+    required String group,
+    required String setting,
+    required bool enabled,
+  }) async {
+    final r = await _patch('/school/settings', <String, dynamic>{
+      'group': group,
+      'setting': setting,
+      'enabled': enabled,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return <String, dynamic>{};
+    }
+    // Keep the server's own code + message (a wrong body is refused
+    // 400 `VALIDATION` with the exact required shape) so the screen can show it
+    // verbatim instead of a generic failure.
+    String code = '';
+    String message = '';
+    try {
+      final b = jsonDecode(r.body);
+      if (b is Map) {
+        code = '${b['code'] ?? ''}';
+        message = '${b['message'] ?? ''}';
+      }
+    } catch (_) {
+      // malformed body — the status below still surfaces honestly.
+    }
+    throw SchoolSettingsException(
+        statusCode: r.statusCode, code: code, message: message);
+  }
+
+  /// GET /corrections[?status=] — the school's data-correction requests
+  /// (`{data:[…]}`, newest first). A client token is scoped to its own school
+  /// server-side (empty-not-leak). Never `/school/corrections` (404).
+  Future<List<dynamic>> schoolCorrections({String? status}) async {
+    final q = (status ?? '').isEmpty
+        ? ''
+        : '?status=${Uri.encodeComponent(status!)}';
+    return _schoolList('/corrections$q');
+  }
+
+  /// POST /corrections/:id/sign-off — the final sign-off (Principal / Super
+  /// Principal / Owner; server enforces `SIGN_OFF_NOT_PERMITTED` /
+  /// `TEACHER_APPROVAL_REQUIRED`). Returns the updated correction row.
+  Future<Map<String, dynamic>> signOffCorrection(String id) =>
+      _schoolPost('/corrections/$id/sign-off', <String, dynamic>{});
+}
+
+/// A non-2xx from `PATCH /school/settings` (D8 parent/student channels).
+/// A malformed body is refused 400 `VALIDATION` with the server's own message
+/// (the exact required shape) — the screen shows it verbatim and never flips a
+/// switch on a failed write.
+class SchoolSettingsException implements Exception {
+  SchoolSettingsException({
+    required this.statusCode,
+    required this.code,
+    required this.message,
+  });
+
+  final int statusCode;
+  final String code;
+  final String message;
+
+  bool get isValidation => code == 'VALIDATION' || statusCode == 400;
+
+  @override
+  String toString() => message.isEmpty
+      ? 'school/settings $statusCode'
+      : 'school/settings $statusCode ${code.isEmpty ? '' : '$code '}$message';
 }
 
 /// A 4xx from the Design & Proof Studio routes. `code` is the server's own
