@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../push/push_auto.dart';
 import 'student_live_screens.dart';
 import 'student_notices_screen.dart';
 import 'student_screens.dart';
@@ -49,7 +50,14 @@ class StudentApp extends StatefulWidget {
   State<StudentApp> createState() => _StudentAppState();
 }
 
-class _StudentAppState extends State<StudentApp> {
+class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
+  /// P13 "PUSH": this device registers automatically after login (first frame)
+  /// and on every app resume — no hidden tap. The backend fan-out
+  /// (push.service.ts) then has a real token for a full-school voice-call
+  /// notice. Fire-and-forget: a failure never blocks the app.
+  @override
+  Api get pushApi => widget.api;
+
   /// The prototype's NAV (4 bottom-nav destinations); 'more' is a real screen.
   static const List<M3Destination> _nav = [
     M3Destination('student', 'Home', Icons.home_outlined),

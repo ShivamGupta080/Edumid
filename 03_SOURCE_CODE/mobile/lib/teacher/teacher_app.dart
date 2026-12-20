@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
+import '../push/push_auto.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
 import 'teacher_screens.dart';
@@ -29,7 +30,14 @@ class TeacherApp extends StatefulWidget {
   State<TeacherApp> createState() => _TeacherAppState();
 }
 
-class _TeacherAppState extends State<TeacherApp> {
+class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
+  /// P13 "PUSH": this device registers automatically after login (first frame)
+  /// and on every app resume — no hidden tap. The backend fan-out
+  /// (push.service.ts) then has a real token to send a full-school voice-call
+  /// notice to. Fire-and-forget: a failure never blocks the app.
+  @override
+  Api get pushApi => widget.api;
+
   /// The prototype's SCREENS order (authoritative, sections A–J).
   static const List<String> _screens = [
     'home', 'classes', 'datahome', 'students', 'student', 'attendance',

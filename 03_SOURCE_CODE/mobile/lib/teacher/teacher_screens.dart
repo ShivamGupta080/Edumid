@@ -19,6 +19,7 @@ import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'teacher_data.dart';
+import 'teacher_push.dart';
 
 /// Weekday name for a [DateTime] (Mon..Sun, ISO). Guards the `days`/`tt` maps
 /// which only carry Mon–Fri.
@@ -3045,6 +3046,10 @@ class _TeacherNotificationsScreenState
             'Attendance, verification, proof review, timetable, class changes, '
             'announcements and urgent alerts.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        // P13 "PUSH": honest call-alert state for this device + the manual
+        // enable path (the device also registers automatically after login).
+        TeacherPush.callAlertsTile(widget.api),
         const SizedBox(height: 12),
         if (_error != null) ...[
           PrError(message: _error!, onRetry: _load),

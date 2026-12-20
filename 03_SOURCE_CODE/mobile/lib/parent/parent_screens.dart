@@ -9,6 +9,7 @@ import 'parent_data.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 import 'parent_push_stub.dart'
+    if (dart.library.io) '../push/push_status_io.dart'
     if (dart.library.js_interop) 'parent_push_web.dart';
 import '../push/push_alerts.dart';
 

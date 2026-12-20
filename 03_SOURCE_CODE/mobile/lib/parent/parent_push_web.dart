@@ -214,6 +214,45 @@ Future<PushAlertsStatus> enableWebPushAlerts(Api api, {String school = ''}) asyn
       school: school);
 }
 
+/// AUTO (no gesture) subscription used by [PushAuto] — returns the browser's
+/// PushSubscription JSON when the page is a SECURE CONTEXT (https or localhost)
+/// and notification permission is ALREADY granted. Returns null — silently, no
+/// prompt — in every other case: a plain-HTTP LAN page has no service worker,
+/// and a not-yet-granted permission can only be asked for from a user gesture
+/// (that is the manual "Enable call alerts" path above).
+///
+/// This is the automatic half of P13 PUSH: after login the app subscribes the
+/// browser without any hidden tap, so the backend fan-out finally has a
+/// subscription row to send to.
+Future<Map<String, dynamic>?> silentWebPushSubscription(Api api) async {
+  if (!_hasServiceWorker()) return null;
+  if (_permission() != 'granted') return null;
+  String key;
+  try {
+    key = await api.pushPublicKey();
+  } catch (_) {
+    return null; // backend push lane unavailable — silent, logged by caller
+  }
+  if (key.isEmpty || _b64UrlToBytes(key) == null) return null;
+  final reg = await _registration();
+  if (reg == null) return null;
+  try {
+    final pm = reg.getProperty('pushManager'.toJS) as JSObject;
+    final opts = JSObject();
+    opts.setProperty('userVisibleOnly'.toJS, true.toJS);
+    opts.setProperty('applicationServerKey'.toJS, key.toJS);
+    final sub =
+        await (pm.callMethod('subscribe'.toJS, opts) as JSPromise<JSAny>).toDart;
+    final json = (sub as JSObject).callMethod('toJSON'.toJS);
+    return _toDartMap(json as JSObject);
+  } catch (_) {
+    return null; // already subscribed / browser refused — silent
+  }
+}
+
+/// The device label for the automatic subscription row (`web · <ua>`).
+String webPushDeviceLabel(String school) => _deviceLabel(school);
+
 /// The current state WITHOUT prompting (safe to call on build / page load).
 PushAlertsStatus webPushStatus({String school = ''}) {
   if (!_hasServiceWorker()) {

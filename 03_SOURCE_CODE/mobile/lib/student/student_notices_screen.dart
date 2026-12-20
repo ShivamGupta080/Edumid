@@ -8,6 +8,7 @@ import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'notice_audio.dart';
 import 'pdf_download.dart';
+import 'student_push.dart';
 
 /// Faithful port of the prototype's `screenNotices()` — the LIVE notifications
 /// inbox. Wired to the endpoints whose guard provably permits the `student`
@@ -142,6 +143,10 @@ class _StudentNoticesLiveScreenState extends State<StudentNoticesLiveScreen> {
             'School alerts and announcements, live from GET /api/school/notices. '
             'Fee-related notices appear only when authorised and enabled.',
             style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 12),
+        // P13 "PUSH": honest call-alert state for this device + the manual
+        // enable path (the device also registers automatically after login).
+        StudentPush.callAlertsTile(widget.api),
         const SizedBox(height: 12),
         Card(
           child: Column(children: [

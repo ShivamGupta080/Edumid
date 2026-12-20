@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -6,7 +7,7 @@ import 'app_theme_store.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
 import 'login_screen.dart';
-import 'push/android_push.dart';
+import 'push/push_auto.dart';
 import 'role_router.dart';
 
 Future<void> main() async {
@@ -16,10 +17,11 @@ Future<void> main() async {
   // On web, file_picker's singleton is not auto-registered (see
   // file_picker_web_register.dart) — must happen before any picker use.
   registerFilePickerWeb();
-  // P13 "PUSH": Firebase is OPTIONAL — without android/app/google-services.json
-  // initCallPush() returns false (honest log) and the app runs normally. The
-  // local-notifications channel + action routing are set up either way.
-  await initCallPush();
+  // P13 "PUSH": wire the platform push lane (Firebase/FCM on Android, the
+  // /push/ service worker on web). Firebase stays OPTIONAL — without
+  // android/app/google-services.json the lane reports `unsupported` and the app
+  // runs normally. Never throws, never blocks startup.
+  await initPushPlatform();
   runApp(const EdumIdApp());
 }
 
@@ -71,14 +73,11 @@ class _EdumIdAppState extends State<EdumIdApp> {
         // is still good we get a fresh role; otherwise the session clears and we
         // fall back to login.
         final freshRole = await _api.refreshSession();
-        if (freshRole != null && !kIsWeb) {
-          // P13 "PUSH": register this Android device's FCM token for the
-          // restored session (honest failure — the app never blocks on it).
-          try {
-            await registerFcmToken(_api);
-          } catch (_) {
-            // initCallPush() already logged why Firebase is off.
-          }
+        if (freshRole != null) {
+          // P13 "PUSH": register this device automatically for the restored
+          // session — FCM token (Android) or the browser subscription (web).
+          // Fire-and-forget: a failed registration never blocks the app.
+          unawaited(PushAuto.register(_api));
         }
         home = freshRole != null
             ? RoleRouter.homeFor(freshRole, api: _api, clientId: _api.clientId ?? '')

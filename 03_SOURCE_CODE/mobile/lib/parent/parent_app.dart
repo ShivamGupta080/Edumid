@@ -4,11 +4,13 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import '../push/push_alerts.dart';
+import '../push/push_auto.dart';
 import 'parent_data.dart';
 import 'parent_incoming_call.dart';
 import 'parent_live.dart';
 import 'parent_live_screens.dart';
 import 'parent_push_stub.dart'
+    if (dart.library.io) '../push/push_status_io.dart'
     if (dart.library.js_interop) 'parent_push_web.dart';
 import 'parent_screens.dart';
 
@@ -75,7 +77,28 @@ class ParentApp extends StatefulWidget {
   State<ParentApp> createState() => _ParentAppState();
 }
 
-class _ParentAppState extends State<ParentApp> {
+class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
+  /// P13 "PUSH": this device registers automatically after login (first frame)
+  /// and on every app resume — no hidden tap. [onPushRegistered] mirrors the
+  /// honest result into the "Call alerts" banner/toggle below.
+  @override
+  Api get pushApi => widget.api;
+
+  @override
+  String get pushSchool {
+    final s = _live.schoolName;
+    return s == kParEmpty ? '' : s;
+  }
+
+  @override
+  void onPushRegistered(PushAutoOutcome outcome) {
+    if (!mounted) return;
+    final s = PushAuto.status(school: pushSchool);
+    if (s.state != _pushStatus.state || s.detail != _pushStatus.detail) {
+      setState(() => _pushStatus = s);
+    }
+  }
+
   /// The prototype's NAV (4 bottom-nav destinations); 'more' is a real screen.
   static const List<M3Destination> _nav = [
     M3Destination('home', 'Home', Icons.home_outlined),
