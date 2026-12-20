@@ -11,7 +11,7 @@
 
 | Kya | Command | Port |
 |---|---|---|
-| **Postgres** (portable, service nahi hai — manual start) | `C:\Users\shiva\AppData\Local\pg\pgsql\bin\pg_ctl.exe -D C:/Users/shiva/AppData/Local/pg/pgdata -o "-p 5433" -l C:/Users/shiva/AppData/Local/pg/pg.log start` | **5433** |
+| **Postgres** (portable, service nahi hai — manual start). **`pg_ctl start` mat use karo — hang ho jaata hai aur shell kill hone par DB bhi mar jaata hai.** Seedha `postgres.exe` background me chalao | `"C:/Users/shiva/AppData/Local/pg/pgsql/bin/postgres.exe" -D "C:/Users/shiva/AppData/Local/pg/pgdata" -p 5433` (background, persist) | **5433** |
 | **Backend** (DB = `edumid_pr8`) | `cd /d/_edumid_main_all/03_SOURCE_CODE/backend && npm run build && set -a && . /d/EDUMID/03_SOURCE_CODE/backend/.env && set +a && export DATABASE_URL=$(echo "$DATABASE_URL" \| sed 's#/edumid$#/edumid_pr8#') && export PORT=3100 && node dist/src/main.js` | **3100** |
 | **App (web build)** | `cd /d/_edumid_main_all/03_SOURCE_CODE/mobile/build/web && python3 -m http.server 8181 --bind 0.0.0.0` | **8181** |
 
