@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { FormSettingsService } from '../forms/form-settings.service';
+import { CardEventsService } from '../school/card-events.service';
 
 /**
  * Parent console read endpoints (parent role app).
@@ -25,6 +26,8 @@ export class ParentService {
     @Inject(DB_POOL) private readonly pool: Pool,
     /** Form Settings is the tenant's single source of truth for the card fields. */
     @Optional() private formSettings?: FormSettingsService,
+    /** Global append-only card stage history (BW3) — optional for spec-friendly construction. */
+    @Optional() private cardEvents?: CardEventsService,
   ) {}
 
   /** The Form Settings service, lazily built over the same pool (spec-friendly). */
@@ -348,5 +351,160 @@ export class ParentService {
       row.class_id ?? null,
     );
     return { data: payload };
+  }
+
+  /**
+   * POST /api/parent/verify — the parent CONFIRMS the ward's data (the Verify
+   * screen's "Approve details" / "Confirm information").
+   *
+   * Records WHO (parent_user_id), WHEN (created_at) and WHAT (proof_version +
+   * fields snapshot) in the append-only `parent_verifications` table, then
+   * appends a `parent_verified` card_events row (BW3) so the card tracker's
+   * stage history shows the parent's confirmation. The LATEST row per ward is
+   * the current verification state.
+   *
+   * Ward-scoped (same rule as wardProfile / wardCardPayload): the id MUST
+   * resolve through the caller's own ward set, so another family's child is 404
+   * (no id oracle) and a non-parent role is 403 — never a widen. `fields`
+   * narrows the confirmation to a subset of the visible card-payload keys; when
+   * omitted every `show:true` field is recorded as the confirmed snapshot.
+   * `proof_version` is always read from the ward's class→project (the latest
+   * proofs.version), never trusted from the body.
+   */
+  async verifyWard(user: AuthedUser, dto: { student_id: string; fields?: string[]; proof_version?: string; note?: string }) {
+    const wards = await this.wardIds(user);
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(dto.student_id) || !wards.includes(dto.student_id)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
+    const r = await this.pool.query(
+      `SELECT s.id, s.client_id, s.admission_no, s.roll_no, s.full_name, s.profile,
+              s.custom_fields, c.name AS class_name, s.class_id
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [dto.student_id, user.client],
+    );
+    const s = r.rows[0];
+    if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    // WHAT version: the ward's class→project latest proof version (honest null).
+    let proofVersion: number | null = null;
+    if (s.class_id) {
+      const pv = await this.pool.query(
+        `SELECT MAX(p.version)::int AS v
+           FROM proofs p
+           JOIN classes c ON c.project_id = p.project_id
+          WHERE c.id = $1`,
+        [s.class_id],
+      );
+      proofVersion = pv.rows[0]?.v ?? null;
+    }
+
+    // WHAT fields: snapshot the visible card-payload fields (key/label/value).
+    let fields: Array<{ key: string; label: string; value: unknown }> = [];
+    try {
+      const payload = await this.forms.buildStudentCardPayload(
+        s.client_id ?? user.client!,
+        s,
+        'students',
+        s.class_id ?? null,
+      );
+      fields = (payload?.fields ?? []).map((f: any) => ({ key: f.key, label: f.label, value: f.value ?? null }));
+    } catch {
+      fields = []; // honest-empty: form settings failed → record the confirmation without a field snapshot
+    }
+    if (Array.isArray(dto.fields) && dto.fields.length > 0) {
+      const keys = new Set(dto.fields);
+      fields = fields.filter((f) => keys.has(f.key));
+    }
+
+    const ins = await this.pool.query(
+      `INSERT INTO parent_verifications (client_id, student_id, parent_user_id, proof_version, fields, note)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+       RETURNING id, created_at`,
+      [s.client_id, dto.student_id, user.sub, proofVersion, JSON.stringify(fields), dto.note ?? null],
+    );
+    const row = ins.rows[0];
+
+    // BW3: the parent's confirmation is a card-stage event too (never throws).
+    this.cardEvents?.recordCardEvent({
+      studentId: dto.student_id,
+      clientId: s.client_id,
+      stage: 'parent_verified',
+      status: 'verified',
+      actorId: user.sub,
+      note: dto.note ?? 'Parent confirmed ward details',
+      meta: {
+        verification_id: row.id,
+        proof_version: proofVersion,
+        field_keys: fields.map((f) => f.key),
+      },
+    });
+
+    const who = await this.pool.query(`SELECT full_name FROM users WHERE id = $1`, [user.sub]);
+    return {
+      data: {
+        id: row.id,
+        studentId: dto.student_id,
+        verified: true,
+        verifiedAt: row.created_at,
+        by: { id: user.sub, fullName: who.rows[0]?.full_name ?? null },
+        proofVersion,
+        fields,
+        note: dto.note ?? null,
+      },
+    };
+  }
+
+  /**
+   * GET /api/parent/wards/:id/verification — the ward's CURRENT verification
+   * state (the LATEST `parent_verifications` row, client-bounded). A never
+   * confirmed ward is an honest `{verified:false}` — not fabricated. Another
+   * family's child → 404 (no id oracle).
+   */
+  async wardVerification(user: AuthedUser, wardId: string) {
+    const wards = await this.wardIds(user);
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(wardId) || !wards.includes(wardId)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
+    const r = await this.pool.query(
+      `SELECT pv.id, pv.student_id, pv.parent_user_id, pv.proof_version, pv.fields, pv.note,
+              pv.created_at, u.full_name AS parent_name
+         FROM parent_verifications pv
+         LEFT JOIN users u ON u.id = pv.parent_user_id
+        WHERE pv.student_id = $1 AND pv.client_id = $2
+        ORDER BY pv.created_at DESC, pv.id DESC
+        LIMIT 1`,
+      [wardId, user.client],
+    );
+    const v = r.rows[0];
+    if (!v) {
+      return {
+        data: {
+          verified: false,
+          studentId: wardId,
+          verifiedAt: null,
+          by: null,
+          proofVersion: null,
+          fields: [],
+          note: null,
+        },
+      };
+    }
+    return {
+      data: {
+        verified: true,
+        id: v.id,
+        studentId: v.student_id,
+        verifiedAt: v.created_at,
+        by: { id: v.parent_user_id, fullName: v.parent_name ?? null },
+        proofVersion: v.proof_version,
+        fields: v.fields ?? [],
+        note: v.note ?? null,
+      },
+    };
   }
 }

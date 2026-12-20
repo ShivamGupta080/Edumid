@@ -1,6 +1,7 @@
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '@nestjs/common';
 import { ParentService } from './parent.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
+import { VerifyWardDto } from './parent.dto';
 
 /**
  * Parent console (parent role app) — read-only endpoints. All routes are
@@ -26,15 +27,35 @@ export class ParentController {
   }
 
   /**
-   * GET /api/parent/wards/:id/card-payload — the child's ID-card payload (same
-   * shape as GET /school/students/:id/card-payload, incl. the selected design).
-   * Only the caller's OWN ward resolves; another family's child is 404.
-   */
-  @Get('wards/:id/card-payload')
-  @RequireScope('client')
-  async wardCardPayload(@Req() req: any, @Param('id') id: string) {
-    return this.parent.wardCardPayload(req.user, id);
-  }
+   /** GET /api/parent/wards/:id/card-payload — the child's ID-card payload (same
+    * shape as GET /school/students/:id/card-payload, incl. the selected design).
+    * Only the caller's OWN ward resolves; another family's child is 404.
+    */
+   @Get('wards/:id/card-payload')
+   @RequireScope('client')
+   async wardCardPayload(@Req() req: any, @Param('id') id: string) {
+     return this.parent.wardCardPayload(req.user, id);
+   }
+
+   /**
+    * POST /api/parent/verify — the parent CONFIRMS the ward's data (Verify
+    * screen "Approve details" / "Confirm information"). Records who/when/what
+    * in parent_verifications + a `parent_verified` card_events row. Only the
+    * caller's OWN ward resolves; another family's child is 404.
+    */
+   @Post('verify')
+   @HttpCode(HttpStatus.CREATED)
+   @RequireScope('client')
+   async verify(@Req() req: any, @Body() dto: VerifyWardDto) {
+     return this.parent.verifyWard(req.user, dto);
+   }
+
+   /** GET /api/parent/wards/:id/verification — the ward's current verification state. */
+   @Get('wards/:id/verification')
+   @RequireScope('client')
+   async wardVerification(@Req() req: any, @Param('id') id: string) {
+     return this.parent.wardVerification(req.user, id);
+   }
 
   /** GET /api/parent/transport — the parent's OWN children's bus (safeguard 3). */
   @Get('transport')

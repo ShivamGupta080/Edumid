@@ -413,6 +413,25 @@ export class NotificationsService {
   }
 
   // -------------------------------------------------------------------------
+  // POST /notifications/mark-all-read
+  // -------------------------------------------------------------------------
+  /**
+   * Mark ALL of the caller's own unread in-app notifications read. Response
+   * `{data:{updated:N}}`. Scoped on `user.sub` — a caller can only ever mark
+   * their OWN rows, never another user's (no body/query user_id is trusted).
+   * Already-read rows are untouched (a re-run returns `updated:0`).
+   */
+  async markAllRead(user: AuthedUser) {
+    const r = await this.pool.query(
+      `UPDATE notifications
+          SET read_at = now()
+        WHERE user_id = $1 AND channel = 'in_app' AND read_at IS NULL`,
+      [user.sub],
+    );
+    return { data: { updated: r.rowCount ?? 0 } };
+  }
+
+  // -------------------------------------------------------------------------
   // GET /notifications/preferences
   // -------------------------------------------------------------------------
   /** The caller's per-event per-channel preferences (C55). */

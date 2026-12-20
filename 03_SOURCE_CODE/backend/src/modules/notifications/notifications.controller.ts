@@ -54,6 +54,19 @@ export class NotificationsController {
     return this.notifications.list(req.user as AuthedUser, query);
   }
 
+  /**
+   * POST /notifications/mark-all-read — mark ALL of the caller's own unread
+   * in-app notifications read. Response `{data:{updated:N}}`. User-scoped on
+   * the VERIFIED token (own rows only — never another user's). Foreign rows
+   * are simply untouched (no id oracle). Declared BEFORE `:id/read` so the
+   * literal segment always wins over the parameter route.
+   */
+  @Post('mark-all-read')
+  @HttpCode(HttpStatus.OK)
+  async markAllRead(@Req() req: any) {
+    return this.notifications.markAllRead(req.user as AuthedUser);
+  }
+
   /** POST /notifications/:id/read — mark one of the caller's in-app notifications read. */
   @Post(':id/read')
   @HttpCode(HttpStatus.OK)
