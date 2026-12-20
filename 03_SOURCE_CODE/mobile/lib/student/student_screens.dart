@@ -241,6 +241,16 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     return (n is String && n.trim().isNotEmpty) ? n : '\u2014';
   }
 
+  /// Prototype `.id-hero .avatar` shows two initials ("AS" for Aarav Sharma).
+  String get _initials {
+    if (_name == '\u2014') return '?';
+    final parts = _name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return (parts.first[0] + parts.last[0]).toUpperCase();
+    }
+    return _name.substring(0, 1).toUpperCase();
+  }
+
   String get _className {
     final c = _profile?['className'];
     return (c is String && c.trim().isNotEmpty) ? c : '\u2014';
@@ -305,12 +315,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 26,
+                radius: 36,
                 backgroundColor: scheme.primary,
-                child: Text(_name == '\u2014' ? '?' : _name.substring(0, 1),
+                child: Text(_initials,
                     style: TextStyle(
                         color: scheme.onPrimary,
-                        fontSize: 20,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold)),
               ),
               const SizedBox(width: 14),
@@ -1629,9 +1639,15 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
   }
 
   String get _name => _s('fullName');
-  String get _initial => _name == _empty || _name.isEmpty
-      ? '?'
-      : _name.split(' ').first.substring(0, 1);
+  // Prototype `.p-hero .avatar` shows two initials ("AS" for Aarav Sharma).
+  String get _initial {
+    if (_name == _empty || _name.isEmpty) return '?';
+    final parts = _name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return (parts.first[0] + parts.last[0]).toUpperCase();
+    }
+    return _name.substring(0, 1).toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
