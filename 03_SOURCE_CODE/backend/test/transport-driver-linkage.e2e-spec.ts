@@ -34,7 +34,8 @@ describe('Transport driver linkage (e2e)', () => {
     // stale active trip on the fixed synthetic drivers so each run starts clean (idempotent).
     await pool.query(
       `UPDATE trips SET status='ended', ended_at=now(), end_reason='admin'
-        WHERE status='active' AND driver_id IN ('tld1','tld6','tld9','tld10','tld11','tld12')`,
+        WHERE status='active' AND driver_id IN ('tld1','tld6','tld9','tld10','tld11','tld12',
+              'tld13','tld14','tld15','tld16','tld17','tld18')`,
     );
     // C75 kill switch (owner ruling): live location is OFF by default (server
     // setting live_location.enabled=false). This spec exercises the ENABLED
@@ -314,5 +315,182 @@ describe('Transport driver linkage (e2e)', () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
+  });
+
+  // ── driver↔user binding (PATCH /transport/drivers/:id { userId }) ────────────────
+  // 2026-12-21: transport_drivers.user_id had NO write path, so a real driver login was
+  // 403 DRIVER_NOT_LINKED on driver/me, consent and trips/start. This is the end-to-end proof.
+
+  it('a school admin BINDS a driver-role user → the driver login works end-to-end', async () => {
+    const school = await seedSchool('TL-K');
+    const { token: adminToken } = await seedSchoolUser(school.clientId, 'school_admin');
+    const { token: driverToken, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld13', 'Driver Thirteen'); // no user_id yet
+    expect((await driverRow('tld13')).user_id).toBeNull();
+
+    // BEFORE the bind: the driver login is honest-blocked.
+    const before = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${driverToken}`);
+    expect(before.status).toBe(403);
+    expect(before.body.code).toBe('DRIVER_NOT_LINKED');
+
+    const bind = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld13').set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId, vehicle: 'UP-16-K-0001' });
+    expect(bind.status).toBe(200);
+    expect(bind.body.data.user_id).toBe(userId);
+    expect((await driverRow('tld13')).user_id).toBe(userId);
+    // audited, with the linked user in meta
+    const audit = await pool.query(
+      `SELECT action, meta FROM audit_events WHERE target='transport_drivers:tld13' ORDER BY id DESC LIMIT 1`);
+    expect(audit.rows[0]?.action).toBe('transport.driver.bind');
+    expect(audit.rows[0]?.meta?.userId).toBe(userId);
+
+    // AFTER the bind the SAME driver token is unblocked: driver/me + consent + trip start.
+    const me = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${driverToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body.data.id).toBe('tld13');
+    expect(me.body.data.user_id).toBe(userId);
+    const trip = await consentAndStart(driverToken);
+    expect(trip.status).toBe('active');
+  });
+
+  it('bind REJECTS a same-school user WITHOUT the driver role (400 DRIVER_USER_INVALID)', async () => {
+    const school = await seedSchool('TL-L');
+    const { token } = await seedSchoolUser(school.clientId, 'school_admin');
+    const { userId } = await seedSchoolUser(school.clientId, 'teacher');
+    await seedDriver(school.clientId, 'tld14', 'Driver Fourteen');
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld14').set('Authorization', `Bearer ${token}`)
+      .send({ userId });
+    expect([400, 403]).toContain(res.status);
+    expect(res.body.code).toBe('DRIVER_USER_INVALID');
+    expect((await driverRow('tld14')).user_id).toBeNull();
+  });
+
+  it("bind REJECTS another school's driver user (403 DRIVER_USER_INVALID, C22)", async () => {
+    const a = await seedSchool('TL-M');
+    const b = await seedSchool('TL-N');
+    const { token } = await seedSchoolUser(a.clientId, 'school_admin');
+    const { userId } = await seedSchoolUser(b.clientId, 'driver'); // a DIFFERENT school's login
+    await seedDriver(a.clientId, 'tld15', 'Driver Fifteen');
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld15').set('Authorization', `Bearer ${token}`)
+      .send({ userId });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('DRIVER_USER_INVALID');
+    expect((await driverRow('tld15')).user_id).toBeNull();
+  });
+
+  it('PATCH { userId: null } UNLINKS the login (user_id NULL → driver/me 403 again)', async () => {
+    const school = await seedSchool('TL-O');
+    const { token: adminToken } = await seedSchoolUser(school.clientId, 'school_admin');
+    const { token: driverToken, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld16', 'Driver Sixteen', userId);
+    expect((await driverRow('tld16')).user_id).toBe(userId);
+
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld16').set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: null });
+    expect(res.status).toBe(200);
+    expect(res.body.data.user_id).toBeNull();
+    expect((await driverRow('tld16')).user_id).toBeNull();
+
+    const me = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${driverToken}`);
+    expect(me.status).toBe(403);
+    expect(me.body.code).toBe('DRIVER_NOT_LINKED');
+  });
+
+  it('a route/vehicle-only PATCH leaves the existing user_id link untouched', async () => {
+    const school = await seedSchool('TL-R');
+    const { token: adminToken } = await seedSchoolUser(school.clientId, 'school_admin');
+    const { userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld19', 'Driver Nineteen', userId);
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld19').set('Authorization', `Bearer ${adminToken}`)
+      .send({ route: 'r7' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.user_id).toBe(userId);
+    expect((await driverRow('tld19')).user_id).toBe(userId);
+  });
+
+  // ── C75 kill switch (live_location.enabled) ─────────────────────────────────────
+  it('C75 kill switch: OFF → 403 LIVE_LOCATION_DISABLED, ON → 200 (no fix written while OFF)', async () => {
+    const school = await seedSchool('TL-P');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld17', 'Driver Seventeen', userId);
+    await pool.query(`DELETE FROM driver_locations WHERE driver_id='tld17'`);
+    await consentAndStart(token); // a fix is only reachable inside an active trip
+
+    const setSwitch = async (on: boolean) => {
+      const v = JSON.stringify({ enabled: on });
+      const up = await pool.query(
+        `UPDATE settings SET value = $1::jsonb, updated_at = now()
+          WHERE scope='platform' AND scope_id IS NULL AND role_key IS NULL AND key='live_location.enabled'`,
+        [v],
+      );
+      if (up.rowCount === 0) {
+        await pool.query(
+          `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+           VALUES ('platform', NULL, NULL, 'live_location.enabled', $1::jsonb, NULL)`, [v]);
+      }
+    };
+
+    await setSwitch(false);
+    const off = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5355, lng: 77.3910 });
+    expect(off.status).toBe(403);
+    expect(off.body.code).toBe('LIVE_LOCATION_DISABLED');
+    const none = await pool.query(`SELECT COUNT(*)::int AS n FROM driver_locations WHERE driver_id='tld17'`);
+    expect(none.rows[0].n).toBe(0);
+
+    await setSwitch(true);
+    const on = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5355, lng: 77.3910 });
+    expect(on.status).toBe(200);
+    expect(on.body.data.driver_id).toBe('tld17');
+  });
+
+  // ── driver/me trip fields (orphan-trip recovery) ────────────────────────────────
+  it('driver/me exposes activeTripId / activeTripStartedAt / lastFixAt (null → set → null after end)', async () => {
+    const school = await seedSchool('TL-Q');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld18', 'Driver Eighteen', userId);
+    await pool.query(`DELETE FROM driver_locations WHERE driver_id='tld18'`);
+
+    const me0 = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(me0.status).toBe(200);
+    expect(me0.body.data.activeTripId).toBeNull();
+    expect(me0.body.data.activeTripStartedAt).toBeNull();
+    expect(me0.body.data.lastFixAt).toBeNull();
+    // pre-existing fields still there
+    expect(me0.body.data.id).toBe('tld18');
+    expect(typeof me0.body.data.stale).toBe('boolean');
+
+    const trip = await consentAndStart(token);
+    await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.6, lng: 77.5 }).expect(200);
+
+    const me1 = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(me1.body.data.activeTripId).toBe(trip.id);
+    expect(me1.body.data.activeTripStartedAt).toBeTruthy();
+    expect(me1.body.data.lastFixAt).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/transport/trips/${trip.id}/end`).set('Authorization', `Bearer ${token}`)
+      .send({ reason: 'driver' }).expect(200);
+
+    const me2 = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(me2.body.data.activeTripId).toBeNull();
+    expect(me2.body.data.activeTripStartedAt).toBeNull();
+    expect(me2.body.data.lastFixAt).toBeTruthy(); // the last fix survives the trip end
   });
 });

@@ -12,7 +12,8 @@ import { AuthedUser } from '../../common/guards/auth.guard';
  *   POST  /transport/locations      — a driver device reports a GPS fix (upsert).
  *   GET   /transport/locations      — every GPS driver's latest fix (the map polls).
  *   GET   /transport/drivers        — the school driver registry.
- *   PATCH /transport/drivers/:id    — school admin binds route/vehicle (C22 own school).
+ *   PATCH /transport/drivers/:id    — school admin binds route/vehicle + the driver's LOGIN
+ *                                     (userId; null = unlink) — C22 own school.
  */
 @Controller('transport')
 export class TransportController {

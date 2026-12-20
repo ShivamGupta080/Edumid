@@ -30,10 +30,13 @@ export interface EndTripDto {
   reason?: 'driver' | 'auto_app_close' | 'consent_withdrawn' | 'admin';
 }
 
-/** DTO for PATCH /transport/drivers/:id — a school admin binds route/vehicle. */
+/** DTO for PATCH /transport/drivers/:id — a school admin binds route/vehicle and the
+ *  driver's LOGIN account (userId). `userId: null` = unlink, `userId` absent = leave the
+ *  existing link untouched (a route/vehicle-only PATCH keeps working as before). */
 export interface BindDriverDto {
   route?: string | null;
   vehicle?: string | null;
+  userId?: string | null;
 }
 
 /** DTO for POST /transport/students/:id/assign — school admin binds a student to a route/bus (safeguard 3 write side). */
@@ -44,6 +47,9 @@ export interface AssignStudentDto {
 
 /** The current driver-consent notice version (safeguard 1: consent is version-scoped). */
 const CONSENT_NOTICE_VERSION = 'v1';
+
+/** users.id is a uuid column — validate a BODY-borne id before pg sees it (else 22P02 → 500). */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * D-80: roles allowed to read the SCHOOL-WIDE transport surfaces (driver registry +
@@ -471,13 +477,82 @@ export class TransportService {
     const route = dto?.route != null ? String(dto.route).trim() : null;
     const vehicle = dto?.vehicle != null ? String(dto.vehicle).trim() : null;
 
+    // Driver↔user binding (2026-12-21). Until now there was NO way to set
+    // transport_drivers.user_id, so a real driver login hit 403 DRIVER_NOT_LINKED on
+    // /transport/driver/me, /transport/consent and /transport/trips/start. ONE route only:
+    // this PATCH. Semantics follow the house "absent = untouched" rule:
+    //   userId: '<uuid>' → link (validated below)
+    //   userId: null     → unlink (user_id = NULL; the driver can be re-bound later)
+    //   userId absent    → link unchanged (a route/vehicle-only PATCH)
+    const hasUserField = dto != null && Object.prototype.hasOwnProperty.call(dto, 'userId');
+    let userId: string | null = null;
+    if (hasUserField) {
+      const raw = dto.userId;
+      if (raw === null) {
+        userId = null; // unlink
+      } else if (typeof raw !== 'string' || !raw.trim()) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'userId must be a user id string or null' });
+      } else {
+        userId = raw.trim();
+        if (!UUID_RE.test(userId)) {
+          throw new BadRequestException({ code: 'DRIVER_USER_INVALID', message: 'userId is not a valid user id' });
+        }
+        // C22: the login must be a user of THIS school. A foreign school's user is
+        // indistinguishable from a missing one (no cross-tenant id oracle).
+        const u = await db.query(
+          `SELECT id, client_id FROM users WHERE id = $1 AND deleted_at IS NULL`,
+          [userId],
+        );
+        if (!u.rows[0] || String(u.rows[0].client_id) !== String(clientId)) {
+          throw new ForbiddenException({
+            code: 'DRIVER_USER_INVALID',
+            message: 'userId does not belong to a user of your school',
+          });
+        }
+        // …and must actually BE a driver (role via the user_roles junction).
+        const role = await db.query(
+          `SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id = $1 AND r.key = 'driver'`,
+          [userId],
+        );
+        if (!role.rows.length) {
+          throw new BadRequestException({
+            code: 'DRIVER_USER_INVALID',
+            message: 'userId does not hold the driver role',
+          });
+        }
+        // One login can drive ONE registry row (idx_transport_drivers_user is a partial
+        // UNIQUE) — reject as 409 instead of letting pg raise 23505 (→ 500).
+        const taken = await db.query(
+          `SELECT id FROM transport_drivers WHERE user_id = $1 AND client_id = $2 AND id <> $3`,
+          [userId, clientId, driverId],
+        );
+        if (taken.rows.length) {
+          throw new ConflictException({
+            code: 'DRIVER_USER_TAKEN',
+            message: `userId is already linked to driver ${taken.rows[0].id}`,
+          });
+        }
+      }
+    }
+
     const r = await db.query(
-      `UPDATE transport_drivers SET route = COALESCE($2, route), vehicle = COALESCE($3, vehicle), updated_at = now()
-        WHERE id = $1 AND client_id = $4
+      `UPDATE transport_drivers
+          SET route = COALESCE($2, route),
+              vehicle = COALESCE($3, vehicle),
+              user_id = CASE WHEN $5 THEN $4::uuid ELSE user_id END,
+              updated_at = now()
+        WHERE id = $1 AND client_id = $6
         RETURNING id, name, driver_code, mobile, vehicle, route, license, status, gps_enabled, user_id`,
-      [driverId, route, vehicle, clientId],
+      [driverId, route, vehicle, userId, hasUserField, clientId],
     );
-    await this.audit(user, 'transport.driver.bind', `transport_drivers:${driverId}`, { route, vehicle }, db);
+    await this.audit(
+      user,
+      'transport.driver.bind',
+      `transport_drivers:${driverId}`,
+      { route, vehicle, userId: hasUserField ? userId : undefined, linked: hasUserField },
+      db,
+    );
     return { data: r.rows[0] };
   }
 
@@ -551,17 +626,40 @@ export class TransportService {
       throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
     }
 
+    // activeTripId/activeTripStartedAt/lastFixAt (2026-12-21): the driver app needs the
+    // open trip id to close an ORPHAN trip after a reinstall (it cannot guess the id), and
+    // lastFixAt to show the honest age of its last GPS fix. All three are nullable; the
+    // pre-existing fields are untouched (the new ones are ADDED).
     const r = await db.query(
       `SELECT d.id, d.name, d.driver_code, d.mobile, d.vehicle, d.route,
               d.license, d.status, d.gps_enabled, d.user_id,
               l.lat, l.lng, l.speed, l.heading, l.ts,
-              (l.ts IS NULL OR l.ts < now() - interval '60 seconds') AS stale
+              (l.ts IS NULL OR l.ts < now() - interval '60 seconds') AS stale,
+              t.id AS active_trip_id,
+              t.started_at AS active_trip_started_at
          FROM transport_drivers d
          LEFT JOIN driver_locations l ON l.driver_id = d.id
+         LEFT JOIN LATERAL (
+           SELECT tr.id, tr.started_at
+             FROM trips tr
+            WHERE tr.driver_id = d.id AND tr.client_id = d.client_id AND tr.status = 'active'
+            ORDER BY tr.started_at DESC
+            LIMIT 1
+         ) t ON TRUE
         WHERE d.id = $1 AND d.client_id = $2`,
       [own, clientId],
     );
-    return { data: r.rows[0] ?? null };
+    const row = r.rows[0];
+    if (!row) return { data: null };
+    const { active_trip_id, active_trip_started_at, ...rest } = row;
+    return {
+      data: {
+        ...rest,
+        lastFixAt: rest.ts ?? null,
+        activeTripId: active_trip_id ?? null,
+        activeTripStartedAt: active_trip_started_at ?? null,
+      },
+    };
   }
 
   /**
