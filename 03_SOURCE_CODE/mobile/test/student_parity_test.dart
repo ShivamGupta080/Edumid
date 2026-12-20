@@ -67,6 +67,101 @@ class _StubApi implements Api {
     };
   }
 
+  /// The real 28-field print payload (Form Settings `show:true` only), the
+  /// shape `GET /student/id-card/payload` returns live.
+  @override
+  Future<Map<String, dynamic>> studentIdCardPayload() async {
+    calls.add('studentIdCardPayload');
+    Map<String, dynamic> field(String key, String label, dynamic value) => {
+          'key': key,
+          'label': label,
+          'type': 'text',
+          'required': false,
+          'locked': false,
+          'options': <dynamic>[],
+          'value': value,
+        };
+    return {
+      'entity': 'students',
+      'source': 'form_settings',
+      'studentId': 'stu-1',
+      'fields': [
+        field('admno', 'Admission Number', 'DEMOADM001'),
+        field('name', 'Full name', 'Aarav Sharma'),
+        field('rollNo', 'Roll No', 1),
+        field('cls', 'Class & section', 'Class 10-A'),
+        field('pphone', 'Parent phone', '9876500001'),
+        field('gender', 'Gender', 'Male'),
+        field('dob', 'Date of birth', '2010-04-12'),
+        field('blood', 'Blood group', 'B+'),
+        field('religion', 'Religion', null),
+        field('caste', 'Caste', null),
+        field('subcaste', 'Sub-caste', null),
+        field('father', 'Father name', 'Rakesh Sharma'),
+        field('father_wa', 'Father WhatsApp', null),
+        field('mother', 'Mother name', null),
+        field('mother_mobile', 'Mother mobile', null),
+        field('mother_wa', 'Mother WhatsApp', null),
+        field('email', 'Email', null),
+        field('address', 'Address', '12 MG Road, Indore'),
+        field('photo', 'Photo', null),
+        field('aadhaar', 'Aadhaar', null),
+        field('session', 'Academic session', '2026-27'),
+        field('rfid', 'RFID', null),
+        field('board', 'Boarding type', null),
+        field('transport', 'Transport mode', null),
+        field('vehicle', 'Vehicle number', null),
+        field('house', 'House', null),
+        field('busRoute', 'Bus route', null),
+        field('busNo', 'Bus number', null),
+      ],
+      'custom': <dynamic>[],
+      'hidden': <dynamic>[],
+      'missingRequired': <dynamic>[],
+      'admissionMode': 'auto',
+      'design': {
+        'designId': 'd1',
+        'designName': 'Eco Green',
+        'color': '#219b79',
+        'accent': '#ffffff',
+      },
+      'photo_url': null,
+    };
+  }
+
+  @override
+  Future<List<dynamic>> studentIdCardEvents() async {
+    calls.add('studentIdCardEvents');
+    return [
+      {
+        'stage': 'send_print',
+        'status': 'sent',
+        'actorId': null,
+        'actorName': null,
+        'note': 'backfilled',
+        'at': '2026-12-18T16:11:42.046Z',
+      },
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> studentReprint(String reason) async {
+    calls.add('studentReprint:$reason');
+    return {
+      'id': 'rp-1',
+      'orderId': null,
+      'projectId': 'p1',
+      'reason': 'lost_damaged',
+      'reasonText': reason,
+      'quantity': 1,
+      'status': 'pending',
+      'requestChannel': 'app',
+      'requesterRole': 'student',
+      'note': reason,
+      'createdAt': '2026-12-20T00:43:25.999Z',
+    };
+  }
+
   @override
   Future<List<dynamic>> studentCorrections(String studentId) async =>
       <dynamic>[];
@@ -215,6 +310,64 @@ void main() {
       expect(find.textContaining('Emergency & Contact'), findsWidgets);
       expect(find.textContaining('Date of Birth'), findsWidgets);
       expect(find.textContaining('Valid Till'), findsWidgets);
+    });
+
+    testWidgets('renders all 28 print-payload fields + the payload design band',
+        (tester) async {
+      final api = _StubApi();
+      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
+
+      expect(api.calls, contains('studentIdCardPayload'));
+      expect(api.calls, contains('studentIdCardEvents'));
+      // The full 28-field table (Form Settings show:true) renders its count.
+      expect(find.text('Card fields (28)'), findsOneWidget);
+      // A payload field value (label → value) is rendered verbatim.
+      expect(find.text('Father name'), findsOneWidget);
+      expect(find.text('Rakesh Sharma'), findsWidgets);
+      // A blank payload field renders the honest em-dash, never a sample.
+      expect(find.text('Religion'), findsOneWidget);
+      expect(find.text('—'), findsWidgets);
+      // The design band comes from payload design.designName/color.
+      expect(find.textContaining('Design Eco Green'), findsWidgets);
+      final banded = tester
+          .widgetList<Container>(find.byType(Container))
+          .where((c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).color == const Color(0xFF219b79));
+      expect(banded, isNotEmpty,
+          reason: 'the design colour band must use payload design.color');
+    });
+
+    testWidgets('Card journey renders the REAL events rail', (tester) async {
+      final api = _StubApi();
+      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
+
+      expect(api.calls, contains('studentIdCardEvents'));
+      // The real stage row from GET /student/id-card/events.
+      expect(find.textContaining('send_print · sent'), findsOneWidget);
+      expect(find.textContaining('1 stages'), findsOneWidget);
+    });
+
+    testWidgets('Request reprint posts the real reason to /student/id-card/reprint',
+        (tester) async {
+      final api = _StubApi();
+      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
+
+      await tester.tap(find.text('Request reprint'));
+      await tester.pumpAndSettle();
+      expect(find.text('New reprint request'), findsOneWidget);
+      // < 5 chars is rejected client-side (min-5 honest validation).
+      await tester.enterText(find.byType(TextField).last, 'Lost');
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(api.calls, isNot(contains('studentReprint:Lost')));
+      expect(find.textContaining('at least 5 characters'), findsOneWidget);
+      // A valid reason posts the real request.
+      await tester.enterText(find.byType(TextField).last, 'Damaged card');
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('studentReprint:Damaged card'));
+      expect(find.textContaining('Reprint request raised'), findsOneWidget);
     });
   });
 

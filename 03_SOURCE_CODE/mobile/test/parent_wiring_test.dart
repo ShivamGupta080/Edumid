@@ -409,7 +409,7 @@ void main() {
         ));
 
     // The card-payload route is not live on the stub → honest not-live banner.
-    expect(find.textContaining('not live yet'), findsOneWidget,
+    expect(find.textContaining('could not be loaded'), findsOneWidget,
         reason: 'an unbuilt card-payload route must be named honestly');
     expect(find.text('PHOTO MISSING'), findsOneWidget,
         reason: 'no card photo is available → the honest marker, never a fake');

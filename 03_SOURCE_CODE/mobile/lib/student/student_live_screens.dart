@@ -52,6 +52,18 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
   bool _loading = true;
   bool _busy = false;
 
+  /// The real 28-field print payload from `GET /student/id-card/payload`
+  /// (Form Settings `show:true` only). When this fails (or the endpoint is
+  /// not reachable) the screen honestly falls back to the bundle's
+  /// `card.fields` — never a fabricated value.
+  Map<String, dynamic>? _payload;
+  String? _payloadError;
+
+  /// The caller's OWN card stage history from `GET /student/id-card/events`.
+  List<dynamic> _events = [];
+  String? _eventsError;
+  bool _reprintBusy = false;
+
   /// The signed-in student's own correction requests (Type-2 reprint source).
   List<dynamic> _corrections = [];
   String? _correctionError;
@@ -88,28 +100,83 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
       _loading = true;
       _error = null;
     });
+    // Primary: the real 28-field print payload (Form Settings show:true).
+    Map<String, dynamic>? payload;
+    String? payloadError;
+    try {
+      payload = await widget.api.studentIdCardPayload();
+    } catch (e) {
+      payloadError = '$e';
+    }
+    // The bundle keeps the signed verification token + PDF/QR surface.
     try {
       final c = await widget.api.studentIdCard();
       if (!mounted) return;
       setState(() {
         _card = c;
+        _payload = payload;
+        _payloadError = payloadError;
         _loading = false;
       });
       widget.onCard?.call(c);
       _loadCorrections();
     } catch (e) {
       if (!mounted) return;
+      // The payload alone can still render the card (fields + design) even
+      // when the token/PDF bundle is unavailable — honest fallback.
       setState(() {
-        _error = '$e';
-        _loading = false;
+        if (payload != null) {
+          _payload = payload;
+          _payloadError = payloadError;
+          _loading = false;
+        } else {
+          _error = '$e';
+          _loading = false;
+        }
       });
     }
+    _loadEvents();
   }
+
+  Future<void> _loadEvents() async {
+    try {
+      final rows = await widget.api.studentIdCardEvents();
+      if (!mounted) return;
+      setState(() {
+        _events = rows;
+        _eventsError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _eventsError = '$e');
+    }
+  }
+
+  /// The 28 print-payload fields (key → label → value). Missing/blank value
+  /// renders the honest em-dash (C28) — never a sample.
+  List<Map<String, dynamic>> get _payloadFields {
+    final p = _payload;
+    if (p == null) return const [];
+    final raw = p['fields'];
+    if (raw is List) return raw.whereType<Map>().map((f) => Map<String, dynamic>.from(f)).toList();
+    return const [];
+  }
+
+  /// Whether the real print payload (28 fields + design) rendered.
+  bool get _payloadLive => _payload != null && _payloadFields.isNotEmpty;
 
   Map<String, dynamic> get _student =>
       (_card?['student'] as Map?)?.cast<String, dynamic>() ?? const {};
 
   List<MapEntry<String, String>> get _fields {
+    // Primary: the real 28-field print payload (Form Settings show:true).
+    if (_payloadLive) {
+      return _payloadFields
+          .map((f) => MapEntry('${f['key'] ?? ''}', _fieldValueText(f)))
+          .toList();
+    }
+    // Honest fallback: the bundle's `card.fields` (key → text), used only
+    // when the payload route is unreachable.
     final card = _card?['card'] as Map?;
     final raw = card?['fields'];
     if (raw is List) {
@@ -119,6 +186,13 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           .toList();
     }
     return const [];
+  }
+
+  /// A payload field value, blank → the honest em-dash (never a sample).
+  String _fieldValueText(Map<String, dynamic> f) {
+    final v = f['value'];
+    final s = v == null ? '' : '$v';
+    return s.trim().isEmpty ? '\u2014' : s.trim();
   }
 
   String get _token => '${_card?['verification_token'] ?? ''}';
@@ -408,7 +482,8 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           'verification; the QR is a signed, time-limited token.',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 6),
-      Text('· GET /api/student/id-card · GET /api/student/id-card/pdf',
+      Text(
+          '· GET /api/student/id-card/payload (28 fields) · GET /api/student/id-card/events · POST /api/student/id-card/reprint',
           style: theme.textTheme.bodySmall),
       const SizedBox(height: 14),
       _idCardBlock(context),
@@ -424,6 +499,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           onSelectionChanged: (s) => setState(() => _side = s.first),
         ),
       ),
+      _payloadFieldsBlock(context),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
@@ -437,6 +513,11 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           child: PrButton('Share', icon: Icons.share, onTap: _copyLink),
         ),
       ]),
+      const SizedBox(height: 10),
+      PrButton('Request reprint',
+          icon: Icons.refresh,
+          outlined: true,
+          onTap: _reprintBusy ? null : _requestReprint),
       const SizedBox(height: 14),
       _feeBlock(context),
       const SizedBox(height: 14),
@@ -494,7 +575,23 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     return '\u2014';
   }
 
+  /// [keys] are tried in order (the print payload keys the field by its form
+  /// key, the legacy bundle by its display alias); honest `—` when none.
+  String _cardField(List<String> keys) {
+    for (final k in keys) {
+      final v = _fieldText(k);
+      if (v != '\u2014') return v;
+    }
+    return '\u2014';
+  }
+
   String get _designName {
+    // Primary: the real payload design (designId/designName/color).
+    final p = _payload?['design'];
+    if (p is Map) {
+      final n = p['designName'];
+      if (n is String && n.trim().isNotEmpty) return n.trim();
+    }
     final t = _card?['template'] as Map?;
     final n = t?['name'];
     return (n is String && n.trim().isNotEmpty) ? n.trim() : '\u2014';
@@ -502,15 +599,28 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
 
   /// The design's colour band (the school's chosen design background).
   Color _designColor(ColorScheme scheme) {
-    final raw = (_card?['card'] as Map?)?['background'];
-    if (raw is String && raw.trim().isNotEmpty) {
-      final v = raw.trim().replaceFirst('#', '');
-      final parsed = int.tryParse(v, radix: 16);
-      if (parsed != null) {
-        return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
+    // Primary: the real payload design colour.
+    final p = _payload?['design'];
+    if (p is Map) {
+      final raw = p['color'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        final c = _parseHexColor(raw);
+        if (c != null) return c;
       }
     }
+    final raw = (_card?['card'] as Map?)?['background'];
+    if (raw is String && raw.trim().isNotEmpty) {
+      final c = _parseHexColor(raw);
+      if (c != null) return c;
+    }
     return scheme.primary;
+  }
+
+  static Color? _parseHexColor(String raw) {
+    final v = raw.trim().replaceFirst('#', '');
+    final parsed = int.tryParse(v, radix: 16);
+    if (parsed == null) return null;
+    return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
   }
 
   /// The real photo URL when the server returns an http(s) asset; a `local://`
@@ -518,9 +628,21 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
   String? get _photoUrl {
     final direct = _card?['photo_url'];
     final nested = (_card?['card'] as Map?)?['photo'];
-    final url = (direct is String && direct.isNotEmpty)
+    var url = (direct is String && direct.isNotEmpty)
         ? direct
         : (nested is Map ? '${nested['url'] ?? ''}' : '');
+    // The print payload carries the photo as a field value (http(s) asset).
+    if (url.isEmpty || !url.startsWith('http')) {
+      for (final f in _payloadFields) {
+        if ('${f['key'] ?? ''}' == 'photo') {
+          final pv = f['value'];
+          if (pv is String && pv.startsWith('http')) {
+            url = pv;
+            break;
+          }
+        }
+      }
+    }
     return (url.startsWith('http://') || url.startsWith('https://')) ? url : null;
   }
 
@@ -587,11 +709,118 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  /// POST /student/id-card/reprint — the real "New reprint request" (reason
+  /// dialog, min 5 chars server-validated). Honest success/error, never a fake.
+  Future<void> _requestReprint() async {
+    final ctrl = TextEditingController();
+    String? formError;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('New reprint request'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'A reprint of YOUR identity card is raised for the school '
+                    'office to approve (POST /student/id-card/reprint).',
+                    style: Theme.of(ctx).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason (min 5 characters)',
+                    helperText: 'e.g. "Damaged card" or "Lost card"',
+                  ),
+                  maxLines: 2,
+                ),
+                if (formError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(formError!,
+                        style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: _reprintBusy
+                  ? null
+                  : () async {
+                      final reason = ctrl.text.trim();
+                      if (reason.length < 5) {
+                        setLocal(() => formError =
+                            'Reason must be at least 5 characters.');
+                        return;
+                      }
+                      setLocal(() => formError = null);
+                      setState(() => _reprintBusy = true);
+                      try {
+                        await widget.api.studentReprint(reason);
+                        if (!mounted) return;
+                        Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (!mounted) return;
+                        setState(() => _reprintBusy = false);
+                        setLocal(() => formError = '$e');
+                      }
+                    },
+              child: _reprintBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      setState(() => _reprintBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Reprint request raised — pending school approval.')));
+      _loadEvents();
+    }
+  }
+
+  /// The 28-field print-payload table (Form Settings `show:true` only); blank
+  /// values render the honest `—` (C28). Hidden when no payload is available.
+  Widget _payloadFieldsBlock(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_payloadFields.isEmpty) return const SizedBox.shrink();
+    final rows = <MapEntry<String, String>>[
+      for (final f in _payloadFields)
+        MapEntry('${f['label'] ?? f['key'] ?? ''}', _fieldValueText(f)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text('Card fields (${rows.length})',
+              style: theme.textTheme.titleMedium),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: PrKvTable(rows: rows),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Per-student ID-card journey (prototype `STU_C_journeyBlock`) — the stage
-  /// feed lives behind `GET /school/students/:id/card-events`, which answers
-  /// 403 `Missing permission: student.view` for a student token (probed
-  /// 2026-12-20). The block is rendered (prototype parity) with the honest
-  /// blocker named — never an invented stage.
+  /// feed now comes from the REAL `GET /student/id-card/events` (student's own
+  /// card stage history). Honest empty when the student has no events yet.
   Widget _journeyBlock(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
@@ -606,44 +835,32 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
               Expanded(
                   child:
                       Text('Card journey', style: theme.textTheme.titleSmall)),
-              const PrPill('\u2014'),
+              PrPill('${_events.length} stages'),
             ]),
             const SizedBox(height: 8),
-            Text(
-                'The per-card stage feed is not readable by a student account '
-                'yet: GET /school/students/:id/card-events answers 403 '
-                '(student.view). Stages render as — until the backend exposes '
-                'the student\'s own card events.',
-                style: theme.textTheme.bodySmall),
-            const SizedBox(height: 10),
-            _stageStrip(context),
-            const SizedBox(height: 12),
-            Text('Status history', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text('No event rows available to this account (\u2014).',
-                style: theme.textTheme.bodySmall),
+            if (_eventsError != null)
+              Text(
+                  'Could not load your card stages ($_eventsError).',
+                  style: theme.textTheme.bodySmall)
+            else if (_events.isEmpty)
+              Text(
+                  'No card events recorded for your ID record yet — the '
+                  'timeline renders honest-empty (GET /student/id-card/events).',
+                  style: theme.textTheme.bodySmall)
+            else
+              for (final e in _events)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.check_circle_outline),
+                  title: Text('${e['stage'] ?? '—'} · ${e['status'] ?? '—'}'),
+                  subtitle: Text(
+                      '${e['note'] ?? ''}${e['note'] != null && e['at'] != null ? ' · ' : ''}${e['at'] ?? ''}',
+                      style: theme.textTheme.bodySmall),
+                ),
           ],
         ),
       ),
-    );
-  }
-
-  /// The prototype's 8-stage strip, rendered with no stage asserted (no feed).
-  Widget _stageStrip(BuildContext context) {
-    const stages = [
-      'Data', 'Photo', 'Design', 'Send', 'Print', 'Receive', 'Reprint', 'Issue',
-    ];
-    final theme = Theme.of(context);
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final s in stages)
-          Chip(
-            label: Text(s, style: theme.textTheme.labelSmall),
-            visualDensity: VisualDensity.compact,
-          ),
-      ],
     );
   }
 
@@ -728,16 +945,16 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _cf(context, 'Student Name', _fieldText('name'), onBand),
-                  _cf(context, 'Class & Section', _fieldText('class'), onBand),
-                  _cf(context, 'Roll Number', _fieldText('roll_no'), onBand),
+                  _cf(context, 'Student Name', _cardField(['name', 'full_name']), onBand),
+                  _cf(context, 'Class & Section', _cardField(['cls', 'class', 'class_name']), onBand),
+                  _cf(context, 'Roll Number', _cardField(['rollNo', 'roll_no']), onBand),
                   Row(children: [
                     Expanded(
                         child: _cf(context, 'Admission No.',
-                            _fieldText('admission_no'), onBand)),
+                            _cardField(['admno', 'admission_no']), onBand)),
                     Expanded(
                         child: _cf(context, 'Blood Group',
-                            _fieldText('blood_group'), onBand)),
+                            _cardField(['blood', 'blood_group']), onBand)),
                   ]),
                 ],
               ),
@@ -787,18 +1004,18 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
-                child: _cf(context, 'Date of Birth', _fieldText('dob'), onBand)),
+                child: _cf(context, 'Date of Birth', _cardField(['dob', 'date_of_birth']), onBand)),
             Expanded(
                 child:
-                    _cf(context, 'Blood Group', _fieldText('blood_group'), onBand)),
+                    _cf(context, 'Blood Group', _cardField(['blood', 'blood_group']), onBand)),
           ]),
           Row(children: [
             Expanded(
                 child: _cf(context, 'Academic Year',
-                    _fieldText('academic_year'), onBand)),
+                    _cardField(['session', 'academic_year']), onBand)),
             Expanded(
                 child:
-                    _cf(context, 'Valid Till', _fieldText('valid_till'), onBand)),
+                    _cf(context, 'Valid Till', _cardField(['valid_till', 'validTill']), onBand)),
           ]),
           const SizedBox(height: 10),
           Text('This card is the property of ${widget.schoolName}.',

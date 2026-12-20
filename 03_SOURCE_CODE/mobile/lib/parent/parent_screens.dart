@@ -584,16 +584,17 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
           onSelectionChanged: (s) => setState(() => _side = s.first),
         ),
       ),
-      if (!_payloadLive) ...[
+      if (live.cardPayloadResolved(ward.id) && !_payloadLive) ...[
         const SizedBox(height: 10),
         PrBanner(
           icon: Icons.hourglass_empty,
           child: Text(
-              'GET /parent/wards/${ward.id}/card-payload is not live yet — '
+              'GET /parent/wards/${ward.id}/card-payload could not be loaded — '
               'card fields show the honest `—` (no fabricated values). '
-              'Reported to the backend to build this route.'),
+              'Tap retry / switch wards to reload.'),
         ),
       ],
+      _payloadFieldsBlock(context),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(
@@ -670,6 +671,30 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
             'received.'),
       ),
     ]);
+  }
+
+  /// The 28-field print-payload table (Form Settings `show:true` only); blank
+  /// values render the honest `—` (C28). Hidden when no payload is loaded.
+  Widget _payloadFieldsBlock(BuildContext context) {
+    final theme = Theme.of(context);
+    final rows = live.cardFields(ward.id);
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text('Card fields (${rows.length})',
+              style: theme.textTheme.titleMedium),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: PrKvTable(rows: rows),
+          ),
+        ),
+      ],
+    );
   }
 
   /// The prototype's `idCardBlock()` — the design card (front/back) fed by the

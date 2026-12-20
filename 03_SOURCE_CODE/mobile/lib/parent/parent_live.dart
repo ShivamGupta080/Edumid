@@ -375,11 +375,16 @@ class ParLiveController extends ChangeNotifier {
     return kParEmpty;
   }
 
-  /// The design name from the payload (`template.name`), honest `—` when
-  /// the route is not live.
+  /// The design name from the payload (`design.designName`; legacy
+  /// `template.name` fallback), honest `—` when absent.
   String cardDesignName(String wardId) {
     final payload = _cardPayloads[wardId];
     if (payload == null) return kParEmpty;
+    final d = payload['design'];
+    if (d is Map) {
+      final n = d['designName'];
+      if (n is String && n.trim().isNotEmpty) return n.trim();
+    }
     final t = payload['template'];
     if (t is Map) {
       final n = t['name'];
@@ -388,23 +393,55 @@ class ParLiveController extends ChangeNotifier {
     return kParEmpty;
   }
 
-  /// The design colour band from the payload (`card.background`), null when
-  /// absent (caller falls back to the theme primary).
+  /// The design colour band from the payload (`design.color`; legacy
+  /// `card.background` fallback), null when absent (caller falls back to the
+  /// theme primary).
   Color? cardDesignColor(String wardId) {
     final payload = _cardPayloads[wardId];
     if (payload == null) return null;
+    final d = payload['design'];
+    if (d is Map) {
+      final raw = d['color'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        final c = _parseHexColor(raw);
+        if (c != null) return c;
+      }
+    }
     final card = payload['card'];
     if (card is Map) {
       final raw = card['background'];
       if (raw is String && raw.trim().isNotEmpty) {
-        final v = raw.trim().replaceFirst('#', '');
-        final parsed = int.tryParse(v, radix: 16);
-        if (parsed != null) {
-          return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
-        }
+        final c = _parseHexColor(raw);
+        if (c != null) return c;
       }
     }
     return null;
+  }
+
+  static Color? _parseHexColor(String raw) {
+    final v = raw.trim().replaceFirst('#', '');
+    final parsed = int.tryParse(v, radix: 16);
+    if (parsed == null) return null;
+    return Color(v.length <= 6 ? 0xFF000000 | parsed : parsed);
+  }
+
+  /// The ward's print-payload fields as `(label, value)` pairs (Form Settings
+  /// `show:true` only); a blank value renders the honest `—`. Empty when the
+  /// route is not live or no fields exist.
+  List<MapEntry<String, String>> cardFields(String wardId) {
+    final payload = _cardPayloads[wardId];
+    if (payload == null) return const [];
+    final fields = payload['fields'];
+    if (fields is List) {
+      return [
+        for (final f in fields.whereType<Map>())
+          MapEntry(
+            '${f['label'] ?? f['key'] ?? ''}',
+            parTxt(f['value']).trim().isEmpty ? kParEmpty : parTxt(f['value']).trim(),
+          ),
+      ];
+    }
+    return const [];
   }
 
   /// The real card photo URL (http(s)) from the payload, or null → the card

@@ -1862,6 +1862,52 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /student/id-card/payload — the caller's OWN ID-card print payload:
+  /// ONLY the school's Form Settings `show:true` fields
+  /// (`fields:[{key,label,type,required,locked,options,value}]`), the
+  /// `hidden` keys, `missingRequired`, and the project's selected
+  /// `design:{designId,designName,color,accent}`. Own record only (a foreign
+  /// `student_id` is 403). Returns the `data` map. Verified live 2026-12-20:
+  /// 200, 28 fields.
+  Future<Map<String, dynamic>> studentIdCardPayload() async {
+    final r = await _get('/student/id-card/payload');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('student/id-card/payload ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/id-card/events — the caller's OWN card stage history
+  /// (append-only `card_events`): `[{stage, status, note, at}]` newest first.
+  /// `actorId`/`actorName` are null for an end recipient. Returns the rows.
+  Future<List<dynamic>> studentIdCardEvents() async {
+    final r = await _get('/student/id-card/events');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+    }
+    throw Exception('student/id-card/events ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /student/id-card/reprint — raise a reprint request for the caller's
+  /// OWN card. `reason` must be >= 5 chars (server-validated, min 5). Reuses
+  /// the `reprint_requests` pipeline (`request_channel='app'`,
+  /// `requester_role='student'`) and records a `reprint_requested` card event.
+  /// Returns the created row (`{id, orderId, projectId, reason, reasonText,
+  /// quantity, status, requestChannel, requesterRole, note, createdAt}`).
+  Future<Map<String, dynamic>> studentReprint(String reason) async {
+    final r = await _post('/student/id-card/reprint', {'reason': reason});
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('student/id-card/reprint ${r.statusCode} ${_errText(r)}');
+  }
+
   /// POST /corrections — raise a data correction (Type-2 reprint source;
   /// §20.8, owner ruling D6=A). Faithful port of the prototype
   /// `stu-idc-correction`/`submit-correction` flow. GOTCHA: the server default

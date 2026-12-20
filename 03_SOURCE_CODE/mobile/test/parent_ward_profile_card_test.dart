@@ -94,20 +94,60 @@ class _StubApi implements Api {
     if (!cardPayloadLive) {
       throw Exception('404 STUDENT_NOT_FOUND');
     }
+    Map<String, dynamic> field(String key, String label, dynamic value) => {
+          'key': key,
+          'label': label,
+          'type': 'text',
+          'required': false,
+          'locked': false,
+          'options': <dynamic>[],
+          'value': value,
+        };
     return {
       'data': {
         'entity': 'students',
         'source': 'form_settings',
         'studentId': wardId,
         'fields': [
-          {'key': 'name', 'label': 'Student Name', 'value': 'Aarav Sharma'},
-          {'key': 'cls', 'label': 'Class & Section', 'value': 'Class 10-A'},
-          {'key': 'rollNo', 'label': 'Roll Number', 'value': '10A-23'},
-          {'key': 'admno', 'label': 'Admission No.', 'value': 'ADM-2024-0871'},
-          {'key': 'blood', 'label': 'Blood Group', 'value': 'B+'},
-          // valid_till is absent → the card must render the honest `—`.
+          field('admno', 'Admission Number', 'ADM-2024-0871'),
+          field('name', 'Full name', 'Aarav Sharma'),
+          field('rollNo', 'Roll No', '10A-23'),
+          field('cls', 'Class & section', 'Class 10-A'),
+          field('pphone', 'Parent phone', '9876500001'),
+          field('gender', 'Gender', 'Male'),
+          field('dob', 'Date of birth', '2009-08-14'),
+          field('blood', 'Blood group', 'B+'),
+          field('religion', 'Religion', null),
+          field('caste', 'Caste', null),
+          field('subcaste', 'Sub-caste', null),
+          field('father', 'Father name', 'Rakesh Sharma'),
+          field('father_wa', 'Father WhatsApp', null),
+          field('mother', 'Mother name', 'Priya Sharma'),
+          field('mother_mobile', 'Mother mobile', null),
+          field('mother_wa', 'Mother WhatsApp', null),
+          field('email', 'Email', null),
+          field('address', 'Address', '14, MG Road, Pune'),
+          field('photo', 'Photo', null),
+          field('aadhaar', 'Aadhaar', null),
+          field('session', 'Academic session', '2026-27'),
+          field('rfid', 'RFID', null),
+          field('board', 'Boarding type', null),
+          field('transport', 'Transport mode', null),
+          field('vehicle', 'Vehicle number', null),
+          field('house', 'House', null),
+          field('busRoute', 'Bus route', null),
+          field('busNo', 'Bus number', null),
         ],
         'custom': [],
+        'hidden': [],
+        'missingRequired': [],
+        'admissionMode': 'auto',
+        'design': {
+          'designId': 'd1',
+          'designName': 'Campus Blue',
+          'color': '#4F5BFF',
+          'accent': '#ffffff',
+        },
         'template': {'name': 'Campus Blue'},
         'card': {'background': '#4F5BFF', 'photo': {'url': null}},
         'photo_url': null,
@@ -214,6 +254,9 @@ void main() {
     expect(api.calls, contains('parentWardCardPayload:ward-uuid-1'));
     // The payload is live → no not-live banner.
     expect(find.textContaining('not live yet'), findsNothing);
+    expect(find.textContaining('could not be loaded'), findsNothing);
+    // All 28 print-payload fields render (Form Settings show:true only).
+    expect(find.text('Card fields (28)'), findsOneWidget);
     // Real payload field values on the card.
     expect(find.text('Aarav Sharma'), findsWidgets,
         reason: 'the real card name must render');
@@ -239,7 +282,7 @@ void main() {
           live: c,
         ));
 
-    expect(find.textContaining('not live yet'), findsOneWidget,
+    expect(find.textContaining('could not be loaded'), findsOneWidget,
         reason: 'an unbuilt card-payload route must be named honestly');
     expect(find.text('PHOTO MISSING'), findsOneWidget);
     expect(find.text('B+'), findsNothing,
