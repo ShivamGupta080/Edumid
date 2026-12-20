@@ -93,6 +93,15 @@ const SCHOOL_CLASSES_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher', 'staff']
  */
 const SCHOOL_ROSTER_READ_ROLES = SCHOOL_CLASSES_ROLES;
 /**
+ * Owner audit 2026-12-20 (P1-1): the roster row carries the guardian contact
+ * block (fatherName / motherName / dateOfBirth / parentMobile / address / phone)
+ * for the school-OFFICE set only — the Principal's detailed student card showed
+ * "—" for all of them. Teacher and staff keep the masked roster row: the child
+ * PII that D-105(b) closed must not leak back through this projection, and the
+ * class-scoped teacher surfaces read their own class anyway.
+ */
+const ROSTER_PII_ROLES = ADMIN_OR_COORDINATOR_ROLES;
+/**
  * D-104: readers of the school D8 CHANNEL SETTINGS (`GET /school/settings`).
  * The same audience as the WRITE (`PATCH /school/settings` carries
  * `@RequirePermission('settings.manage')`, held on the live grant table by
@@ -194,6 +203,13 @@ export class SchoolDataService {
     );
     const row = r.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // MATRIX §6 teacher class-scope (owner audit 2026-12-20, P0-1): this route
+    // served the FULL Form Settings payload — parent phone, mother mobile,
+    // address, Aadhaar — to a teacher for ANY student of the school. A teacher
+    // is limited to the classes in their own `user_classes`; a student from
+    // another class is 403 CLASS_SCOPE (no PII leak). Principal / Super
+    // Principal / VP / Co-ordinator / Owner stay school-wide.
+    await this.assertTeacherClassScope(user, row.class_id ?? null);
     const payload = await this.forms.buildStudentCardPayload(row.client_id, row, 'students', row.class_id ?? null);
     return {
       data: {
@@ -549,6 +565,10 @@ export class SchoolDataService {
     );
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
+    // Owner audit 2026-12-20 (P1-1): the guardian contact block is projected for
+    // the school-office set (+ the Owner) only.
+    const seesGuardianPii = this.isSuperAdmin(user)
+      || (ROSTER_PII_ROLES as readonly string[]).includes(user?.role ?? '');
 
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status,
@@ -569,10 +589,22 @@ export class SchoolDataService {
               COALESCE(s.profile->>'gender', '')        AS gender,
               COALESCE(s.profile->>'guardian', '')      AS guardian,
               COALESCE(s.profile->>'bloodGroup', '')    AS blood_group,
+              -- Owner audit 2026-12-20 (P1-1): the guardian contact block. Read
+              -- for every row (the columns are cheap) but PROJECTED only for the
+              -- school-office roles below — teacher/staff keep the masked row.
+              COALESCE(NULLIF(s.profile->>'fatherName', ''), NULLIF(s.profile->>'guardian', '')) AS father_name,
+              NULLIF(s.profile->>'motherName', '')      AS mother_name,
+              COALESCE(NULLIF(s.profile->>'dob', ''), NULLIF(s.profile->>'dateOfBirth', '')) AS dob,
+              COALESCE(NULLIF(s.profile->>'parentMobile', ''),
+                       NULLIF(s.profile->>'fatherWhatsapp', ''),
+                       NULLIF(s.profile->>'motherMobile', '')) AS parent_mobile,
+              NULLIF(s.profile->>'address', '')         AS address,
+              NULLIF(s.profile->>'phone', '')           AS phone,
               -- BW2: the New Student form's identity fields, projected on the
               -- roster (the tracker/roster cards show them). Parent contacts,
-              -- address and Aadhaar stay on the per-student detail read only —
-              -- a school-wide list never needs a whole campus's phone numbers.
+              -- address and Aadhaar stay off the school-WIDE masked row (see
+              -- ROSTER_PII_ROLES) and Aadhaar stays on the per-student detail
+              -- read only — a school-wide list never needs a campus's Aadhaar.
               NULLIF(s.profile->>'religion', '')  AS religion,
               NULLIF(s.profile->>'caste', '')     AS caste,
               NULLIF(s.profile->>'subcaste', '')  AS subcaste,
@@ -630,6 +662,19 @@ export class SchoolDataService {
         gender: s.gender,
         guardian: s.guardian,
         bloodGroup: s.blood_group,
+        // Owner audit 2026-12-20 (P1-1): the guardian contact block the
+        // Principal's detailed student card renders — ABSENT (not null) for
+        // teacher/staff so the masked roster shape is unchanged for them.
+        ...(seesGuardianPii
+          ? {
+              fatherName: s.father_name ?? null,
+              motherName: s.mother_name ?? null,
+              dateOfBirth: s.dob ?? null,
+              parentMobile: s.parent_mobile ?? null,
+              address: s.address ?? null,
+              phone: s.phone ?? null,
+            }
+          : {}),
         // BW2 — New Student form identity fields (null when never captured).
         religion: s.religion ?? null,
         caste: s.caste ?? null,
@@ -2810,10 +2855,14 @@ export class SchoolDataService {
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
-      `SELECT id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL LIMIT 1`,
+      `SELECT id, class_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL LIMIT 1`,
       [studentId, allowed],
     );
     if (!own.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // MATRIX §6 teacher class-scope (owner audit 2026-12-20, P0-1): the card
+    // history is per-student PII-adjacent data (who did what, when) — a teacher
+    // reads it for their OWN classes only; another class is 403 CLASS_SCOPE.
+    await this.assertTeacherClassScope(user, own.rows[0].class_id ?? null);
 
     const r = await this.pool.query(
       `SELECT ce.stage, ce.status, ce.actor_id, u.full_name AS actor_name, ce.note, ce.created_at

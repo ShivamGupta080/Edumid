@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /** C87 webhook signing secret (mirrors RAZORPAY_WEBHOOK_SECRET in tests). */
 const WEBHOOK_SECRET = 'test-webhook-secret-for-e2e';
@@ -56,7 +57,7 @@ describe('M6 finance (e2e)', () => {
     );
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, clientId };
   }
 

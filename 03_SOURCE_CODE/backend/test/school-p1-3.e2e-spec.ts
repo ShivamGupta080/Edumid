@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * P1-3 §20.8 / D8 — photo approval gate + parent/student settings, e2e.
@@ -51,7 +52,7 @@ describe('P1-3 photo approval gate + settings (e2e)', () => {
     );
     const role = await pool.query(`SELECT id FROM roles WHERE key=$1`, [roleKey]);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return login.body.accessToken as string;
   }
 

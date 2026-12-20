@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-94 — the WRITE surface of the same D-93 bypass.
@@ -96,7 +97,7 @@ describe('Student roster write authority (D-94) (e2e)', () => {
       u.rows[0].id,
       await roleId(roleKey),
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return login.body.accessToken as string;
   }

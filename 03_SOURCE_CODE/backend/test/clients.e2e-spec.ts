@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * Clients module (e2e) — D-70.
@@ -55,7 +56,7 @@ describe('Clients module (e2e) — D-70', () => {
       u.rows[0].id,
       role.rows[0].id,
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return { token: login.body.accessToken as string, vendorId: vendorId as string };
   }
@@ -120,7 +121,7 @@ describe('Clients module (e2e) — D-70', () => {
       u.rows[0].id,
       role.rows[0].id,
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email: schoolEmail, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email: schoolEmail, password, vendorCode: await vendorCodeFor(pool, schoolEmail) });
     expect(login.status).toBe(200);
     const forbidden = await request(app.getHttpServer())
       .post('/api/v1/clients')

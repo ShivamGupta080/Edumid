@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * M7 reports export (e2e) — C28: exports need EXPLICIT permission + audit.
@@ -46,7 +47,7 @@ describe('M7 reports export (e2e)', () => {
       `INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = $2 ON CONFLICT DO NOTHING`,
       [u.rows[0].id, roleKey],
     );
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, clientId, userId: u.rows[0].id as string };
   }
 

@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /** M4 — templates + immutable versions + proofs (C8/C81/C36) e2e. */
 describe('M4 templates & proofs (e2e)', () => {
@@ -46,7 +47,7 @@ describe('M4 templates & proofs (e2e)', () => {
       `INSERT INTO projects (client_id, name, product_kind, status, created_by) VALUES ($1,'P','id_card','draft',$2) RETURNING id`,
       [clientId, u.rows[0].id],
     );
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return {
       token: login.body.accessToken as string,
       clientId,

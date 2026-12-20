@@ -9,6 +9,7 @@ import { DB_POOL } from '../db/db.module';
 import { SessionConfig } from '../../config/session.config';
 import { FlowsConfig } from '../../config/flows.config';
 import { OtpService, OtpPurpose } from './otp.service';
+import { vendorScopeValid } from './vendor-scope.util';
 import {
   normalizeIdentifier,
   normalizeMobile,
@@ -148,29 +149,19 @@ export class FlowsService {
   }
 
   /**
-   * §D-021 vendor authenticator: when a Vendor Code is supplied and the
-   * resolved account is vendor-scoped (has owner_vendor_id), the code MUST
-   * match the account's vendor `vendors.vendor_code` (case-insensitive).
-   * School/platform accounts and vendor accounts without a supplied code are
-   * unaffected — a supplied code is only a credential for the matching vendor.
-   * A mismatch returns false → generic AUTH_INVALID (no vendor-code oracle,
-   * D-021-A §8.2).
+   * §D-021 vendor authenticator — shared with `POST /auth/login`'s legacy email
+   * path (`auth.service.login`) so BOTH login paths enforce the same rule:
+   * a vendor-role account (`main_vendor` / `sub_vendor` / `vendor_admin` /
+   * `vendor_staff`) linked to a vendor MUST present its Vendor Code and it must
+   * UPPER-match that vendor's `vendors.vendor_code`. A supplied code is IGNORED
+   * for every other role. A mismatch returns false → generic AUTH_INVALID (no
+   * vendor-code oracle, D-021-A §8.2). See `vendor-scope.util.ts`.
    */
   private async vendorScopeValid(
     user: { id: string; owner_vendor_id: string | null },
     vendorCode?: string,
   ): Promise<boolean> {
-    if (vendorCode && user.owner_vendor_id) {
-      const v = await this.pool.query(
-        `SELECT vendor_code FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
-        [user.owner_vendor_id],
-      );
-      const expected = v.rows[0]?.vendor_code;
-      if (!expected || expected.trim().toUpperCase() !== vendorCode.trim().toUpperCase()) {
-        return false;
-      }
-    }
-    return true;
+    return vendorScopeValid(this.pool, user, vendorCode);
   }
 
   /**

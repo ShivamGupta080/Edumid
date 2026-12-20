@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
 import { mintIdentityToken } from '../src/modules/student-identity/card-token';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * PRS §15.3/§15.4 — student identity (read-only), staff operations and the
@@ -60,7 +61,7 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     );
     const userId = u.rows[0].id as string;
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, await roleId(roleKey)]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, userId };
   }
 
@@ -602,7 +603,7 @@ describe('Student identity + staff + principal finance (e2e)', () => {
       `INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
       [userId, await roleId('parent')],
     );
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, userId };
   }
 

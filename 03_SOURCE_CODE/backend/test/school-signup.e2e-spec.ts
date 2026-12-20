@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /** In-app SCHOOL signup (owner ruling 2026-12-05) — vendor queue e2e.
  *  Flow: applicant signs up (public, with a vendor code) → request lands in
@@ -38,7 +39,7 @@ describe('School signup vendor queue (e2e)', () => {
     );
     const role = await pool.query(`SELECT id FROM roles WHERE key='main_vendor'`);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, vendorId };
   }
 
@@ -64,7 +65,7 @@ describe('School signup vendor queue (e2e)', () => {
     );
     const role = await pool.query(`SELECT id FROM roles WHERE key='school_admin'`);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const res = await request(app.getHttpServer())
       .get('/api/v1/school-signup').set('Authorization', `Bearer ${login.body.accessToken}`);
     expect(res.status).toBe(403);
@@ -122,7 +123,7 @@ describe('School signup vendor queue (e2e)', () => {
     expect(roles.rows.map((r: any) => r.key)).toContain('school_admin');
 
     // The new school-side account can log in immediately (email_verified=TRUE).
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     expect(login.body.role).toBe('school_admin');
   });

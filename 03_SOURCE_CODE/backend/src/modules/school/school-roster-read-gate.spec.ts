@@ -34,7 +34,7 @@ describe('SchoolDataService roster/directory read gates (D-105b)', () => {
     const query = jest.fn(async (sql: string, params: any[] = []) => {
       calls.push({ sql, params });
       if (sql.includes('FROM students s')) {
-        return { rows: [{ id: 's1', admission_no: 'A1', full_name: 'Roster Child', roll_no: 1, status: 'active', class_id: null, class_name: null, print_release_status: 'not_sent', gender: 'F', guardian: 'G', blood_group: 'O+', photo_uploaded: false, proof_approved: false, delivered_to_school: false, school_receipt_confirmed: false }], rowCount: 1 };
+        return { rows: [{ id: 's1', admission_no: 'A1', full_name: 'Roster Child', roll_no: 1, status: 'active', class_id: null, class_name: null, print_release_status: 'not_sent', gender: 'F', guardian: 'G', blood_group: 'O+', photo_uploaded: false, proof_approved: false, delivered_to_school: false, school_receipt_confirmed: false, father_name: 'Rajesh Kumar', mother_name: 'Neha Kumar', dob: '2014-05-15', parent_mobile: '9876500004', address: '12 MG Road', phone: null }], rowCount: 1 };
       }
       if (sql.includes('FROM users u')) {
         return { rows: [{ id: 'u1', full_name: 'Team Member', email: 't@x', phone: '9', status: 'active', profile: {}, assigned_classes: [] }], rowCount: 1 };
@@ -110,5 +110,35 @@ describe('SchoolDataService roster/directory read gates (D-105b)', () => {
   it('the refusal is a ForbiddenException (403), not a 404 or a silent empty list', async () => {
     const { s } = svc();
     await expect(s.roleUsers(user('parent'), 'staff')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  /**
+   * OWNER AUDIT 2026-12-20 — P1-1: the Principal's detailed student card showed
+   * "—" for father/mother/DOB/parent mobile/address because the roster row did
+   * not carry them. They are now projected for the school-OFFICE set (+ Owner)
+   * and stay ABSENT for teacher/staff (the D-105(b) masking is unchanged).
+   */
+  it('students(): the guardian contact block is projected for the school-office set only (P1-1)', async () => {
+    const pii = ['fatherName', 'motherName', 'dateOfBirth', 'parentMobile', 'address', 'phone'];
+
+    for (const role of ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'super_admin']) {
+      const { s } = svc();
+      const res: any = await s.students(user(role), false);
+      expect(res.data[0]).toMatchObject({
+        fatherName: 'Rajesh Kumar',
+        motherName: 'Neha Kumar',
+        dateOfBirth: '2014-05-15',
+        parentMobile: '9876500004',
+        address: '12 MG Road',
+      });
+    }
+
+    for (const role of ['teacher', 'staff']) {
+      const { s } = svc();
+      const res: any = await s.students(user(role), false);
+      for (const key of pii) expect(key in res.data[0]).toBe(false);
+      // the masked fields the roster always carried are untouched
+      expect(res.data[0].guardian).toBe('G');
+    }
   });
 });

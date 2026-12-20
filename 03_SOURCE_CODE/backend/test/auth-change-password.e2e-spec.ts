@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * POST /auth/change-password — authenticated self-service password change.
@@ -52,7 +53,7 @@ describe('Change password (e2e)', () => {
   async function loginToken(email: string): Promise<string> {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password });
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(200);
     return res.body.accessToken as string;
   }
@@ -102,13 +103,13 @@ describe('Change password (e2e)', () => {
     // Old password no longer works (session revoked + hash replaced).
     const oldLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password });
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(oldLogin.status).toBe(401);
 
     // New password works.
     const newLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password: newPassword });
+      .send({ email, password: newPassword, vendorCode: await vendorCodeFor(pool, email) });
     expect(newLogin.status).toBe(200);
     expect(newLogin.body.accessToken).toBeTruthy();
   });

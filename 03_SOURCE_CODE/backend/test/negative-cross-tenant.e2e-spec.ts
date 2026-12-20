@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * M1-T09 — Negative cross-tenant & security suite (PRS §8.2 Tenancy).
@@ -36,7 +37,7 @@ describe('M1-T09 negative cross-tenant & security (e2e)', () => {
     );
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return login.body.accessToken as string;
   }
 
@@ -89,7 +90,7 @@ describe('M1-T09 negative cross-tenant & security (e2e)', () => {
     );
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const oldRefresh = login.body.refreshToken;
     await request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: oldRefresh });
     const replay = await request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: oldRefresh });
@@ -98,9 +99,9 @@ describe('M1-T09 negative cross-tenant & security (e2e)', () => {
 
   it('NEG-7: wrong credentials fail uniformly (no user enumeration)', async () => {
     const r1 = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email: uniqueEmail('nope'), password });
+      .post('/api/v1/auth/login').send({ email: uniqueEmail('nope'), password, vendorCode: await vendorCodeFor(pool, uniqueEmail('nope')) });
     const r2 = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email: 'definitely-not-registered@test.com', password: 'x' });
+      .post('/api/v1/auth/login').send({ email: 'definitely-not-registered@test.com', password: 'x', vendorCode: await vendorCodeFor(pool, 'definitely-not-registered@test.com') });
     expect(r1.status).toBe(401);
     expect(r2.status).toBe(401);
   });

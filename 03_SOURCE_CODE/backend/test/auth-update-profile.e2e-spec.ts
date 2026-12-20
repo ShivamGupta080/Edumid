@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * PATCH /auth/profile — authenticated self-service profile update.
@@ -52,7 +53,7 @@ describe('Update profile (e2e)', () => {
   async function loginToken(email: string): Promise<string> {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password });
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(200);
     return res.body.accessToken as string;
   }

@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-88 (security, D-76/D-75 class): `GET /api/v1/student/*` — the whole
@@ -98,7 +99,7 @@ describe('Student console cross-student read-access role gate (D-88)', () => {
         userId,
         await roleId(roleKey),
       ]);
-      const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+      const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
       const token = login.body?.accessToken as string | undefined;
       if (!token) throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
       return { token, userId };
@@ -129,7 +130,7 @@ describe('Student console cross-student read-access role gate (D-88)', () => {
         studentId,
         await roleId('student'),
       ]);
-      const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+      const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
       const token = login.body?.accessToken as string | undefined;
       if (!token) throw new Error(`seedStudent login failed: ${login.status} ${JSON.stringify(login.body)}`);
       return { token, studentId };

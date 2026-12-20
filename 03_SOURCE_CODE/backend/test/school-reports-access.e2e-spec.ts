@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-84 (security — D-82/D-75 class): GET /api/v1/school/reports hands the WHOLE
@@ -85,7 +86,7 @@ describe('GET /school/reports is not a school-wide read for every report role (D
     );
     const userId = u.rows[0].id as string;
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, await roleId(roleKey)]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const token = login.body?.accessToken as string | undefined;
     if (!token) throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
     return { token, userId };

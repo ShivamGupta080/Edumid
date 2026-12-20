@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { CardsService } from '../cards/cards.service';
+import { FormSettingsService } from '../forms/form-settings.service';
 import { buildIdCardPdf, buildIdCardBatchPdf, buildIdCardClassesPdf, IdCardBatchCard } from './id-card.pdf';
 import { CardTokenKind, mintCardToken, mintIdentityToken, tokenHash, verifyCardToken } from './card-token';
 import { buildVcardPage, INVALID_LINK_PAGE } from './vcard-page';
@@ -34,6 +35,19 @@ export class StudentIdentityService {
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly cards: CardsService,
   ) {}
+
+  /**
+   * FORM SETTINGS — the tenant's single source of truth for which card fields
+   * are visible (owner ruling 2026-12-19). Built lazily over the same pool so
+   * the specs that construct this service with two arguments keep working (no
+   * constructor ripple — same pattern as SchoolDataService).
+   */
+  private formSettings?: FormSettingsService;
+
+  private get forms(): FormSettingsService {
+    if (!this.formSettings) this.formSettings = new FormSettingsService(this.pool);
+    return this.formSettings;
+  }
 
   /**
    * Roles that may read ANOTHER student's ID card / PDF / .vcf by id (C28).
@@ -131,23 +145,77 @@ export class StudentIdentityService {
     };
   }
 
-  /** GET /api/student/id-card/pdf — watermarked digital copy. */
+  /** GET /api/student/id-card/pdf — watermarked digital copy (real card layout). */
   async getIdCardPdf(user: AuthedUser, requestedStudentId?: string) {
     const studentId = await this.resolveStudentId(user, requestedStudentId);
     if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const bundle = await this.cards.getCardBundle(user.client!, studentId);
     if (!bundle) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const institution = await this.clientName(user.client!);
-    const card = bundle.card as { fields: Array<{ key: string; text: string }> };
-    const byKey = Object.fromEntries(card.fields.map((f) => [f.key, f.text]));
+    const card = bundle.card as {
+      background?: string | null;
+      qr?: { data?: string | null } | null;
+      fields?: Array<{ key: string; text: string }>;
+    };
+    const byKey = Object.fromEntries((card.fields ?? []).map((f) => [f.key, f.text]));
+
+    // The Form Settings `show:true` set — the SAME payload the in-app card
+    // preview and the print order consume, so the PDF cannot drift from them.
+    const st = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.class_id,
+              s.profile, s.custom_fields, c.name AS class_name
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, user.client!],
+    );
+    const row = st.rows[0];
+    const payload = row
+      ? await this.forms.buildStudentCardPayload(user.client!, row, 'students', row.class_id ?? null)
+      : { fields: [] as Array<{ key: string; label: string; value: unknown }> };
+
+    // Photo: embedded only when it resolves to a JPEG we can carry in the PDF;
+    // otherwise the page shows the honest PHOTO / MISSING box (never a blank).
+    const photo = bundle.photo_url ? await this.readPhoto(String(bundle.photo_url)) : null;
+
     const pdf = buildIdCardPdf({
       institution,
       name: bundle.student.full_name,
       admissionNo: bundle.student.admission_no ?? '',
-      classLabel: byKey['class'] ?? '',
-      validTill: byKey['valid_till'] ?? '',
+      classLabel: byKey['class'] ?? (row?.class_name as string | undefined) ?? '',
+      validTill: byKey['valid_till']
+        ?? String((row?.custom_fields as Record<string, unknown> | undefined)?.valid_till ?? ''),
+      designName: bundle.template?.name ?? null,
+      designColor: card.background ?? null,
+      fields: payload.fields.map((f) => ({
+        key: f.key,
+        label: f.label,
+        value: f.value === null || f.value === undefined ? null : String(f.value),
+      })),
+      photo,
+      qrData: card.qr?.data ?? null,
     });
     return { pdf, filename: `id-card-${bundle.student.admission_no ?? studentId}.pdf` };
+  }
+
+  /** Resolve a stored photo reference to bytes (data-URI / local file). */
+  private async readPhoto(p: string): Promise<Buffer | null> {
+    if (!p) return null;
+    if (p.startsWith('data:') && p.includes('base64,')) {
+      try { return Buffer.from(p.split('base64,')[1], 'base64'); } catch { return null; }
+    }
+    if (/^https?:\/\//.test(p)) return null; // remote fetch not done → PHOTO MISSING
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      // `local://demo/abc.jpg` → uploads/demo/abc.jpg
+      let rel = p.replace(/^local:\/\//, '');
+      rel = rel.replace(/^demo\//, '');
+      const abs = path.isAbsolute(p) ? p : path.join(process.cwd(), 'uploads', rel);
+      if (fs.existsSync(abs)) return fs.readFileSync(abs);
+    } catch { /* fall through */ }
+    return null;
   }
 
   /** Principal / school-lead roles allowed to download any class ID cards. */

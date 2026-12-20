@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * Financial Documents + Refunds + Client Wallet (e2e) — D-73.
@@ -117,7 +118,7 @@ describe('Financial documents + refunds + wallet (e2e) — D-73', () => {
     ]);
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password });
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return { token: login.body.accessToken as string, userId };
   }

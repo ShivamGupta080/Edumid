@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-97 (P1 SECURITY) — `GET /api/v1/school/delegations` (the R-2 delegation
@@ -77,7 +78,7 @@ describe('D-97 school delegation ledger access (e2e)', () => {
       userId,
       await roleId(roleKey),
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     if (!login.body?.accessToken) {
       throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
     }

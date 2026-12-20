@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-76 sweep — `student-identity` console access boundaries (D-90).
@@ -116,7 +117,7 @@ describe('Student-identity per-student read boundaries (D-90) (e2e)', () => {
     );
     const userId = u.rows[0].id as string;
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, await roleId(roleKey)]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return { token: login.body.accessToken as string, userId, email };
   }

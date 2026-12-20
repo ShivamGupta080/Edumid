@@ -11,6 +11,7 @@ import { validatePassword, passwordMessage } from './identifier';
 import { AuditService } from '../audit/audit.service';
 import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
+import { vendorScopeValid } from './vendor-scope.util';
 
 /** Postgres unique-violation → 409 (email/phone/vendor-code). */
 function isUniqueViolation(err: unknown): boolean {
@@ -465,6 +466,16 @@ export class AuthService {
     // BR-021: both OTP (phone) + email verification required before activation.
     if (!user.email_verified || !user.phone_verified) {
       throw new UnauthorizedException({ code: 'NOT_VERIFIED', message: 'Verify email and phone first' });
+    }
+    // PRS §13.4 / §D-021 vendor authenticator — this legacy email path is what
+    // `POST /auth/login` runs for `{email, password}`, and it previously skipped
+    // the vendor scope ENTIRELY (a wrong/absent vendor code still minted a
+    // token). Same shared rule as the identifier path: a vendor-role account
+    // MUST send its Vendor Code and it must match the account's vendor.
+    // Checked AFTER password + status so a wrong code is indistinguishable from
+    // a wrong password (no vendor-code oracle).
+    if (!(await vendorScopeValid(this.pool, user, dto.vendorCode))) {
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: 'Invalid email or password' });
     }
 
     const roleKey = await this.resolveRoleKey(user.id);

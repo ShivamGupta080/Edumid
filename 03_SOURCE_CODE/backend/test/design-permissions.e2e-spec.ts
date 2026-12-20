@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * M2 — Design Seed (owner-authorized): additive permission seeding + role grants
@@ -45,7 +46,7 @@ describe('M2 design permission seed (e2e)', () => {
     );
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password });
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, userId: u.rows[0].id as string };
   }
 

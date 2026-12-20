@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * P1-5 safeguard (8) — backend half: the Student bus screen's REAL trip data.
@@ -66,7 +67,7 @@ describe('Student own bus (safeguard 8 backend) (e2e)', () => {
       [studentId, email, uniquePhone(), hash, name, clientId],
     );
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [studentId, await roleId('student')]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, studentId };
   }
 

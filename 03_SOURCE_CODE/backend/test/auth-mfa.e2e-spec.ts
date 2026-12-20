@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { totpAt } from '../src/modules/auth/totp';
+import { vendorCodeFor } from './vendor-login.util';
 
 describe('MFA + session revocation (e2e)', () => {
   let app: INestApplication;
@@ -32,7 +33,7 @@ describe('MFA + session revocation (e2e)', () => {
     );
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, role.rows[0].id]);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, userId, roleKey };
   }
 
@@ -104,7 +105,7 @@ describe('MFA + session revocation (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const refreshToken = login.body.refreshToken as string;
 
     const loginToken = login.body.accessToken;

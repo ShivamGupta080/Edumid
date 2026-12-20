@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 describe('Login + rotating refresh (e2e)', () => {
   // Cold portable-PG first connection can exceed jest's 5s default (skill: first-test timeout).
@@ -77,7 +78,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedActiveUser(email);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password, role: 'super_admin' }); // forbidden field
+      .send({ email, password, role: 'super_admin', vendorCode: await vendorCodeFor(pool, email) }); // forbidden field
     expect(res.status).toBe(400); // forbidNonWhitelisted: role never accepted from client
   });
 
@@ -86,7 +87,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedActiveUser(email);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password }); // no role field — server resolves it
+      .send({ email, password, vendorCode: await vendorCodeFor(pool, email) }); // no role field — server resolves it
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBeTruthy();
     expect(res.body.refreshToken).toBeTruthy();
@@ -101,7 +102,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedActiveUser(email);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email, password: 'WrongPass!23' });
+      .send({ email, password: 'WrongPass!23', vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(401);
   });
 
@@ -112,7 +113,7 @@ describe('Login + rotating refresh (e2e)', () => {
       .post('/api/v1/auth/signup/vendor')
       .send({ name: 'Pending', email, phone: uniquePhone(), password });
     const res = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(401);
   });
 
@@ -120,7 +121,7 @@ describe('Login + rotating refresh (e2e)', () => {
     const email = `rot-${Date.now()}@test.com`;
     await seedActiveUser(email);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const { refreshToken } = login.body;
 
     const r1 = await request(app.getHttpServer())
@@ -145,7 +146,7 @@ describe('Login + rotating refresh (e2e)', () => {
     const email = `out-${Date.now()}@test.com`;
     await seedActiveUser(email);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const { refreshToken } = login.body;
 
     const out = await request(app.getHttpServer())
@@ -165,7 +166,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedSchoolUser(email, code);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password, schoolCode: code.toLowerCase() }); // case-insensitive
+      .send({ identifier: email, password, schoolCode: code.toLowerCase(), vendorCode: await vendorCodeFor(pool, email) }); // case-insensitive
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBeTruthy();
     expect(res.body.role).toBe('teacher');
@@ -176,7 +177,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedSchoolUser(email, `SC_BAD_${Date.now()}`);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password, schoolCode: 'WRONG_CODE' });
+      .send({ identifier: email, password, schoolCode: 'WRONG_CODE', vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_INVALID');
   });
@@ -186,7 +187,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedSchoolUser(email, `SC_NONE_${Date.now()}`);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password });
+      .send({ identifier: email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(200);
   });
 
@@ -195,7 +196,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedActiveUser(email);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password, schoolCode: 'ANY_CODE' });
+      .send({ identifier: email, password, schoolCode: 'ANY_CODE', vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('vendor_admin');
   });
@@ -207,7 +208,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedStudent(email, code, adm);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password, schoolCode: code, admissionNo: adm });
+      .send({ identifier: email, password, schoolCode: code, admissionNo: adm, vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('student');
   });
@@ -218,7 +219,7 @@ describe('Login + rotating refresh (e2e)', () => {
     await seedStudent(email, code, `ADM-2026-${Date.now()}`);
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login/identifier')
-      .send({ identifier: email, password, schoolCode: code, admissionNo: 'ADM-9999-9999' });
+      .send({ identifier: email, password, schoolCode: code, admissionNo: 'ADM-9999-9999', vendorCode: await vendorCodeFor(pool, email) });
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_INVALID');
   });

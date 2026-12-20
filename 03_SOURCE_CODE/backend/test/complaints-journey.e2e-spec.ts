@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * J8 — Complaint journey (C37 lifecycle, C44 SLA, C56 reopen).
@@ -58,7 +59,7 @@ describe('J8 complaint journey: open → assign → resolve → confirm-close (e
       [email, uniquePhone(), hash, vendorId],
     );
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, await roleId('vendor_admin')]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, vendorId, clientId, userId: u.rows[0].id as string };
   }
 
@@ -73,7 +74,7 @@ describe('J8 complaint journey: open → assign → resolve → confirm-close (e
     );
     const userId = u.rows[0].id as string;
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, await roleId(roleKey)]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, userId };
   }
 

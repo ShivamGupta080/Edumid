@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-79 (security, D-76 sweep surface): the complaints / C44-SLA routes were
@@ -85,7 +86,7 @@ describe('Complaints read-access role gate (D-79)', () => {
       ]);
       const login = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
-        .send({ email, password });
+        .send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
       const token = login.body?.accessToken as string | undefined;
       if (!token) throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
       return { token, userId };

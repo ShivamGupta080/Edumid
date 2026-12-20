@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-99 sweep — `reprint` module, vendor-side authority + school-side scope.
@@ -146,7 +147,7 @@ describe('Reprint vendor-side authority + school scope (D-99) (e2e)', () => {
       u.rows[0].id,
       await roleId(roleKey),
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return { token: login.body.accessToken as string, userId: u.rows[0].id as string };
   }

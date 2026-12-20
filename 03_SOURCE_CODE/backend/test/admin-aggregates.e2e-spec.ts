@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-04 (owner-approved 2026-12-07): platform-scope admin aggregates.
@@ -34,7 +35,7 @@ describe('Admin platform aggregates (D-04)', () => {
     );
     const role = await pool.query('SELECT id FROM roles WHERE key=$1', [roleKey]);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const token = login.body?.accessToken as string | undefined;
     // D-72: without this guard a login that answers 401/429 hands the test `Bearer undefined`,
     // and the failure surfaces as an opaque "expected 403, received 401" at the assertion site.

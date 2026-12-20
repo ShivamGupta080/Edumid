@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 const WEBHOOK_SECRET = 'test-webhook-secret-for-e2e';
 const signWebhook = (raw: string) => crypto.createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex');
@@ -55,7 +56,7 @@ describe('M5 orders & production (e2e)', () => {
       `INSERT INTO projects (client_id, name, product_kind, status, created_by) VALUES ($1,'P','id_card','draft',$2) RETURNING id`,
       [clientId, u.rows[0].id],
     );
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return { token: login.body.accessToken as string, projectId: project.rows[0].id as string };
   }
 

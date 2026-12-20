@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * D-86 (security — D-84/D-85/D-82/D-75 class): GET /api/v1/school/overview
@@ -60,7 +61,7 @@ describe('GET /school/overview is not readable by every client-scoped role (D-86
       [email, uniquePhone(), hash, roleKey, clientId],
     );
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, await roleId(roleKey)]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const token = login.body?.accessToken as string | undefined;
     if (!token) throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
     return { token, userId: u.rows[0].id as string };

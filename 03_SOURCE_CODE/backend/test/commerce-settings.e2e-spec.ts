@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * Commerce (school-side lists + the ID-card formset) and the custom settings
@@ -103,7 +104,7 @@ describe('Commerce lists + formset + settings store (e2e) — D-73b', () => {
       userId,
       role.rows[0].id,
     ]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     return { token: login.body.accessToken as string, userId };
   }

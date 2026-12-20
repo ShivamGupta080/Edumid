@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 describe('Tenant scoping / empty-not-leak (e2e)', () => {
   // cold first connection (createApp + argon2 + pool spin-up) can exceed jest's 5s default — see e2e skill
@@ -44,7 +45,7 @@ describe('Tenant scoping / empty-not-leak (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     return login.body.accessToken as string;
   }
 
@@ -88,7 +89,7 @@ describe('Tenant scoping / empty-not-leak (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
     const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login').send({ email, password });
+      .post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const token = login.body.accessToken;
     const res = await request(app.getHttpServer())
       .get('/api/v1/clients').set('Authorization', `Bearer ${token}`);

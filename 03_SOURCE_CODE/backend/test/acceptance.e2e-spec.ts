@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { vendorCodeFor } from './vendor-login.util';
 
 /**
  * M1-T10 — Automated acceptance suite (PRS §8.1/§8.2).
@@ -42,7 +43,7 @@ describe('M1-T10 acceptance (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
 
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     expect(login.status).toBe(200);
     const roleFromServer = login.body.role;
     expect(roleFromServer).toBe('vendor_admin'); // resolved server-side
@@ -69,7 +70,7 @@ describe('M1-T10 acceptance (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
     const u = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const res = await request(app.getHttpServer())
       .get('/api/v1/clients').set('Authorization', `Bearer ${login.body.accessToken}`);
     // Either denied (403) or empty (200) — never another tenant's rows.
@@ -87,7 +88,7 @@ describe('M1-T10 acceptance (e2e)', () => {
     );
     const role = await pool.query("SELECT id FROM roles WHERE key='main_vendor'"); // mandatory MFA role
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
-    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password, vendorCode: await vendorCodeFor(pool, email) });
     const auth = { Authorization: `Bearer ${login.body.accessToken}` };
     const enroll = await request(app.getHttpServer()).post('/api/v1/auth/mfa/enroll').set(auth).send({});
     expect(enroll.status).toBe(201);

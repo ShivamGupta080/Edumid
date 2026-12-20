@@ -1,3 +1,5 @@
+import QRCode from 'qrcode';
+
 /**
  * Minimal dependency-free PDF writer for the student ID-card "Digital Copy".
  * PRS §15.4: front with institution seal + a dynamic watermark such as
@@ -21,6 +23,13 @@ function centre(text: string, size: number, pageWidth: number): number {
   return Math.max(40, (pageWidth - w) / 2);
 }
 
+export interface IdCardPdfField {
+  /** Form Settings key (the card header already draws admno/name/cls/rollNo). */
+  key?: string;
+  label: string;
+  value: string | null;
+}
+
 export interface IdCardPdfFields {
   institution: string;
   name: string;
@@ -28,59 +37,181 @@ export interface IdCardPdfFields {
   classLabel: string;
   validTill: string;
   watermark?: string;
+  /** The design the card is composed from — its name is printed under the header. */
+  designName?: string | null;
+  /** The design's background colour (#RRGGBB) — drives the band + frame colour. */
+  designColor?: string | null;
+  /** The Form Settings `show:true` fields (label + value) — the card data block. */
+  fields?: IdCardPdfField[];
+  /** An embeddable JPEG (DCTDecode); null → the honest "PHOTO MISSING" box. */
+  photo?: Buffer | null;
+  /** The card's verification link — rendered as a REAL QR matrix. */
+  qrData?: string | null;
 }
 
 const PAGE_W = 595; // A4 @72dpi
 const PAGE_H = 842;
+const DEFAULT_BAND = '#1A237E';
 
-/** Build a valid single-page PDF (Buffer) with a centred watermark + fields. */
+/** '#RRGGBB' → [r,g,b] in 0..1 (falls back to the default band colour). */
+function rgbOf(hex: string | null | undefined): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? '').trim());
+  const n = parseInt(m ? m[1] : DEFAULT_BAND.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function rgbOp(rgb: [number, number, number]): string {
+  return rgb.map((v) => v.toFixed(3)).join(' ');
+}
+
+function fillRect(x: number, y: number, w: number, h: number, rgb: [number, number, number]): string {
+  return `${rgbOp(rgb)} rg\n${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re\nf`;
+}
+
+function strokeRect(
+  x: number, y: number, w: number, h: number, rgb: [number, number, number], lineWidth = 1,
+): string {
+  return `${rgbOp(rgb)} RG\n${lineWidth} w\n${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re\nS`;
+}
+
+/** One self-contained text object (BT…ET) at an absolute position. */
+function textOp(
+  s: string, size: number, x: number, y: number, rgb: [number, number, number] = [0, 0, 0],
+): string {
+  return `BT\n${rgbOp(rgb)} rg\n/F1 ${size} Tf\n1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} Tm\n(${pdfText(s)}) Tj\nET`;
+}
+
+/** A REAL QR matrix (qrcode's synchronous `create`) drawn as filled squares. */
+function qrMatrixOps(data: string, x: number, y: number, size: number): string[] {
+  const qr = QRCode.create(String(data), { errorCorrectionLevel: 'M', margin: 0 });
+  const n = qr.modules.size;
+  const cell = size / n;
+  const ops: string[] = ['0 g'];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!qr.modules.data[r * n + c]) continue;
+      // PDF's origin is bottom-left; QR rows run top-down → flip.
+      ops.push(
+        `${(x + c * cell).toFixed(2)} ${(y + (n - 1 - r) * cell).toFixed(2)} `
+        + `${cell.toFixed(2)} ${cell.toFixed(2)} re`,
+      );
+    }
+  }
+  ops.push('f');
+  return ops;
+}
+
+/** JPEG dimensions from the SOF marker (null when the buffer is not a JPEG). */
+function jpegSize(buf: Buffer): { w: number; h: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+/**
+ * Build the student's "Digital Copy" as a REAL ID-card page (PRS §15.4):
+ * the design band colour, the photo box (or an honest PHOTO MISSING box), a
+ * scannable QR of the verification link, and the Form Settings `show:true`
+ * fields laid out two-column — the same data the in-app card preview renders.
+ * The stream stays uncompressed so the text layer is greppable, and the writer
+ * stays dependency-light/synchronous (acceptance §8.1: 10k PDFs < 8s).
+ */
 export function buildIdCardPdf(f: IdCardPdfFields): Buffer {
   const watermark = f.watermark || 'Digital Copy - For Verification Only';
-  const lines: Array<{ text: string; size: number; y: number; grey: boolean }> = [
-    { text: pdfText(f.institution), size: 16, y: 720, grey: false },
-    { text: 'STUDENT IDENTITY CARD', size: 11, y: 696, grey: true },
-    { text: `Name: ${pdfText(f.name)}`, size: 13, y: 640, grey: false },
-    { text: `Admission No: ${pdfText(f.admissionNo)}`, size: 12, y: 615, grey: false },
-    { text: `Class: ${pdfText(f.classLabel)}`, size: 12, y: 590, grey: false },
-    { text: `Valid Till: ${pdfText(f.validTill)}`, size: 12, y: 565, grey: false },
-    { text: pdfText(watermark), size: 14, y: 470, grey: true },
-  ];
+  const band = rgbOf(f.designColor);
+  const white: [number, number, number] = [1, 1, 1];
+  const grey: [number, number, number] = [0.35, 0.35, 0.35];
+  const ops: string[] = [];
 
-  const content =
-    'BT\n' +
-    '/F1 12 Tf\n' +
-    '0 0 0 RG\n' +
-    lines
-      .map((l) => {
-        const x = centre(l.text, l.size, PAGE_W).toFixed(1);
-        const g = l.grey ? '0.55 g' : '0 g';
-        return `${g}\n/${l.grey ? 'F1' : 'F1'} ${l.size} Tf\n1 0 0 1 ${x} ${l.y} Tm\n(${l.text}) Tj`;
-      })
-      .join('\n') +
-    '\nET';
+  // ── header: institution + the design name + the watermark ──────────────
+  ops.push(textOp(f.institution, 16, centre(f.institution, 16, PAGE_W), 786));
+  const sub = [f.designName ? `Design: ${f.designName}` : null, watermark]
+    .filter(Boolean)
+    .join('   |   ');
+  ops.push(textOp(sub, 9, centre(sub, 9, PAGE_W), 768, grey));
 
+  // ── the card itself: frame + design band ──────────────────────────────
+  ops.push(strokeRect(40, 575, 515, 178, band, 1.6));
+  ops.push(fillRect(40, 723, 515, 30, band));
+  ops.push(textOp('STUDENT IDENTITY CARD', 11, 54, 733, white));
+
+  // ── photo box: embedded JPEG, else the honest PHOTO MISSING box ───────
+  const img = f.photo ? jpegSize(f.photo) : null;
+  const PHOTO_X = 56;
+  const PHOTO_Y = 598;
+  const PHOTO_W = 76;
+  const PHOTO_H = 96;
+  if (img && f.photo) {
+    ops.push(`q\n${PHOTO_W} 0 0 ${PHOTO_H} ${PHOTO_X} ${PHOTO_Y} cm\n/Im0 Do\nQ`);
+  } else {
+    ops.push(strokeRect(PHOTO_X, PHOTO_Y, PHOTO_W, PHOTO_H, grey, 1));
+    ops.push(textOp('PHOTO', 8, PHOTO_X + 14, PHOTO_Y + 50, grey));
+    ops.push(textOp('MISSING', 7, PHOTO_X + 12, PHOTO_Y + 38, grey));
+  }
+
+  // ── the card's identity block ─────────────────────────────────────────
+  const tx = 145;
+  ops.push(textOp(f.name, 13, tx, 700, band));
+  ops.push(textOp(`Admission No: ${f.admissionNo || '-'}`, 9, tx, 682));
+  ops.push(textOp(`Class: ${f.classLabel || '-'}`, 9, tx, 668));
+  ops.push(textOp(`Valid Till: ${f.validTill || '-'}`, 9, tx, 654));
+
+  // ── QR: a real matrix of the verification link ────────────────────────
+  const qrData = f.qrData ? String(f.qrData) : '';
+  if (qrData) {
+    try {
+      const QR_X = 470;
+      const QR_Y = 586;
+      ops.push(...qrMatrixOps(qrData, QR_X, QR_Y, 74));
+      ops.push(textOp('Scan to verify', 6.5, QR_X - 4, QR_Y - 10, grey));
+    } catch { /* un-encodable data → no QR (never a fake one) */ }
+  }
+
+  // ── data block: the Form Settings show:true fields, two columns ───────
+  const drawn = new Set(['admno', 'name', 'cls', 'rollNo', 'photo']);
+  const list = (f.fields ?? []).filter((x) => !x.key || !drawn.has(x.key));
+  const perCol = Math.ceil(list.length / 2) || 1;
+  list.forEach((x, i) => {
+    const col = i < perCol ? 0 : 1;
+    const row = i % perCol;
+    const x0 = col === 0 ? 48 : 310;
+    const y0 = 545 - row * 13;
+    const raw = x.value === null || x.value === undefined ? '' : String(x.value);
+    ops.push(textOp(`${x.label}: ${raw.trim() === '' ? '-' : raw}`, 8, x0, y0));
+  });
+
+  ops.push(textOp(
+    `Generated ${new Date().toISOString().slice(0, 10)}  ·  ${watermark}`,
+    7, 40, 60, grey,
+  ));
+
+  const content = ops.join('\n');
   const objects: string[] = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] `
+      + `/Resources << /Font << /F1 5 0 R >>${img ? ' /XObject << /Im0 6 0 R >>' : ''} >> `
+      + `/Contents 4 0 R >>`,
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
-
-  let pdf = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objects.forEach((body, i) => {
-    offsets.push(pdf.length);
-    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xrefStart = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const off of offsets) pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
-  pdf +=
-    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n` +
-    `startxref\n${xrefStart}\n%%EOF`;
-
-  return Buffer.from(pdf, 'latin1');
+  if (img && f.photo) {
+    objects.push(
+      `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} `
+        + `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode `
+        + `/Length ${f.photo.length} >>\nstream\n${f.photo.toString('latin1')}\nendstream`,
+    );
+  }
+  return writePdf(objects);
 }
 
 /** Assemble a multi-object PDF from body strings (shared xref writer). */
