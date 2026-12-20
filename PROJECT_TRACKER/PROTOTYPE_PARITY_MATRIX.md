@@ -841,6 +841,29 @@ student/design per row (those columns stay `—`; the PDF is the real per-studen
 (c) `design-change-requests.status` stores the decision verbatim (`approve`/`reject`), so both
 spellings are treated as decided.
 
+### 16.1 Home entry tile — Design Studio (2026-12-20)
+
+Owner report: *"design and proof studio PR3 ban gaya to mujhe principal app me dikh kyu nahi raha"*.
+The studio was built **and** routed (`principal_app.dart:48` `_screens[2]='studio'`, `:207`
+`'studio' => StudioScreen(api: widget.api)`, `:310` title `('Studio','Card design studio')`), but the
+**home had no tile for it** — it was only reachable 2 taps deep inside Projects
+(`principal_ops.dart:216` "Open Design Studio" chip). Fixed by adding the prototype's own home
+`quick` entry.
+
+| # | Item | Prototype anchor | Built file:line | Status | Evidence |
+|---|---|---|---|---|---|
+| 11 | **Home quick-action tile** `Design Studio` / `Select · assign · lock` / palette icon | `principal_app_prototype.html:3641` — home `quick` array, **3rd** entry (`{act:'design-studio', icon:'palette', title:'Design Studio', sub:'Select · assign · lock'}`); rail id `studio` :2866 | `lib/principal/principal_home.dart:369-379` — `(Icons.palette_outlined, 'Design Studio', 'Select · assign · lock', () => q('studio'))` | DONE | Tap → `onQuickAction('studio')` → `_go('studio')` → the real `StudioScreen` (never the `_StubScreen` "managed on the web portal" fallback). Prototype `MORE_ITEMS` (:6249) carries **no** studio → the More sheet is unchanged on purpose. Grid stays 2-column: 11 QA_ACTIONS + this tile = **12** tiles, last row full, the odd-count `Spacer()` path untouched |
+
+Tests: `test/principal_home_studio_tile_test.dart` → **4/4** (tile copy renders · 3rd position in the
+grid · tap fires `onQuickAction('studio')` · shell tap opens `StudioScreen` and the stub text is
+absent — the `_screens` registration guard). `flutter analyze` → **0 errors**; no warning on the
+touched files.
+
+Still UNVERIFIED: no browser/device walk of the new tile against a live build this round (widget
+tests only); the "no endpoint" dialogs inside the studio steps were already closed in §16 rows 1-10.
+
+
+
 ## 18. Parent — prototype parity + real API wiring (2026-12-20)
 
 Prototype: `02_DESIGN/Mobile_Design/parent_app_prototype.html` (16 `data-screen`). Truth of the

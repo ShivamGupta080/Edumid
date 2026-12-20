@@ -359,15 +359,23 @@ class PrincipalHomeScreen extends StatelessWidget {
         onOpenClass: onOpenClass,
       );
 
-  /// Quick actions — SAME-TO-SAME as the approved prototype
-  /// (`principal_quick_actions_prototype.html`, `QA_ACTIONS`): the 11 wired
-  /// actions in prototype order. Each opens its real screen/route; none are
-  /// dead tiles. Voice clip lives inside Attendance Alerts (prototype).
+  /// Quick actions — the prototype's manual-work actions
+  /// (`principal_quick_actions_prototype.html`, `QA_ACTIONS`: 11 wired
+  /// actions in prototype order) PLUS the Design Studio entry the home
+  /// prototype's own `quick` row carries at its 3rd position
+  /// (`principal_app_prototype.html:3641`
+  /// `{ act:'design-studio', icon:'palette', title:'Design Studio',
+  /// sub:'Select · assign · lock' }`). Without that tile the built PR3 studio
+  /// was only reachable 2 taps deep inside Projects. Each tile opens its real
+  /// screen/route; none are dead. Voice clip lives inside Attendance Alerts
+  /// (prototype).
   Widget _quickActions(BuildContext context) {
     void q(String route) => onQuickAction(route);
     final acts = <(IconData, String, String, VoidCallback)>[
       (Icons.class_outlined, 'Add Class', 'New class / section', () => q('addclass')),
       (Icons.person_add_outlined, 'Add Teacher', 'Onboard faculty', () => q('newteacher')),
+      // Prototype home `quick` row, 3rd entry (principal_app_prototype.html:3641).
+      (Icons.palette_outlined, 'Design Studio', 'Select · assign · lock', () => q('studio')),
       (Icons.person_add_alt_1_outlined, 'Add Student', 'Enrol new admission', () => q('newstudent')),
       (Icons.group_add_outlined, 'Add Staff', 'Non-teaching staff', () => q('newstaff')),
       (Icons.notifications_active_outlined, 'Add Notice', 'Post to classes', () => q('notices')),
