@@ -1,6 +1,12 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/perf/perf_governor.dart';
+import '../core/widgets/scroll_progress.dart';
+import '../features/splash/hermes_splash.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import '../push/notice_deeplink.dart';
@@ -95,6 +101,13 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
   int get _screenNumber => StudentApp.screens.indexOf(_route) + 1;
   bool get _isNavTab => _navIds.contains(_route);
 
+  /// Tiered Hermes splash at cold start (Full 3.3 s skippable / Low 1.5 s /
+  /// Ultra none) — shown once, before the first real screen.
+  bool _splashDone = false;
+
+  /// Offline / back-online notice (handoff §7.5) — a SnackBar, never a blocker.
+  StreamSubscription<List<ConnectivityResult>>? _connSub;
+
   /// Screens that carry a back arrow in the prototype app-bar (`appbarFor`).
   bool get _showBack => _backScreens.contains(_route);
 
@@ -118,6 +131,36 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
     if (_pendingNoticeId != null) _route = 'notices';
     _refreshBell();
     _loadIdentity();
+    _watchConnectivity();
+  }
+
+  /// Offline / back-online SnackBar. Best-effort: a platform without the
+  /// connectivity plugin (tests, restricted web) just never fires it.
+  void _watchConnectivity() {
+    try {
+      _connSub = Connectivity().onConnectivityChanged.listen((results) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger == null) return;
+        final offline = results.isEmpty ||
+            results.every((r) => r == ConnectivityResult.none);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(
+          content: Text(offline
+              ? 'You are offline. Showing saved data'
+              : 'Back online'),
+          duration: const Duration(seconds: 3),
+        ));
+      }, onError: (Object _) {});
+    } catch (_) {
+      // No connectivity plugin on this platform — nothing to announce.
+    }
+  }
+
+  @override
+  void dispose() {
+    _connSub?.cancel();
+    super.dispose();
   }
 
   /// Real school + student identity for the app-bar subtitles (prototype
@@ -254,6 +297,18 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
 
   @override
   Widget build(BuildContext context) {
+    // Hermes splash: once at cold start, only when the perf governor is
+    // mounted (the real app root wraps the shell in PerfScope). Tests and
+    // previews mount StudentApp directly and go straight to content.
+    if (!_splashDone && PerfScope.maybeOf(context) != null) {
+      final name = (_school?['schoolName'] as String?)?.trim();
+      final code = (_school?['schoolCode'] as String?)?.trim();
+      return HermesSplash(
+        schoolName: (name == null || name.isEmpty) ? 'EdumID' : name,
+        schoolCode: (code == null || code.isEmpty) ? '' : code,
+        onDone: () => setState(() => _splashDone = true),
+      );
+    }
     final t = _titleFor(_route);
     final idx = _screenNumber;
     return PopScope(
@@ -265,7 +320,8 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
         screenId: _route,
         screenNumber: idx <= 0 ? '' : 'S$idx',
         title: t.$1,
-        body: _body(),
+        // Gradient scroll-progress line (Full + Low) on every scrolling body.
+        body: ScrollProgressLine(child: _body()),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

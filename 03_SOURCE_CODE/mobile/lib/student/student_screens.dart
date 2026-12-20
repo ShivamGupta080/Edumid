@@ -16,6 +16,11 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
+import '../core/theme/hermes_theme.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
+import '../features/settings/perf_setting_tile.dart';
 import 'student_data.dart';
 
 /// Honest empty marker (C28): a field the endpoint does not return renders `—`.
@@ -288,12 +293,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        // Hero (prototype `.id-hero`)
+        // Hero (prototype `.id-hero`) — Hermes brand gradient (135°) when the
+        // Hermes theme extension is mounted; primaryContainer otherwise.
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(20),
+            gradient: Theme.of(context).extension<HermesExt>()?.linear,
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
             children: [
@@ -312,9 +319,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Hi, ${_name.split(' ').first}',
-                        style: theme.textTheme.headlineSmall),
+                        style: theme.textTheme.headlineSmall
+                            ?.copyWith(color: Colors.white)),
                     Text('$_className · Roll $_roll',
-                        style: theme.textTheme.bodyMedium),
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: Colors.white70)),
                     const SizedBox(height: 6),
                     // `.hero-meta` chips: admission no + session (real reads).
                     Wrap(spacing: 6, runSpacing: 4, children: [
@@ -445,7 +454,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                         color: scheme.primary,
                         backgroundColor: scheme.surfaceContainerHighest,
                       ),
-                      Text('$_percent%',
+                      CountUpText('$_percent%',
                           style: theme.textTheme.labelMedium),
                     ],
                   ),
@@ -489,7 +498,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 for (final n in _notices.take(3))
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.campaign),
+                    leading: IconMotion(
+                      kind: motionForKey('notices'),
+                      child: const Icon(Icons.campaign),
+                    ),
                     title: Text('${n['title'] ?? _empty}',
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
@@ -534,8 +546,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           child: InkWell(
             onTap: () => onNav?.call('social'),
             child: ListTile(
-              leading: Icon(Icons.star_outline, color: scheme.primary),
-              title: Text('$_socialCards',
+              leading: IconMotion(
+                kind: motionForKey('social'),
+                child: Icon(Icons.star_outline, color: scheme.primary),
+              ),
+              title: CountUpText('$_socialCards',
                   style: theme.textTheme.headlineSmall),
               subtitle: const Text('My achievements'),
               trailing: const Icon(Icons.chevron_right),
@@ -548,7 +563,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           child: InkWell(
             onTap: () => onNav?.call('bus'),
             child: ListTile(
-              leading: Icon(Icons.directions_bus, color: scheme.primary),
+              leading: IconMotion(
+                kind: motionForKey('delivery'),
+                child: Icon(Icons.directions_bus, color: scheme.primary),
+              ),
               title: Text(_transport == null
                   ? _empty
                   : '${_transport!['route'] ?? _transport!['routeName'] ?? _empty}'),
@@ -629,7 +647,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   }
 }
 
-class _Quick extends StatelessWidget {
+class _Quick extends StatefulWidget {
   const _Quick(
       {required this.icon, required this.title, required this.sub, this.onTap});
   final IconData icon;
@@ -638,21 +656,39 @@ class _Quick extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_Quick> createState() => _QuickState();
+}
+
+class _QuickState extends State<_Quick> {
+  /// Bumped on every tap → IconMotion plays the wiggle exactly once.
+  int _playToken = 0;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: InkWell(
-        onTap: onTap,
+    // Hermes quick-action card: scale .97 + haptic tick on press (PressScale),
+    // icon wiggles once per tap (§5). Ultra / OS reduce-motion = static.
+    return PressScale(
+      onTap: () {
+        setState(() => _playToken++);
+        widget.onTap?.call();
+      },
+      child: Card(
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: scheme.primary),
+              IconMotion(
+                kind: IconMotionKind.wiggle,
+                playToken: _playToken,
+                child: Icon(widget.icon, color: scheme.primary),
+              ),
               const SizedBox(height: 6),
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
-              Text(sub, style: Theme.of(context).textTheme.bodySmall),
+              Text(widget.title,
+                  style: Theme.of(context).textTheme.titleSmall),
+              Text(widget.sub, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -908,7 +944,9 @@ class StudentMoreScreen extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                  leading: const Icon(Icons.share),
+                  leading: IconMotion(
+                      kind: motionForKey('social'),
+                      child: const Icon(Icons.share)),
                   title: const Text('Social & Recognition'),
                   subtitle: const Text('Share your achievements'),
                   trailing: const Icon(Icons.chevron_right),
@@ -926,13 +964,17 @@ class StudentMoreScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => onNav?.call('myvcard')),
               ListTile(
-                  leading: const Icon(Icons.refresh),
+                  leading: IconMotion(
+                      kind: motionForKey('reprint'),
+                      child: const Icon(Icons.refresh)),
                   title: const Text('Reprint request'),
                   subtitle: const Text('Request a replacement card'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => onNav?.call('reprint')),
               ListTile(
-                  leading: const Icon(Icons.qr_code),
+                  leading: IconMotion(
+                      kind: motionForKey('qrverify'),
+                      child: const Icon(Icons.qr_code)),
                   title: const Text('QR verification link'),
                   subtitle: const Text('Public, signed and time-limited'),
                   trailing: const Icon(Icons.chevron_right),
@@ -950,7 +992,9 @@ class StudentMoreScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => onNav?.call('timetable')),
               ListTile(
-                  leading: const Icon(Icons.description),
+                  leading: IconMotion(
+                      kind: motionForKey('documents'),
+                      child: const Icon(Icons.description)),
                   title: const Text('Documents'),
                   subtitle: const Text('ID card, circular, certificates, report card'),
                   trailing: const Icon(Icons.chevron_right),
@@ -987,6 +1031,10 @@ class StudentMoreScreen extends StatelessWidget {
                       : 'Light · Material You'),
                 ),
               ),
+              // Hermes: Auto / Full / Low / Ultra motion tier (device-local,
+              // saved in shared_preferences). Switches instantly, survives
+              // restart.
+              const PerfSettingTile(),
               SwitchListTile(
                 value: false,
                 onChanged: (_) => onBlocked?.call('Biometric unlock',

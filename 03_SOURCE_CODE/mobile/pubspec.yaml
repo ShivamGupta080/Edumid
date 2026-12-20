@@ -85,6 +85,9 @@ dependencies:
   # comes built in (`AudioContextConfig.route`) — verified against the API docs.
   # PINNED to 6.4.0: 6.5+ requires Dart >= 3.6 and this project is on 3.5.4.
   audioplayers: 6.4.0
+  device_info_plus: ^11.3.0
+  battery_plus: 6.1.0
+  connectivity_plus: 6.0.5
 
 dev_dependencies:
   flutter_test:
@@ -145,6 +148,22 @@ flutter:
     - family: RobotoFlex
       fonts:
         - asset: assets/fonts/RobotoFlex-Variable.ttf
+    # Hermes UI handoff: bundled STATIC weights (no runtime font download).
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-Bold.ttf
+          weight: 700
   #       - asset: fonts/TrajanPro.ttf
   #       - asset: fonts/TrajanPro_Bold.ttf
   #         weight: 700

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'app_theme_store.dart';
+import 'core/perf/perf_governor.dart';
+import 'core/theme/hermes_theme.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
 import 'login_screen.dart';
@@ -22,7 +24,12 @@ Future<void> main() async {
   // android/app/google-services.json the lane reports `unsupported` and the app
   // runs normally. Never throws, never blocks startup.
   await initPushPlatform();
-  runApp(const EdumIdApp());
+  // Hermes perf governor (owner ruling 2026-12-20): the ONE place that decides
+  // Full / Low / Ultra. Auto-detects the device, remembers the user's override
+  // (shared_preferences) and only ever demotes after the live FPS probe.
+  final gov = PerfGovernor();
+  await gov.init();
+  runApp(PerfScope(governor: gov, child: const EdumIdApp()));
 }
 
 /// EdumID root. The API base points at the host backend from the Android
@@ -125,27 +132,22 @@ class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    // EdumID-App-Prototype.html active seed (#4F5BFF) — the Material You
-    // scheme the client signed off on. ColorScheme.fromSeed reproduces the
-    // prototype's `--md-*` tokens 1:1 (same tonal-spot algorithm).
-    const seed = Color(0xFF4F5BFF);
+    // Hermes palette (02_DESIGN/Hermes_UI_Handoff): light + dark ColorSchemes
+    // from lib/core/theme/hermes_theme.dart. This is the SINGLE wiring point —
+    // every screen that reads Theme.of(context).colorScheme re-themes itself,
+    // no per-screen theme edits. `tier` gates motion/flatness (PerfScope
+    // rebuilds this when Auto demotes or the user picks Full/Low/Ultra).
+    final tier = PerfScope.maybeOf(context)?.tier ?? PerfTier.full;
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: AppThemeStore.mode,
       builder: (context, themeMode, _) => MaterialApp(
         title: 'EdumID',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: seed),
-          useMaterial3: true,
-        ),
+        theme: buildHermesTheme(Brightness.light, tier),
         // Settings → Preferences → Dark theme is a REAL device-local toggle
         // (AppThemeStore): the prototype persists it on the device, not on the
         // school account. Default is light, so an untouched device renders the
         // approved light token set exactly as before.
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-              seedColor: seed, brightness: Brightness.dark),
-          useMaterial3: true,
-        ),
+        darkTheme: buildHermesTheme(Brightness.dark, tier),
         themeMode: themeMode,
         home: _restoring ? const _Splash() : (_home ?? LoginScreen(api: _api)),
       ),

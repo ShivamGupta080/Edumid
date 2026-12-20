@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/widgets/icon_motion.dart';
 import '../principal/principal_widgets.dart';
 import 'pdf_download.dart' as dl;
 import 'student_data.dart';
@@ -534,7 +535,10 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            Icon(Icons.shield_outlined, color: theme.colorScheme.primary),
+            IconMotion(
+                kind: motionForKey('proof'),
+                child:
+                    Icon(Icons.shield_outlined, color: theme.colorScheme.primary)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -830,7 +834,10 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(Icons.timeline, color: theme.colorScheme.primary),
+              IconMotion(
+                  kind: motionForKey('attendance'),
+                  child:
+                      Icon(Icons.timeline, color: theme.colorScheme.primary)),
               const SizedBox(width: 10),
               Expanded(
                   child:
@@ -1077,7 +1084,10 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(children: verified ? [
-            Icon(Icons.verified, size: 48, color: theme.colorScheme.primary),
+            IconMotion(
+                kind: motionForKey('proof'),
+                child:
+                    Icon(Icons.verified, size: 48, color: theme.colorScheme.primary)),
             const SizedBox(height: 8),
             Text('Identity Verified', style: theme.textTheme.titleLarge),
             Text('Signed token is valid and not revoked',
@@ -1113,7 +1123,9 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
               MapEntry('Issued by', '${card?['issued_by'] ?? '—'}'),
             ]),
           ] : [
-            Icon(Icons.gpp_bad, size: 48, color: theme.colorScheme.error),
+            IconMotion(
+                kind: motionForKey('complaint'),
+                child: Icon(Icons.gpp_bad, size: 48, color: theme.colorScheme.error)),
             const SizedBox(height: 8),
             Text('Not verified', style: theme.textTheme.titleLarge),
             Text('No signed ID card loaded — open the ID Card tab to fetch it. '
