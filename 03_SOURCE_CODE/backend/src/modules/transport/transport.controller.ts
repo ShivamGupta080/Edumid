@@ -52,6 +52,31 @@ export class TransportController {
   }
 
   /**
+   * GET /transport/live/me — the parent's own children's / the student's own
+   * bus, LIVE (owner request 2026-12-21). Honest-only status:
+   * active | stale | no_signal — never a fabricated coordinate. A parent sees
+   * ONLY its own wards (parent_user_id / phone contract); a student sees ONLY
+   * itself. Route stops + ETA included when the school recorded them.
+   */
+  @Get('live/me')
+  @RequireScope('client')
+  async liveMe(@Req() req: any) {
+    return this.transport.liveMe(req.user as AuthedUser, req.dbClient);
+  }
+
+  /**
+   * GET /transport/live — the school authority's fleet overview (owner request
+   * 2026-12-21): every ACTIVE trip's last fix + driver + route + studentCount +
+   * staleness, campus-scoped (school_admin / vice_principal → own campus;
+   * super_principal → user_campuses; super_admin / admin → every campus).
+   */
+  @Get('live')
+  @RequireScope('client')
+  async live(@Req() req: any) {
+    return this.transport.live(req.user as AuthedUser, req.dbClient);
+  }
+
+  /**
    * GET /transport/driver/me — the signed-in DRIVER's OWN registry row
    * (route/vehicle/status + its latest fix), server-resolved via the user_id
    * link (migration 0031). Requires `transport.driver.view_own` (driver role

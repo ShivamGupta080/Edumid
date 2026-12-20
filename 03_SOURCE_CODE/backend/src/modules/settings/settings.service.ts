@@ -117,3 +117,19 @@ export async function platformSettingEnabled(pool: Pool, key: string, defaultVal
   const v = r.rows[0]?.value;
   return typeof v === 'object' && v !== null && v.enabled === true ? true : defaultValue;
 }
+
+/**
+ * Platform-scoped (global) INTEGER setting read. The value is stored as JSON
+ * `{"days": 7}` — the numeric key is `days`. Returns `defaultValue` when no row
+ * exists, the value is not an object, or `days` is not a finite number. Used by
+ * the transport location-retention (prune) helper — never hardcode retention.
+ */
+export async function platformSettingInt(pool: Pool, key: string, field: string, defaultValue: number): Promise<number> {
+  const r = await pool.query(
+    `SELECT value FROM settings WHERE scope='platform' AND scope_id IS NULL AND role_key IS NULL AND key=$1 LIMIT 1`,
+    [key],
+  );
+  const v = r.rows[0]?.value;
+  const n = typeof v === 'object' && v !== null ? Number(v[field]) : NaN;
+  return Number.isFinite(n) ? n : defaultValue;
+}

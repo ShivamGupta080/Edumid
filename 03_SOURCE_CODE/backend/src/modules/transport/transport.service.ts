@@ -2,7 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
-import { platformSettingEnabled } from '../settings/settings.service';
+import { platformSettingEnabled, platformSettingInt } from '../settings/settings.service';
+import { resolveReadCampuses } from '../../common/campus-scope.util';
+import { computeNextStopEtaSeconds } from './transport-live.util';
 
 /** DTO for POST /transport/locations — a driver device reporting a GPS fix. */
 export interface ReportLocationDto {
@@ -667,5 +669,249 @@ export class TransportService {
       })),
       meta: { available: true, count: r.rows.length, source: 'transport_drivers.route OR student_transport_assignments.route' },
     };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // LIVE read surface (owner request 2026-12-21):
+  //   GET /transport/live/me — parent / student own-child bus.
+  //   GET /transport/live    — school authority fleet overview.
+  // Honest-only: never a fabricated coordinate, never another family's bus,
+  // never another campus's bus. ETA is null unless route stops exist.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Resolve the caller's OWN ward/self ids for the live read.
+   *  - parent → the school-managed `students.parent_user_id` link OR the legacy
+   *    phone contract (migration 0074 / parent.service.ts wardIds).
+   *  - student → `user.sub` (the student's own record; a student can never read
+   *    another student's bus).
+   */
+  private async liveWardIds(user: AuthedUser, clientId: string, db: Db): Promise<string[]> {
+    if (user.role === 'student') {
+      const me = await db.query(
+        `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+        [user.sub, clientId],
+      );
+      return me.rows[0] ? [user.sub] : [];
+    }
+    // parent (and any other role the caller is allowed through) — resolve wards.
+    const u = await db.query(`SELECT phone FROM users WHERE id = $1`, [user.sub]);
+    const phone = (u.rows[0]?.phone ?? '') as string;
+    const r = await db.query(
+      `SELECT s.id FROM students s
+        WHERE s.client_id = $1 AND s.deleted_at IS NULL
+          AND (s.parent_user_id = $3
+               OR ($2 <> '' AND s.custom_fields->>'parent_phone' = $2))`,
+      [clientId, phone, user.sub],
+    );
+    return r.rows.map((x) => x.id);
+  }
+
+  /**
+   * GET /transport/live/me — the parent's own children's / the student's own
+   * bus, live. For each ward: route, vehicle, driver, the driver's LATEST fix
+   * (honest status), trip-active flag, route stops (+ ETA to next stop), and
+   * the school's coordinates (nullable — no column until migration 0081).
+   *
+   * Honest status contract (never a fake location):
+   *  - no assignment / no active trip / no fix → status 'no_signal', no lat/lng.
+   *  - fix older than 120s → status 'stale' + lastFixAt, no lat/lng.
+   *  - fix fresh → status 'active' + lat/lng/speed/heading.
+   */
+  async liveMe(user: AuthedUser, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    if (user.role !== 'parent' && user.role !== 'student') {
+      throw new ForbiddenException({
+        code: 'ROLE',
+        message: 'Only a parent or student may read their own bus (live/me)',
+      });
+    }
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const wards = await this.liveWardIds(user, clientId, db);
+    if (!wards.length) {
+      if (user.role === 'student') {
+        return { data: null, meta: { available: false, reason: 'no-assignment' } };
+      }
+      return { data: [] };
+    }
+
+    const r = await db.query(
+      `SELECT s.id AS student_id, s.full_name AS student_name,
+              sta.route, sta.driver_id,
+              d.name AS driver_name, d.mobile AS driver_mobile, d.vehicle,
+              l.lat, l.lng, l.speed, l.heading, l.ts,
+              EXTRACT(EPOCH FROM (now() - l.ts)) AS age_seconds,
+              EXISTS (SELECT 1 FROM trips t
+                       WHERE t.driver_id = sta.driver_id
+                         AND t.client_id = s.client_id
+                         AND t.status = 'active') AS trip_active,
+              c.name AS school_name, c.lat AS school_lat, c.lng AS school_lng
+         FROM students s
+         LEFT JOIN student_transport_assignments sta
+           ON sta.student_id = s.id AND sta.active = TRUE
+         LEFT JOIN transport_drivers d ON d.id = sta.driver_id
+         LEFT JOIN driver_locations l ON l.driver_id = d.id
+         JOIN clients c ON c.id = s.client_id
+        WHERE s.id = ANY($1::uuid[]) AND s.client_id = $2 AND s.deleted_at IS NULL
+        ORDER BY s.full_name`,
+      [wards, clientId],
+    );
+
+    const STALE_SECONDS = 120; // honest stale threshold
+    const data = await Promise.all(
+      r.rows.map(async (x: any) => {
+        const assignment = x.route ?? null;
+        const tripActive = !!x.trip_active;
+        const age = x.age_seconds != null ? Number(x.age_seconds) : null;
+        const fixAge = x.ts != null ? Math.max(0, age ?? 0) : null;
+
+        let status: 'active' | 'stale' | 'no_signal' = 'no_signal';
+        let lastFixAt: string | null = x.ts ?? null;
+        if (assignment && tripActive && x.ts != null && fixAge !== null && fixAge <= STALE_SECONDS) {
+          status = 'active';
+        } else if (assignment && tripActive && x.ts != null && fixAge !== null && fixAge > STALE_SECONDS) {
+          status = 'stale';
+        }
+
+        // ETA — only when route stops exist AND we have a fresh fix.
+        let stops: any[] = [];
+        let etaSeconds: number | null = null;
+        if (assignment) {
+          const sr = await db.query(
+            `SELECT name, lat, lng FROM route_stops
+              WHERE client_id = $1 AND route = $2
+              ORDER BY stop_order`,
+            [clientId, assignment],
+          );
+          stops = sr.rows;
+          if (status === 'active') {
+            etaSeconds = computeNextStopEtaSeconds(
+              Number(x.lat),
+              Number(x.lng),
+              x.speed != null ? Number(x.speed) : null,
+              sr.rows,
+            );
+          }
+        }
+
+        return {
+          studentId: x.student_id,
+          studentName: x.student_name,
+          status,
+          tripActive,
+          route: assignment,
+          vehicle: x.vehicle ?? null,
+          driverId: x.driver_id ?? null,
+          driverName: x.driver_name ?? null,
+          driverMobile: x.driver_mobile ?? null,
+          lastFixAt,
+          fix: status === 'active'
+            ? {
+                lat: Number(x.lat),
+                lng: Number(x.lng),
+                speed: x.speed != null ? Number(x.speed) : null,
+                heading: x.heading != null ? Number(x.heading) : null,
+                recordedAt: x.ts ?? null,
+                ageSeconds: fixAge,
+              }
+            : null,
+          stops: stops.map((s: any) => ({ name: s.name, lat: s.lat, lng: s.lng })),
+          etaSeconds,
+          school: {
+            name: x.school_name ?? null,
+            lat: x.school_lat ?? null,
+            lng: x.school_lng ?? null,
+          },
+        };
+      }),
+    );
+
+    if (user.role === 'student') {
+      return { data: data[0] ?? null, meta: { available: data[0]?.route != null, reason: data[0]?.route == null ? 'no-assignment' : undefined } };
+    }
+    return { data };
+  }
+
+  /**
+   * GET /transport/live — the school authority's fleet overview: every ACTIVE
+   * trip's last fix + driver + route + studentCount + staleness, campus-scoped.
+   * super_admin / admin → every campus; super_principal → its user_campuses set;
+   * school_admin / vice_principal → the token's single campus.
+   */
+  async live(user: AuthedUser, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    // D-80 role set: school_admin / super_principal / admin / vice_principal
+    // (+ super_admin bypass) — the SAME school-wide read gate as `locations`.
+    this.assertTransportReader(user);
+
+    const campuses = await resolveReadCampuses(db as Pool, user);
+    if (!campuses.length) return { data: [] };
+
+    const r = await db.query(
+      `SELECT t.id AS trip_id, t.started_at, t.vehicle, t.route,
+              d.id AS driver_id, d.name AS driver_name, d.mobile AS driver_mobile,
+              l.lat, l.lng, l.speed, l.heading, l.ts,
+              EXTRACT(EPOCH FROM (now() - l.ts)) AS age_seconds,
+              (SELECT count(*) FROM student_transport_assignments sta
+                WHERE sta.client_id = t.client_id
+                  AND sta.active = TRUE
+                  AND (sta.driver_id = t.driver_id
+                       OR (t.driver_id IS NULL AND sta.route = t.route))) AS student_count
+         FROM trips t
+         JOIN transport_drivers d ON d.id = t.driver_id
+         LEFT JOIN driver_locations l ON l.driver_id = t.driver_id
+        WHERE t.status = 'active' AND t.client_id = ANY($1::uuid[])
+        ORDER BY t.started_at DESC`,
+      [campuses],
+    );
+
+    return {
+      data: r.rows.map((x: any) => ({
+        tripId: x.trip_id,
+        tripStartedAt: x.started_at ?? null,
+        driverId: x.driver_id,
+        driverName: x.driver_name ?? null,
+        driverMobile: x.driver_mobile ?? null,
+        vehicle: x.vehicle ?? null,
+        route: x.route ?? null,
+        studentCount: Number(x.student_count ?? 0),
+        stale: x.ts == null || (x.age_seconds != null && Number(x.age_seconds) > 120),
+        lastFixAt: x.ts ?? null,
+        lastFix: x.lat != null && x.lng != null
+          ? {
+              lat: Number(x.lat),
+              lng: Number(x.lng),
+              speed: x.speed != null ? Number(x.speed) : null,
+              heading: x.heading != null ? Number(x.heading) : null,
+              recordedAt: x.ts ?? null,
+              ageSeconds: x.age_seconds != null ? Number(x.age_seconds) : null,
+            }
+          : null,
+      })),
+    };
+  }
+
+  /**
+   * Idempotent retention prune: delete driver_locations (+ trip_locations)
+   * rows older than `transport.location.retention_days` (platform setting,
+   * default 7 — never hardcoded). Pure helper — takes the pool, no DI ripple.
+   * Returns the number of rows pruned per table.
+   */
+  async pruneOldDriverLocations(reqDb?: PoolClient): Promise<{ driverLocations: number; tripLocations: number }> {
+    const db: Db = reqDb ?? this.pool;
+    const retentionDays = await platformSettingInt(db as Pool, 'transport.location.retention_days', 'days', 7);
+    const cutoff = `now() - ($1::int * interval '1 day')`;
+
+    const dl = await db.query(
+      `DELETE FROM driver_locations WHERE ts < ${cutoff}`,
+      [retentionDays],
+    );
+    const tl = await db.query(
+      `DELETE FROM trip_locations WHERE ts < ${cutoff}`,
+      [retentionDays],
+    );
+    return { driverLocations: dl.rowCount ?? 0, tripLocations: tl.rowCount ?? 0 };
   }
 }
