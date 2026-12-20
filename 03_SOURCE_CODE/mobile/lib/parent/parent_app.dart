@@ -34,11 +34,15 @@ import 'parent_screens.dart';
 ///   • GET /parent/transport          — own-child bus identity (honest-empty)
 ///   • GET /parent/calendar/fees/social-cards — honest-empty (no backing table)
 ///   • GET /notifications + POST /notifications/:id/read — user-scoped inbox
+///   • POST /notifications/mark-all-read — bulk mark the caller's own unread
+///   • POST /parent/verify + GET /parent/wards/:id/verification — the parent's
+///     data confirmation (snake_case `student_id` body) + its current state
+///   • GET/POST /notifications/preferences — per-event per-channel prefs (C55)
 ///   • POST /school/corrections (via [Api.raiseCorrection]) — parent submit
 /// A field an endpoint does not return renders the honest `—` marker (C28),
-/// never a prototype sample. Only a WRITE with no confirmed parent endpoint
-/// (proof sign-off, approve/confirm, preferences) honest-blocks naming the
-/// missing route — see `parent_screens.dart`.
+/// never a prototype sample. Only an action with no confirmed endpoint at all
+/// (proof sign-off/preview, biometric enrolment, language) honest-blocks
+/// naming the missing route — see `parent_screens.dart`.
 class ParentApp extends StatefulWidget {
   const ParentApp({super.key, required this.api});
   final Api api;
@@ -190,7 +194,8 @@ class _ParentAppState extends State<ParentApp> {
           liveWardId: _liveWardId,
           live: _live,
         ),
-      'verify' => ParentVerifyScreen(ward: w, actions: _actions, live: _live),
+      'verify' => ParentVerifyScreen(
+          ward: w, actions: _actions, live: _live, api: widget.api),
       'bus' => ParentBusScreen(ward: w, actions: _actions, live: _live),
       'notifications' => ParentNotificationsLiveScreen(
           api: widget.api, onBlocked: _blocked),

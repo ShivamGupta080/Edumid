@@ -5,21 +5,20 @@ import '../principal/principal_widgets.dart';
 
 /// Faithful port of the prototype's `screenNotifications()` — but LIVE.
 ///
-/// This is the ONE parent surface wired to a real endpoint, because its guard
-/// provably permits ANY authenticated role (verified against the live backend
-/// on 127.0.0.1:3000 by guard inspection of
+/// Wired endpoints (guards verified in
 /// `backend/src/modules/notifications/notifications.controller.ts`):
 ///
-///   GET  /api/notifications          — no @RequireScope / no permission key →
-///                                      user-scoped; the signed-in PARENT's own
-///                                      in-app notifications.
-///   POST /api/notifications/:id/read — same, mark ONE of the caller's own read.
+///   GET  /api/notifications            — no @RequireScope / no permission key →
+///                                       user-scoped; the signed-in PARENT's own
+///                                       in-app notifications.
+///   POST /api/notifications/:id/read   — same, mark ONE of the caller's own read.
+///   POST /api/notifications/mark-all-read — same, mark ALL the caller's own
+///                                       unread read; answers `{data:{updated:N}}`
+///                                       (0 = nothing was unread, shown honestly).
 ///
-/// Everything else on the Parent app is honest-blocked: the backend has NO
-/// parent-scoped ward / ID-card / attendance / notices / verification /
-/// correction endpoints (see `parent_app.dart`). `POST /notifications/dispatch`
-/// is admin-only and there is NO mark-all endpoint — so "Mark all read"
-/// honest-blocks rather than faking a bulk write (R-1/R-2).
+/// The parent's data confirmation is `POST /api/parent/verify` (see
+/// `parent_screens.dart` → `ParentVerifyScreen`) with a **snake_case**
+/// `student_id` body.
 class ParentNotificationsLiveScreen extends StatefulWidget {
   const ParentNotificationsLiveScreen({
     super.key,
@@ -39,6 +38,7 @@ class _ParentNotificationsLiveScreenState
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
+  bool _markingAll = false;
   final Set<String> _readIds = {};
 
   bool _isRead(Map<String, dynamic> n) =>
@@ -92,14 +92,32 @@ class _ParentNotificationsLiveScreenState
     }
   }
 
-  void _markAll() {
-    // There is NO mark-all endpoint for in-app notifications (the only bulk
-    // route, POST /api/notifications/dispatch, is an admin delivery worker).
-    widget.onBlocked(
-        'Mark all read',
-        'No bulk mark-read endpoint exists for in-app notifications. Only '
-            'POST /api/notifications/:id/read (one at a time) is available to '
-            'your account, so nothing was bulk-marked.');
+  Future<void> _markAll() async {
+    if (_markingAll) return;
+    setState(() => _markingAll = true);
+    try {
+      // POST /notifications/mark-all-read — user-scoped on the verified token;
+      // returns `{updated:N}` (0 = nothing was unread).
+      final updated = await widget.api.notificationsMarkAllRead();
+      if (!mounted) return;
+      for (final n in _items) {
+        _readIds.add('${n['id']}');
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(updated == 0
+              ? 'No unread notifications — nothing to mark.'
+              : '$updated notification${updated == 1 ? '' : 's'} marked read.'),
+          duration: const Duration(seconds: 4)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Mark all read failed — nothing was marked: $e'),
+          duration: const Duration(seconds: 6)));
+    } finally {
+      if (mounted) setState(() => _markingAll = false);
+    }
   }
 
   String _when(Map<String, dynamic> n) {
@@ -158,10 +176,10 @@ class _ParentNotificationsLiveScreenState
           ]),
         ),
         const SizedBox(height: 12),
-        PrButton('Mark all read',
+        PrButton(_markingAll ? 'Marking…' : 'Mark all read',
             icon: Icons.done_all,
             outlined: true,
-            onTap: _unread == 0 ? null : _markAll),
+            onTap: _markingAll ? null : _markAll),
       ]),
     );
   }

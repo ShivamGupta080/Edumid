@@ -238,6 +238,25 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
     'otp', 'security_alert', 'urgent_approval', 'delivery_update',
   };
 
+  /// C55 category → the REAL seeded `notification_events.event_key`
+  /// (`backend/migrations_chain/0024_notifications.sql`). POST
+  /// /notifications/preferences resolves `event_key` against that table and
+  /// answers **404 EVENT_NOT_FOUND** for a category name — so the category
+  /// label must never be sent as the key (live-verified on :3100).
+  static const Map<String, String> _eventKeyFor = {
+    'approval': 'approval.granted',
+    'proof': 'proof.sent',
+    'quote': 'quote.sent',
+    'invoice': 'invoice.generated',
+    'payment': 'payment.received',
+    'complaint': 'complaint.updated',
+    'account_event': 'account.changed',
+    'otp': 'otp.issued',
+    'security_alert': 'security.alert',
+    'urgent_approval': 'approval.urgent',
+    'delivery_update': 'delivery.update',
+  };
+
   /// event_key -> {channel -> enabled}. Absent = default on (C55).
   Map<String, Map<String, bool>> _prefs = {};
   bool _loading = true;
@@ -354,7 +373,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                     ),
                     const SizedBox(height: 12),
                     for (final cat in _categories) ...[
-                      _categoryCard(context, cat),
+                      _categoryCard(context, cat, _eventKeyFor[cat]!),
                       const SizedBox(height: 10),
                     ],
                   ],
@@ -362,7 +381,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
     );
   }
 
-  Widget _categoryCard(BuildContext context, String category) {
+  Widget _categoryCard(BuildContext context, String category, String eventKey) {
     final cs = Theme.of(context).colorScheme;
     final channels = <String>[
       'in_app',
@@ -381,18 +400,20 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
           children: [
             Text(category.replaceAll('_', ' '),
                 style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface)),
+            Text(eventKey,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
             const SizedBox(height: 4),
             for (final ch in channels)
               SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(ch == 'in_app' ? 'In-app (always on)' : ch),
-                value: ch == 'in_app' ? true : _enabled(category, ch),
+                value: ch == 'in_app' ? true : _enabled(eventKey, ch),
                 onChanged: ch == 'in_app'
                     ? null
-                    : _savingKey == '$category:$ch'
+                    : _savingKey == '$eventKey:$ch'
                         ? null
-                        : (v) => _toggle(category, ch, v),
+                        : (v) => _toggle(eventKey, ch, v),
               ),
           ],
         ),

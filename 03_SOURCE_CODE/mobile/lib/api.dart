@@ -2252,6 +2252,47 @@ class Api {
   Future<Map<String, dynamic>> parentWardCardPayload(String wardId) =>
       _sectionMap('/parent/wards/$wardId/card-payload');
 
+  /// POST /parent/verify — the parent CONFIRMS the ward's data (the Verify
+  /// screen's "Approve details" / "Confirm information").
+  ///
+  /// The body field is **snake_case `student_id`** — the backend DTO
+  /// (`VerifyWardDto`) rejects `studentId` with a 400
+  /// ("property studentId should not exist"). `fields` optionally narrows the
+  /// confirmation to a subset of the visible card-payload keys (omitted =
+  /// every `show:true` field is snapshotted); `note` is informational.
+  ///
+  /// Records who/when/what in `parent_verifications` + a `parent_verified`
+  /// card event; only the caller's OWN ward resolves (another family's child
+  /// → 404 STUDENT_NOT_FOUND). Returns the created `data` map
+  /// `{id, studentId, verified, verifiedAt, by, proofVersion, fields, note}`.
+  Future<Map<String, dynamic>> parentVerify(
+    String studentId, {
+    List<String>? fields,
+    String? note,
+  }) =>
+      _schoolPost('/parent/verify', {
+        'student_id': studentId,
+        if (fields != null && fields.isNotEmpty) 'fields': fields,
+        if (note != null && note.isNotEmpty) 'note': note,
+      });
+
+  /// GET /parent/wards/:id/verification — the ward's CURRENT verification
+  /// state (the latest `parent_verifications` row, client-bounded). A never
+  /// confirmed ward is an honest `{verified:false, verifiedAt:null, by:null,
+  /// fields:[]}` — never fabricated. Returns the `{data:{...}}` map.
+  Future<Map<String, dynamic>> parentVerification(String wardId) =>
+      _sectionMap('/parent/wards/$wardId/verification');
+
+  /// POST /notifications/mark-all-read — mark ALL of the caller's own unread
+  /// in-app notifications read. User-scoped on the verified token (no body,
+  /// no `user_id` trusted); already-read rows are untouched, so a re-run is
+  /// `updated: 0`. Returns the `updated` count from `{data:{updated:N}}`.
+  Future<int> notificationsMarkAllRead() async {
+    final d = await _schoolPost('/notifications/mark-all-read', {});
+    final n = d['updated'];
+    return n is num ? n.toInt() : 0;
+  }
+
   // ─────────────────────────── Staff console ───────────────────────────
 
   /// GET /staff/me — the signed-in staff member's own profile (real `users`).

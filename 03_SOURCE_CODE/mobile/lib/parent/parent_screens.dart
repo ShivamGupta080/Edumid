@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../app_theme_store.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import '../student/pdf_download.dart' as dl;
@@ -889,21 +890,118 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
 /* Screen: Data & Proof Verification                                   */
 /* ------------------------------------------------------------------ */
 
-class ParentVerifyScreen extends StatelessWidget {
+class ParentVerifyScreen extends StatefulWidget {
   const ParentVerifyScreen(
-      {super.key, required this.ward, required this.actions, required this.live});
+      {super.key,
+      required this.ward,
+      required this.actions,
+      required this.live,
+      required this.api});
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
+  final Api api;
+
+  @override
+  State<ParentVerifyScreen> createState() => _ParentVerifyScreenState();
+}
+
+class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
+  /// The ward's CURRENT verification state (GET /parent/wards/:id/verification
+  /// — the latest `parent_verifications` row). Null until read; a never
+  /// confirmed ward answers an honest `{verified:false}`.
+  Map<String, dynamic>? _verif;
+  bool _loading = true;
+  String? _err;
+  bool _busy = false;
+
+  ParWard get ward => widget.ward;
+  ParLiveController get live => widget.live;
+  ParentActions get actions => widget.actions;
+
+  bool get _verified => _verif?['verified'] == true;
+  String get _verifiedAt => parDate(_verif?['verifiedAt']);
+  String get _verifiedBy {
+    final by = _verif?['by'];
+    if (by is Map && by['fullName'] != null) return parTxt(by['fullName']);
+    return kParEmpty;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVerification();
+  }
+
+  /// Read the ward's real verification state. A read failure is honest: the
+  /// screen shows `—` and says the state could not be read — it never claims
+  /// "verified" without a server row.
+  Future<void> _loadVerification() async {
+    if (ward.id.isEmpty) {
+      setState(() {
+        _loading = false;
+        _err = 'No linked ward record — the school has not linked a student to '
+            'your mobile yet.';
+      });
+      return;
+    }
+    try {
+      final v = await widget.api.parentVerification(ward.id);
+      if (!mounted) return;
+      setState(() {
+        _verif = v;
+        _loading = false;
+        _err = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  /// POST /parent/verify — records the parent's confirmation (who/when/what)
+  /// and then refreshes the verification state from the server. The snackbar
+  /// names the server-recorded time; nothing is faked on failure.
+  Future<void> _confirm() async {
+    if (_busy) return;
+    if (ward.id.isEmpty) {
+      actions.onBlocked(
+          'Confirm information',
+          'No student record is linked to your mobile number, so there is no '
+              'ward to confirm. Ask the school to link your ward on the '
+              'student record.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final v = await widget.api.parentVerify(ward.id);
+      await _loadVerification();
+      if (!mounted) return;
+      final at = parDate(v['verifiedAt'] ?? _verif?['verifiedAt']);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Details confirmed — recorded at $at'),
+          duration: const Duration(seconds: 4)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Confirmation was NOT recorded: $e'),
+          duration: const Duration(seconds: 6)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   void _block(String what) {
     actions.onBlocked(
         what,
-        'No parent verification endpoint is confirmed. There is no '
-            'POST /api/parent/verify (or equivalent) on the live backend, and '
-            'proof approval (POST /api/school/proofs/:id/sign-off) is a '
+        'Proof approval (POST /api/school/proofs/:id/sign-off) is a '
             'Principal-only, client-scoped route guarded by the `proof.approve` '
-            'permission — not the parent role. Nothing was approved or recorded.');
+            'permission — not the parent role. The parent\'s own confirmation '
+            'is recorded separately via POST /api/parent/verify ("Approve '
+            'details"), which does not approve the school\'s proof.');
   }
 
   @override
@@ -924,6 +1022,45 @@ class ParentVerifyScreen extends StatelessWidget {
           'EdumID project, then confirm or request a correction. Direct editing '
           'is not enabled here.',
           style: theme.textTheme.bodyMedium),
+      const SizedBox(height: 12),
+      // The ward's REAL confirmation state (GET /parent/wards/:id/verification).
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(
+                  _verified
+                      ? Icons.verified_outlined
+                      : Icons.pending_actions_outlined,
+                  color: _verified
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Parent confirmation',
+                    style: theme.textTheme.titleSmall),
+              ),
+              PrPill(
+                  _loading
+                      ? 'Checking…'
+                      : (_verified ? 'Confirmed' : 'Not confirmed'),
+                  tone: _verified ? PillTone.ok : PillTone.warn),
+            ]),
+            const SizedBox(height: 6),
+            Text(
+                _err != null
+                    ? 'Could not read the verification state: $_err'
+                    : _verified
+                        ? 'Confirmed by $_verifiedBy · recorded at $_verifiedAt'
+                            '${_verif?['proofVersion'] == null ? '' : ' · proof v${_verif!['proofVersion']}'}'
+                        : 'No confirmation recorded yet for ${ward.name}. '
+                            'Approving records who confirmed and when, and '
+                            'never approves the school\'s proof.',
+                style: theme.textTheme.bodySmall),
+          ]),
+        ),
+      ),
       const SizedBox(height: 12),
       PrSectionLabel('1. Student information (view-only)'),
       Card(
@@ -990,8 +1127,12 @@ class ParentVerifyScreen extends StatelessWidget {
                 icon: Icons.visibility, onTap: () => _block('View proof'))),
         const SizedBox(width: 10),
         Expanded(
-            child: PrButton('Approve details',
-                icon: Icons.check, onTap: () => _block('Approve details'))),
+            child: PrButton(
+                _busy
+                    ? 'Confirming…'
+                    : (_verified ? 'Confirm again' : 'Approve details'),
+                icon: Icons.check,
+                onTap: _busy ? null : _confirm)),
       ]),
       const SizedBox(height: 10),
       Row(children: [
@@ -1011,10 +1152,12 @@ class ParentVerifyScreen extends StatelessWidget {
       Card(
         child: SwitchListTile(
           title: const Text('Confirm information'),
-          subtitle: const Text(
-              'Record parent confirmation when enabled by the approved workflow'),
-          value: false,
-          onChanged: (_) => _block('Confirm information'),
+          subtitle: Text(_verified
+              ? 'Confirmed · recorded at $_verifiedAt'
+              : 'Records your confirmation of the visible details '
+                  '(POST /api/parent/verify)'),
+          value: _verified,
+          onChanged: _busy ? null : (_) => _confirm(),
         ),
       ),
     ]);
@@ -1815,13 +1958,19 @@ class ParentMoreScreen extends StatelessWidget {
   final VoidCallback onSignOut;
   final ParLiveController live;
 
+  /// A preference with no parent-scoped SERVER route. Theme is device-local
+  /// (AppThemeStore — it really re-themes); biometric enrolment and language
+  /// are device capabilities this build does not bundle, so they name that
+  /// honestly instead of pretending to save.
   void _pref(String what) {
     actions.onBlocked(
         what,
-        'No parent settings/profile endpoint is confirmed. PUT '
-            '/api/settings/:scope and PATCH /api/auth/profile are scope-guarded '
-            'school/platform routes, and no parent-scoped preference route '
-            'exists — so this preference was not changed.');
+        'No parent-scoped settings route exists for this preference (PUT '
+            '/api/settings/:scope and PATCH /api/auth/profile are '
+            'school/platform routes). Theme is stored on THIS device '
+            '(AppThemeStore) and works offline; biometric enrolment is not '
+            'bundled in this build, and the language pack is English-only — '
+            'so nothing was saved to your school account.');
   }
 
   @override
@@ -1895,11 +2044,18 @@ class ParentMoreScreen extends StatelessWidget {
               builder: (_) => NotificationPrefsScreen(api: api),
             )),
           ),
-          SwitchListTile(
-            title: const Text('Theme'),
-            subtitle: const Text('Light · Material You'),
-            value: false,
-            onChanged: (_) => _pref('Theme'),
+          // Device-local preference (the prototype persists the theme on the
+          // device, not the school account) — the switch really re-themes.
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: AppThemeStore.mode,
+            builder: (context, mode, _) => SwitchListTile(
+              title: const Text('Theme'),
+              subtitle: Text(mode == ThemeMode.dark
+                  ? 'Dark · Material You'
+                  : 'Light · Material You'),
+              value: mode == ThemeMode.dark,
+              onChanged: (v) => AppThemeStore.setDark(v),
+            ),
           ),
           SwitchListTile(
             title: const Text('Biometric unlock'),

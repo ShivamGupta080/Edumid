@@ -378,6 +378,7 @@ void main() {
           ward: wardOf(c),
           actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
           live: c,
+          api: api,
         ));
 
     expect(api.calls, contains('parentProofs'));
