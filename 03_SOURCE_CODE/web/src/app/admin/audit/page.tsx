@@ -49,7 +49,7 @@ export default function AdminAuditPage() {
 
   if (!isSuperAdmin && role !== null) {
     return (
-      <div className="rounded border border-slate-200 bg-white p-6 text-center text-slate-600">
+      <div className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container)] p-6 text-center text-[var(--on-surface-variant)]">
         Super admin only.
       </div>
     );

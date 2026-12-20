@@ -223,7 +223,7 @@ export default function VendorSchoolWorkspacePage() {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <Link href="/vendor/schools" className="text-sm text-slate-600 hover:text-[#4F46E5]">
+        <Link href="/vendor/schools" className="text-sm text-slate-600 hover:text-[var(--primary)]">
           ← Schools
         </Link>
       </div>
@@ -252,7 +252,7 @@ export default function VendorSchoolWorkspacePage() {
             <button
               onClick={generateAll}
               disabled={batching || students.length === 0}
-              className="rounded bg-[#4F46E5] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-1.5 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {batching ? 'Queuing…' : 'Generate all cards (batch)'}
             </button>
@@ -274,7 +274,7 @@ export default function VendorSchoolWorkspacePage() {
                     <button
                       onClick={() => pickStudent(s.id)}
                       className={`flex-1 rounded px-2 py-1.5 text-left ${
-                        active ? 'bg-[#4F46E5] text-white' : 'hover:bg-slate-100'
+                        active ? 'bg-[var(--primary)] text-[var(--on-primary)]' : 'hover:bg-slate-100'
                       }`}
                     >
                       <span className="block font-medium">{s.full_name}</span>
@@ -286,7 +286,7 @@ export default function VendorSchoolWorkspacePage() {
                       className={`cursor-pointer rounded border px-2 py-1 text-xs ${
                         uploading
                           ? 'border-slate-300 text-slate-400'
-                          : 'border-slate-300 text-slate-600 hover:border-[#4F46E5] hover:text-[#4F46E5]'
+                          : 'border-slate-300 text-slate-600 hover:border-[var(--primary)] hover:text-[var(--primary)]'
                       }`}
                     >
                       {uploading ? 'Uploading…' : 'Photo'}
@@ -363,7 +363,7 @@ export default function VendorSchoolWorkspacePage() {
             className={`inline-block cursor-pointer rounded px-3 py-1.5 text-sm ${
               importing
                 ? 'bg-slate-200 text-slate-400'
-                : 'bg-[#4F46E5] text-white hover:opacity-90'
+                : 'bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90'
             }`}
           >
             {importing ? 'Importing…' : 'Upload student data file'}

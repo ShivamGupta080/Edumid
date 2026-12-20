@@ -87,11 +87,11 @@ export default function DashboardPage() {
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Accountant</h2>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <Link href="/accountant" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/accountant" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Billing overview</p>
               <p className="mt-0.5 text-sm text-slate-600">Invoice totals from the live finance module</p>
             </Link>
-            <Link href="/accountant/invoices" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/accountant/invoices" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Invoice register</p>
               <p className="mt-0.5 text-sm text-slate-600">Issue, list and initiate payment (C70 scope)</p>
             </Link>
@@ -124,15 +124,15 @@ export default function DashboardPage() {
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Staff consoles</h2>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <Link href="/data-clerk" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/data-clerk" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Data Clerk</p>
               <p className="mt-0.5 text-sm text-slate-600">Photo matching &amp; import batches (vendor scope)</p>
             </Link>
-            <Link href="/operator" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/operator" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Machine Operator</p>
               <p className="mt-0.5 text-sm text-slate-600">Record stage progress (assigned-operator, C45)</p>
             </Link>
-            <Link href="/reprint" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/reprint" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Reprint &amp; Corrections</p>
               <p className="mt-0.5 text-sm text-slate-600">Reprint requests in your scope</p>
             </Link>
@@ -144,7 +144,7 @@ export default function DashboardPage() {
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Reprint &amp; Corrections</h2>
           <div className="mt-2">
-            <Link href="/reprint" className="inline-block rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+            <Link href="/reprint" className="inline-block rounded-lg border border-slate-200 bg-white p-4 hover:border-[var(--primary)]">
               <p className="font-medium text-slate-900">Reprint requests</p>
               <p className="mt-0.5 text-sm text-slate-600">Approve / resolve / bill reprint requests in your scope</p>
             </Link>

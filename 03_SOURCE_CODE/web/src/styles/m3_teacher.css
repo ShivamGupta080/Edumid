@@ -1,12 +1,6 @@
-/* EdumID Web Console — Material 3 tokens (seed #4F5BD5, web-adapted) */
-:root{
-  --primary:#4F5BD5; --on-primary:#FFFFFF; --primary-container:#E2E7FF; --on-primary-container:#00105C;
-  --secondary:#5B5D72; --on-secondary:#FFFFFF; --secondary-container:#E0E0F9; --on-secondary-container:#191A2C;
-  --tertiary:#6B52B5; --tertiary-container:#E8DDFF; --on-tertiary-container:#22005D;
-  --surface:#FBF8FF; --surface-container-lowest:#FFFFFF; --surface-container-low:#F5F2FA;
-  --surface-container:#EFEDF5; --surface-container-high:#E9E7F0; --surface-container-highest:#E3E1EA;
-  --on-surface:#1A1B21; --on-surface-variant:#45464F; --outline:#767780; --outline-variant:#C6C6D0;
-  --inverse-surface:#2F3036; --inverse-on-surface:#F1F0F7;
+/* EdumID Web Console — layout/shape/state only; brand colour comes from src/app/globals.css */
+:root{  /* Brand + neutral colours inherit from src/app/globals.css (Hermes).
+     Never redefine primary / secondary / tertiary / surface / outline / error tokens here. */
   --success:#1E8E5A; --success-container:#CFF2E1; --on-success-container:#00210F;
   --warn:#8A5A00; --warn-container:#FFDEA1; --on-warn-container:#2B1700;
   --danger:#B3261E; --danger-container:#FCD9D6; --on-danger-container:#410001;
@@ -16,14 +10,8 @@
   --elev-3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);
   --sidebar:256px;
 }
-[data-theme="dark"]{
-  --primary:#B9C3FF; --on-primary:#232D6F; --primary-container:#39459D; --on-primary-container:#E2E7FF;
-  --secondary:#C4C5DD; --on-secondary:#2C2D42; --secondary-container:#434458; --on-secondary-container:#E0E0F9;
-  --tertiary:#D0BDFF; --tertiary-container:#52358C; --on-tertiary-container:#E8DDFF;
-  --surface:#131318; --surface-container-lowest:#0D0D11; --surface-container-low:#1B1B21;
-  --surface-container:#1F1F26; --surface-container-high:#292930; --surface-container-highest:#34343C;
-  --on-surface:#E4E1EA; --on-surface-variant:#C6C6D0; --outline:#90909A; --outline-variant:#45454E;
-  --inverse-surface:#E4E1EA; --inverse-on-surface:#2F3036;
+[data-theme="dark"]{  /* Brand + neutral colours inherit from src/app/globals.css (Hermes).
+     Never redefine primary / secondary / tertiary / surface / outline / error tokens here. */
   --success:#8BD5AE; --success-container:#0B3D26; --on-success-container:#CFF2E1;
   --warn:#F5C86B; --warn-container:#4A3300; --on-warn-container:#FFDEA1;
   --danger:#F2B8B5; --danger-container:#5C1A16; --on-danger-container:#FCD9D6;
@@ -31,7 +19,7 @@
 }
 *{box-sizing:border-box; margin:0; padding:0}
 html,body{height:100%}
-body{font-family:Roboto,"Segoe UI",system-ui,sans-serif; background:var(--surface-container-low); color:var(--on-surface); font-size:14px; line-height:1.5}
+body{font-family:var(--font, 'Inter', "Segoe UI", system-ui, sans-serif); background:var(--surface-container-low); color:var(--on-surface); font-size:14px; line-height:1.5}
 button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
 input,select,textarea{font:inherit; color:var(--on-surface); background:var(--surface-container-lowest); border:1px solid var(--outline-variant); border-radius:var(--r-sm); padding:10px 12px; width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--primary); outline-offset:1px}

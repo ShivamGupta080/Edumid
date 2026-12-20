@@ -374,7 +374,7 @@ export default function VendorSignUpPage() {
   }
 
   return (
-    <div className="auth">
+    <div className="auth" data-theme="dark">
       <div className="auth-page">
         <aside className="auth-aside">
           <div className="auth-brand">

@@ -401,7 +401,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={quoting}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {quoting ? 'Creating…' : 'Create quote'}
             </button>
@@ -420,7 +420,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={creatingPo}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {creatingPo ? 'Confirming…' : 'Create print order'}
             </button>
@@ -432,7 +432,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={releasing}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {releasing ? 'Releasing…' : 'Release to production'}
             </button>
@@ -447,7 +447,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={starting}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {starting ? 'Starting…' : 'Start printing'}
             </button>
@@ -473,7 +473,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={recordingQc}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {recordingQc ? 'Recording…' : 'Record QC'}
             </button>
@@ -492,7 +492,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={markingReady}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {markingReady ? 'Marking…' : 'Ready for dispatch'}
             </button>
@@ -519,7 +519,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={dispatching}
-              className="rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
             >
               {dispatching ? 'Recording…' : 'Record dispatch'}
             </button>
@@ -531,7 +531,7 @@ export default function VendorPipelinePage() {
             <button
               type="submit"
               disabled={loadingShips}
-              className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:border-[#4F46E5] hover:text-[#4F46E5] disabled:opacity-50"
+              className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50"
             >
               {loadingShips ? 'Loading…' : 'List shipments'}
             </button>

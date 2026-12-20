@@ -12,8 +12,9 @@ import { getRole, getToken } from '@/lib/session';
  * the decision controls.
  *
  * M3 fidelity (F-05a): Material You presentation matching the approved
- * super_admin_console.html prototype (--primary #4F5BD5, --surface #FBF8FF,
- * .btn-primary filled indigo, .btn-outline, C2/C41 vendor-application review).
+ * super_admin_console.html prototype (.btn-primary filled brand, .btn-outline,
+ * C2/C41 vendor-application review). Brand colour comes from --primary /
+ * --on-primary in src/app/globals.css (Hermes palette) — never a hex here.
  * API logic unchanged — only the presentation.
  */
 export default function ApprovalsPage() {
@@ -139,7 +140,7 @@ export default function ApprovalsPage() {
                       onClick={() => void decide(a.id, 'approve')}
                       disabled={busyId === a.id}
                       className="rounded-lg px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50"
-                      style={{ background: 'var(--primary, #4F5BD5)' }}
+                      style={{ background: 'var(--primary)' }}
                     >
                       {busyId === a.id ? '…' : 'Approve'}
                     </button>

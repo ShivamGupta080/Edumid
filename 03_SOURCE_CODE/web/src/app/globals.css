@@ -2,32 +2,406 @@
 @tailwind components;
 @tailwind utilities;
 
-/* EdumID console global styles (Material-inspired, minimal). */
+/* ============================================================================
+   EdumID web console — ONE source of truth for colour, shape, motion, type.
+   ----------------------------------------------------------------------------
+   Hermes theme pass (owner request 2026-12-21). These values are the Hermes
+   brand palette handed down by the owner — NOT generated from a seed
+   (ColorScheme.fromSeed / Material You tonal generation mutes the neon, so the
+   palette is written literally, exactly as approved).
 
-/* ── EdumID Material You (M3) tokens ────────────────────────────────────────
- * Single source of truth for the approved prototype palette. The token values
- * match the owner-approved console prototypes (--primary #4F5BD5, --surface
- * #FBF8FF, --on-surface #1A1B21). Every portal derives its presentation from
- * these; never hardcode a hex in JSX. Fidelity rule (F-05 / SGR-016/017). */
+   Cascade rule (do not break): globals.css loads FIRST (root layout) and is the
+   only place a BRAND colour may be defined. The per-role sheets (src/styles/
+   m3_*.css) load after it and must NOT redefine --primary / --secondary /
+   --tertiary / --surface* / --on-surface* / --outline* / --error* — they
+   inherit from here. Semantic STATE colours (--success / --warn / --danger /
+   --info) stay where they are per role: those carry meaning, not brand.
+
+   Theme switch: `[data-theme="dark"]` on <html> — the prototype's own pattern
+   (02_DESIGN/Web_Console/assets/console.css), set by the role layouts.
+   ========================================================================== */
+
+/* --- Self-hosted type (static TTFs copied from mobile/assets/fonts) ---------
+   Inter = body, Space Grotesk = display (headings + KPI numbers).
+   Self-hosted on purpose: the app must not download Google Fonts at runtime.
+   next/font/local is not used because it emits a hashed family name
+   (__Inter_xxxx) while the 13 role sheets set `font-family: var(--font)` with
+   the literal name 'Inter' — hashed names would silently fall back to Segoe UI. */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Regular.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Medium.ttf') format('truetype');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-SemiBold.ttf') format('truetype');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Bold.ttf') format('truetype');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Medium.ttf') format('truetype');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Bold.ttf') format('truetype');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+/* ============================== HERMES · LIGHT ============================= */
 :root {
-  --primary: #4F5BD5;
+  /* brand */
+  --primary: #1F5BFF;
   --on-primary: #FFFFFF;
-  --primary-container: #E1E1FF;
-  --on-primary-container: #0000B2;
-  --secondary: #5D5F70;
-  --surface: #FBF8FF;
-  --surface-container: #F3F1F9;
-  --surface-container-high: #EDEBF3;
-  --on-surface: #1A1B21;
-  --on-surface-variant: #44464F;
-  --outline: #90909A;
-  --outline-variant: #C4C5CF;
-  --error: #B3261E;
+  --primary-container: #DCE6FF;
+  --on-primary-container: #001A57;
+  --secondary: #7C3AED;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #EDE4FF;
+  --on-secondary-container: #2A0A6B;
+  --tertiary: #F0268A;              /* accent: fills / gradient / large text only */
+  --on-tertiary: #FFFFFF;
+  --tertiary-ink: #C4126E;          /* 5.74:1 — use for SMALL tertiary text */
+  --tertiary-container: #FFDFEF;
+  --on-tertiary-container: #5A0033;
+
+  /* neutrals */
+  --background: #EAF0FF;
+  --on-background: #0B1024;
+  --surface: #FFFFFF;
+  --on-surface: #0B1024;
+  --surface-variant: #DEE7FF;
+  --on-surface-variant: #3B4468;    /* secondary text / table headers (9.49:1) */
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F5F8FF;
+  --surface-container: #EDF2FF;
+  --surface-container-high: #E3EAFA;
+  --surface-container-highest: #D8E1F5;
+  --outline: #64708F;
+  --outline-variant: #C2CDE8;
+  --inverse-surface: #141C33;
+  --inverse-on-surface: #EDF1FF;
+  --inverse-primary: #A9C1FF;
+  --scrim: rgba(0, 0, 0, 0.42);
+  --disabled-text: #5F6984;
+
+  /* error role (brand palette error) */
+  --error: #D6143F;
   --on-error: #FFFFFF;
-  --success: #146C2E;
-  --on-success: #FFFFFF;
-  --warning: #7D5700;
-  --on-warning: #FFFFFF;
-  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.05);
-  --elev-2: 0 1px 2px rgba(0, 0, 0, 0.10), 0 2px 6px 2px rgba(0, 0, 0, 0.08);
+  --error-container: #FFD9E1;
+  --on-error-container: #5C001A;
+
+  /* semantic STATE colours (meaning, not brand) */
+  --success: #12805A;
+  --success-container: #CFF2E1;
+  --on-success-container: #00210F;
+  --warning: #8A5A00;
+  --warning-container: #FFDEA1;
+  --on-warning-container: #2B1700;
+  --warn: var(--warning);
+  --warn-container: var(--warning-container);
+  --danger: #B3261E;
+  --danger-container: #FCD9D6;
+  --on-danger-container: #410001;
+  --info: #0B6BCB;
+  --info-container: #D3E4FF;
+  --on-info-container: #0B3D7A;
+
+  /* brand gradient (135deg) */
+  --brand-gradient: linear-gradient(135deg, #0B6BFF 0%, #6D4AFF 50%, #C026D3 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(11,107,255,.14) 0%, rgba(109,74,255,.12) 50%, rgba(192,38,211,.12) 100%);
+
+  /* shape */
+  --radius-card: 24px;
+  --radius-hero: 28px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+  --radius-pressed: 16px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-full: 999px;
+
+  /* motion */
+  --dur-xs: 140ms;
+  --dur-sm: 240ms;
+  --dur-md: 380ms;
+  --ease-ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* elevation */
+  --elev-1: 0 1px 2px rgba(11, 16, 36, 0.08), 0 1px 3px 1px rgba(11, 16, 36, 0.05);
+  --elev-2: 0 2px 8px rgba(11, 16, 36, 0.10), 0 4px 14px 2px rgba(11, 16, 36, 0.07);
+  --elev-3: 0 8px 24px rgba(11, 16, 36, 0.14);
+
+  /* type */
+  --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+
+  /* layout */
+  --sidebar-w: 256px;
+  --rail-w: 76px;
+  --topbar-h: 64px;
+  --gutter: 24px;
+
+  color-scheme: light;
+}
+
+/* ============================== HERMES · DARK ============================== */
+[data-theme="dark"] {
+  --primary: #4DE3FF;
+  --on-primary: #00212B;
+  --primary-container: #0C3D4C;
+  --on-primary-container: #B4F2FF;
+  --secondary: #A78BFA;
+  --on-secondary: #1B0B45;
+  --secondary-container: #33236B;
+  --on-secondary-container: #E9DFFF;
+  --tertiary: #FF6FD8;
+  --on-tertiary: #3B0030;
+  --tertiary-ink: #FF6FD8;          /* 7.97:1 on dark surface — same value */
+  --tertiary-container: #5A0F45;
+  --on-tertiary-container: #FFD7F3;
+
+  --background: #04060D;
+  --on-background: #E8EDFF;
+  --surface: #070B16;
+  --on-surface: #E8EDFF;
+  --surface-variant: #1B2440;
+  --on-surface-variant: #A9B4D6;
+  --surface-container-lowest: #03060C;
+  --surface-container-low: #0B1222;
+  --surface-container: #101829;
+  --surface-container-high: #16203A;
+  --surface-container-highest: #1D2946;
+  --outline: #7C88AC;
+  --outline-variant: #2B3958;
+  --inverse-surface: #E8EDFF;
+  --inverse-on-surface: #101829;
+  --inverse-primary: #1F5BFF;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --disabled-text: #7A85A3;
+
+  --error: #FF6B81;
+  --on-error: #42000D;
+  --error-container: #5C0E1F;
+  --on-error-container: #FFD8DF;
+
+  --success: #7FD6A8;
+  --success-container: #0F4D31;
+  --on-success-container: #CFF2E1;
+  --warning: #F0C173;
+  --warning-container: #5C3D00;
+  --on-warning-container: #FFDEA1;
+  --warn: var(--warning);
+  --warn-container: var(--warning-container);
+  --danger: #F2B8B5;
+  --danger-container: #5C1A16;
+  --on-danger-container: #FCD9D6;
+  --info: #A8C8FF;
+  --info-container: #0B3D7A;
+  --on-info-container: #D3E4FF;
+
+  --brand-gradient: linear-gradient(135deg, #4DE3FF 0%, #7B8CFF 50%, #C46BFF 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(77,227,255,.16) 0%, rgba(123,140,255,.14) 50%, rgba(196,107,255,.14) 100%);
+
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --elev-2: 0 2px 8px rgba(0, 0, 0, 0.50);
+  --elev-3: 0 8px 28px rgba(0, 0, 0, 0.60);
+
+  color-scheme: dark;
+}
+
+/* ================================ BASE ==================================== */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Display type: headings + KPI numbers ride Space Grotesk. */
+h1, h2, h3, .kpi-value, .kpi-num, .hero-title, .display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+::selection { background: color-mix(in srgb, var(--primary) 26%, transparent); }
+
+/* ======================= FOCUS RING (a11y, every control) ================= */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ============================ MOTION SYSTEM ===============================
+   Press + hover on buttons / cards / nav, panel entrance fade-up, tab fade.
+   Everything runs on --dur-* + --ease-*, and the whole block is skipped for
+   `prefers-reduced-motion: reduce` (see the guard at the bottom of this file).
+   Transforms only — never layout: an "ultra/flat" renderer that drops
+   transitions still gets identical geometry. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  [role="button"],
+  .btn, .btn-primary, .btn-tonal, .btn-outline, .btn-text, .btn-danger, .btn-sm,
+  .icon-btn,
+  .card,
+  .tile,
+  .kpi,
+  .nav-item,
+  .sb .item,
+  .nav .item,
+  .tab,
+  .chip,
+  .pill {
+    transition:
+      transform var(--dur-xs) var(--ease-ease),
+      background-color var(--dur-sm) var(--ease-ease),
+      border-color var(--dur-sm) var(--ease-ease),
+      color var(--dur-sm) var(--ease-ease),
+      box-shadow var(--dur-sm) var(--ease-ease);
+  }
+
+  /* press */
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  .btn:not(:disabled):active,
+  .btn-primary:not(:disabled):active,
+  .btn-tonal:not(:disabled):active,
+  .btn-outline:not(:disabled):active,
+  .icon-btn:not(:disabled):active,
+  .nav-item:active,
+  .sb .item:active,
+  .nav .item:active,
+  .tab:active {
+    transform: scale(0.97);
+  }
+
+  /* hover lift (spec: 0.97 is the PRESS scale; a hover shrink reads broken,
+     so hover lifts instead — same timing tokens, no layout impact) */
+  @media (hover: hover) {
+    button:not(:disabled):hover,
+    .btn:not(:disabled):hover,
+    .btn-primary:not(:disabled):hover,
+    .btn-tonal:not(:disabled):hover,
+    .btn-outline:not(:disabled):hover,
+    .icon-btn:not(:disabled):hover {
+      box-shadow: var(--elev-1);
+    }
+    .card:hover,
+    .tile:hover,
+    .kpi:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: var(--elev-2);
+    }
+    .nav-item:hover,
+    .sb .item:hover,
+    .nav .item:hover {
+      transform: scale(1.01);
+    }
+  }
+
+  /* panel entrance */
+  .fade-up,
+  .edm-fade-up {
+    animation: edm-fade-up var(--dur-md) var(--ease-ease) both;
+  }
+  /* tab / view switch */
+  .fade-in,
+  .edm-fade-in,
+  [data-view-panel] {
+    animation: edm-fade-in var(--dur-sm) var(--ease-ease) both;
+  }
+  .pop-in,
+  .edm-pop {
+    animation: edm-pop var(--dur-sm) var(--ease-spring) both;
+  }
+  .stagger > * { animation: edm-fade-up var(--dur-md) var(--ease-ease) both; }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+}
+
+@keyframes edm-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes edm-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes edm-pop {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ========================= SHARED HERMES HELPERS ========================== */
+/* Owner palette spec: card 24 · hero 28 · sheet/dialog 28 · pill 999 ·
+   pressed 16. The role sheets pin their own radii (--r-lg = 16px, prototype
+   parity), so the Hermes shape is applied here with !important — colour/shape
+   only, geometry (padding, grid, sizes) is untouched. */
+.card, .kpi, .tile { border-radius: var(--radius-card) !important; }
+.hero, .p-hero, .pr-hero, .stf-hero, .kpi-hero, .edm-hero { border-radius: var(--radius-hero) !important; }
+.sheet, .dialog, .modal, .modal-card, .sheet-card { border-radius: var(--radius-sheet) !important; }
+.pill, .chip { border-radius: var(--radius-pill) !important; }
+
+/* Panel entrance: the role shells' main content column fades up on mount. */
+@media (prefers-reduced-motion: no-preference) {
+  .content, .main-content, .page-body {
+    animation: edm-fade-up var(--dur-md) var(--ease-ease) both;
+  }
+}
+
+.edm-brand-gradient { background-image: var(--brand-gradient); }
+.edm-brand-text {
+  background-image: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.edm-hero {
+  border-radius: var(--radius-hero);
+  background-image: var(--brand-gradient);
+  color: var(--on-primary);
+  padding: 24px 28px;
+}
+.edm-card { border-radius: var(--radius-card); background: var(--surface-container-low); }
+.edm-pill { border-radius: var(--radius-pill); }
+
+/* Disabled controls: tokenised, never a washed-out 3:1 grey. */
+:disabled,
+[aria-disabled="true"] {
+  color: var(--disabled-text);
+}
+
+/* ===================== REDUCED MOTION: everything off ===================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:active, [role="button"]:active, .btn:active,
+  .card:hover, .tile:hover, .kpi:hover,
+  .sb .item:hover, .nav .item:hover {
+    transform: none !important;
+  }
 }

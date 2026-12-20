@@ -241,7 +241,7 @@ export default function AccountantInvoicesPage() {
               <button
                 onClick={issueInvoice}
                 disabled={issuing || !clientId || !Number(amount)}
-                className="w-full rounded bg-[#4F46E5] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="w-full rounded bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--on-primary)] disabled:opacity-50"
               >
                 {issuing ? 'Issuing…' : 'Issue invoice'}
               </button>
@@ -286,7 +286,7 @@ export default function AccountantInvoicesPage() {
                         <button
                           onClick={() => initiatePayment(inv)}
                           disabled={busyId === inv.id}
-                          className="rounded bg-[#4F46E5] px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+                          className="rounded bg-[var(--primary)] px-2.5 py-1 text-xs font-medium text-[var(--on-primary)] disabled:opacity-50"
                         >
                           {busyId === inv.id ? '…' : 'Payment'}
                         </button>

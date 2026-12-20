@@ -5,10 +5,10 @@
    six consoles look and behave like one product. Web form (not the phone frame
    used by the mobile prototypes): fixed sidebar + top bar + 12-col CSS grid.
 
-   Palette is hand-derived from ONE seed (#4F5BD5 indigo) in the Material 3
-   tonal scheme — same ColorScheme.fromSeed family the mobile apps use via the
-   MCU engine, but written as a fixed token block (no engine, web is a focused
-   multi-role console, so the lightweight no-engine variant is correct here).
+   Brand colour is NOT defined in this file: the Hermes palette lives once in
+   src/app/globals.css (:root + [data-theme="dark"]). This sheet inherits it and
+   only owns layout, shape, semantic STATE colours and component rules.
+
 
    Rules every app inherits (do NOT override per-role):
    - Light + dark via [data-theme].
@@ -20,33 +20,9 @@
    - Touch/click targets >= 44px on small controls.
    ========================================================================== */
 
-:root {
+:root {  /* Brand + neutral colours inherit from src/app/globals.css (Hermes).
+     Never redefine primary / secondary / tertiary / surface / outline / error tokens here. */
   /* --- M3 tonal tokens (light) --- */
-  --primary: #4F5BD5;
-  --on-primary: #FFFFFF;
-  --primary-container: #E2E7FF;
-  --on-primary-container: #00105C;
-  --secondary: #5B5D72;
-  --on-secondary: #FFFFFF;
-  --secondary-container: #E0E0F9;
-  --on-secondary-container: #191A2C;
-  --tertiary: #6B52B5;
-  --tertiary-container: #E8DDFF;
-  --on-tertiary-container: #22005D;
-  --surface: #FBF8FF;
-  --surface-container-lowest: #FFFFFF;
-  --surface-container-low: #F5F2FA;
-  --surface-container: #EFEDF5;
-  --surface-container-high: #E9E7F0;
-  --surface-container-highest: #E3E1EA;
-  --on-surface: #1A1B21;
-  --on-surface-variant: #45464F;
-  --outline: #767780;
-  --outline-variant: #C6C6D0;
-  --inverse-surface: #2F3036;
-  --inverse-on-surface: #F1F0F7;
-  --scrim: rgba(0, 0, 0, 0.42);
-
   /* --- state colours (semantic, reserved) --- */
   --success: #1E8E5A;
   --success-container: #CFF2E1;
@@ -56,7 +32,6 @@
   --danger-container: #FCD9D6;
   --info: #0B6BCB;
   --info-container: #D3E4FF;
-
   /* --- shape + elevation --- */
   --r-sm: 8px;
   --r-md: 12px;
@@ -65,41 +40,16 @@
   --elev-1: 0 1px 2px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .04);
   --elev-2: 0 2px 6px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .06);
   --elev-3: 0 8px 24px rgba(0, 0, 0, .12);
-
   /* --- layout --- */
   --sidebar-w: 256px;
   --rail-w: 76px;
   --topbar-h: 64px;
   --gutter: 24px;
   --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
-  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
-}
+  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;}
 
-[data-theme="dark"] {
-  --primary: #BAC3FF;
-  --on-primary: #232D6F;
-  --primary-container: #36439C;
-  --on-primary-container: #E2E7FF;
-  --secondary: #C4C5DD;
-  --on-secondary: #2C2D42;
-  --secondary-container: #43465C;
-  --on-secondary-container: #E0E0F9;
-  --tertiary: #D1BCFF;
-  --tertiary-container: #4F2E96;
-  --on-tertiary-container: #E8DDFF;
-  --surface: #121318;
-  --surface-container-lowest: #0C0D11;
-  --surface-container-low: #1A1B21;
-  --surface-container: #1E1F26;
-  --surface-container-high: #292A31;
-  --surface-container-highest: #34353D;
-  --on-surface: #E4E1EA;
-  --on-surface-variant: #C6C6D0;
-  --outline: #90909A;
-  --outline-variant: #45464F;
-  --inverse-surface: #E4E1EA;
-  --inverse-on-surface: #2F3036;
-  --scrim: rgba(0, 0, 0, 0.6);
+[data-theme="dark"] {  /* Brand + neutral colours inherit from src/app/globals.css (Hermes).
+     Never redefine primary / secondary / tertiary / surface / outline / error tokens here. */
   --success: #7FD6A8;
   --success-container: #0F4D31;
   --warn: #F0C173;
@@ -110,8 +60,7 @@
   --info-container: #0B3D7A;
   --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
   --elev-2: 0 2px 8px rgba(0, 0, 0, .5);
-  --elev-3: 0 8px 28px rgba(0, 0, 0, .6);
-}
+  --elev-3: 0 8px 28px rgba(0, 0, 0, .6);}
 
 /* ============================= RESET / BASE ============================= */
 *, *::before, *::after { box-sizing: border-box; }

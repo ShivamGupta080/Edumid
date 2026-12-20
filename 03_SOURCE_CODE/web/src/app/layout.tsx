@@ -11,20 +11,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
-        {/* Approved Material You console fonts (from 02_DESIGN/Web_Console prototypes):
-            Material Symbols Outlined (icon system) + Inter (vendor console typeface). */}
+        {/* Icon system only — Material Symbols is a ligature font that cannot be
+            self-hosted without its full subset, so it stays on the CDN.
+            Body/display type (Inter + Space Grotesk) is SELF-HOSTED from
+            /public/fonts via @font-face in globals.css: no runtime Google Fonts
+            download for text. */}
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=block"
-        />
-        {/* Reprint & Corrections console typeface (reprint_management_console.html uses Roboto). */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=block"
         />
       </head>
       {/* No global generic TopNav — each role console renders its own approved

@@ -12,9 +12,9 @@ type Client = { id: string; school_code: string; name: string };
  * role/tenant) lists schools; selecting one opens its operations workspace.
  *
  * M3 fidelity (F-05b): Material You presentation matching the approved
- * vendor_console.html client cards (--primary #4F5BD5, --surface #FBF8FF,
- * --on-surface #1A1B21, --outline #90909A, C72 linked-vendor scope). API logic
- * unchanged — only the presentation.
+ * vendor_console.html client cards. Brand colour comes from --primary /
+ * --on-surface / --outline in src/app/globals.css (Hermes palette), C72
+ * linked-vendor scope. API logic unchanged — only the presentation.
  */
 export default function ClientsPage() {
   const [role, setRole] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export default function ClientsPage() {
                 boxShadow: 'var(--elev-1, 0 1px 2px rgba(0,0,0,.08))',
               }}
             >
-              <p className="font-medium" style={{ color: 'var(--primary, #4F5BD5)' }}>
+              <p className="font-medium" style={{ color: 'var(--primary)' }}>
                 {c.name}
               </p>
               <p className="mt-1 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>

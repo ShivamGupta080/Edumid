@@ -73,7 +73,7 @@ export default function VendorSchoolsPage() {
                 </div>
                 <Link
                   href={`/vendor/schools/${s.id}`}
-                  className="rounded bg-[#4F46E5] px-3 py-1.5 text-sm text-white hover:opacity-90"
+                  className="rounded bg-[var(--primary)] px-3 py-1.5 text-sm text-[var(--on-primary)] hover:opacity-90"
                 >
                   Open workspace
                 </Link>

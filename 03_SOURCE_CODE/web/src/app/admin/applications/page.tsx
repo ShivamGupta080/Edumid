@@ -58,7 +58,7 @@ export default function AdminApplicationsPage() {
 
   if (!isSuperAdmin && role !== null) {
     return (
-      <div className="rounded border border-slate-200 bg-white p-6 text-center text-slate-600">
+      <div className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container)] p-6 text-center text-[var(--on-surface-variant)]">
         Super admin only.
       </div>
     );
@@ -97,7 +97,7 @@ export default function AdminApplicationsPage() {
                 <button
                   onClick={() => void decide(a.id, 'approve')}
                   disabled={busyId === a.id}
-                  className="rounded bg-[#4F46E5] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                  className="rounded bg-[var(--primary)] px-3 py-1.5 text-sm text-[var(--on-primary)] disabled:opacity-50"
                 >
                   {busyId === a.id ? '…' : 'Approve'}
                 </button>

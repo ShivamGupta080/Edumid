@@ -248,7 +248,7 @@ export default function VendorPhotoStudioPage() {
                     className="mt-1 block w-full rounded border border-slate-300 px-3 py-1.5 text-sm"
                   />
                 </div>
-                <label className="inline-block cursor-pointer rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50">
+                <label className="inline-block cursor-pointer rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50">
                   {uploading ? 'Uploading…' : 'Choose photos & upload'}
                   <input
                     type="file"
@@ -274,7 +274,7 @@ export default function VendorPhotoStudioPage() {
               <button
                 onClick={bulkMatch}
                 disabled={matching}
-                className="mt-3 rounded bg-[#4F46E5] px-3 py-2 text-sm text-white disabled:opacity-50"
+                className="mt-3 rounded bg-[var(--primary)] px-3 py-2 text-sm text-[var(--on-primary)] disabled:opacity-50"
               >
                 {matching ? 'Matching…' : 'Run bulk match'}
               </button>
@@ -291,7 +291,7 @@ export default function VendorPhotoStudioPage() {
                 )}
                 <button
                   onClick={() => loadPhotos(clientId)}
-                  className="mt-2 rounded border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:border-[#4F46E5] hover:text-[#4F46E5]"
+                  className="mt-2 rounded border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:border-[var(--primary)] hover:text-[var(--primary)]"
                 >
                   Check status (re-list photos)
                 </button>
@@ -341,7 +341,7 @@ export default function VendorPhotoStudioPage() {
                               href={p.processed_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="ml-2 text-xs text-[#4F46E5] hover:underline"
+                              className="ml-2 text-xs text-[var(--primary)] hover:underline"
                             >
                               view
                             </a>
