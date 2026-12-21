@@ -272,14 +272,24 @@ class _LoginScreenState extends State<LoginScreen> {
               Center(
                 child: Column(
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: cs.primary,
-                        borderRadius: BorderRadius.circular(24),
+                    // Uploaded EdumID mark (owner asset), not a generic icon.
+                    SizedBox(
+                      width: 88,
+                      height: 88,
+                      child: Image.asset(
+                        'assets/edumid-logo.png',
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: cs.primary,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Icon(Icons.school, size: 40, color: cs.onPrimary),
+                        ),
                       ),
-                      child: Icon(Icons.school, size: 40, color: cs.onPrimary),
                     ),
                     const SizedBox(height: 16),
                     Text(

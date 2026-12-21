@@ -132,6 +132,10 @@ flutter:
   # dual-tone ringback cadence, no third-party audio, nothing leaves the device).
   assets:
     - assets/audio/
+    - assets/edumid-intro.gif
+    - assets/edumid-mascot.png
+    - assets/edumid-logo.png
+    - assets/edumid-neon-portal.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

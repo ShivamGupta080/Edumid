@@ -8,10 +8,14 @@ import 'core/perf/perf_governor.dart';
 import 'core/theme/hermes_theme.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
-import 'features/splash/hermes_splash.dart';
+import 'features/splash/edumid_portal_splash.dart';
 import 'login_screen.dart';
 import 'push/push_auto.dart';
 import 'role_router.dart';
+
+/// Splash is parked until every role UI matches the new prototypes
+/// (owner ruling 2026-12-21). Flip to true to re-enable the Neon Portal splash.
+const bool kSplashEnabled = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -153,14 +157,25 @@ class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
         // untouched device renders the approved Hermes dark token set.
         darkTheme: buildHermesTheme(Brightness.dark, tier),
         themeMode: themeMode,
-        // Tiered Hermes splash at cold start (handoff §6/§8.3): Full = 3.3 s
-        // animated + tap-to-skip, Low = 1.5 s, Ultra / reduce-motion = skipped
-        // entirely. Only when a PerfScope is mounted (the real app root); the
-        // widget tests and previews go straight to content.
-        home: !_splashDone && PerfScope.maybeOf(context) != null
-            ? HermesSplash(
-                schoolName: 'EdumID',
-                onDone: () => setState(() => _splashDone = true),
+        // Cold-start splash: the owner's Neon Portal kit (GIF + mascot) driven by
+        // the Hermes tiers — Full = full sequence (tap to skip), Low = same art
+        // without entrance/bob, Ultra / reduce-motion = skipped entirely.
+        // Only when a PerfScope is mounted (the real app root); widget tests and
+        // previews go straight to content.
+        // SPLASH IS PARKED (owner ruling 2026-12-21): finish the role UIs
+        // first, do the splash last. The widget stays wired and tested — flip
+        // kSplashEnabled to true to bring the Neon Portal splash back.
+        home: kSplashEnabled &&
+                !_splashDone &&
+                PerfScope.maybeOf(context) != null &&
+                tier != PerfTier.ultra
+            ? EdumIdPortalSplash(
+                // Measured, not guessed: the GIF's own frames carry the gold
+                // wordmark and the white tagline (frame 8 = 18,524 gold px,
+                // 7,021 of them in the bottom third), so the splash must not
+                // draw that text a second time.
+                showBrandText: false,
+                onFinished: () => setState(() => _splashDone = true),
               )
             : (_restoring
                 ? const _Splash()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Neon Portal splash background (EdumID_Splash_Kit): the native launch
+         window matches the Flutter splash so cold start never flashes white. -->
+    <color name="launch_bg">#FF02082C</color>
+</resources>
