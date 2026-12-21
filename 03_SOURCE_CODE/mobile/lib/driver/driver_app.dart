@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'driver_data.dart';
@@ -388,7 +389,7 @@ class _DriverAppState extends State<DriverApp> {
         screenId: _route,
         screenNumber: idx <= 0 ? '' : 'D$idx',
         title: t.$1,
-        body: _body(),
+        body: ScrollProgressLine(child: _body()),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

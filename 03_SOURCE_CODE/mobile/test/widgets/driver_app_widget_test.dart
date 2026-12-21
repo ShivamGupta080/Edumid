@@ -89,10 +89,11 @@ void main() {
     await tester.pumpWidget(_wrap(_DriverUnlinkedFakeApi()));
     await tester.pumpAndSettle();
 
-    // the honest sample-data banner stays; no fabricated route shown
+    // the honest sample-data note stays; no fabricated route shown
     expect(
-        find.text('Sample route/vehicle — GET /transport/driver/me returned no '
-            'linked driver row for this login (admin must bind it).'),
+        find.text('Sample data — no linked driver row for this login '
+            '(GET /transport/driver/me returned nothing; admin must bind the '
+            'driver).'),
         findsWidgets);
   });
 }

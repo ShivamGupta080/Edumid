@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/theme/hermes_theme.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/hermes_cards.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
@@ -57,20 +62,21 @@ const String kCheckout =
 /// The prototype's `.stat-card` (icon + value + label + optional delta).
 class _Stat extends StatelessWidget {
   const _Stat({required this.icon, required this.value, required this.label,
-      this.delta, this.up = true, this.onTap});
+      this.delta, this.up = true, this.tone = 0, this.onTap});
   final IconData icon;
   final Object? value;
   final String label;
   final String? delta;
   final bool up;
+  final int tone;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return InkWell(
+    final accent = [HermesExt.cyan, HermesExt.violet, HermesExt.pink, HermesExt.mint][tone % 4];
+    return PressScale(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -79,10 +85,20 @@ class _Stat extends StatelessWidget {
           border: Border.all(color: cs.outlineVariant),
         ),
         child: Row(children: [
-          Icon(icon, size: 26, color: cs.primary),
+          IconMotion(
+            kind: IconMotionKind.float,
+            child: Container(
+              width: 40, height: 40,
+              decoration: BoxDecoration(
+                color: accent.withOpacity(.16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: accent),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$value', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
+            CountUpText('$value', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
             Text(label, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
             if (delta != null)
               Text(delta!, style: TextStyle(fontSize: M3Type.tiny, color: up ? cs.primary : cs.error)),
@@ -274,24 +290,14 @@ class _BlockedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: M3Vibrant.heroGradient(cs),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(children: [
-            Icon(icon, size: 30, color: cs.onPrimaryContainer),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
-              Text(sub, style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.85))),
-            ])),
-          ]),
+        HermesHero(
+          initials: title.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join(),
+          name: title,
+          subtitle: sub,
+          avatarSize: 48,
         ),
         const SizedBox(height: 16),
         PrBanner(icon: Icons.lock_outline, child: Text(reason)),
@@ -441,33 +447,21 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: M3Vibrant.heroGradient(cs),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(children: [
-            CircleAvatar(radius: 26, backgroundColor: cs.onPrimaryContainer.withOpacity(.2),
-                child: Text(OData.name.split(' ').map((w) => w[0]).take(2).join(),
-                    style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w700))),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(OData.name, style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
-              Text(OData.role, style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.9))),
-              Text('Academic Year ${OData.academicYear}', style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.75))),
-            ])),
-          ]),
+        HermesHero(
+          initials: OData.name.split(' ').map((w) => w[0]).take(2).join(),
+          name: OData.name,
+          subtitle: OData.role,
+          tag: 'Academic Year ${OData.academicYear}',
         ),
         if (_error != null)
           Padding(padding: const EdgeInsets.only(top: 14), child: PrError(message: _error!, onRetry: _load)),
         Padding(
           padding: const EdgeInsets.only(top: 16),
-          child: _StatGrid(children: [
-            _Stat(icon: Icons.assignment_outlined, value: '${m.inProduction}', label: 'In production', delta: 'Live print orders', onTap: () => widget.onOpen('orders')),
-            _Stat(icon: Icons.groups_outlined, value: '${m.nStudents}', label: 'Students (school)', delta: '${m.nClasses} classes', onTap: () => widget.onOpen('data')),
-            _Stat(icon: Icons.report_problem_outlined, value: '${m.openComplaints}', label: 'Open complaints', delta: 'Live complaints', onTap: () => widget.onOpen('complaints')),
-          ]),
+          child: PrEntrance(index: 0, child: _StatGrid(children: [
+            _Stat(icon: Icons.assignment_outlined, value: '${m.inProduction}', label: 'In production', delta: 'Live print orders', tone: 0, onTap: () => widget.onOpen('orders')),
+            _Stat(icon: Icons.groups_outlined, value: '${m.nStudents}', label: 'Students (school)', delta: '${m.nClasses} classes', tone: 1, onTap: () => widget.onOpen('data')),
+            _Stat(icon: Icons.report_problem_outlined, value: '${m.openComplaints}', label: 'Open complaints', delta: 'Live complaints', tone: 2, onTap: () => widget.onOpen('complaints')),
+          ])),
         ),
         _Head('School snapshot'),
         snapshot,

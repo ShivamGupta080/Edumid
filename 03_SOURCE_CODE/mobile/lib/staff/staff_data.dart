@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// In-memory sample data backing the Staff screens that have NO live staff
 /// backend endpoint (home stats, tasks, students, invoices, routes,
 /// corrections, notices, schedule, notifications, products, social, profile).
@@ -351,21 +353,34 @@ class SData {
       'id': 1, 'name': 'Smart NFC ID Card', 'price': '\u20b9120 / card',
       'desc': 'Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.',
       'features': ['NFC chip', 'Tap to verify', 'Tamper-proof'], 'emoji': '\ud83e\udd6a',
-      'grad': [0xFF667EEA, 0xFF764BA2], 'isNew': true,
+      'isNew': true,
     },
     {
       'id': 2, 'name': 'QR Digital Certificate', 'price': '\u20b940 / cert',
       'desc': 'Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.',
       'features': ['Secure QR', 'Online verify', 'Watermarked'], 'emoji': '\ud83d\udcdc',
-      'grad': [0xFF4FACFE, 0xFF00F2FE], 'isNew': true,
+      'isNew': true,
     },
     {
       'id': 3, 'name': 'Photo Merit Certificates', 'price': '\u20b960 / cert',
       'desc': 'Premium merit certificates with the student photo printed right on the certificate.',
       'features': ['Photo printed', 'Premium paper', 'Custom seal'], 'emoji': '\ud83c\udfc6',
-      'grad': [0xFFF093FB, 0xFFF5576C], 'isNew': false,
+      'isNew': false,
     },
   ];
+
+  /// Product-tile gradient on the Hermes bundle accents (cyan→violet,
+  /// violet→pink, mint→cyan), cycling by product id — the same treatment the
+  /// teacher lane gives its gallery. No brand hex in data.
+  static List<Color> productGrad(Map<String, dynamic> p) {
+    const pairs = <List<Color>>[
+      [Color(0xFF4DE3FF), Color(0xFFA78BFA)],
+      [Color(0xFFA78BFA), Color(0xFFFF6FD8)],
+      [Color(0xFF5EFFC4), Color(0xFF4DE3FF)],
+    ];
+    final id = (p['id'] as num?)?.toInt() ?? 0;
+    return pairs[id % pairs.length];
+  }
 
   static Map<String, dynamic> productById(int id) {
     for (final p in products) {

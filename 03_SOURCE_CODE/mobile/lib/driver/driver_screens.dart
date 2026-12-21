@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../principal/principal_widgets.dart';
-import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'driver_data.dart';
 import 'driver_live_map.dart';
 import 'trip/trip_state.dart';
@@ -29,6 +29,19 @@ import 'trip/trip_state.dart';
 
 /// Signature of the honest blocked-state callback (title + reason).
 typedef DriverBlocked = void Function(String title, String reason);
+
+/// Provenance strip for a driver screen: LIVE source (info) when the driver's
+/// own registry row loaded, otherwise an honest gap note (warn) naming the real
+/// cause — never the old blanket "Demo data" banner.
+Widget _liveNote(bool live, String liveText) => live
+    ? HermesNote(icon: Icons.radio_button_checked, message: liveText)
+    : HermesNote(
+        icon: Icons.link_off,
+        tone: HermesNoteTone.warn,
+        message: 'Sample data — no linked driver row for this login '
+            '(GET /transport/driver/me returned nothing; admin must bind the '
+            'driver).',
+      );
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared bits
@@ -86,15 +99,10 @@ class DriverHomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (live)
-          const DemoBanner(
-              message: 'Live driver row (GET /transport/driver/me) + live trip '
-                  '(POST /transport/trips/start · /transport/locations).')
-        else
-          const DemoBanner(
-              message: 'Sample route/vehicle — GET /transport/driver/me returned no '
-                  'linked driver row for this login (admin must bind it).'),
-        HeroCard(
+        _liveNote(live,
+            'Live driver row (GET /transport/driver/me) + live trip '
+            '(POST /transport/trips/start · /transport/locations).'),
+        HermesHero(
           name: live ? '${d['name'] ?? ''}' : DriverData.driverFirst,
           subtitle: live
               ? 'Driver · ${d['driver_code'] ?? ''} · ${d['route'] ?? ''}'
@@ -334,14 +342,9 @@ class DriverRouteScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (live)
-          const DemoBanner(
-              message: 'Live driver row (GET /transport/driver/me) — assigned '
-                  'route/vehicle. The map below is your own live trip trail.')
-        else
-          const DemoBanner(
-              message: 'Sample route — GET /transport/driver/me returned no linked '
-                  'driver row for this login (admin must bind it).'),
+        _liveNote(live,
+            'Live driver row (GET /transport/driver/me) — assigned '
+            'route/vehicle. The map below is your own live trip trail.'),
         SectionHead('Route', marginTop: 0, trailing: StatusChip(DriverData.routeStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text(
@@ -457,10 +460,12 @@ class DriverTripScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(
-            message: 'Live trip: POST /transport/trips/start → a 15 s GPS fix to '
-                'POST /transport/locations (foreground service) → '
-                'POST /transport/trips/:id/end.'),
+        HermesNote(
+          icon: Icons.radio_button_checked,
+          message: 'Live trip: POST /transport/trips/start → a 15 s GPS fix to '
+              'POST /transport/locations (foreground service) → '
+              'POST /transport/trips/:id/end.',
+        ),
         SectionHead('Trip', marginTop: 0, trailing: driverTripPill(s)),
         const SizedBox(height: 6),
         const Text(
@@ -624,10 +629,13 @@ class DriverStudentsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(
-            message: 'Sample data — there is no driver-scoped student-roster '
-                'endpoint yet, so the manifest below is prototype data. The '
-                'driver\'s own route/vehicle ARE live (GET /transport/driver/me).'),
+        HermesNote(
+          icon: Icons.groups_outlined,
+          tone: HermesNoteTone.warn,
+          message: 'Sample data — there is no driver-scoped student-roster '
+              'endpoint yet, so the manifest below is prototype data. The '
+              'driver\'s own route/vehicle ARE live (GET /transport/driver/me).',
+        ),
         SectionHead('Students', marginTop: 0,
             trailing: StatusChip('${DriverData.studentsCount} on route', tone: PillTone.ok)),
         const SizedBox(height: 6),
@@ -772,10 +780,13 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(
-            message: 'Sample data — reporting an incident honest-blocks: there '
-                'is no incident-submission endpoint for the driver role yet, so '
-                'nothing is sent or persisted.'),
+        HermesNote(
+          icon: Icons.report_problem_outlined,
+          tone: HermesNoteTone.warn,
+          message: 'Sample data — reporting an incident honest-blocks: there '
+              'is no incident-submission endpoint for the driver role yet, so '
+              'nothing is sent or persisted.',
+        ),
         SectionHead('Report incident', marginTop: 0,
             trailing: StatusChip('Submitted by ${DriverData.driverFirst}', tone: PillTone.neutral)),
         const SizedBox(height: 12),
@@ -917,13 +928,10 @@ class DriverVehicleScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (live)
-          const DemoBanner(
-              message: 'Live driver row (GET /transport/driver/me) — assigned '
-                  'vehicle/route. Type/capacity are not in the registry row and '
-                  'stay sample; the GPS device row now comes from this phone.')
-        else
-          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        _liveNote(live,
+            'Live driver row (GET /transport/driver/me) — assigned '
+            'vehicle/route. Type/capacity are not in the registry row and '
+            'stay sample; the GPS device row now comes from this phone.'),
         SectionHead('Vehicle', marginTop: 0, trailing: StatusChip(DriverData.vehicleStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text('View only — a driver cannot edit the assigned vehicle or fleet information.',
@@ -1009,6 +1017,21 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
     }
   }
 
+  Future<void> _markAll() async {
+    try {
+      final n = await widget.api.notificationsMarkAllRead();
+      _reload();
+      widget.onChanged();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('All notifications marked read ($n updated)')));
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark all read',
+          'POST /notifications/mark-all-read failed: $e. Nothing was marked.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1027,11 +1050,8 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
           children: [
             SectionHead('Notifications', marginTop: 0,
                 trailing: unread > 0
-                    ? PrActionChip('Mark all read', icon: Icons.task_alt, onTap: () => widget.onBlocked(
-                        'Mark all read',
-                        'No confirmed mark-all endpoint. Only per-notification '
-                            'POST /notifications/:id/read exists — tap a '
-                            'notification to mark it read.'))
+                    ? PrActionChip('Mark all read', icon: Icons.task_alt,
+                        onTap: _markAll)
                     : StatusChip('All read', tone: PillTone.ok, icon: Icons.check)),
             const SizedBox(height: 6),
             const Text(
@@ -1119,14 +1139,11 @@ class DriverProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (live)
-          const DemoBanner(
-              message: 'Live driver row (GET /transport/driver/me) — name, '
-                  'code, mobile. DOB/address/email are not in the registry row '
-                  'and stay sample.')
-        else
-          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
-        HeroCard(
+        _liveNote(live,
+            'Live driver row (GET /transport/driver/me) — name, '
+            'code, mobile. DOB/address/email are not in the registry row '
+            'and stay sample.'),
+        HermesHero(
           name: name,
           subtitle: 'Driver · $code',
           tag: locked ? 'Locked' : 'Editable',
@@ -1271,7 +1288,7 @@ class DriverMoreScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        HeroCard(name: DriverData.driverName, subtitle: 'Driver · ${DriverData.driverId}', tag: 'Driver'),
+        HermesHero(name: DriverData.driverName, subtitle: 'Driver · ${DriverData.driverId}', tag: 'Driver'),
         const SizedBox(height: 14),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1358,10 +1375,13 @@ class DriverSocialScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(
-            message: 'Sample data — recognition metrics are prototype values; '
-                'there is no driver recognition/share endpoint yet. Share stays '
-                'consent-gated (C28).'),
+        HermesNote(
+          icon: Icons.share_outlined,
+          tone: HermesNoteTone.warn,
+          message: 'Sample data — recognition metrics are prototype values; '
+              'there is no driver recognition/share endpoint yet. Share stays '
+              'consent-gated (C28).',
+        ),
         SectionHead('Recognition', marginTop: 4,
             trailing: StatusChip(consent ? 'Consent on' : 'Shareable',
                 tone: consent ? PillTone.ok : PillTone.neutral, icon: Icons.verified)),

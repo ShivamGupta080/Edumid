@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
+import 'package:edumid_app/core/widgets/hermes_cards.dart';
 import 'package:edumid_app/vendor/vendor_screens.dart';
-import 'package:edumid_app/vendor/vendor_theme.dart';
 
 /// Wiring regression guards for the vendor HOME identity hero (profile header)
 /// lane (RBAC Phase E · C28 spot): the home hero previously read the
@@ -80,6 +80,16 @@ class _NeverApi implements Api {
   @override
   Future<Map<String, dynamic>> vendorProfile() =>
       Completer<Map<String, dynamic>>().future;
+
+  // The home also reads the aggregate overview + user notifications; keep
+  // those in flight too so the whole home shows the honest loading state.
+  @override
+  Future<Map<String, dynamic>> vendorOverview() =>
+      Completer<Map<String, dynamic>>().future;
+
+  @override
+  Future<Map<String, dynamic>> notifications() =>
+      Completer<Map<String, dynamic>>().future;
 }
 
 void main() {
@@ -104,7 +114,7 @@ void main() {
       );
 
   Finder inHero(String text) =>
-      find.descendant(of: find.byType(IdHero), matching: find.text(text));
+      find.descendant(of: find.byType(HermesHero), matching: find.text(text));
 
   // ── LIVE identity ──────────────────────────────────────────────────────────
   testWidgets('home hero calls GET /vendor/profile and shows the LIVE '
@@ -147,7 +157,7 @@ void main() {
     // (initials, name, sub-email and both chips).
     expect(
         find.descendant(
-            of: find.byType(IdHero), matching: find.text('\u2014')),
+            of: find.byType(HermesHero), matching: find.text('\u2014')),
         findsNWidgets(5),
         reason: 'initials, name, email and both chips must render the em-dash');
     expect(find.text('Vikram Real'), findsNothing,
@@ -231,6 +241,9 @@ void main() {
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget,
         reason: 'a spinner must show while the profile read is in flight');
-    // Do NOT pumpAndSettle — the read never completes by design.
+    // Do NOT pumpAndSettle — the read never completes by design. But flush the
+    // short PrEntrance stagger timers (quick-actions grid) so teardown has no
+    // pending timer (the spinner's ticker is fine).
+    await tester.pump(const Duration(milliseconds: 400));
   });
 }

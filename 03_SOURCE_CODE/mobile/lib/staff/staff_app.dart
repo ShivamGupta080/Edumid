@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart' show showBlockedDialog;
 import 'bus_manifest_screen.dart';
@@ -239,7 +240,7 @@ class _StaffAppState extends State<StaffApp> {
         screenId: _route,
         screenNumber: 'ST$_screenNumber',
         title: t.$1,
-        body: _body(),
+        body: ScrollProgressLine(child: _body()),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

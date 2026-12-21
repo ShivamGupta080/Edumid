@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -93,55 +94,57 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
       children: [
         _hero(context, greet),
         const SizedBox(height: 14),
-        StatGrid(
-          columns: 2,
-          cards: [
-            StatCard(
-              icon: Icons.assignment_outlined,
-              value: '${SData.tasks.length}',
-              label: 'Assigned tasks',
-              tone: 0,
-              onTap: () => onOpen('tasks'),
-            ),
-            StatCard(
-              icon: Icons.task_alt_outlined,
-              value: '${SData.pendingTasks}',
-              label: 'Pending tasks',
-              tone: 1,
-              onTap: () => onOpen('tasks'),
-            ),
-            if (SData.hasPerm('students'))
-              StatCard(
-                icon: Icons.groups_outlined,
-                value: '${SData.studentsInScope}',
-                label: 'Students in scope',
-                tone: 2,
-                onTap: () => onOpen('students'),
-              ),
-            if (SData.hasPerm('invoices'))
-              StatCard(
-                icon: Icons.receipt_long_outlined,
-                value: '${SData.pendingInvoices}',
-                label: 'Invoices pending',
+        PrEntrance(
+          index: 0,
+          child: StatGrid(
+            cards: [
+              PrStatCard(
+                icon: Icons.assignment_outlined,
+                value: '${SData.tasks.length}',
+                label: 'Assigned tasks',
                 tone: 0,
-                onTap: () => onOpen('invoices'),
+                onTap: () => onOpen('tasks'),
               ),
-            if (SData.hasPerm('routes') || SData.hasPerm('manifest'))
-              StatCard(
-                icon: Icons.directions_bus_outlined,
-                value: '${SData.activeRoutes}',
-                label: 'Active routes',
+              PrStatCard(
+                icon: Icons.task_alt_outlined,
+                value: '${SData.pendingTasks}',
+                label: 'Pending tasks',
                 tone: 1,
-                onTap: () => onOpen('routes'),
+                onTap: () => onOpen('tasks'),
               ),
-            StatCard(
-              icon: Icons.notifications_none_outlined,
-              value: '${SData.unreadAll}',
-              label: 'Notifications',
-              tone: 3,
-              onTap: () => onOpen('notifications'),
-            ),
-          ],
+              if (SData.hasPerm('students'))
+                PrStatCard(
+                  icon: Icons.groups_outlined,
+                  value: '${SData.studentsInScope}',
+                  label: 'Students in scope',
+                  tone: 2,
+                  onTap: () => onOpen('students'),
+                ),
+              if (SData.hasPerm('invoices'))
+                PrStatCard(
+                  icon: Icons.receipt_long_outlined,
+                  value: '${SData.pendingInvoices}',
+                  label: 'Invoices pending',
+                  tone: 0,
+                  onTap: () => onOpen('invoices'),
+                ),
+              if (SData.hasPerm('routes') || SData.hasPerm('manifest'))
+                PrStatCard(
+                  icon: Icons.directions_bus_outlined,
+                  value: '${SData.activeRoutes}',
+                  label: 'Active routes',
+                  tone: 1,
+                  onTap: () => onOpen('routes'),
+                ),
+              PrStatCard(
+                icon: Icons.notifications_none_outlined,
+                value: '${SData.unreadAll}',
+                label: 'Notifications',
+                tone: 3,
+                onTap: () => onOpen('notifications'),
+              ),
+            ],
+          ),
         ),
         SectionHead('Quick actions', marginTop: 22),
         const SizedBox(height: 6),
@@ -165,175 +168,23 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   }
 
   Widget _hero(BuildContext context, String greet) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: M3Vibrant.heroGradient(cs),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: M3Shadow.card(cs.shadow),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: cs.onPrimaryContainer,
-            ),
-            child: Text(
-              _me.initials,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: cs.primaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  greet,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: cs.onPrimaryContainer.withOpacity(0.8),
-                  ),
-                ),
-                Text(
-                  _me.fullName,
-                  style: TextStyle(
-                    fontSize: M3Type.heroName,
-                    fontWeight: FontWeight.w600,
-                    height: 30 / 28,
-                    color: cs.onPrimaryContainer,
-                  ),
-                ),
-                Text(
-                  '${_me.designation} \u00b7 ${_me.employeeId}',
-                  style: TextStyle(
-                    fontSize: M3Type.heroSub,
-                    color: cs.onPrimaryContainer.withOpacity(0.85),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: cs.onPrimaryContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.verified_user,
-                          size: 15, color: cs.primaryContainer),
-                      const SizedBox(width: 5),
-                      Text(
-                        _me.schoolName,
-                        style: TextStyle(
-                          fontSize: M3Type.chip,
-                          fontWeight: FontWeight.w500,
-                          color: cs.primaryContainer,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: cs.onPrimaryContainer.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    _me.role,
-                    style: TextStyle(
-                      fontSize: M3Type.chip,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    // Hermes bundle hero: the same 135° gradient in BOTH brightnesses with
+    // white-on-glass copy (identical treatment to the teacher/parent heroes).
+    // Falls back to the container pair when no HermesExt is mounted (widget
+    // tests / previews).
+    return HermesHero(
+      name: _me.fullName,
+      initials: _me.initials,
+      subtitle: '${_me.designation} \u00b7 ${_me.employeeId}',
+      tag: _me.schoolName,
+      chips: [
+        _RolePill(greet),
+        _RolePill(_me.role),
+      ],
     );
   }
 
   Widget _quickRow(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final q = (String route, IconData icon, String title, String sub) =>
-        M3Pressable(
-          pressedScale: 0.97,
-          radius: 14,
-          child: Material(
-            color: cs.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: cs.outlineVariant),
-            ),
-            child: InkWell(
-              onTap: () => onOpen(route),
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: M3Vibrant.container(cs, 0),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(icon,
-                          size: 22, color: M3Vibrant.onContainer(cs, 0)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          Text(
-                            sub,
-                            style: TextStyle(
-                              fontSize: M3Type.small,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-
     // Exactly the prototype's quick-action set, role-gated, capped at 4.
     final qa = <(String, IconData, String, String)>[
       ('gallery', Icons.storefront_outlined, 'Product Gallery', 'Browse & suggest'),
@@ -365,23 +216,43 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
     qa.add(('staffid', Icons.badge_outlined, 'Staff ID', 'Digital identity'));
     final shown = qa.take(4).toList();
 
+    // Prototype `.quick-card` (column, 44px tonal chip) with the Hermes motion
+    // layer: chip wiggle on press + spring press + entrance stagger.
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(child: q(shown[0].$1, shown[0].$2, shown[0].$3, shown[0].$4)),
-            const SizedBox(width: 10),
-            Expanded(child: q(shown[1].$1, shown[1].$2, shown[1].$3, shown[1].$4)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(child: q(shown[2].$1, shown[2].$2, shown[2].$3, shown[2].$4)),
-            const SizedBox(width: 10),
-            Expanded(child: q(shown[3].$1, shown[3].$2, shown[3].$3, shown[3].$4)),
-          ],
-        ),
+        for (var row = 0; row < 2; row++)
+          Padding(
+            padding: EdgeInsets.only(top: row == 0 ? 0 : 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: PrEntrance(
+                    index: 2 + row * 2,
+                    child: HermesQuickCard(
+                      icon: shown[row * 2].$2,
+                      title: shown[row * 2].$3,
+                      sub: shown[row * 2].$4,
+                      i: row * 2,
+                      onTap: () => onOpen(shown[row * 2].$1),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PrEntrance(
+                    index: 3 + row * 2,
+                    child: HermesQuickCard(
+                      icon: shown[row * 2 + 1].$2,
+                      title: shown[row * 2 + 1].$3,
+                      sub: shown[row * 2 + 1].$4,
+                      i: row * 2 + 1,
+                      onTap: () => onOpen(shown[row * 2 + 1].$1),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -493,6 +364,28 @@ IconData _iconForType(String t) => switch (t) {
 /// GET /school/profile (school name). Counts the endpoint does not serve (e.g.
 /// a department label) render the honest em-dash '—'.
 /// ─────────────────────────────────────────────────────────────────────────────
+/// White-on-glass role pill inside the Hermes hero (works on the saturated
+/// gradient in both brightnesses; the default tertiaryContainer pill would read
+/// as a different brand).
+class _RolePill extends StatelessWidget {
+  const _RolePill(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(text,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            )),
+      );
+}
+
 class StaffDataHomeScreen extends StatefulWidget {
   const StaffDataHomeScreen({super.key, required this.api, required this.onOpen});
   final Api api;
@@ -1998,6 +1891,22 @@ class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
     }
   }
 
+  Future<void> _markAll() async {
+    try {
+      final n = await widget.api.notificationsMarkAllRead();
+      if (!mounted) return;
+      setState(() {
+        _readIds.addAll(_notifs.map((e) => '${e['id']}'));
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('All notifications marked read ($n updated)')));
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark all read',
+          'POST /notifications/mark-all-read failed: ${cleanErr(e)}. Nothing was marked.');
+    }
+  }
+
   String _when(Map<String, dynamic> n) {
     final raw = n['created_at'];
     if (raw is! String || raw.isEmpty) return kStaffEmpty;
@@ -2034,11 +1943,7 @@ class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
         SectionHead('Notifications',
             trailing: unread > 0
                 ? PrActionChip('Mark all read ($unread)',
-                    icon: Icons.task_alt_outlined,
-                    onTap: () => widget.onBlocked('Mark all read',
-                        'No mark-all notifications endpoint exists; each '
-                        'notification is marked read individually via '
-                        'POST /notifications/:id/read.'))
+                    icon: Icons.task_alt_outlined, onTap: _markAll)
                 : StatusChip('All read', dot: true)),
         Text('Task assignments, corrections, transport alerts, announcements. '
             'Live from GET /notifications.',
@@ -2136,7 +2041,6 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     if (_me.loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -2149,72 +2053,11 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            gradient: M3Vibrant.heroGradient(cs),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: M3Shadow.card(cs.shadow),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: cs.onPrimaryContainer,
-                ),
-                child: Text(_me.initials,
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        color: cs.primaryContainer)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_me.fullName,
-                        style: TextStyle(
-                            fontSize: M3Type.heroName,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onPrimaryContainer)),
-                    Text('${_me.designation} \u00b7 ${_me.department}',
-                        style: TextStyle(
-                            fontSize: M3Type.heroSub,
-                            color: cs.onPrimaryContainer.withOpacity(0.85))),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: cs.onPrimaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.verified_user,
-                              size: 15, color: cs.primaryContainer),
-                          const SizedBox(width: 5),
-                          Text(_me.schoolName,
-                              style: TextStyle(
-                                  fontSize: M3Type.chip,
-                                  fontWeight: FontWeight.w500,
-                                  color: cs.primaryContainer)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        HermesHero(
+          name: _me.fullName,
+          initials: _me.initials,
+          subtitle: '${_me.designation} \u00b7 ${_me.department}',
+          tag: _me.schoolName,
         ),
         const SizedBox(height: 14),
         Wrap(

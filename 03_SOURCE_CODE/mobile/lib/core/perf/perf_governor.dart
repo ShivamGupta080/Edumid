@@ -83,9 +83,12 @@ class PerfGovernor extends ChangeNotifier {
     return score;
   }
 
-  /// Live frame-time probe. Only ever DEMOTES (full -> low -> ultra). Skipped in debug builds.
+  /// Live frame-time probe. Only ever DEMOTES, and only to Low — Ultra is an
+  /// explicit user choice (Settings), never inferred. Skipped in debug builds
+  /// and on web: browser jank (background tabs, devtools, busy machine) is not
+  /// a low-end device, and demoting on it silently killed every animation.
   void _scheduleProbe() {
-    if (kDebugMode) return;
+    if (kDebugMode || kIsWeb) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(seconds: 1), _probe); // skip first-frame shader warm-up
     });
@@ -98,15 +101,15 @@ class PerfGovernor extends ChangeNotifier {
     cb = (timings) {
       frames.addAll(timings);
       final ms = DateTime.now().difference(start).inMilliseconds;
-      if (ms < 2500) return;
-      if (frames.length < 20 && ms < 8000) return; // idle screen: keep waiting for real frames
+      if (ms < 5000) return;
+      if (frames.length < 30 && ms < 9000) return; // idle screen: keep waiting for real frames
       SchedulerBinding.instance.removeTimingsCallback(cb);
       if (frames.isEmpty) return;
       final slow = frames.where((f) => f.totalSpan.inMilliseconds > 34).length / frames.length;
       final avg = frames.fold<int>(0, (s, f) => s + f.totalSpan.inMicroseconds) / frames.length / 1000;
-      if (slow > .6 || avg > 40) {
-        _demote(PerfTier.ultra);
-      } else if (slow > .35 || avg > 24) {
+      // Sustained, heavy jank only. Low keeps icon loops + haptics alive, so a
+      // demotion here is still a visibly animated app.
+      if (slow > .85 && avg > 55) {
         _demote(PerfTier.low);
       }
     };

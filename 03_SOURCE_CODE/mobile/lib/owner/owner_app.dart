@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import '../bulk_upload/bulk_upload_screen.dart';
@@ -349,7 +350,7 @@ class _OwnerAppState extends State<OwnerApp> {
         screenId: _route,
         screenNumber: _screenNumber <= 0 ? '' : 'OW$_screenNumber',
         title: t.$1,
-        body: _body(),
+        body: ScrollProgressLine(child: _body()),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

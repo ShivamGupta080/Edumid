@@ -653,8 +653,8 @@ class StaffGalleryScreen extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color((p['grad'] as List)[0]),
-                Color((p['grad'] as List)[1]),
+                SData.productGrad(p)[0],
+                SData.productGrad(p)[1],
               ],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -834,8 +834,8 @@ class StaffProductsScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 gradient: LinearGradient(colors: [
-                  Color((p['grad'] as List)[0]),
-                  Color((p['grad'] as List)[1]),
+                  SData.productGrad(p)[0],
+                  SData.productGrad(p)[1],
                 ]),
               ),
               child: Text('${p['emoji']}', style: const TextStyle(fontSize: 26)),
@@ -887,8 +887,8 @@ class StaffProductsScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 gradient: LinearGradient(colors: [
-                  Color((p['grad'] as List)[0]),
-                  Color((p['grad'] as List)[1]),
+                  SData.productGrad(p)[0],
+                  SData.productGrad(p)[1],
                 ]),
               ),
               child: Text('${p['emoji']}', style: const TextStyle(fontSize: 26)),
@@ -961,8 +961,8 @@ class StaffProductScreen extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color((p['grad'] as List)[0]),
-                    Color((p['grad'] as List)[1]),
+                    SData.productGrad(p)[0],
+                    SData.productGrad(p)[1],
                   ],
                 ),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),

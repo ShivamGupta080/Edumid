@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../local_db.dart';
+import '../m3/m3_components.dart' as m3;
 import '../principal/principal_widgets.dart';
 import '../sync_service.dart';
 import 'vendor_data.dart';
@@ -609,16 +611,50 @@ class VendorHomeScreen extends StatefulWidget {
 
 class _VendorHomeScreenState extends State<VendorHomeScreen> {
   late Future<(Map<String, dynamic>?, String?)> _future;
+  // REAL aggregate counts (GET /vendor/overview) + user-scoped notifications.
+  late Future<(Map<String, dynamic>?, String?)> _ov;
+  late Future<List<Map<String, dynamic>>> _notes;
 
   @override
   void initState() {
     super.initState();
     _future = _vendorSection(widget.api.vendorProfile);
+    _ov = _vendorSection(widget.api.vendorOverview);
+    _notes = _loadNotes();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadNotes() async {
+    try {
+      final n = await widget.api.notifications();
+      return (n['notifications'] as List? ?? const [])
+          .map((e) {
+            final m = Map<String, dynamic>.from(e as Map);
+            final raw = m['created_at']?.toString() ?? '';
+            String when = '';
+            final d = DateTime.tryParse(raw);
+            if (d != null) {
+              when = '${d.day}/${d.month}/${d.year}';
+            }
+            return {
+              'title': m['title'] ?? '',
+              'body': m['body'] ?? m['message'] ?? '',
+              'time': when,
+              'cat': '',
+              'icon': m['type'] ?? 'info',
+              'unread': m['read_at'] == null,
+            };
+          })
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   void _reload() {
     setState(() {
       _future = _vendorSection(widget.api.vendorProfile);
+      _ov = _vendorSection(widget.api.vendorOverview);
+      _notes = _loadNotes();
     });
   }
 
@@ -655,34 +691,67 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
             final email = user['email']?.toString();
             final vendorName = vendor['name']?.toString();
             final vendorStatus = vendor['status']?.toString();
-            return IdHero(
+            return HermesHero(
               initials: _heroInitials(fullName),
               name: fullName ?? _dash,
-              sub: email ?? _dash,
+              subtitle: email ?? _dash,
+              tag: vendorName ?? _dash,
               chips: [
-                IconChipData(Icons.badge_outlined, vendorName ?? _dash),
-                IconChipData(
-                    Icons.verified_outlined, vendorStatus ?? _dash),
+                _HeroChip(icon: Icons.verified_outlined, label: vendorStatus ?? _dash),
               ],
             );
           },
         ),
-        const DemoBanner(
-            message: 'Demo data — vendor profile + project metadata not yet served'),
         const SizedBox(height: 14),
-        StatGrid(items: [
-          StatItem('${widget.schoolCount}', 'Assigned Schools', Icons.school_outlined,
-              onTap: () => widget.onNav('schools')),
-          StatItem('${VendorData.totalPending}', 'Pending Students',
-              Icons.person_outline,
-              onTap: () => widget.onNav('students')),
-          StatItem('${VendorData.completedProjects}', 'Completed Projects',
-              Icons.verified_outlined,
-              onTap: () => widget.onNav('social')),
-          StatItem('School signups', 'Approval queue',
-              Icons.how_to_reg_outlined,
-              onTap: () => widget.onNav('schoolsignups')),
-        ]),
+        FutureBuilder<(Map<String, dynamic>?, String?)>(
+          future: _ov,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const SizedBox(height: 0);
+            }
+            final d = snap.data?.$1;
+            final pending = d?['students'];
+            final projects = d?['projects'];
+            return PrEntrance(
+              index: 0,
+              child: m3.StatGrid(cards: [
+                PrStatCard(
+                    icon: Icons.school_outlined,
+                    value: '${widget.schoolCount}',
+                    label: 'Assigned Schools',
+                    tone: 0,
+                    onTap: () => widget.onNav('schools')),
+                PrStatCard(
+                    icon: Icons.person_outline,
+                    value: pending == null ? '—' : '$pending',
+                    label: 'Pending Students',
+                    tone: 1,
+                    onTap: () => widget.onNav('students')),
+                PrStatCard(
+                    icon: Icons.verified_outlined,
+                    value: projects == null ? '—' : '$projects',
+                    label: 'Completed Projects',
+                    tone: 2,
+                    onTap: () => widget.onNav('social')),
+                PrStatCard(
+                    icon: Icons.how_to_reg_outlined,
+                    value: 'Signups',
+                    label: 'Approval queue',
+                    tone: 3,
+                    onTap: () => widget.onNav('schoolsignups')),
+              ]),
+            );
+          },
+        ),
+        const SizedBox(height: 4),
+        HermesNote(
+          icon: Icons.info_outline,
+          tone: HermesNoteTone.info,
+          message: 'Today’s assignment below is the prototype seed — the '
+              'vendor-scoped per-school project metadata is served per client '
+              '(GET /clients/:id/project); no single "today" aggregate endpoint '
+              'exists for this role.',
+        ),
         SectionTitle('Today’s assignment',
             trailing: PrActionChip('My schools',
                 icon: Icons.school_outlined, onTap: () => widget.onNav('schools'))),
@@ -709,29 +778,60 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.5,
+          childAspectRatio: 1.1,
           children: [
-            _quick(context, Icons.school_outlined, 'My Schools',
-                '${widget.schoolCount} assigned', () => widget.onNav('schools')),
-            _quick(context, Icons.photo_camera_outlined, 'Start Collection',
-                '${today['name']}'.split(' ')[0], () => widget.onNav('students')),
-            _quick(context, Icons.person_outline, 'Pending Students',
-                '${VendorData.totalPending} left', () => widget.onNav('students')),
-            _quick(context, Icons.sync, 'Sync Data', 'Offline records',
-                () => widget.onNav('students')),
-            _quick(context, Icons.share_outlined, 'Recognition',
-                'Share achievements', () => widget.onNav('social')),
-            _quick(context, Icons.print_outlined, 'Print & Dispatch',
-                'ID-card print jobs', () => widget.onNav('printjobs')),
+            PrEntrance(
+                index: 2,
+                child: HermesQuickCard(icon: Icons.school_outlined, title: 'My Schools',
+                    sub: '${widget.schoolCount} assigned', i: 0,
+                    onTap: () => widget.onNav('schools'))),
+            PrEntrance(
+                index: 3,
+                child: HermesQuickCard(icon: Icons.photo_camera_outlined, title: 'Start Collection',
+                    sub: '${today['name']}'.split(' ')[0], i: 1,
+                    onTap: () => widget.onNav('students'))),
+            PrEntrance(
+                index: 4,
+                child: HermesQuickCard(icon: Icons.person_outline, title: 'Pending Students',
+                    sub: '${VendorData.totalPending} left', i: 2,
+                    onTap: () => widget.onNav('students'))),
+            PrEntrance(
+                index: 5,
+                child: HermesQuickCard(icon: Icons.sync, title: 'Sync Data',
+                    sub: 'Offline records', i: 0,
+                    onTap: () => widget.onNav('students'))),
+            PrEntrance(
+                index: 6,
+                child: HermesQuickCard(icon: Icons.share_outlined, title: 'Recognition',
+                    sub: 'Share achievements', i: 1,
+                    onTap: () => widget.onNav('social'))),
+            PrEntrance(
+                index: 7,
+                child: HermesQuickCard(icon: Icons.print_outlined, title: 'Print & Dispatch',
+                    sub: 'ID-card print jobs', i: 2,
+                    onTap: () => widget.onNav('printjobs'))),
           ],
         ),
         SectionTitle('Notifications',
             trailing: PrActionChip('View all',
                 icon: Icons.notifications_none, onTap: () => widget.onNav('notifications'))),
-        _vCard(context, child: Column(children: [
-          for (final n in VendorData.notifications.take(3))
-            _noteRow(context, n, onTap: () => widget.onNav('notifications')),
-        ])),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _notes,
+          builder: (context, snap) {
+            final list = snap.data ?? const <Map<String, dynamic>>[];
+            if (list.isEmpty) {
+              return _vCard(context, child: ListTile(
+                leading: const Icon(Icons.notifications_none_outlined, size: 18),
+                title: Text('No notifications yet',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              ));
+            }
+            return _vCard(context, child: Column(children: [
+              for (final n in list.take(3))
+                _noteRow(context, n, onTap: () => widget.onNav('notifications')),
+            ]));
+          },
+        ),
         const SizedBox(height: 12),
         _vCard(context, outlined: true, child: ListTile(
           leading: Icon(Icons.lock_outline, size: 18, color: cs.primary),
@@ -746,32 +846,33 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
       ],
     );
   }
+}
 
-  Widget _quick(BuildContext context, IconData icon, String title, String sub,
-      VoidCallback onTap) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(VendorTheme.rCard),
-      child: Container(
-        padding: const EdgeInsets.all(12),
+/// White-on-glass pill inside the vendor Hermes hero.
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: cs.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(VendorTheme.rCard),
+          color: const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(999),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 24, color: cs.primary),
-            const Spacer(),
-            Text(title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-            Text(sub, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            Icon(icon, size: 12, color: Colors.white),
+            const SizedBox(width: 5),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white)),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
 
 // ───────────────────────── PROFILE (V_screenProfile) ─────────────────────────
@@ -858,14 +959,13 @@ class _VendorProfileScreenState extends State<VendorProfileScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IdHero(
+                HermesHero(
                   initials: _initials(fullName),
                   name: fullName ?? _dash,
-                  sub: vendorName ?? _dash,
+                  subtitle: vendorName ?? _dash,
+                  tag: vendorCode ?? _dash,
                   chips: [
-                    IconChipData(Icons.badge_outlined, vendorCode ?? _dash),
-                    IconChipData(
-                        Icons.verified_outlined, vendorStatus ?? _dash),
+                    _HeroChip(icon: Icons.verified_outlined, label: vendorStatus ?? _dash),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -2268,10 +2368,10 @@ class VendorMoreScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const IdHero(
+        const HermesHero(
           initials: 'VS',
           name: VendorData.name,
-          sub: '${VendorData.role} · ${VendorData.feId} · ${VendorData.vendorCode}',
+          subtitle: '${VendorData.role} · ${VendorData.feId} · ${VendorData.vendorCode}',
         ),
         const SizedBox(height: 14),
         _vCard(context, child: Column(children: [
