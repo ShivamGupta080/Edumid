@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerPhase, SchedulerBinding;
 
 import '../api.dart';
+import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../student/pdf_download.dart' as dl;
 import 'parent_call_audio.dart';
 import 'parent_call_audio_io.dart'
@@ -194,9 +195,13 @@ class _ParentClipPlayerState extends State<ParentClipPlayer> {
   @override
   Widget build(BuildContext context) {
     final dark = widget.onDark;
-    final fg = dark ? Colors.white : const Color(0xFF161D1E);
-    final dim = dark ? const Color(0xB3FFFFFF) : const Color(0xFF5A6666);
-    final accent = dark ? const Color(0xFF7EE2A8) : const Color(0xFF00696E);
+    // Bundle tokens: the clip player sits on the notice sheet (normal surfaces)
+    // or inside the dark call surface (`onDark`). Brand hexes were removed —
+    // only white-on-dark stays, which is the semantic overlay colour.
+    final cs = Theme.of(context).colorScheme;
+    final fg = dark ? Colors.white : cs.onSurface;
+    final dim = dark ? const Color(0xB3FFFFFF) : cs.onSurfaceVariant;
+    final accent = dark ? HermesExt.mint : cs.primary;
     final total = _total;
     final pos = _player.position;
     final fraction = total > Duration.zero
@@ -221,7 +226,7 @@ class _ParentClipPlayerState extends State<ParentClipPlayer> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
-        color: dark ? const Color(0x1FFFFFFF) : const Color(0xFFE8F0F0),
+        color: dark ? const Color(0x1FFFFFFF) : cs.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -289,6 +294,7 @@ class _ParentClipPlayerState extends State<ParentClipPlayer> {
   }
 
   Widget _progressBar(double fraction, Color accent, bool dark) {
+    final cs = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -307,7 +313,7 @@ class _ParentClipPlayerState extends State<ParentClipPlayer> {
                 minHeight: 5,
                 backgroundColor: dark
                     ? const Color(0x33FFFFFF)
-                    : const Color(0xFFC4CFCF),
+                    : cs.outlineVariant,
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
               ),
             ),

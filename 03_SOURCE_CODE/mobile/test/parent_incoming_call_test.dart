@@ -389,14 +389,18 @@ void main() {
       expect(accept.style!.color!.value,
           ParentIncomingCallScreen.acceptColor.withOpacity(0.9).value);
 
-      // .call-mock gradient linear-gradient(160deg,#0d2b2e,#123c40).
+      // Call surface gradient: Hermes blue-violet stops (the screen's own
+      // constants) — was the prototype teal #0d2b2e/#123c40 before the
+      // 2026-12-21 theme pass.
       final deco = tester
           .widgetList<Container>(find.byType(Container))
           .map((c) => c.decoration)
           .whereType<BoxDecoration>()
           .firstWhere((d) => d.gradient is LinearGradient);
-      expect((deco.gradient as LinearGradient).colors,
-          [const Color(0xFF0D2B2E), const Color(0xFF123C40)]);
+      expect((deco.gradient as LinearGradient).colors, [
+        ParentIncomingCallScreen.gradientTop,
+        ParentIncomingCallScreen.gradientBottom,
+      ]);
 
       // The ring starts on mount.
       expect(ringer.starts, 1);

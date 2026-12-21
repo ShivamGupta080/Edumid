@@ -798,18 +798,34 @@ class PrPill extends StatelessWidget {
 }
 
 /// Compact action chip (`.chip assist`).
+///
+/// [container]/[onContainer] let a chip sit on a coloured surface (e.g. a hero
+/// gradient) without fighting the bundle's `tertiaryContainer` pink. Defaults
+/// are unchanged, so principal/vendor callers keep their exact look.
 class PrActionChip extends StatelessWidget {
-  const PrActionChip(this.text, {super.key, this.icon, this.onTap, this.filled = false});
+  const PrActionChip(
+    this.text, {
+    super.key,
+    this.icon,
+    this.onTap,
+    this.filled = false,
+    this.container,
+    this.onContainer,
+  });
   final String text;
   final IconData? icon;
   final VoidCallback? onTap;
   final bool filled;
+  final Color? container;
+  final Color? onContainer;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final bg = filled ? cs.primary : (container ?? cs.tertiaryContainer);
+    final fg = filled ? cs.onPrimary : (onContainer ?? cs.onTertiaryContainer);
     return Material(
-      color: filled ? cs.primary : cs.tertiaryContainer,
+      color: bg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
         onTap: onTap,
@@ -821,7 +837,7 @@ class PrActionChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: filled ? cs.onPrimary : cs.onTertiaryContainer),
+                Icon(icon, size: 16, color: fg),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -829,7 +845,7 @@ class PrActionChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: M3Type.chip,
                   fontWeight: FontWeight.w600,
-                  color: filled ? cs.onPrimary : cs.onTertiaryContainer,
+                  color: fg,
                 ),
               ),
             ],

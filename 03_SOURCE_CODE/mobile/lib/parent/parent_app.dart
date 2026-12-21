@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import '../push/notice_deeplink.dart';
@@ -566,7 +567,11 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
         screenId: _route,
         screenNumber: idx <= 0 ? '' : 'P$idx',
         title: t.$1,
-        body: banner == null ? _body() : Column(children: [banner, Expanded(child: _body())]),
+        body: ScrollProgressLine(
+          child: banner == null
+              ? _body()
+              : Column(children: [banner, Expanded(child: _body())]),
+        ),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,

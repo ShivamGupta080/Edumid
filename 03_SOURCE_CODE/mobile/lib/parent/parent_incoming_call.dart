@@ -11,6 +11,11 @@
 //               .cm-sub 12.5px opacity .7; .cm-chip 11px w600 radius 14;
 //               .cm-note 11.5px opacity .7; .cm-actions gap 34; .cm-btn column
 //               icon 22 + label 11px; .decline #ff8a80, .accept #7ee2a8
+//   HERMES (2026-12-21): the call SURFACE gradient moved from the prototype's
+//               teal stops to the bundle's blue-violet stops (#0B3A52 →
+//               #0D1427) so the screen is no longer a teal island; accept is
+//               the bundle mint (HermesExt.mint). Decline stays semantic red.
+//               Layout, timing (45 s), ripples and every action are unchanged.
 //   note    : :9382 "Full-screen in the Parent app — looks like a normal call,
 //             but it is the alert playing the clip."
 //
@@ -55,6 +60,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/theme/hermes_theme.dart' show HermesExt, hermesDark;
 import '../principal/voice_stub.dart'
     if (dart.library.js_interop) '../principal/voice_web.dart';
 import 'parent_call_audio.dart';
@@ -259,11 +265,19 @@ class ParentIncomingCallScreen extends StatefulWidget {
   /// Production keeps it true.
   static bool pulseAnimation = true;
 
-  /// The prototype's colours (`.cm-btn.decline` / `.cm-btn.accept`).
+  /// The prototype's colours (`.cm-btn.decline` / `.cm-btn.accept`) — kept as
+  /// SEMANTIC status colours. Accept is the bundle's mint accent.
   static const Color declineColor = Color(0xFFFF8A80);
-  static const Color acceptColor = Color(0xFF7EE2A8);
-  static const Color gradientTop = Color(0xFF0D2B2E);
-  static const Color gradientBottom = Color(0xFF123C40);
+  static const Color acceptColor = HermesExt.mint;
+
+  /// The call surface gradient: the Hermes palette's own blue-violet family
+  /// (dark primary-container → dark surface) so the call screen stops being a
+  /// teal island inside an otherwise Hermes app. A call screen is always a
+  /// dark surface, so both brightnesses use the DARK scheme's stops.
+  /// NOTE: `final`, not `const` — [hermesDark] is built by `copyWith`, so its
+  /// fields are not compile-time constants.
+  static final Color gradientTop = hermesDark.primaryContainer;
+  static final Color gradientBottom = hermesDark.surface;
 
   @override
   State<ParentIncomingCallScreen> createState() =>
@@ -415,11 +429,11 @@ class _ParentIncomingCallScreenState extends State<ParentIncomingCallScreen>
     return Material(
       color: ParentIncomingCallScreen.gradientTop,
       child: Container(
-        decoration: const BoxDecoration(
-          // .call-mock gradient: linear-gradient(160deg,#0d2b2e,#123c40).
+        decoration: BoxDecoration(
+          // Call surface gradient (Hermes stops — see [gradientTop]).
           gradient: LinearGradient(
-            begin: Alignment(0.34, -1),
-            end: Alignment(-0.34, 1),
+            begin: const Alignment(0.34, -1),
+            end: const Alignment(-0.34, 1),
             colors: [
               ParentIncomingCallScreen.gradientTop,
               ParentIncomingCallScreen.gradientBottom,
@@ -429,13 +443,14 @@ class _ParentIncomingCallScreenState extends State<ParentIncomingCallScreen>
         child: Stack(
           children: [
             // Soft blurred glows — the "dark gradient + blur" depth the owner
-            // asked for, without pulling in an image asset.
-            _glow(top: -80, left: -60, size: 300, color: const Color(0xFF1F6F72)),
+            // asked for, without pulling in an image asset. Hermes accents:
+            // cyan (primary) + violet (secondary) over the dark call surface.
+            _glow(top: -80, left: -60, size: 300, color: hermesDark.primary),
             _glow(
                 bottom: -100,
                 right: -70,
                 size: 320,
-                color: const Color(0xFF0E5A5E)),
+                color: hermesDark.secondary),
             SafeArea(
               child: Padding(
                 // .call-mock padding: 22px 16px.
@@ -566,7 +581,8 @@ class _ParentIncomingCallScreenState extends State<ParentIncomingCallScreen>
           shape: BoxShape.circle,
           color: Colors.white.withOpacity(0.12 * (1 - p)),
           border: Border.all(
-              color: const Color(0xFF7EE2A8).withOpacity(0.30 * (1 - p)),
+              color: ParentIncomingCallScreen.acceptColor
+                  .withOpacity(0.30 * (1 - p)),
               width: 2),
         ),
       ),
@@ -754,7 +770,9 @@ class _ParentIncomingCallScreenState extends State<ParentIncomingCallScreen>
             fill: _speaker
                 ? ParentIncomingCallScreen.acceptColor
                 : const Color(0x26FFFFFF),
-            iconColor: _speaker ? const Color(0xFF0D2B2E) : Colors.white,
+            iconColor: _speaker
+                ? ParentIncomingCallScreen.gradientBottom
+                : Colors.white,
             onTap: _toggleSpeaker,
           ),
         _actionButton(
@@ -775,7 +793,10 @@ class _ParentIncomingCallScreenState extends State<ParentIncomingCallScreen>
     required Color color,
     required VoidCallback? onTap,
     Color? fill,
-    Color iconColor = const Color(0xFF0D2B2E),
+    // Default = the call surface's bottom stop (hermesDark.surface). Spelled as
+    // its literal because a default argument must be a compile-time constant
+    // and `ColorScheme` fields are built by copyWith.
+    Color iconColor = const Color(0xFF070B16),
   }) =>
       InkWell(
         onTap: onTap,

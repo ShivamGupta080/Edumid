@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
+import '../core/theme/hermes_theme.dart' show HermesExt;
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
+import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import '../student/pdf_download.dart' as dl;
@@ -57,15 +62,35 @@ Widget parPhotoBox(BuildContext context, {double w = 64, double h = 72}) {
 }
 
 /// The prototype's `avatarSvg(parent.name)` — a circular initial avatar.
+/// On the Hermes hero it takes the hero's own gradient + white initials
+/// (prototype `.id-hero .avatar` inverts its container); off-hero
+/// (a plain surface) it keeps the container/on-container pair.
 Widget parAvatar(BuildContext context, String name, {double r = 26}) {
   final cs = Theme.of(context).colorScheme;
-  return CircleAvatar(
-    radius: r,
-    backgroundColor: cs.primaryContainer,
-    child: Text(
-        name.split(' ').map((e) => e.isEmpty ? '' : e[0]).take(2).join(),
-        style: TextStyle(
-            color: cs.onPrimaryContainer, fontWeight: FontWeight.w700)),
+  final ext = Theme.of(context).extension<HermesExt>();
+  final initials =
+      name.split(' ').map((e) => e.isEmpty ? '' : e[0]).take(2).join();
+  if (ext == null) {
+    return CircleAvatar(
+      radius: r,
+      backgroundColor: cs.primaryContainer,
+      child: Text(initials,
+          style:
+              TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w700)),
+    );
+  }
+  return Container(
+    width: r * 2,
+    height: r * 2,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withOpacity(.18),
+      border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+    ),
+    child: Text(initials,
+        style: const TextStyle(
+            color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
   );
 }
 
@@ -97,7 +122,9 @@ Widget parStatusSummary(BuildContext context, ParWard w, ParentActions act) {
         title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           PrPill(val, tone: tone),
-          const Icon(Icons.chevron_right, size: 20),
+          IconMotion(
+              kind: IconMotionKind.pop,
+              child: const Icon(Icons.chevron_right, size: 20)),
         ]),
         onTap: () => act.onNav(nav),
       );
@@ -254,6 +281,97 @@ Widget parNextSteps(BuildContext context, ParWard w, ParentActions act) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Quick action tile — prototype `qc()` / `.quick-card t1..t3`         */
+/* ------------------------------------------------------------------ */
+
+/// Prototype `qc(screen, icon, title, sub, i)`: a 44px icon chip over the
+/// title + sub, tinted by `i % 3` through the primary / secondary / tertiary
+/// container roles (`.quick-card.t1/.t2/.t3`), with PressScale press feedback
+/// and a one-shot wiggle on the icon (both gated by MotionProfile).
+class ParentQuickAction extends StatefulWidget {
+  const ParentQuickAction({
+    super.key,
+    required this.actions,
+    required this.nav,
+    required this.icon,
+    required this.label,
+    required this.sub,
+    required this.i,
+  });
+
+  final ParentActions actions;
+  final String nav;
+  final IconData icon;
+  final String label;
+  final String sub;
+  final int i;
+
+  @override
+  State<ParentQuickAction> createState() => _ParentQuickActionState();
+}
+
+class _ParentQuickActionState extends State<ParentQuickAction> {
+  int _token = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (bg, fg, chipBg, chipFg) = switch ((widget.i % 3) + 1) {
+      1 => (cs.primaryContainer, cs.onPrimaryContainer,
+          cs.onPrimaryContainer, cs.primaryContainer),
+      2 => (cs.secondaryContainer, cs.onSecondaryContainer,
+          cs.onSecondaryContainer, cs.secondaryContainer),
+      _ => (cs.tertiaryContainer, cs.onTertiaryContainer,
+          cs.onTertiaryContainer, cs.tertiaryContainer),
+    };
+    return PressScale(
+      onTap: () {
+        setState(() => _token++);
+        widget.actions.onNav(widget.nav);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconMotion(
+                kind: IconMotionKind.wiggle,
+                playToken: _token,
+                child: Icon(widget.icon, size: 22, color: chipFg),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w500, color: fg)),
+            Text(widget.sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12, color: fg.withOpacity(.86))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Screen: Home (child summary)                                        */
 /* ------------------------------------------------------------------ */
 
@@ -280,42 +398,22 @@ class ParentHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final w = wards[selected];
+    // Hermes hero: exact bundle 135° gradient when the extension is mounted
+    // (main.dart wires buildHermesTheme app-wide); prototype `.id-hero`.
+    final hero = theme.extension<HermesExt>();
+    // Bundle hero is always a saturated 135° gradient in BOTH brightnesses →
+    // white copy on top (same treatment as the student hero).
+    const onHero = Colors.white;
     // Real own-child bus row from GET /parent/transport (P1-5 safeguard 3).
     final busRow = live.transportFor(w.id);
-    Widget quick(String nav, IconData icon, String label, String sub) => Card(
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => actions.onNav(nav),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: theme.colorScheme.primary),
-                  const SizedBox(height: 6),
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 2),
-                  Text(sub,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall),
-                ],
-              ),
-            ),
-          ),
-        );
 
     return ListView(padding: const EdgeInsets.all(12), children: [
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [
-            theme.colorScheme.primaryContainer,
-            theme.colorScheme.secondaryContainer
-          ]),
-          borderRadius: BorderRadius.circular(20),
+          color: theme.colorScheme.primaryContainer,
+          gradient: hero?.linear,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(children: [
           parAvatar(context, live.fullName, r: 30),
@@ -323,15 +421,26 @@ class ParentHomeScreen extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Hi, ${live.firstName}',
-                  style: theme.textTheme.headlineSmall),
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(color: onHero)),
               // relation + school are NOT returned by any parent endpoint →
               // honest empty marker, never a prototype sample.
               Text('$kParEmpty · ${w.school}',
-                  style: theme.textTheme.bodyMedium),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: onHero.withOpacity(.85))),
               const SizedBox(height: 6),
               Wrap(spacing: 8, runSpacing: 6, children: [
-                PrActionChip(live.phone, icon: Icons.phone),
-                PrActionChip(w.session, icon: Icons.calendar_today),
+                // On the hero gradient: white-on-glass chips. The default
+                // tertiaryContainer pink reads as a different brand on the
+                // bundle's blue-violet hero.
+                PrActionChip(live.phone,
+                    icon: Icons.phone,
+                    container: const Color(0x33FFFFFF),
+                    onContainer: onHero),
+                PrActionChip(w.session,
+                    icon: Icons.calendar_today,
+                    container: const Color(0x33FFFFFF),
+                    onContainer: onHero),
               ]),
               const SizedBox(height: 8),
               PrPill('Verified Parent', tone: PillTone.ok),
@@ -368,18 +477,18 @@ class ParentHomeScreen extends StatelessWidget {
         crossAxisCount: 2,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.5,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.18,
         children: [
-          quick('idcard', Icons.badge_outlined, 'Student ID Card', 'Front & back · QR'),
-          quick('verify', Icons.verified_outlined, 'Proof Verification', 'Review & confirm'),
-          quick('bus', Icons.directions_bus_outlined, 'Live Bus Tracking', 'ETA & route'),
-          quick('correction', Icons.report_outlined, 'Correction Request', 'Report wrong data'),
-          quick('attendance', Icons.calendar_month, 'Ward Attendance', 'This term summary'),
-          quick('notices', Icons.campaign_outlined, 'Ward Notices', 'School alerts'),
-          quick('wards', Icons.group_outlined, 'My Wards', 'Select & switch'),
-          quick('social', Icons.share_outlined, 'Recognition', 'Share achievements'),
+          ParentQuickAction(actions: actions, nav: 'idcard', icon: Icons.badge_outlined, label: 'Student ID Card', sub: 'Front & back · QR', i: 0),
+          ParentQuickAction(actions: actions, nav: 'verify', icon: Icons.verified_outlined, label: 'Proof Verification', sub: 'Review & confirm', i: 1),
+          ParentQuickAction(actions: actions, nav: 'bus', icon: Icons.directions_bus_outlined, label: 'Live Bus Tracking', sub: 'ETA & route', i: 2),
+          ParentQuickAction(actions: actions, nav: 'correction', icon: Icons.report_outlined, label: 'Correction Request', sub: 'Report wrong data', i: 3),
+          ParentQuickAction(actions: actions, nav: 'attendance', icon: Icons.calendar_month, label: 'Ward Attendance', sub: 'This term summary', i: 4),
+          ParentQuickAction(actions: actions, nav: 'notices', icon: Icons.campaign_outlined, label: 'Ward Notices', sub: 'School alerts', i: 5),
+          ParentQuickAction(actions: actions, nav: 'wards', icon: Icons.group_outlined, label: 'My Wards', sub: 'Select & switch', i: 6),
+          ParentQuickAction(actions: actions, nav: 'social', icon: Icons.share_outlined, label: 'Recognition', sub: 'Share achievements', i: 7),
         ],
       ),
       Padding(
@@ -394,7 +503,10 @@ class ParentHomeScreen extends StatelessWidget {
       ),
       Card(
         child: ListTile(
-          leading: parPhotoBox(context, w: 48, h: 56),
+          leading: IconMotion(
+            kind: motionForKey('proof'),
+            child: parPhotoBox(context, w: 48, h: 56),
+          ),
           title: Text(w.name, style: theme.textTheme.titleMedium),
           subtitle: Text('${w.school}\n${w.admission} · Roll ${w.roll}'),
           isThreeLine: true,
@@ -418,7 +530,9 @@ class ParentHomeScreen extends StatelessWidget {
       // driver/trip). Shown honestly empty when the ward has no assignment.
       Card(
         child: ListTile(
-          leading: Icon(Icons.route, color: theme.colorScheme.primary),
+          leading: IconMotion(
+              kind: motionForKey('deliver'),
+              child: Icon(Icons.route, color: theme.colorScheme.primary)),
           title: Text(busRow != null
               ? '${parTxt(busRow['route'])} · ${parTxt(busRow['vehicle'])}'
               : 'No bus assignment'),
@@ -467,7 +581,9 @@ class ParentHomeScreen extends StatelessWidget {
             : Column(children: [
                 for (final n in live.notifs.take(3))
                   ListTile(
-                    leading: const Icon(Icons.notifications),
+                    leading: IconMotion(
+                        kind: motionForKey('notices'),
+                        child: const Icon(Icons.notifications)),
                     title: Text('${n['title'] ?? n['event_key'] ?? ''}'),
                     subtitle: Text('${n['body'] ?? ''}'),
                   ),
@@ -1509,7 +1625,7 @@ class ParentAttendanceScreen extends StatelessWidget {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Text('Total working days: ${cur.working}',
                     style: theme.textTheme.bodyMedium),
-                Text('${cur.percent}%',
+                CountUpText('${cur.percent}%',
                     style: theme.textTheme.titleMedium
                         ?.copyWith(color: cs.primary)),
               ]),
@@ -1547,7 +1663,8 @@ class ParentAttendanceScreen extends StatelessWidget {
 
   Widget _cell(ThemeData theme, String v, String k, Color c) => Column(
         children: [
-          Text(v, style: theme.textTheme.headlineSmall?.copyWith(color: c)),
+          CountUpText(v,
+              style: theme.textTheme.headlineSmall?.copyWith(color: c)),
           Text(k, style: theme.textTheme.bodySmall),
         ],
       );
@@ -2110,8 +2227,12 @@ class _ParentMoreScreenState extends State<ParentMoreScreen> {
     final api = widget.api;
     final ward = widget.ward;
     final onSignOut = widget.onSignOut;
+    final onHero = Colors.white;
+    final hero = theme.extension<HermesExt>();
     Widget nav(IconData icon, String title, String sub, String navId) => ListTile(
-          leading: Icon(icon, color: theme.colorScheme.primary),
+          leading: IconMotion(
+              kind: motionForKey(navId),
+              child: Icon(icon, color: theme.colorScheme.primary)),
           title: Text(title),
           subtitle: Text(sub),
           trailing: const Icon(Icons.chevron_right),
@@ -2124,24 +2245,32 @@ class _ParentMoreScreenState extends State<ParentMoreScreen> {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [
-                theme.colorScheme.primaryContainer,
-                theme.colorScheme.secondaryContainer
-              ]),
-              borderRadius: BorderRadius.circular(20),
+              color: theme.colorScheme.primaryContainer,
+              gradient: hero?.linear,
+              borderRadius: BorderRadius.circular(24),
             ),
             child: Row(children: [
-              parAvatar(context, live.fullName, r: 28),
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: onHero.withOpacity(.18),
+                child: Text(
+                    live.fullName.split(' ').map((e) => e.isEmpty ? '' : e[0]).take(2).join(),
+                    style: TextStyle(
+                        color: onHero, fontWeight: FontWeight.w700)),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(live.fullName, style: theme.textTheme.titleLarge),
+                      Text(live.fullName,
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(color: onHero)),
                       // relation is not returned by any parent endpoint →
                       // honest empty marker.
                       Text('$kParEmpty · ${ward.school}',
-                          style: theme.textTheme.bodyMedium),
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(color: onHero.withOpacity(.85))),
                       const SizedBox(height: 6),
                       PrPill('Verified Parent', tone: PillTone.ok),
                     ]),
@@ -2210,6 +2339,9 @@ class _ParentMoreScreenState extends State<ParentMoreScreen> {
               onChanged: (v) => AppThemeStore.setDark(v),
             ),
           ),
+          // Auto / Full / Low / Ultra motion tier (same control as student +
+          // driver). Hidden by itself when no PerfScope is mounted.
+          const PerfSettingTile(),
           SwitchListTile(
             title: const Text('Biometric unlock'),
             subtitle: const Text('Face or fingerprint on this device'),
