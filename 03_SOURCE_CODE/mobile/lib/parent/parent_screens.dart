@@ -944,8 +944,9 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
   @override
   void initState() {
     super.initState();
-    // Load the ward's card-payload exactly once; until the backend route
-    // answers 200 the card renders the honest `—` values (C28).
+    // Load the ward's card-payload exactly once. The route is live
+    // (`parent.controller.ts:34`); when it answers with a field missing — or
+    // 404s for a non-ward id — the card renders the honest `—` values (C28).
     live.ensureWardCard(ward.id);
   }
 
@@ -958,16 +959,16 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
   void _blockCard(String what) {
     actions.onBlocked(
         what,
-        'No real signed verification token is available for a parent ward yet. '
-            'The token is minted server-side by the card-payload route '
-            '(GET /parent/wards/${ward.id}/card-payload) — until it is live, '
-            'nothing was downloaded or shared.');
+        'No signed verification token was returned for this ward. The route '
+            '(GET /parent/wards/${ward.id}/card-payload) is live but does not '
+            'mint a qrToken/verifyUrl yet, so nothing was downloaded or '
+            'shared — the card and the PDF above stay real.');
   }
 
   /// GET /api/student/id-card/pdf?student_id=<ward> — the ward's watermarked
   /// digital copy. A live (phone-matched) ward id downloads the real PDF; a
-  /// demo/preview ward id gets the honest 404 (never a fake success). QR stays
-  /// blocked (no real signed token until the card-payload route is live).
+  /// demo/preview ward id gets the honest 404 (never a fake success). QR/Copy
+  /// stay hidden until the payload carries a real signed token.
   Future<void> _downloadWardPdf(BuildContext context) async {
     final api = widget.api;
     if (api == null) {
@@ -1019,7 +1020,7 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
         const SnackBar(content: Text('Verification link copied')));
   }
 
-  // ── card-payload values (honest `—` until the route is live) ──────────
+  // ── card-payload values (honest `—` for any field the payload omits) ───
   bool get _payloadLive =>
       live.cardPayloadResolved(ward.id) && live.cardPayloadFor(ward.id) != null;
 
@@ -1032,8 +1033,16 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
 
   String? get _photoUrl => live.cardPhotoUrl(ward.id);
 
-  /// No real signed token until the card-payload route is live (C28).
-  String get _token => kParEmpty;
+  /// The payload's signed token/verify URL when the backend returns one
+  /// (`qrToken` / `verifyUrl` / `token`); honest `—` while it does not.
+  String get _token {
+    final p = live.cardPayloadFor(ward.id);
+    if (p == null) return kParEmpty;
+    final raw = p['qrToken'] ?? p['verifyUrl'] ?? p['token'];
+    if (raw == null) return kParEmpty;
+    final s = '$raw'.trim();
+    return s.isEmpty ? kParEmpty : s;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1182,7 +1191,7 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
   }
 
   /// The prototype's `idCardBlock()` — the design card (front/back) fed by the
-  /// ward's real card-payload. Until the route is live every field renders the
+  /// ward's real card-payload. Any field the payload omits renders the
   /// honest `—`; a missing photo renders the honest "PHOTO MISSING" marker.
   Widget _idCardBlock(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

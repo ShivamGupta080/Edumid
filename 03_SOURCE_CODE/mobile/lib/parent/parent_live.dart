@@ -322,8 +322,9 @@ class ParLiveController extends ChangeNotifier {
   }
 
   /// Fetches the ward's ID-card payload (`GET /parent/wards/:id/card-payload`)
-  /// exactly once per ward. Until the backend route answers 200 the screen
-  /// degrades to the honest `—` card ([cardPayloadFor] null + [cardPayloadReasonFor]).
+  /// exactly once per ward. The route is live (`parent.controller.ts:34`); when
+  /// it returns no `data` (or fails for a non-ward id) the screen degrades to
+  /// the honest `—` card ([cardPayloadFor] null + [cardPayloadReasonFor]).
   /// Never throws; the reason string is the honest empty marker, never a fake
   /// field value.
   Future<void> ensureWardCard(String wardId) async {
@@ -341,11 +342,11 @@ class ParLiveController extends ChangeNotifier {
         _cardPayloads[wardId] = Map<String, dynamic>.from(data);
       } else {
         _cardPayloadReasons[wardId] =
-            'card-payload route not live yet (GET /parent/wards/$wardId/card-payload)';
+            'the card payload returned no data (GET /parent/wards/$wardId/card-payload)';
       }
-    } catch (_) {
+    } catch (e) {
       _cardPayloadReasons[wardId] =
-          'card-payload route not live yet (GET /parent/wards/$wardId/card-payload)';
+          'the card payload could not be loaded (GET /parent/wards/$wardId/card-payload): $e';
     } finally {
       _cardPayloadLoading.remove(wardId);
       notifyListeners();
