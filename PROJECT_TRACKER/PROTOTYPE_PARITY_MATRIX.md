@@ -899,18 +899,18 @@ Tests: `test/parent_wiring_test.dart` **21** (12 wiring + 6 round-2 parity: ward
 
 | Screen | Prototype | Flutter | Sheet |
 |---|---|---|---|
-| Home | `screenHome()` :3151 | `ParentHomeScreen` `parent_screens.dart:655` | `parent_parity_home_sbs.png` |
-| ID Card | `screenIdcard()` :3220 / `idCardBlock()` :2404 | `ParentIdCardScreen` :916 | `parent_parity_idcard_sbs.png` |
-| Verify | `screenVerify()` :3244 / `verifyChecklist()` :3931 | `ParentVerifyScreen` :1345 | `parent_parity_verify_sbs.png` |
-| More | `screenMore()` :3584 | `ParentMoreScreen` :2483 | `parent_parity_more_sbs.png` |
+| Home | `screenHome()` :3151 | `ParentHomeScreen` `parent_screens.dart:657` | `parent_parity_home_sbs.png` |
+| ID Card | `screenIdcard()` :3220 / `idCardBlock()` :2404 | `ParentIdCardScreen` :919 | `parent_parity_idcard_sbs.png` |
+| Verify | `screenVerify()` :3244 / `verifyChecklist()` :3931 | `ParentVerifyScreen` :1385 | `parent_parity_verify_sbs.png` |
+| More | `screenMore()` :3584 | `ParentMoreScreen` :3149 | `parent_parity_more_sbs.png` |
 | Notifications | `screenNotifications()` :3320 | `ParentNotificationsLiveScreen` `parent_live_screens.dart` | `parent_parity_notifications_sbs.png` |
-| Wards | `screenWards()` :3824 / `wardCard()` :3783 | `ParentWardsScreen` :2193 | `parent_parity_wards_sbs.png` |
-| Ward Dashboard | `screenWardDash()` :3842 / `trendCard()` :3973 | `ParentWardDashScreen` :2256 | `parent_parity_ward_dash_sbs.png` |
-| Bus | `screenBus()` :3343 | `ParentBusScreen` :1638 → `parent_bus_live.dart` | `parent_parity_bus_sbs.png` |
-| Correction | `screenCorrection()` :3395 | `ParentCorrectionScreen` :1673 | `parent_parity_correction_sbs.png` |
-| Attendance | `screenAttendance()` :3727 / `attRing()` :3698 | `ParentAttendanceScreen` :1885 | `parent_parity_attendance_sbs.png` |
-| Notices | `screenNotices()` :3760 | `ParentNoticesScreen` :1998 | `parent_parity_notices_sbs.png` |
-| Social | `screenSocial()` :3512 | `ParentSocialScreen` :2424 | `parent_parity_social_sbs.png` |
+| Wards | `screenWards()` :3824 / `wardCard()` :3783 | `ParentWardsScreen` :2544 | `parent_parity_wards_sbs.png` |
+| Ward Dashboard | `screenWardDash()` :3842 / `trendCard()` :3973 | `ParentWardDashScreen` :2806 | `parent_parity_ward_dash_sbs.png` |
+| Bus | `screenBus()` :3343 | `ParentBusScreen` :1769 → `parent_bus_live.dart` | `parent_parity_bus_sbs.png` |
+| Correction | `screenCorrection()` :3395 | `ParentCorrectionScreen` :1804 | `parent_parity_correction_sbs.png` |
+| Attendance | `screenAttendance()` :3727 / `attRing()` :3698 | `ParentAttendanceScreen` :2039 | `parent_parity_attendance_sbs.png` |
+| Notices | `screenNotices()` :3760 | `ParentNoticesScreen` :2335 | `parent_parity_notices_sbs.png` |
+| Social | `screenSocial()` :3512 | `ParentSocialScreen` :3040 | `parent_parity_social_sbs.png` |
 
 **Round 2b — the parallel backend fields arrived and are wired (not `—`).** `5c4dbd6` added the parent-ward status projection (`backend/src/modules/parent/ward-status.ts`): `GET /parent/profile` → `relation`, and `GET /parent/id-card-status` → per ward `relation`, `photoStatus`, `studentDataStatus`, `proofStatus`, `proofVersion`, `proofUpdatedAt`, `idCardStatus`. `parent_live.dart` `liveParWard()` now reads all of them (falling back to the proofs list, then the honest `—`), and the home + More heroes print the real `relation` instead of `— · school`. **LIVE :3100 probe** (`tool/probe_parent_status.py`, demo parent): `profile.relation=None` (ward record has no guardian slot → honest `—`), ward `Aarav Sharma` → `photoStatus:'Pending'`, `studentDataStatus:'Incomplete'`, `proofStatus:'Draft'`, `proofVersion:1`, `idCardStatus:'Photo Pending'` — so the ward card/hero pills show real values and only a genuinely absent field stays `—`.
 
