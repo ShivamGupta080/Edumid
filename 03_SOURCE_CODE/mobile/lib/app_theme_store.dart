@@ -12,20 +12,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// launch, which makes the toggle a real effect (the app re-themes) and not a
 /// dead switch.
 ///
-/// Default = DARK (owner ruling 2026-12-21): the approved Hermes prototype is a
-/// dark app (`#04060D` scaffold, neon primary), so a device that never touched
-/// the switch must render the dark token set, not the pastel light one. The
-/// Settings toggle still persists an explicit Light choice.
+/// Default = LIGHT (corrected 2026-12-21, measured): the updated prototypes the
+/// owner calls UI truth open with `<html data-theme="light">` —
+/// `parent_app_hermes.html:2` — so an untouched device must render the light
+/// token set. The Settings toggle still persists an explicit Dark choice.
 class AppThemeStore {
   AppThemeStore._();
 
   /// SharedPreferences key (device-local; never sent to the backend).
   static const key = 'edumid.theme.mode';
 
-  /// Live value the root [MaterialApp] listens to. Dark is the default (owner
-  /// ruling 2026-12-21): the prototype is a dark app.
+  /// Live value the root [MaterialApp] listens to. Light matches the prototypes.
   static final ValueNotifier<ThemeMode> mode =
-      ValueNotifier<ThemeMode>(ThemeMode.dark);
+      ValueNotifier<ThemeMode>(ThemeMode.light);
 
   static bool get isDark => mode.value == ThemeMode.dark;
 
