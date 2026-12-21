@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../app_theme_store.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
+import '../core/perf/motion_profile.dart';
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
@@ -62,11 +63,12 @@ Widget parPhotoBox(BuildContext context, {double w = 64, double h = 72}) {
   );
 }
 
-/// The prototype's `avatarSvg(parent.name)` — a circular initial avatar.
-/// On the Hermes hero it takes the hero's own gradient + white initials
-/// (prototype `.id-hero .avatar` inverts its container); off-hero
-/// (a plain surface) it keeps the container/on-container pair.
-Widget parAvatar(BuildContext context, String name, {double r = 26}) {
+/// The prototype's `avatarSvg(parent.name)` — a circular initial avatar,
+/// 72px on the hero (`.id-hero .avatar{width:72px;height:72px}` :409-412).
+/// Light theme: white fill + `#5B21D6` initials (:1776). Dark theme: the
+/// bundle gradient + `#04101c` initials (:1422). Off-hero (no HermesExt) it
+/// keeps the plain container/on-container pair.
+Widget parAvatar(BuildContext context, String name, {double r = 36}) {
   final cs = Theme.of(context).colorScheme;
   final ext = Theme.of(context).extension<HermesExt>();
   final initials =
@@ -80,49 +82,239 @@ Widget parAvatar(BuildContext context, String name, {double r = 26}) {
               TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w700)),
     );
   }
+  final light = cs.brightness == Brightness.light;
   return Container(
     width: r * 2,
     height: r * 2,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: Colors.white.withOpacity(.18),
-      border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+      color: light ? Colors.white : null,
+      gradient: light ? null : ext.linear,
+      boxShadow: [
+        BoxShadow(
+            color: light ? const Color(0x405B21D6) : const Color(0x804DE3FF),
+            blurRadius: 28),
+      ],
     ),
     child: Text(initials,
-        style: const TextStyle(
-            color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+        style: TextStyle(
+            color: light ? const Color(0xFF5B21D6) : const Color(0xFF04101C),
+            fontWeight: FontWeight.w700,
+            fontSize: r * .62)),
   );
 }
 
-/// The prototype's `wardChips()` — pick-a-child chips (client-side only).
+/// `.hero-meta .hm-chip` (`parent_app_hermes.html:724-725`): a
+/// `surfaceContainerHigh` pill with an `onSurfaceVariant` label; the phone value
+/// is bold `onSurface`. This replaces the low-contrast `0x33FFFFFF` glass chip
+/// the audit flagged (REPORT #4).
+Widget parHeroChip(BuildContext context, IconData icon, String text,
+    {bool bold = false}) {
+  final cs = Theme.of(context).colorScheme;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+        color: cs.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(999)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: cs.onSurfaceVariant),
+      const SizedBox(width: 5),
+      Text(text,
+          style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: bold ? cs.onSurface : cs.onSurfaceVariant)),
+    ]),
+  );
+}
+
+/// `.hero-tag` (`:416-420` + `:670`): `onPrimaryContainer` pill; in the light
+/// theme its label is white (`:1774`). The build's dark-purple pill was the
+/// audit's REPORT #17 diff.
+Widget parHeroTag(BuildContext context, String text) {
+  final cs = Theme.of(context).colorScheme;
+  final fg =
+      cs.brightness == Brightness.light ? Colors.white : cs.primaryContainer;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+        color: cs.onPrimaryContainer,
+        borderRadius: BorderRadius.circular(999)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.verified_outlined, size: 14, color: fg),
+      const SizedBox(width: 4),
+      Text(text,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w500, color: fg)),
+    ]),
+  );
+}
+
+/// The prototype's `wardChips()` (`parent_app_hermes.html:3776-3782`): a
+/// horizontally scrolling row of pills — avatar with initials, first name,
+/// status dot — active pill = `secondaryContainer` with a transparent border
+/// (`.ward-chip.active` :791).
 Widget parWardChips(BuildContext context, List<ParWard> wards, int selected,
     void Function(int) onSelect) {
-  return Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (var i = 0; i < wards.length; i++)
-        InputChip(
-          avatar: CircleAvatar(
-              child: Text(wards[i].firstName.isEmpty
-                  ? '?'
-                  : wards[i].firstName.substring(0, 1))),
-          label: Text(wards[i].firstName),
-          selected: i == selected,
-          onPressed: () => onSelect(i),
-        ),
-    ],
+  return SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        for (var i = 0; i < wards.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          _parWardChip(context, wards[i], i == selected, () => onSelect(i)),
+        ],
+      ],
+    ),
   );
 }
 
-/// The prototype's `statusSummary()` — 4 tappable ID-card status rows.
+Widget _parWardChip(
+    BuildContext context, ParWard w, bool active, VoidCallback onTap) {
+  final cs = Theme.of(context).colorScheme;
+  final initials = w.name
+      .split(' ')
+      .map((e) => e.isEmpty ? '' : e[0])
+      .take(2)
+      .join()
+      .toUpperCase();
+  // `.wdot` colour rule — prototype :3777.
+  final dot = w.proof.idStatus == 'Proof Ready'
+      ? cs.tertiary
+      : w.proof.photoStatus == 'Pending'
+          ? cs.error
+          : cs.primary;
+  final fg = active ? cs.onSecondaryContainer : cs.onSurfaceVariant;
+  return Material(
+    color: active ? cs.secondaryContainer : Colors.transparent,
+    shape: StadiumBorder(
+        side: BorderSide(
+            color: active ? Colors.transparent : cs.outlineVariant)),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: onTap,
+      child: Container(
+        // `.ward-chip` min-height 44px (:937) and 5/12 padding (:789).
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, color: cs.primaryContainer),
+            child: Text(initials,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onPrimaryContainer)),
+          ),
+          const SizedBox(width: 8),
+          Text(w.firstName,
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+          const SizedBox(width: 8),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: dot,
+              border: active
+                  ? Border.all(color: cs.onSecondaryContainer, width: 1.5)
+                  : null,
+            ),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// `.pill` with the prototype's semantic colours (light `:1829-1831`,
+/// dark `:685-687`). [PillTone.neutral] means "no data" — never a fake ok/warn.
+class ParStatusPill extends StatelessWidget {
+  const ParStatusPill(this.text, {super.key, this.tone = PillTone.neutral});
+
+  final String text;
+  final PillTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = cs.brightness == Brightness.dark;
+    final (bg, fg) = switch (tone) {
+      PillTone.ok => dark
+          ? (const Color(0x2E22C55E), const Color(0xFF86EFAC))
+          : (const Color(0xFFBDF3D8), const Color(0xFF04512D)),
+      PillTone.warn => dark
+          ? (const Color(0x2EF59E0B), const Color(0xFFFCD34D))
+          : (const Color(0xFFFFE0A3), const Color(0xFF6B3400)),
+      PillTone.err => dark
+          ? (const Color(0x2EEF4444), const Color(0xFFFCA5A5))
+          : (const Color(0xFFFFC7DD), const Color(0xFF8E0C3D)),
+      PillTone.neutral => (cs.surfaceContainerHigh, cs.onSurfaceVariant),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+          color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
+        ),
+        const SizedBox(width: 6),
+        Text(text,
+            style: TextStyle(
+                fontSize: 12.5, fontWeight: FontWeight.w700, color: fg)),
+      ]),
+    );
+  }
+}
+
+/// Prototype `pillCls()` (:3784) + the status values the endpoints return.
+PillTone parStatusTone(String value) {
+  if (value.isEmpty || value == kParEmpty) return PillTone.neutral;
+  const ok = [
+    'Captured',
+    'Complete',
+    'Approved',
+    'Delivered',
+    'Proof Ready',
+    'Verified',
+    'Paid',
+    'Present',
+  ];
+  const warn = [
+    'Ready for Review',
+    'Pending',
+    'Photo Pending',
+    'In Review',
+    'In Production',
+    'Processing',
+    'Not Started',
+  ];
+  if (ok.contains(value)) return PillTone.ok;
+  if (warn.contains(value)) return PillTone.warn;
+  // `.pill.bad` — PillTone.err carries the same red/pink container.
+  return PillTone.err;
+}
+
+/// The prototype's `statusSummary()` — 4 tappable ID-card status rows
+/// (`parent_app_hermes.html:3201-3216`). Pill colour comes from the value
+/// (`pillCls` :3784); a field the API does not return shows `—` in a neutral
+/// pill, never a fake ok/warn.
 Widget parStatusSummary(BuildContext context, ParWard w, ParentActions act) {
-  Widget row(String label, String val, PillTone tone, String nav) => ListTile(
+  Widget row(String label, String val, String nav) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
         title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          PrPill(val, tone: tone),
+          ParStatusPill(val, tone: parStatusTone(val)),
           IconMotion(
               kind: IconMotionKind.pop,
               child: const Icon(Icons.chevron_right, size: 20)),
@@ -148,59 +340,83 @@ Widget parStatusSummary(BuildContext context, ParWard w, ParentActions act) {
           ],
         ),
       ),
-      row('Photo Status', w.proof.photoStatus,
-          w.proof.photoStatus == 'Captured' ? PillTone.ok : PillTone.warn, 'verify'),
-      row('Student Data Status', w.proof.studentDataStatus,
-          w.proof.studentDataStatus == 'Complete' ? PillTone.ok : PillTone.warn,
-          'verify'),
-      row('Proof Status', w.proof.status,
-          w.proof.status == 'Approved' ? PillTone.ok : PillTone.warn, 'verify'),
-      row('ID Card Status', w.proof.idStatus,
-          w.proof.idStatus == 'Delivered' ? PillTone.ok : PillTone.warn, 'idcard'),
+      row('Photo Status', w.proof.photoStatus, 'verify'),
+      row('Student Data Status', w.proof.studentDataStatus, 'verify'),
+      row('Proof Status', w.proof.status, 'verify'),
+      row('ID Card Status', w.proof.idStatus, 'idcard'),
       ]),
     ),
   );
 }
 
-/// The prototype's `statusFlow()` — the 6-step ID-card workflow strip.
+/// The prototype's `statusFlow()` — the 6-step ID-card workflow strip
+/// (`parent_app_hermes.html:2418-2427`): "ID Card Status" + the current
+/// status pill, then dot steps (done = filled, current = ringed) joined by
+/// 2px lines (`.status-flow` :727-734).
 Widget parStatusFlow(BuildContext context, ParWard w) {
   final cs = Theme.of(context).colorScheme;
   final raw = parIdStatusFlow.indexWhere((x) => x.s == w.idStatus);
-  final curIdx = raw < 0 ? 0 : raw;
+  final curIdx = raw; // -1 when the API status is not in the flow
   return Padding(
     padding: const EdgeInsets.only(top: 14),
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Workflow', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (var i = 0; i < parIdStatusFlow.length; i++)
+    child: ParGlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('ID Card Status',
+                  style: Theme.of(context).textTheme.titleSmall),
+              ParStatusPill(w.idStatus,
+                  tone: w.idStatus == kParEmpty
+                      ? PillTone.neutral
+                      : PillTone.ok),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < parIdStatusFlow.length; i++) ...[
+                if (i > 0)
                   Expanded(
-                    child: Column(children: [
-                      Icon(
-                        i <= curIdx
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                        size: 20,
-                        color: i <= curIdx ? cs.primary : cs.outline,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        parIdStatusFlow[i].s,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ]),
+                    child: Container(
+                      height: 2,
+                      margin: const EdgeInsets.only(top: 6),
+                      color: cs.outlineVariant,
+                    ),
                   ),
+                Expanded(
+                  child: Column(children: [
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i < curIdx
+                            ? cs.primary
+                            : i == curIdx
+                                ? cs.primaryContainer
+                                : cs.outlineVariant,
+                        border: Border.all(
+                            color: i <= curIdx ? cs.primary : cs.outlineVariant,
+                            width: 2),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      parIdStatusFlow[i].s,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ]),
+                ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     ),
   );
@@ -237,9 +453,9 @@ Widget parNextSteps(BuildContext context, ParWard w, ParentActions act) {
     3 => 'View ID card',
     _ => 'Open Proof Verification',
   };
-  return Card(
-    margin: const EdgeInsets.only(top: 14),
-    child: Padding(
+  return Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: ParGlassCard(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,10 +506,11 @@ Widget parNextSteps(BuildContext context, ParWard w, ParentActions act) {
 /* Quick action tile — prototype `qc()` / `.quick-card t1..t3`         */
 /* ------------------------------------------------------------------ */
 
-/// Prototype `qc(screen, icon, title, sub, i)`: a 44px icon chip over the
-/// title + sub, tinted by `i % 3` through the primary / secondary / tertiary
-/// container roles (`.quick-card.t1/.t2/.t3`), with PressScale press feedback
-/// and a one-shot wiggle on the icon (both gated by MotionProfile).
+/// Prototype `qc(screen, icon, title, sub, i)`: a 44px icon tile over the
+/// title + sub. Dark keeps the tonal `t1/t2/t3` rotation (`:1103-1111`); the
+/// light set is the white holographic card with a glossy accent icon tile
+/// (`:1704-1706`, `:1722-1725`). PressScale + one-shot icon wiggle stay, both
+/// gated by MotionProfile.
 class ParentQuickAction extends StatefulWidget {
   const ParentQuickAction({
     super.key,
@@ -322,6 +539,13 @@ class _ParentQuickActionState extends State<ParentQuickAction> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final mp = MotionProfile.of(context);
+    final light = cs.brightness == Brightness.light;
+    // Dark set keeps the prototype's tonal rotation (`.quick-card.t1/.t2/.t3`,
+    // `:1103-1111`: primary/secondary/tertiary container, transparent border,
+    // 16px padding). The light set overrides EVERY tile to the white
+    // holographic card (`:1704-1706`, radius 24, padding 18 `:1856`) whose
+    // `.qc-ic` is a glossy accent gradient with an accent glow (`:1722-1725`).
     final (bg, fg, chipBg, chipFg) = switch ((widget.i % 3) + 1) {
       1 => (cs.primaryContainer, cs.onPrimaryContainer,
           cs.onPrimaryContainer, cs.primaryContainer),
@@ -330,48 +554,95 @@ class _ParentQuickActionState extends State<ParentQuickAction> {
       _ => (cs.tertiaryContainer, cs.onTertiaryContainer,
           cs.onTertiaryContainer, cs.tertiaryContainer),
     };
+    final iconTile = light
+        ? BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(cs.primary, Colors.white, .45)!,
+                cs.primary,
+                Color.lerp(cs.primary, Colors.black, .25)!,
+              ],
+              stops: const [0, .45, 1],
+            ),
+            boxShadow: mp.off
+                ? null
+                : [
+                    BoxShadow(
+                        color: cs.primary.withOpacity(.55),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10)),
+                  ],
+          )
+        : BoxDecoration(
+            color: chipBg,
+            borderRadius: BorderRadius.circular(12),
+          );
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: iconTile,
+          child: IconMotion(
+            kind: IconMotionKind.wiggle,
+            playToken: _token,
+            child: Icon(widget.icon,
+                size: 22, color: light ? Colors.white : chipFg),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // `.qc-title` (`:441`) shows the whole label; a plain 15px Text
+        // ellipsised "Correction Request" (REPORT #11) — scale down instead.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(widget.label,
+              maxLines: 1,
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: light ? cs.onSurface : fg)),
+        ),
+        Text(widget.sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 12,
+                color: light ? cs.onSurfaceVariant : fg.withOpacity(.86))),
+      ],
+    );
+
+    void onTap() {
+      setState(() => _token++);
+      widget.actions.onNav(widget.nav);
+    }
+
+    // Light: the prototype's white `.card` fill + conic HUD ring, 24px radius.
+    if (light) {
+      return ParGlassCard(
+        radius: 24,
+        padding: const EdgeInsets.all(18),
+        onTap: onTap,
+        child: content,
+      );
+    }
+    // Dark: tonal tile with the transparent border of `.quick-card.t1..t3`.
     return PressScale(
-      onTap: () {
-        setState(() => _token++);
-        widget.actions.onNav(widget.nav);
-      },
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: cs.outlineVariant),
+          border: Border.all(color: Colors.transparent),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: IconMotion(
-                kind: IconMotionKind.wiggle,
-                playToken: _token,
-                child: Icon(widget.icon, size: 22, color: chipFg),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w500, color: fg)),
-            Text(widget.sub,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12, color: fg.withOpacity(.86))),
-          ],
-        ),
+        child: content,
       ),
     );
   }
@@ -414,48 +685,48 @@ class ParentHomeScreen extends StatelessWidget {
     // actions → list rows, 45 ms apart. PrEntrance itself asks
     // MotionProfile.stagger, so Low/Ultra/OS-reduce render instantly.
     final blocks = <Widget Function()>[
-      // C3 — visible tier indicator ("Animations · Full"), tap → Settings.
-      () => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ParTierChip(onTap: () => actions.onNav('more')),
-            ),
-          ),
-      // A5/A6 — hero on the bundle's 135° gradient (radius 28) with glow and a
-      // glass avatar; never the pastel surfaceContainerHighest fallback.
+      // A5/A6 — hero on the bundle's 135° gradient (`.id-hero`: radius 24,
+      // padding 20×16 `:399-403`), the prototype's violet glow (`:1771`) and
+      // the holographic HUD ring (`:1419` dark / `:1845`+`:1910` light).
       () => ParHeroCard(
-            radius: 28,
             child: Row(children: [
-              parAvatar(context, live.fullName, r: 30),
-              const SizedBox(width: 14),
+              // 72px avatar (`:409-412`), white fill in the light theme (`:1776`).
+              parAvatar(context, live.fullName),
+              const SizedBox(width: 16), // `.id-hero{gap:16px}` `:400`
               Expanded(
                 child:
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // `html[data-theme="light"] .id-hero .hero-name`
+                  // (`:1775`) is 34px / w800 white with a text-shadow; the dark
+                  // set keeps the base 24px / w500 (`:407`).
                   Text('Hi, ${live.firstName}',
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(color: onHero)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                          color: onHero,
+                          fontSize: Theme.of(context).brightness ==
+                                  Brightness.light
+                              ? 34
+                              : 24,
+                          height: 1.1,
+                          fontWeight: Theme.of(context).brightness ==
+                                  Brightness.light
+                              ? FontWeight.w800
+                              : FontWeight.w500)),
                   // relation + school are NOT returned by any parent endpoint →
                   // honest empty marker, never a prototype sample.
                   Text('$kParEmpty · ${w.school}',
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: onHero.withOpacity(.85))),
                   const SizedBox(height: 6),
+                  // `.hero-meta .hm-chip` (`:724-725`) — surface-container-high
+                  // chips instead of the audit's low-contrast `0x33FFFFFF`.
                   Wrap(spacing: 8, runSpacing: 6, children: [
-                    // On the hero gradient: white-on-glass chips. The default
-                    // tertiaryContainer pink reads as a different brand on the
-                    // bundle's blue-violet hero.
-                    PrActionChip(live.phone,
-                        icon: Icons.phone,
-                        container: const Color(0x33FFFFFF),
-                        onContainer: onHero),
-                    PrActionChip(w.session,
-                        icon: Icons.calendar_today,
-                        container: const Color(0x33FFFFFF),
-                        onContainer: onHero),
+                    parHeroChip(context, Icons.phone, live.phone, bold: true),
+                    parHeroChip(context, Icons.calendar_today, w.session),
                   ]),
                   const SizedBox(height: 8),
-                  PrPill('Verified Parent', tone: PillTone.ok),
+                  parHeroTag(context, 'Verified Parent'),
                 ]),
               ),
             ]),
@@ -519,7 +790,9 @@ class ParentHomeScreen extends StatelessWidget {
               ],
             ),
           ),
-      () => Card(
+      // Prototype `.card` (glass fill + HUD ring, `:1836-1858`).
+      () => ParGlassCard(
+            padding: EdgeInsets.zero,
             child: ListTile(
               leading: IconMotion(
                 kind: motionForKey('proof'),
@@ -555,7 +828,8 @@ class ParentHomeScreen extends StatelessWidget {
       // driver/trip). Shown honestly empty when the ward has no assignment.
       () => Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Card(
+            child: ParGlassCard(
+              padding: EdgeInsets.zero,
               child: ListTile(
                 leading: IconMotion(
                     kind: motionForKey('deliver'),
@@ -602,7 +876,8 @@ class ParentHomeScreen extends StatelessWidget {
               ],
             ),
           ),
-      () => Card(
+      () => ParGlassCard(
+            padding: EdgeInsets.zero,
             child: live.notifs.isEmpty
                 ? const ListTile(
                     leading: Icon(Icons.notifications_none),

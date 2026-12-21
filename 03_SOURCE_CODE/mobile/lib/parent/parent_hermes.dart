@@ -14,6 +14,7 @@
 //   • parSuccessHaptic — double mediumImpact pulse on approve/confirm success
 //                    (§7.4); haptics run on every tier.
 //   • parCacheExtent — small cache extent on Low/Ultra lists (§7.7).
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -25,15 +26,110 @@ import '../core/theme/hermes_theme.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
 
+/* ------------------------------------------------------------------ */
+/* Holographic HUD ring — the prototype's conic-gradient border        */
+/* ------------------------------------------------------------------ */
+
+/// The prototype's `conic-gradient(from var(--hm-ang), …)` ring colours.
+///
+/// Dark set `parent_app_hermes.html:1419` (`.id-hero,.verify-hero`):
+/// `#4de3ff → #a78bfa → #ff6fd8 → #5effc4 → #4de3ff`.
+/// Light card set `:1845` + the v6 override `:1910`:
+/// `var(--ac) → #00C2FF → #F0268A → #FFB020 → var(--ac)`, and `--ac` is
+/// `#1F5BFF` for every `.card` (`:1709`) — our `cs.primary`.
+List<Color> parHudRingColors(ColorScheme cs) => cs.brightness == Brightness.dark
+    ? const [
+        Color(0xFF4DE3FF),
+        Color(0xFFA78BFA),
+        Color(0xFFFF6FD8),
+        Color(0xFF5EFFC4),
+        Color(0xFF4DE3FF),
+      ]
+    : [
+        cs.primary,
+        const Color(0xFF00C2FF),
+        const Color(0xFFF0268A),
+        const Color(0xFFFFB020),
+        cs.primary,
+      ];
+
+/// Paints the 2px conic ring exactly on the surface's rounded edge.
+class ParHudRingPainter extends CustomPainter {
+  const ParHudRingPainter({
+    required this.colors,
+    required this.radius,
+    this.width = 2,
+  });
+
+  final List<Color> colors;
+  final double radius;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(width / 2),
+      Radius.circular(math.max(0, radius - width / 2)),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      // CSS `conic-gradient(from 0deg, …)` starts at the top and turns
+      // clockwise; SweepGradient starts at +x, hence the -90° rotation.
+      ..shader = SweepGradient(
+        colors: colors,
+        transform: const GradientRotation(-math.pi / 2),
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(ParHudRingPainter old) =>
+      old.radius != radius || old.width != width || old.colors != colors;
+}
+
+/// Wraps a rounded surface with the HUD ring.
+///
+/// Ultra (`flatSurfaces`) keeps the plain `outlineVariant` hairline instead —
+/// the prototype switches every shadow/border animation off there
+/// (`parent_app_hermes.html:2104-2131`).
+class ParHudRing extends StatelessWidget {
+  const ParHudRing({
+    super.key,
+    required this.child,
+    this.radius = 24,
+    this.width = 2,
+  });
+
+  final Widget child;
+  final double radius;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MotionProfile.of(context).flatSurfaces) return child;
+    return CustomPaint(
+      foregroundPainter: ParHudRingPainter(
+        colors: parHudRingColors(Theme.of(context).colorScheme),
+        radius: radius,
+        width: width,
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Hermes hero surface (prototype `.id-hero`): the bundle's 135° brand
-/// gradient in BOTH brightnesses, radius 28, glow while motion is on and a
-/// 1px `glassBorder` hairline. Ultra gets the flat variant (no shadow).
+/// gradient in BOTH brightnesses, radius 24 / padding 20×16 (`:399-403`), the
+/// prototype's violet hero glow (`:1771` light, `:1420` dark) and the HUD ring.
+/// Ultra gets the flat variant (no glow, hairline border).
 class ParHeroCard extends StatelessWidget {
   const ParHeroCard({
     super.key,
     required this.child,
-    this.radius = 28,
-    this.padding = const EdgeInsets.all(16),
+    this.radius = 24,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
   });
 
   final Widget child;
@@ -52,28 +148,45 @@ class ParHeroCard extends StatelessWidget {
           colors: [cs.primary, cs.secondary, cs.tertiary],
           stops: const [0, .53, 1],
         );
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(radius),
-        // Ultra: no shadow at all, just the hairline border (§4).
-        boxShadow: mp.off ? null : (ext?.glow ?? const []),
-        border: Border.all(
-          color: mp.flatSurfaces
-              ? cs.outlineVariant
-              : (ext?.glassBorder ?? cs.outlineVariant),
+    // `.id-hero` glow — light `:1771` `0 22px 50px rgba(106,44,240,.5)`,
+    // dark `:1420` `0 0 50px rgba(77,227,255,.16)`. Ultra: none (§4).
+    final glow = mp.off
+        ? null
+        : <BoxShadow>[
+            if (cs.brightness == Brightness.dark)
+              const BoxShadow(color: Color(0x294DE3FF), blurRadius: 50)
+            else
+              const BoxShadow(
+                  color: Color(0x806A2CF0),
+                  blurRadius: 50,
+                  offset: Offset(0, 22)),
+            ...?ext?.glow,
+          ];
+    return ParHudRing(
+      radius: radius,
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: cs.primaryContainer,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: glow,
+          // Ultra: no ring, just the hairline border (§4).
+          border: mp.flatSurfaces ? Border.all(color: cs.outlineVariant) : null,
         ),
+        child: Padding(padding: padding, child: child),
       ),
-      child: Padding(padding: padding, child: child),
     );
   }
 }
 
-/// Glass card: `BackdropFilter` blur + `glassBorder` on Full, a solid
-/// `surfaceContainer` with no blur on Low/Ultra (handoff §4, §8.9).
+/// Glass card: the prototype's `.card` fill + HUD ring.
+///
+/// Light: `linear-gradient(180deg,#fff,#F6F9FF)` (`:1844`, v6 `:1909`) under
+/// the conic ring. Dark: the glass container (`BackdropFilter` blur on Full).
+/// Low keeps the glass without blur, Ultra paints a solid `surfaceContainer`
+/// with the plain hairline (no ring, no shadow — `:2104-2131`).
 class ParGlassCard extends StatelessWidget {
   const ParGlassCard({
     super.key,
@@ -94,14 +207,26 @@ class ParGlassCard extends StatelessWidget {
     final ext = Theme.of(context).extension<HermesExt>();
     final mp = MotionProfile.of(context);
     final r = BorderRadius.circular(radius);
+    // Light cards are the prototype's white→#F6F9FF sheet, not the tonal
+    // `surfaceContainer`; the dark set keeps the glass container.
+    final fill = (!mp.flatSurfaces && cs.brightness == Brightness.light)
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFFFF), Color(0xFFF6F9FF)],
+          )
+        : null;
 
     Widget surface = Container(
       padding: padding,
       decoration: BoxDecoration(
         // Blur is Full-only; everything else paints the solid container.
-        color: mp.blur ? (ext?.glass ?? cs.surfaceContainer) : cs.surfaceContainer,
+        color: fill != null
+            ? null
+            : (mp.blur ? (ext?.glass ?? cs.surfaceContainer) : cs.surfaceContainer),
+        gradient: fill,
         borderRadius: r,
-        border: Border.all(color: ext?.glassBorder ?? cs.outlineVariant),
+        border: mp.flatSurfaces ? Border.all(color: cs.outlineVariant) : null,
         boxShadow: mp.off ? null : (ext?.glow ?? const []),
       ),
       child: child,
@@ -115,6 +240,7 @@ class ParGlassCard extends StatelessWidget {
         ),
       );
     }
+    if (!mp.flatSurfaces) surface = ParHudRing(radius: radius, child: surface);
     if (onTap == null) return surface;
     return PressScale(onTap: onTap, child: surface);
   }

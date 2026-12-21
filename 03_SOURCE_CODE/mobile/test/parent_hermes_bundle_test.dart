@@ -37,8 +37,11 @@ bool _hasAuroraPainter(WidgetTester t) => t
     .any((p) => p.painter.runtimeType.toString().contains('Aurora'));
 
 void main() {
-  test('A0 — the default theme mode is DARK (the prototype is a dark app)', () {
-    expect(AppThemeStore.mode.value, ThemeMode.dark);
+  test('A0 — the default theme mode is LIGHT (prototype :2 data-theme=light)', () {
+    // Prototype truth: `parent_app_hermes.html:2` `<html data-theme="light">`
+    // and `:1651` `background:#EAF0FF`. The store default moved to light on
+    // 2026-12-21; the dark choice stays available through the Settings toggle.
+    expect(AppThemeStore.mode.value, ThemeMode.light);
   });
 
   testWidgets('A5 — the hero paints the HermesExt 135° gradient',

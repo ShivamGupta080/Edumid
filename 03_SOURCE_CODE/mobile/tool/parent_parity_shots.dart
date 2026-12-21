@@ -195,7 +195,11 @@ void main() {
       governor: gov,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildHermesTheme(Brightness.dark, PerfTier.full),
+        // Default theme is LIGHT (`app_theme_store.dart`), and the prototype
+        // truth is `<html data-theme="light">` (`parent_app_hermes.html:2`), so
+        // the shot must boot light — otherwise the parity sheet compares a dark
+        // build against a light prototype.
+        theme: buildHermesTheme(Brightness.light, PerfTier.full),
         home: ParentApp(api: _ShotApi()),
       ),
     ));

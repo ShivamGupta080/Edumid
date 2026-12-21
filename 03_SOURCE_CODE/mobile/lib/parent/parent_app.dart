@@ -591,7 +591,10 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
   Widget build(BuildContext context) {
     final t = _titleFor(_route);
     final idx = _screenNumber;
-    final banner = _pushBanner();
+    // Prototype home (`parent_app_hermes.html:3150-3176`) has no banner between
+    // the app bar and the hero — the call-alert state lives on the
+    // Notifications screen instead (REPORT #6).
+    final banner = _route == 'notifications' ? _pushBanner() : null;
     final shell = FocusTraversalGroup(
       // §7.6 keyboard focus on desktop: a deterministic Tab order plus the
       // primary-tinted focus overlay from buildHermesTheme.
