@@ -605,6 +605,134 @@ void main() {
     expect(find.text('Aarav Sharma'), findsNothing,
         reason: 'a fabricated ward must not appear');
   });
+
+  // ── Round 2 prototype parity (screens 2-12, 2026-12-21) ────────────────
+  // `parent_app_hermes.html`: wards `wardCard()` :3783-3801 + `PAR_searchBox()`
+  // :3803-3808, attendance `attRing()` :3698 + `.cal-grid` :3720-3750,
+  // verify `verifyChecklist()` :3931-3961, social `PAR_screenSocial()` :3505-3523,
+  // ward-dash `trendCard()` :3973-3980, notices `wardChips()` :3762.
+
+  testWidgets('WARDS renders the prototype ward card + working search '
+      '(wardCard :3783, PAR_searchBox :3803)', (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentWardsScreen(
+          wards: [for (final w in c.wards) liveParWard(c, w)],
+          selected: 0,
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          onSelectWard: (_) {},
+          live: c,
+        ));
+
+    expect(find.text('Search name, class or admission no.'), findsOneWidget,
+        reason: 'the prototype search box is part of the wards screen');
+    expect(find.text('Open dashboard'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsWidgets);
+
+    // The filter is real: a query that matches nothing shows the empty state
+    // and its "Clear search" action.
+    await tester.enterText(find.byType(TextField), 'zzz-no-match');
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.text('No wards match your search'), findsOneWidget);
+    expect(find.text('Clear search'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Aarav');
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.text('Open dashboard'), findsOneWidget,
+        reason: 'matching the ward name must bring the card back');
+  });
+
+  testWidgets('ATTENDANCE renders the prototype ring, week bars and month '
+      'calendar from the REAL records (attRing :3698, cal-grid :3720)',
+      (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentAttendanceScreen(
+          ward: wardOf(c),
+          wards: [for (final w in c.wards) liveParWard(c, w)],
+          selected: 0,
+          onSelectWard: (_) {},
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          live: c,
+        ));
+
+    expect(find.text('present'), findsOneWidget,
+        reason: 'the att-ring centre label');
+    expect(find.text('Total working days: 2'), findsOneWidget);
+    // `.cal-legend` — the five legend marks of the prototype (Present/Absent
+    // also label the as-cells, so both appear more than once).
+    expect(find.text('Weekend'), findsOneWidget);
+    expect(find.text('Present'), findsWidgets);
+    expect(find.text('Absent'), findsWidgets);
+    expect(find.text('Nov 2026'), findsWidgets,
+        reason: 'the calendar is derived from the two REAL November records');
+  });
+
+  testWidgets('VERIFY renders the prototype verification checklist with real '
+      'Verified/Review pills (verifyChecklist :3931)', (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentVerifyScreen(
+          ward: wardOf(c),
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          live: c,
+          api: api,
+        ));
+
+    expect(find.text('Verification checklist'), findsOneWidget);
+    expect(find.textContaining('of 8 verified'), findsOneWidget);
+    expect(find.text('Student name'), findsOneWidget);
+    expect(find.text('Review'), findsWidgets,
+        reason: 'fields the record does not return render Review, never a fake '
+            'Verified');
+  });
+
+  testWidgets('SOCIAL renders the prototype recognition header, KPIs and '
+      'share-consent switch (PAR_screenSocial :3505-3523)', (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentSocialScreen(
+          ward: wardOf(c),
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          live: c,
+        ));
+
+    expect(find.text('Recognition'), findsOneWidget);
+    expect(find.text('Shareable'), findsOneWidget);
+    expect(find.text('Shares'), findsOneWidget);
+    expect(find.text('Share consent'), findsOneWidget);
+    expect(find.text('No recognition cards'), findsOneWidget);
+  });
+
+  testWidgets('WARD DASH renders the prototype attendance-trend card '
+      '(trendCard :3973)', (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentWardDashScreen(
+          wards: [for (final w in c.wards) liveParWard(c, w)],
+          selected: 0,
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          onSelectWard: (_) {},
+          live: c,
+        ));
+
+    expect(find.text('Attendance trend'), findsOneWidget);
+    expect(find.text('Last 4 months'), findsOneWidget);
+  });
+
+  testWidgets('NOTICES carries the prototype ward chips when the parent has '
+      'wards (wardChips :3762)', (tester) async {
+    final api = _StubApi();
+    await pumpLive(tester, api, (c) => ParentNoticesScreen(
+          ward: wardOf(c),
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          live: c,
+          wards: [for (final w in c.wards) liveParWard(c, w)],
+          selected: 0,
+          onSelectWard: (_) {},
+        ));
+
+    expect(find.text('Ward Notices'), findsOneWidget);
+    // The chip carries the ward's first name (`.ward-chip`, :3776-3782).
+    expect(find.text('Aarav'), findsOneWidget);
+  });
 }
 
 /// Api whose attendance read returns no records — drives the honest empty.

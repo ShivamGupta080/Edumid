@@ -22,6 +22,8 @@ import 'package:edumid_app/api.dart';
 import 'package:edumid_app/core/perf/perf_governor.dart';
 import 'package:edumid_app/core/theme/hermes_theme.dart';
 import 'package:edumid_app/parent/parent_app.dart';
+import 'package:edumid_app/parent/parent_live_screens.dart';
+import 'package:edumid_app/parent/parent_screens.dart';
 
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
@@ -216,15 +218,28 @@ void main() {
         matchesGoldenFile('shots/parent_parity_${screen}_app.png'));
   }
 
-  /// Taps a widget by its text, scrolling the vertical list until it is on
-  /// screen (the dashboard is a long list, quick actions sit below the fold).
+  /// Taps a widget by its text, scrolling the VERTICAL list until it is really
+  /// on screen, then proves the tap landed.
+  ///
+  /// History: this used to `scrollUntilVisible(f, 220, scrollable: first)` and
+  /// tap with `warnIfMissed: false`. The first `Scrollable` on the home screen
+  /// is a horizontal one, so for the six quick actions below the fold the scroll
+  /// did nothing, the tap MISSED silently, and six sheets (bus, correction,
+  /// attendance, notices, wards, social) all captured the same scrolled home —
+  /// byte-identical PNGs. Hence: pick the vertical scrollable, `ensureVisible`,
+  /// and then assert the destination screen is actually on top.
   Future<void> tapText(WidgetTester tester, String text) async {
     final f = find.text(text);
+    final vertical = find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down);
     if (f.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(f, 220,
-          scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+      await tester.scrollUntilVisible(f, 200,
+          scrollable: vertical.first, maxScrolls: 80);
+    } else {
+      await tester.ensureVisible(f.first);
     }
-    await tester.tap(f.first, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(f.first, warnIfMissed: true);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 120));
     }
@@ -233,73 +248,87 @@ void main() {
 
   testWidgets('parity shot — home', (tester) async {
     await boot(tester);
+    expect(find.byType(ParentHomeScreen), findsOneWidget);
     await shot(tester, 'home');
   });
 
   testWidgets('parity shot — idcard', (tester) async {
     await boot(tester);
     await tapText(tester, 'ID Card');
+    expect(find.byType(ParentIdCardScreen), findsOneWidget,
+        reason: 'the shot must be the ID card, not the screen we came from');
     await shot(tester, 'idcard');
   });
 
   testWidgets('parity shot — verify', (tester) async {
     await boot(tester);
     await tapText(tester, 'Verify');
+    expect(find.byType(ParentVerifyScreen), findsOneWidget);
     await shot(tester, 'verify');
   });
 
   testWidgets('parity shot — more', (tester) async {
     await boot(tester);
     await tapText(tester, 'More');
+    expect(find.byType(ParentMoreScreen), findsOneWidget);
     await shot(tester, 'more');
   });
 
   testWidgets('parity shot — notifications', (tester) async {
     await boot(tester);
     await tapText(tester, 'See all');
+    expect(find.byType(ParentNotificationsLiveScreen), findsOneWidget);
     await shot(tester, 'notifications');
   });
 
   testWidgets('parity shot — wards', (tester) async {
     await boot(tester);
     await tapText(tester, 'My Wards');
+    expect(find.byType(ParentWardsScreen), findsOneWidget);
     await shot(tester, 'wards');
   });
 
   testWidgets('parity shot — ward-dash', (tester) async {
     await boot(tester);
     await tapText(tester, 'My Wards');
+    expect(find.byType(ParentWardsScreen), findsOneWidget);
     await tapText(tester, 'Aarav Sharma');
+    expect(find.byType(ParentWardDashScreen), findsOneWidget);
     await shot(tester, 'ward_dash');
   });
 
   testWidgets('parity shot — bus', (tester) async {
     await boot(tester);
     await tapText(tester, 'Live Bus Tracking');
+    expect(find.byType(ParentBusScreen), findsOneWidget);
     await shot(tester, 'bus');
   });
 
   testWidgets('parity shot — correction', (tester) async {
     await boot(tester);
     await tapText(tester, 'Correction Request');
+    expect(find.byType(ParentCorrectionScreen), findsOneWidget);
     await shot(tester, 'correction');
   });
 
   testWidgets('parity shot — attendance', (tester) async {
     await boot(tester);
     await tapText(tester, 'Ward Attendance');
+    expect(find.byType(ParentAttendanceScreen), findsOneWidget);
     await shot(tester, 'attendance');
   });
 
   testWidgets('parity shot — notices', (tester) async {
     await boot(tester);
     await tapText(tester, 'Ward Notices');
+    expect(find.byType(ParentNoticesScreen), findsOneWidget);
     await shot(tester, 'notices');
   });
 
   testWidgets('parity shot — social', (tester) async {
     await boot(tester);
     await tapText(tester, 'Recognition');
+    expect(find.byType(ParentSocialScreen), findsOneWidget);
     await shot(tester, 'social');
   });
 }

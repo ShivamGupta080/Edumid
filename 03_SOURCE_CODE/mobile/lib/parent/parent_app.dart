@@ -471,7 +471,10 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           actions: _actions,
           live: _live,
           api: widget.api,
-          outcomes: _callOutcomes),
+          outcomes: _callOutcomes,
+          wards: _wards,
+          selected: _wardIdx,
+          onSelectWard: _selectWard),
       'wards' => ParentWardsScreen(
           wards: _wards,
           selected: _wardIdx,

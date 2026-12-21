@@ -676,8 +676,8 @@ ParWard liveParWard(
     bus: bus,
     qrToken: kParEmpty,
     attMonths: attMonths,
-    attWeek: const [],
-    calendar: ParCalendar(kParEmpty, 0, const []),
+    attWeek: _weekFrom(att),
+    calendar: _calendarFrom(att),
     notices: wardNotices,
     timeline: const [],
     activity: const [],
@@ -724,5 +724,62 @@ List<ParTrend> _trendFrom(List<Map<String, dynamic>> att) {
   return [
     for (final m in months.take(6))
       ParTrend(m.m, m.percent),
+  ];
+}
+
+/// The ward's REAL per-day attendance marks for the newest month that has
+/// records → the prototype's month calendar (`.cal-grid`,
+/// `parent_app_hermes.html:3720-3725`). `dayTypes[day-1]` is the server's own
+/// `status` (present|absent|leave|late); a Saturday/Sunday the school did not
+/// mark renders `weekend` (`.cal-cell.weekend`). Never an invented mark: a day
+/// with no record stays blank, exactly like the prototype's missing cells.
+ParCalendar _calendarFrom(List<Map<String, dynamic>> att) {
+  DateTime? newest;
+  for (final a in att) {
+    final d = DateTime.tryParse('${a['date'] ?? ''}');
+    if (d == null) continue;
+    if (newest == null || d.isAfter(newest)) newest = d;
+  }
+  if (newest == null) return ParCalendar(kParEmpty, 0, const []);
+  final y = newest.year, m = newest.month;
+  final days = DateTime(y, m + 1, 0).day;
+  final types = List<String>.filled(days, '');
+  for (final a in att) {
+    final d = DateTime.tryParse('${a['date'] ?? ''}');
+    if (d == null || d.year != y || d.month != m) continue;
+    types[d.day - 1] = '${a['status'] ?? ''}'.toLowerCase();
+  }
+  for (var day = 1; day <= days; day++) {
+    if (types[day - 1].isNotEmpty) continue;
+    final wd = DateTime(y, m, day).weekday; // 1=Mon … 7=Sun
+    if (wd == DateTime.saturday || wd == DateTime.sunday) {
+      types[day - 1] = 'weekend';
+    }
+  }
+  // Prototype `cal.startWeekday` counts from Sunday (dow = S,M,T,W,T,F,S).
+  final startWeekday = DateTime(y, m, 1).weekday % 7;
+  return ParCalendar('${_months[m - 1]} $y', startWeekday, types);
+}
+
+/// The last 7 REAL attendance days (oldest → newest) → the prototype's week
+/// bars (`weekBars`, :3703-3710): 100% when the school marked present/late,
+/// 0% with `miss` when absent/leave. Empty when the ward has no records.
+List<ParAttWeek> _weekFrom(List<Map<String, dynamic>> att) {
+  final rows = <(DateTime, String)>[];
+  for (final a in att) {
+    final d = DateTime.tryParse('${a['date'] ?? ''}');
+    if (d == null) continue;
+    rows.add((d, '${a['status'] ?? ''}'.toLowerCase()));
+  }
+  rows.sort((x, y) => x.$1.compareTo(y.$1));
+  final last = rows.length > 7 ? rows.sublist(rows.length - 7) : rows;
+  const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return [
+    for (final r in last)
+      ParAttWeek(
+        dow[r.$1.weekday - 1],
+        r.$2 == 'present' || r.$2 == 'late' ? 100 : 0,
+        r.$2 == 'absent' || r.$2 == 'leave',
+      ),
   ];
 }

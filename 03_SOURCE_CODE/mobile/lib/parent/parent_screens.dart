@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
@@ -989,6 +991,33 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
     }
   }
 
+  /// "Share ID card" — the prototype's second card action (`:2414`). Shares the
+  /// ward's REAL card values through the platform share sheet; a failure is
+  /// surfaced, never a fake "shared" snackbar.
+  Future<void> _shareCard(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final text = [
+      ward.name,
+      ward.className,
+      if (ward.admission != kParEmpty) 'Adm ${ward.admission}',
+      if (ward.school != kParEmpty) ward.school,
+    ].join(' · ');
+    try {
+      await Share.share('$text — EdumID ID card');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Share failed: $e')));
+    }
+  }
+
+  /// Copy the signed verification link — rendered only when the card payload
+  /// carries a token, so the button always has a real effect.
+  Future<void> _copyLink(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: _token));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Verification link copied')));
+  }
+
   // ── card-payload values (honest `—` until the route is live) ──────────
   bool get _payloadLive =>
       live.cardPayloadResolved(ward.id) && live.cardPayloadFor(ward.id) != null;
@@ -1058,8 +1087,8 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: PrButton('Show verification QR',
-              icon: Icons.qr_code_2, onTap: () => _blockCard('Verification QR')),
+          child: PrButton('Share ID card',
+              icon: Icons.share, onTap: () => _shareCard(context)),
         ),
       ]),
       const SizedBox(height: 12),
@@ -1081,10 +1110,11 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
                 ],
               ),
             ),
-            TextButton(
-                onPressed: () =>
-                    _token.isEmpty ? _blockCard('Copy verification link') : null,
-                child: const Text('Copy')),
+            // No signed token is returned by GET /parent/wards/:id/card-payload
+            // yet, so the Copy action is hidden instead of opening a dead
+            // "no endpoint" dialog — the row still states the honest `—`.
+            if (_token != kParEmpty)
+              TextButton(onPressed: () => _copyLink(context), child: const Text('Copy')),
           ]),
         ),
       ),
@@ -1477,6 +1507,8 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
           'is not enabled here.',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
+      _checklist(theme),
+      const SizedBox(height: 12),
       // The ward's REAL confirmation state (GET /parent/wards/:id/verification).
       Card(
         child: Padding(
@@ -1615,6 +1647,95 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
         ),
       ),
     ]);
+  }
+
+  /// Prototype `verifyChecklist(w)` (`parent_app_hermes.html:3931-3961`): the
+  /// 8-row review checklist plus the 3-step indicator. A field the record does
+  /// not return renders the honest `—` with a "Review" pill — never a fake
+  /// "Verified" (the pill is driven by real record presence).
+  Widget _checklist(ThemeData theme) {
+    final cs = theme.colorScheme;
+    final fields = <(String, String, bool)>[
+      ('Student name', ward.name, ward.name != kParEmpty),
+      ('Admission number', ward.admission, ward.admission != kParEmpty),
+      ('Class / section', ward.className, ward.className != kParEmpty),
+      ('Roll number', ward.roll, ward.roll != kParEmpty),
+      ('Date of birth', ward.dob, ward.dob != kParEmpty),
+      ('Gender', ward.gender, ward.gender != kParEmpty),
+      ('Blood group', ward.blood, ward.blood != kParEmpty),
+      ('Student photo', ward.proof.photoStatus,
+          ward.proof.photoStatus == 'Captured' ||
+              ward.proof.photoStatus == 'Approved'),
+    ];
+    final okN = fields.where((f) => f.$3).length;
+    final allOk = okN == fields.length;
+    Widget stepChip(String label, Color fg, Color bg) => Container(
+          margin: const EdgeInsets.only(right: 6, bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+              color: bg, borderRadius: BorderRadius.circular(999)),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+        );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Verification checklist', style: theme.textTheme.titleSmall),
+              PrPill('$okN of ${fields.length} verified',
+                  tone: allOk ? PillTone.ok : PillTone.warn),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(children: [
+            stepChip('Details verified', cs.onPrimaryContainer,
+                cs.primaryContainer),
+            stepChip('Proof review ($okN/${fields.length})',
+                allOk ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+                allOk ? cs.primaryContainer : cs.surfaceContainerHigh),
+            stepChip('School sign-off', cs.onSurfaceVariant,
+                cs.surfaceContainerHigh),
+          ]),
+          for (final f in fields)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Icon(f.$3 ? Icons.check_circle : Icons.error_outline,
+                    size: 18,
+                    color: f.$3 ? cs.primary : cs.tertiary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(f.$1, style: theme.textTheme.bodyMedium),
+                        Text(f.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall),
+                      ]),
+                ),
+                PrPill(f.$3 ? 'Verified' : 'Review',
+                    tone: f.$3 ? PillTone.ok : PillTone.warn),
+              ]),
+            ),
+          Row(children: [
+            Icon(Icons.info_outline, size: 16, color: cs.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                  'Fields marked Review need your attention — use Request '
+                  'correction below.',
+                  style: theme.textTheme.bodySmall),
+            ),
+          ]),
+        ]),
+      ),
+    );
   }
 
   Widget _guard(BuildContext context, String role, String name, String initial,
@@ -1815,6 +1936,29 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
       const SizedBox(height: 14),
       PrButton('Submit correction request', icon: Icons.send,
           onTap: _busy ? null : _submit),
+      // Prototype `correction-help` (:3414) — the endorsement path, spelled out.
+      Center(
+        child: TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: const Text('How corrections are endorsed'),
+              content: const Text(
+                  '1. You submit the correction here (old value → new value).\n'
+                  '2. The class teacher reviews and endorses it.\n'
+                  '3. The Principal signs off.\n'
+                  '4. The student record is updated and the change appears in '
+                  'Previous requests with its status.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('Close')),
+              ],
+            ),
+          ),
+          child: const Text('How it works'),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text('Previous requests', style: theme.textTheme.titleMedium),
@@ -1882,7 +2026,7 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
 /* Screen: Ward Attendance (real GET /parent/attendance)               */
 /* ------------------------------------------------------------------ */
 
-class ParentAttendanceScreen extends StatelessWidget {
+class ParentAttendanceScreen extends StatefulWidget {
   const ParentAttendanceScreen(
       {super.key,
       required this.ward,
@@ -1899,10 +2043,192 @@ class ParentAttendanceScreen extends StatelessWidget {
   final ParLiveController live;
 
   @override
+  State<ParentAttendanceScreen> createState() => _ParentAttendanceScreenState();
+}
+
+class _ParentAttendanceScreenState extends State<ParentAttendanceScreen> {
+  /// `state.attMonth` — the month chip the parent picked (null = newest month).
+  String? _month;
+
+  ParWard get ward => widget.ward;
+
+  ParAttMonth? get _cur {
+    final months = ward.attMonths;
+    if (months.isEmpty) return null;
+    for (final m in months) {
+      if (m.m == _month) return m;
+    }
+    return months.last;
+  }
+
+  /// Prototype `attRing(pct)` (:3698-3702): a 92px ring with the percentage
+  /// and the word "present" in the middle.
+  Widget _attRing(ThemeData theme, int pct) {
+    final cs = theme.colorScheme;
+    return SizedBox(
+      width: 92,
+      height: 92,
+      child: Stack(alignment: Alignment.center, children: [
+        SizedBox(
+          width: 92,
+          height: 92,
+          child: CircularProgressIndicator(
+            value: (pct / 100).clamp(0, 1).toDouble(),
+            strokeWidth: 9,
+            strokeCap: StrokeCap.round,
+            backgroundColor: cs.surfaceContainerHighest,
+            valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
+          ),
+        ),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          CountUpText('$pct%',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, color: cs.primary)),
+          Text('present',
+              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+        ]),
+      ]),
+    );
+  }
+
+  /// Prototype `weekBars(w)` (:3703-3710): one bar per day of the last week,
+  /// 36px max height, the day letter under it.
+  Widget _weekBars(ThemeData theme) {
+    final wk = ward.attWeek;
+    if (wk.isEmpty) return const SizedBox.shrink();
+    final cs = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final d in wk)
+            Expanded(
+              child: Column(children: [
+                Container(
+                  height: (10 + d.v * 0.36).clamp(10, 46).toDouble(),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: d.miss ? cs.error : cs.primary,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('${d.v}%', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
+                Text(d.d, style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Color _cellBg(ColorScheme cs, String type) => switch (type) {
+        'present' => cs.primary,
+        'absent' => cs.errorContainer,
+        'leave' => cs.tertiaryContainer,
+        'late' => cs.secondary,
+        'weekend' => cs.surfaceContainerLow,
+        _ => Colors.transparent,
+      };
+
+  Color _cellFg(ColorScheme cs, String type) => switch (type) {
+        'present' => cs.onPrimary,
+        'absent' => cs.onErrorContainer,
+        'leave' => cs.onTertiaryContainer,
+        'late' => cs.onSecondary,
+        'weekend' => cs.outline,
+        _ => Colors.transparent,
+      };
+
+  /// Prototype `.cal-dow` + `.cal-grid` + `.cal-legend` (:3720-3750).
+  Widget _calendar(ThemeData theme) {
+    final cs = theme.colorScheme;
+    final cal = ward.calendar;
+    if (cal.dayTypes.isEmpty) return const SizedBox.shrink();
+    const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    final cells = <Widget>[
+      for (var i = 0; i < cal.startWeekday; i++) const SizedBox.shrink(),
+      for (var d = 0; d < cal.dayTypes.length; d++)
+        Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _cellBg(cs, cal.dayTypes[d]),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text('${d + 1}',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _cellFg(cs, cal.dayTypes[d]))),
+        ),
+    ];
+    while (cells.length % 7 != 0) {
+      cells.add(const SizedBox.shrink());
+    }
+    Widget mark(Color c, String label) => Row(mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration:
+                BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
+          ),
+          const SizedBox(width: 5),
+          Text(label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+        ]);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(cal.month, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 6),
+            LayoutBuilder(builder: (ctx, c) {
+              final w = (c.maxWidth - 24) / 7;
+              return Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final d in dow)
+                    SizedBox(
+                      width: w,
+                      child: Text(d,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurfaceVariant)),
+                    ),
+                  for (final cell in cells)
+                    SizedBox(width: w, height: w, child: cell),
+                ],
+              );
+            }),
+            const SizedBox(height: 12),
+            Wrap(spacing: 12, runSpacing: 6, children: [
+              mark(cs.primary, 'Present'),
+              mark(cs.errorContainer, 'Absent'),
+              mark(cs.tertiaryContainer, 'Leave'),
+              mark(cs.secondary, 'Late'),
+              mark(cs.surfaceContainerLow, 'Weekend'),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final cur = ward.attMonths.isEmpty ? null : ward.attMonths.last;
+    final cur = _cur;
+    final pct = cur == null || cur.working == 0
+        ? 0
+        : (cur.present / cur.working * 100).round();
     return ParListView(children: [
       Row(children: [
         Expanded(
@@ -1910,7 +2236,7 @@ class ParentAttendanceScreen extends StatelessWidget {
         PrPill('${ward.firstName} · ${ward.session}', tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
-      parWardChips(context, wards, selected, onSelectWard),
+      parWardChips(context, widget.wards, widget.selected, widget.onSelectWard),
       const SizedBox(height: 8),
       Text(
           'View-only attendance of ${ward.name}, live from GET '
@@ -1924,54 +2250,55 @@ class ParentAttendanceScreen extends StatelessWidget {
           title: 'No attendance records',
           sub: 'The backend returned no attendance records for this ward '
               '(honest empty — no invented marks).',
-          action: PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
+          action: PrButton('Refresh', icon: Icons.refresh, onTap: widget.live.load),
         ),
       ] else ...[
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final m in ward.attMonths) PrActionChip(m.m, filled: m == cur),
+          for (final m in ward.attMonths)
+            PrActionChip(m.m,
+                filled: m.m == cur.m,
+                onTap: () => setState(() => _month = m.m)),
         ]),
         const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                _cell(theme, '${cur.present}', 'Present', cs.primary),
-                _cell(theme, '${cur.absent}', 'Absent', cs.error),
-                _cell(theme, '${cur.leave}', 'Leave', cs.tertiary),
-                _cell(theme, '${cur.late}', 'Late', cs.secondary),
-              ]),
-              const Divider(height: 24),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('Total working days: ${cur.working}',
-                    style: theme.textTheme.bodyMedium),
-                CountUpText('${cur.percent}%',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(color: cs.primary)),
-              ]),
-            ]),
+        // `.att-summary` (:3734-3742): ring + the four month counters.
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainer,
+            borderRadius: BorderRadius.circular(18),
           ),
+          child: Row(children: [
+            _attRing(theme, pct),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(children: [
+                Row(children: [
+                  _cell(theme, '${cur.present}', 'Present', cs.primary),
+                  _cell(theme, '${cur.absent}', 'Absent', cs.error),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  _cell(theme, '${cur.leave}', 'Leave', cs.tertiary),
+                  _cell(theme, '${cur.late}', 'Late', cs.secondary),
+                ]),
+              ]),
+            ),
+          ]),
         ),
-        if (ward.attTrend.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 8),
-            child: Text('Monthly trend', style: theme.textTheme.titleMedium),
-          ),
-          Card(
-            child: Column(children: [
-              for (final t in ward.attTrend)
-                ListTile(
-                    title: Text(t.m),
-                    // Dashboard number → count-up (§7.1), exact string at rest.
-                    trailing: CountUpText('${t.pct}%',
-                        style: TextStyle(color: cs.primary))),
-            ]),
-          ),
-        ],
+        const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('Total working days: ${cur.working}',
+              style: theme.textTheme.bodyMedium),
+          Text('Attendance ${cur.percent}%',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: cs.primary)),
+        ]),
+        _weekBars(theme),
+        if (ward.calendar.month == cur.m) _calendar(theme),
       ],
       const SizedBox(height: 12),
       PrButton('Refresh live attendance',
-          icon: Icons.cloud_download_outlined, onTap: live.load),
+          icon: Icons.cloud_download_outlined, onTap: widget.live.load),
       const SizedBox(height: 14),
       PrBanner(
         icon: Icons.info_outline,
@@ -1982,12 +2309,12 @@ class ParentAttendanceScreen extends StatelessWidget {
     ]);
   }
 
-  Widget _cell(ThemeData theme, String v, String k, Color c) => Column(
-        children: [
+  Widget _cell(ThemeData theme, String v, String k, Color c) => Expanded(
+        child: Column(children: [
           CountUpText(v,
               style: theme.textTheme.headlineSmall?.copyWith(color: c)),
           Text(k, style: theme.textTheme.bodySmall),
-        ],
+        ]),
       );
 }
 
@@ -2002,11 +2329,20 @@ class ParentNoticesScreen extends StatefulWidget {
       required this.actions,
       required this.live,
       this.api,
-      this.outcomes});
+      this.outcomes,
+      this.wards = const [],
+      this.selected = 0,
+      this.onSelectWard});
 
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
+
+  /// The parent's wards — drives the prototype's ward chips (`wardChips()`,
+  /// `parent_app_hermes.html:3762`) so notices can be switched per child.
+  final List<ParWard> wards;
+  final int selected;
+  final void Function(int)? onSelectWard;
 
   /// Real API client — needed for the voice-call "Replay call" affordance
   /// (clip bytes + PATCH read) and the inline clip player. Null keeps the
@@ -2130,6 +2466,11 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
         PrPill('${list.length} notices', tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
+      if (widget.wards.isNotEmpty && widget.onSelectWard != null) ...[
+        parWardChips(
+            context, widget.wards, widget.selected, widget.onSelectWard!),
+        const SizedBox(height: 8),
+      ],
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in cats)
           PrActionChip(c, filled: c == _filter,
@@ -2190,7 +2531,7 @@ class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
 /* Screen: My Wards (pick-a-child, design preview)                     */
 /* ------------------------------------------------------------------ */
 
-class ParentWardsScreen extends StatelessWidget {
+class ParentWardsScreen extends StatefulWidget {
   const ParentWardsScreen({
     super.key,
     required this.wards,
@@ -2206,12 +2547,84 @@ class ParentWardsScreen extends StatelessWidget {
   final ParLiveController live;
 
   @override
+  State<ParentWardsScreen> createState() => _ParentWardsScreenState();
+}
+
+class _ParentWardsScreenState extends State<ParentWardsScreen> {
+  final TextEditingController _search = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Prototype `PAR_filteredWards()` (:3809-3819): client-side filter over
+  /// name / admission / roll / class / school — the same five fields.
+  List<int> get _hits {
+    final q = _q.trim().toLowerCase();
+    if (q.isEmpty) return [for (var i = 0; i < widget.wards.length; i++) i];
+    return [
+      for (var i = 0; i < widget.wards.length; i++)
+        if ([
+          widget.wards[i].name,
+          widget.wards[i].admission,
+          widget.wards[i].roll,
+          widget.wards[i].className,
+          widget.wards[i].school,
+        ].any((v) => v.toLowerCase().contains(q)))
+          i,
+    ];
+  }
+
+  /// `.search-box` (:1253-1262): `surfaceContainerHighest`, radius 28, 16px
+  /// text, search glyph left, clear glyph right only while a query exists.
+  Widget _searchBox(ThemeData theme) {
+    final cs = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(children: [
+        Icon(Icons.search, size: 22, color: cs.onSurfaceVariant),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: _search,
+            onChanged: (v) => setState(() => _q = v),
+            style: const TextStyle(fontSize: 16),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              hintText: 'Search name, class or admission no.',
+              contentPadding: EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
+        ),
+        if (_q.isNotEmpty)
+          IconButton(
+            tooltip: 'Clear search',
+            onPressed: () {
+              _search.clear();
+              setState(() => _q = '');
+            },
+            icon: Icon(Icons.close, size: 20, color: cs.onSurfaceVariant),
+          ),
+      ]),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hits = _hits;
     return ParListView(children: [
       Row(children: [
         Expanded(child: Text('My Wards', style: theme.textTheme.titleLarge)),
-        PrPill('${wards.length} linked', tone: PillTone.ok),
+        PrPill('${widget.wards.length} linked', tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
       Text(
@@ -2219,24 +2632,35 @@ class ParentWardsScreen extends StatelessWidget {
           'dashboard, attendance or notices.',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      for (var i = 0; i < wards.length; i++)
-        Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            leading: CircleAvatar(
-                child: Text(wards[i].firstName.substring(0, 1))),
-            title: Text(wards[i].name),
-            subtitle: Text(
-                '${wards[i].className} · ${wards[i].admission} · ${wards[i].idStatus}'),
-            trailing: i == selected
-                ? const Icon(Icons.check_circle)
-                : const Icon(Icons.chevron_right),
-            onTap: () {
-              onSelectWard(i);
-              actions.onNav('ward-dash');
-            },
-          ),
-        ),
+      _searchBox(theme),
+      if (_q.isNotEmpty) const SizedBox(height: 14),
+      if (hits.isEmpty)
+        PrEmpty(
+          icon: Icons.search,
+          title: 'No wards match your search',
+          sub: 'Try a name, class, admission number or school.',
+          action: PrButton('Clear search', icon: Icons.refresh, onTap: () {
+            _search.clear();
+            setState(() => _q = '');
+          }),
+        )
+      else
+        // `.ward-grid` (:792) — two equal columns, 12px gap.
+        LayoutBuilder(builder: (ctx, c) {
+          final colW = (c.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final i in hits)
+                SizedBox(
+                  width: colW,
+                  child: _wardCard(theme, widget.wards[i], i),
+                ),
+            ],
+          );
+        }),
+      const SizedBox(height: 14),
       PrBanner(
         icon: Icons.info_outline,
         child: const Text(
@@ -2246,6 +2670,122 @@ class ParentWardsScreen extends StatelessWidget {
             'record.'),
       ),
     ]);
+  }
+
+  /// Prototype `wardCard(w, i)` (:3783-3801): avatar 44 + name + class +
+  /// chevron, admission, school, three status pills (photo · proof · att%),
+  /// a thin workflow progress bar with `n/6 steps`, and "Open dashboard".
+  Widget _wardCard(ThemeData theme, ParWard w, int i) {
+    final cs = theme.colorScheme;
+    final initials = w.name
+        .split(' ')
+        .map((e) => e.isEmpty ? '' : e[0])
+        .take(2)
+        .join()
+        .toUpperCase();
+    final curIdx = (parIdStatusFlow.indexWhere((x) => x.s == w.idStatus) + 1)
+        .clamp(0, parIdStatusFlow.length);
+    final pct = (curIdx / parIdStatusFlow.length * 100).round();
+    final att = w.attMonths.isEmpty ? null : w.attMonths.last;
+    final attPct = att == null || att.working == 0
+        ? kParEmpty
+        : '${(att.present / att.working * 100).round()}%';
+    Widget pill(String text, PillTone tone) =>
+        ParStatusPill(text, tone: tone);
+    return Material(
+      color: cs.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          widget.onSelectWard(i);
+          widget.actions.onNav('ward-dash');
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: cs.primaryContainer),
+                  child: Text(initials,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onPrimaryContainer)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(w.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface)),
+                        Text(w.className,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12, color: cs.onSurfaceVariant)),
+                      ]),
+                ),
+                Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
+              ]),
+              const SizedBox(height: 6),
+              Row(children: [
+                Icon(Icons.badge_outlined, size: 13, color: cs.onSurfaceVariant),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(w.admission,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                ),
+              ]),
+              if (w.school != kParEmpty)
+                Text(w.school,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                pill(w.proof.photoStatus, parStatusTone(w.proof.photoStatus)),
+                pill(w.proof.status, parStatusTone(w.proof.status)),
+                pill(attPct, attPct == kParEmpty ? PillTone.neutral : PillTone.ok),
+              ]),
+              const SizedBox(height: 8),
+              PrProgress(value: pct.toDouble()),
+              const SizedBox(height: 4),
+              Text('$curIdx/${parIdStatusFlow.length} steps',
+                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Icon(Icons.visibility_outlined, size: 13, color: cs.primary),
+                const SizedBox(width: 5),
+                Text('Open dashboard',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -2375,6 +2915,72 @@ class ParentWardDashScreen extends StatelessWidget {
       ),
       Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Attendance trend', style: theme.textTheme.titleMedium),
+            Text('Last 4 months', style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+      // Prototype `trendCard(w)` (:3973-3980): 4 monthly bars with the month
+      // letter and the percentage, from the ward's REAL attendance records.
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (w.attTrend.isEmpty)
+              Text('No attendance trend yet — no records returned for this ward.',
+                  style: theme.textTheme.bodySmall)
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final t in w.attTrend.take(4))
+                    Expanded(
+                      child: Column(children: [
+                        SizedBox(
+                          height: 64,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: (t.pct / 100).clamp(.04, 1),
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 8),
+                                decoration: BoxDecoration(
+                                  color: cs.primary,
+                                  borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(8)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(t.m.split(' ').first,
+                            style: theme.textTheme.bodySmall),
+                        CountUpText('${t.pct}%',
+                            style: theme.textTheme.labelSmall
+                                ?.copyWith(color: cs.primary)),
+                      ]),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(Icons.calendar_today, size: 13, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    'Read-only: attendance is outside the approved Parent scope.',
+                    style: theme.textTheme.bodySmall),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text('Details', style: theme.textTheme.titleMedium),
       ),
       Card(
@@ -2421,7 +3027,7 @@ class ParentWardDashScreen extends StatelessWidget {
 /* Screen: Social & Recognition (design preview, C28)                  */
 /* ------------------------------------------------------------------ */
 
-class ParentSocialScreen extends StatelessWidget {
+class ParentSocialScreen extends StatefulWidget {
   const ParentSocialScreen(
       {super.key, required this.ward, required this.actions, required this.live});
   final ParWard ward;
@@ -2429,41 +3035,84 @@ class ParentSocialScreen extends StatelessWidget {
   final ParLiveController live;
 
   @override
+  State<ParentSocialScreen> createState() => _ParentSocialScreenState();
+}
+
+class _ParentSocialScreenState extends State<ParentSocialScreen> {
+  /// `state.socConsent` — the prototype's share-consent switch (:3518-3519).
+  /// Device-local: it gates the share action, it is not a school setting.
+  bool _consent = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final live = widget.live;
     // GET /parent/social-cards is honest-empty (no social-cards table) →
     // honest empty cards, never the prototype's invented recognition cards.
+    Widget kpi(String v, String l) => Expanded(
+          child: Column(children: [
+            CountUpText(v,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(l,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          ]),
+        );
     return ParListView(children: [
-      Text('Social & Recognition', style: theme.textTheme.titleLarge),
+      Row(children: [
+        Expanded(child: Text('Recognition', style: theme.textTheme.titleLarge)),
+        PrPill('Shareable', tone: PillTone.ok),
+      ]),
       const SizedBox(height: 6),
       Text(
-          'Celebrate your ward’s milestones and your own volunteer work, live '
-          'from GET /parent/social-cards (honest empty until a social-cards '
-          'table exists).',
+          'Celebrate your ward’s milestones and your own volunteer work, then '
+          'share them — every card carries the EdumID watermark, @edumid and a '
+          'QR back to the school. Cards load live from GET /parent/social-cards.',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: PrKvTable(rows: [
-            const MapEntry('Shares', '0'),
-            // Est. reach is honest 0 — never the prototype's invented 18,200.
-            const MapEntry('Est. reach', '0'),
-            MapEntry('Wards', '${live.wards.length}'),
-          ]),
+      // `.soc-kpi` (:3516): shares · estimated reach · wards.
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainer,
+          borderRadius: BorderRadius.circular(18),
         ),
+        child: Row(children: [
+          // Honest zeros — never the prototype's invented 18,200 reach.
+          kpi('0', 'Shares'),
+          kpi('0', 'Est. reach'),
+          kpi('${live.wards.length}', 'Wards'),
+        ]),
       ),
       const SizedBox(height: 12),
       PrBanner(
-        icon: Icons.shield_outlined,
+        icon: Icons.lock_outline,
         child: const Text(
             'C28 privacy: cards carry only a name, a role and an achievement — '
             'never a national ID, income, fee, contact or vendor-margin field. '
             'Consent is required before any share.'),
       ),
+      const SizedBox(height: 12),
+      Card(
+        child: SwitchListTile(
+          title: const Text('Share consent'),
+          subtitle: const Text(
+              'I agree to publish these recognition cards (name + role + '
+              'achievement only).'),
+          value: _consent,
+          onChanged: (v) => setState(() => _consent = v),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 8),
-        child: Text('Recognition cards', style: theme.textTheme.titleMedium),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Recognition cards', style: theme.textTheme.titleMedium),
+            Text('0', style: theme.textTheme.bodySmall),
+          ],
+        ),
       ),
       PrEmpty(
         icon: Icons.share_outlined,
@@ -2472,6 +3121,13 @@ class ParentSocialScreen extends StatelessWidget {
             '(${live.socialReason}) — no cards yet, no invented rows.',
         action: PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
       ),
+      if (!_consent)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+              'Sharing stays disabled until share consent is on.',
+              style: theme.textTheme.bodySmall),
+        ),
     ]);
   }
 }
@@ -2578,14 +3234,9 @@ class _ParentMoreScreenState extends State<ParentMoreScreen> {
             child: ParHeroCard(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: onHero.withOpacity(.18),
-                child: Text(
-                    live.fullName.split(' ').map((e) => e.isEmpty ? '' : e[0]).take(2).join(),
-                    style: TextStyle(
-                        color: onHero, fontWeight: FontWeight.w700)),
-              ),
+              // 72px avatar (`.id-hero .avatar`, `:409-412`) — same size as the
+              // home hero, not the smaller 56px build avatar.
+              parAvatar(context, live.fullName),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
