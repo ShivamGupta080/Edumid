@@ -715,9 +715,10 @@ class ParentHomeScreen extends StatelessWidget {
                                   Brightness.light
                               ? FontWeight.w800
                               : FontWeight.w500)),
-                  // relation + school are NOT returned by any parent endpoint →
-                  // honest empty marker, never a prototype sample.
-                  Text('$kParEmpty · ${w.school}',
+                  // relation now comes from the real record (`GET /parent/profile`
+                  // → `relation`, backend `wardRelation()`); school still has no
+                  // parent endpoint → honest empty marker, never a sample.
+                  Text('${live.relation} · ${w.school}',
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: onHero.withOpacity(.85))),
                   const SizedBox(height: 6),
@@ -3245,9 +3246,9 @@ class _ParentMoreScreenState extends State<ParentMoreScreen> {
                       Text(live.fullName,
                           style: theme.textTheme.titleLarge
                               ?.copyWith(color: onHero)),
-                      // relation is not returned by any parent endpoint →
-                      // honest empty marker.
-                      Text('$kParEmpty · ${ward.school}',
+                      // relation is real (`GET /parent/profile` → `relation`);
+                      // school still has no parent endpoint → honest `—`.
+                      Text('${live.relation} · ${ward.school}',
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(color: onHero.withOpacity(.85))),
                       const SizedBox(height: 6),

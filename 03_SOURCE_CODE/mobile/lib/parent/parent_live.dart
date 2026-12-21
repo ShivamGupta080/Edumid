@@ -279,6 +279,11 @@ class ParLiveController extends ChangeNotifier {
   String get phone => parTxt(_profile['phone']);
   String get status => parTxt(_profile['status']);
   String get role => parTxt(_profile['role']);
+  /// The parent's relation to their ward — `GET /parent/profile` → `relation`
+  /// (backend `wardRelation()`: "Father / Guardian 1" / "Mother / Guardian 2",
+  /// null when the ward record carries no guardian slot) → honest `—` when the
+  /// record does not say. Never guessed from the name.
+  String get relation => parTxt(_profile['relation']);
   String get clientId => parTxt(_profile['clientId']);
   String get createdAt => parDate(_profile['createdAt']);
 
@@ -586,13 +591,34 @@ ParWard liveParWard(
   final validTill = prof == null ? kParEmpty : parTxt(prof['validTill']);
 
   // Real id-card status + proof record for this ward.
+  //
+  // `GET /parent/id-card-status` returns the whole prototype status projection
+  // per ward (backend `ward-status.ts`, owner ruling 2026-12-21): `relation`,
+  // `photoStatus`, `studentDataStatus`, `proofStatus`, `idCardStatus` — every
+  // value derived from real rows. Absent → honest `—` (C28), never a sample.
   final proof = c.proofFor(id);
-  final photoStatus = c.photoStatusFor(id);
-  final proofStatus = proof == null ? kParEmpty : parTxt(proof['status']);
-  final proofVersion = proof == null ? 0 : (proof['version'] is int ? proof['version'] as int : 0);
-  final proofCreated = proof == null ? kParEmpty : parDate(proof['createdAt']);
-  final studentDataStatus = kParEmpty; // /parent/id-card-status has no data-status field
-  final idStatus = kParEmpty; // no delivered/step field is returned
+  final idc = c.idCardFor(id);
+  String idcTxt(String key) {
+    final v = idc?[key];
+    if (v == null) return kParEmpty;
+    final s = '$v'.trim();
+    return s.isEmpty ? kParEmpty : s;
+  }
+
+  final photoStatus = idc?['photoStatus'] != null
+      ? idcTxt('photoStatus')
+      : c.photoStatusFor(id);
+  final proofStatus = idc?['proofStatus'] != null
+      ? idcTxt('proofStatus')
+      : (proof == null ? kParEmpty : parTxt(proof['status']));
+  final proofVersion = proof == null
+      ? (idc?['proofVersion'] is int ? idc!['proofVersion'] as int : 0)
+      : (proof['version'] is int ? proof['version'] as int : 0);
+  final proofCreated = proof == null
+      ? parDate(idc?['proofUpdatedAt'])
+      : parDate(proof['createdAt']);
+  final studentDataStatus = idcTxt('studentDataStatus');
+  final idStatus = idcTxt('idCardStatus');
 
   // Real attendance → month stats + trend (honest empty when no records).
   final att = c.attendanceFor(id);
