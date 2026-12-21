@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/transport/bus_live.dart';
+import '../core/widgets/count_up.dart';
 import '../core/transport/bus_live_poller.dart';
 import '../core/transport/bus_live_screen.dart';
 import '../core/widgets/bus_live_map.dart';
@@ -226,7 +227,8 @@ class _ParentMyBusCardState extends State<ParentMyBusCard> with WidgetsBindingOb
       const SizedBox(width: 4),
       Text('$label ',
           style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
-      Text(value,
+      // Dashboard number → count-up on Full, exact string otherwise (§7.1).
+      CountUpText(value,
           style: TextStyle(
               fontSize: 11.5, fontWeight: FontWeight.w700, color: cs.onSurface)),
     ]);

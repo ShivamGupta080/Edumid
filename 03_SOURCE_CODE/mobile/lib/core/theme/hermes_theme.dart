@@ -98,6 +98,10 @@ ThemeData buildHermesTheme(Brightness b, PerfTier tier) {
   return base.copyWith(
     scaffoldBackgroundColor: ext.scaffoldBg,
     extensions: [ext],
+    // Keyboard focus (§7.6): a visible primary-tinted overlay on Windows / web.
+    // Material 3 draws its focus ring from this colour; combined with the
+    // FocusTraversalGroup in the app shells the Tab order stays visible.
+    focusColor: cs.primary.withOpacity(.22),
     textTheme: t.copyWith(
         displayLarge: disp(t.displayLarge), displayMedium: disp(t.displayMedium), displaySmall: disp(t.displaySmall),
         headlineLarge: disp(t.headlineLarge), headlineMedium: disp(t.headlineMedium), headlineSmall: disp(t.headlineSmall)),

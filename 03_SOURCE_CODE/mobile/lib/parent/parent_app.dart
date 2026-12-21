@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/aurora_background.dart';
 import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
@@ -156,6 +160,11 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
   bool _pushBusy = false;
   bool _pushChecked = false;
 
+  /// Offline / back-online notice (handoff §7.5) — the connectivity stream is
+  /// best-effort: a platform without the plugin (tests, restricted web) simply
+  /// never fires it.
+  StreamSubscription<List<ConnectivityResult>>? _connSub;
+
   /// The live wards, adapted to the prototype model ([liveParWard]) so the
   /// screens keep their approved visuals but render REAL data. Honest empty
   /// list when the school has no phone-matched ward for this parent.
@@ -196,6 +205,30 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
     if (_pendingCallId != null) {
       // Notices may already be loaded; otherwise _onLive picks it up.
       WidgetsBinding.instance.addPostFrameCallback((_) => _maybeRing());
+    }
+    _watchConnectivity();
+  }
+
+  /// Offline / back online SnackBar (§7.5): "You are offline. Showing saved
+  /// data" / "Back online". Never throws, never blocks the shell.
+  void _watchConnectivity() {
+    try {
+      _connSub = Connectivity().onConnectivityChanged.listen((results) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger == null) return;
+        final offline = results.isEmpty ||
+            results.every((r) => r == ConnectivityResult.none);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(
+          content: Text(offline
+              ? 'You are offline. Showing saved data'
+              : 'Back online'),
+          duration: const Duration(seconds: 3),
+        ));
+      }, onError: (Object _) {});
+    } catch (_) {
+      // No connectivity plugin on this platform — nothing to announce.
     }
   }
 
@@ -329,6 +362,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
 
   @override
   void dispose() {
+    _connSub?.cancel();
     _live.removeListener(_onLive);
     _live.dispose();
     super.dispose();
@@ -558,36 +592,45 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
     final t = _titleFor(_route);
     final idx = _screenNumber;
     final banner = _pushBanner();
-    final shell = PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _stack.isNotEmpty) _back();
-      },
-      child: AppScaffold(
-        screenId: _route,
-        screenNumber: idx <= 0 ? '' : 'P$idx',
-        title: t.$1,
-        body: ScrollProgressLine(
-          child: banner == null
-              ? _body()
-              : Column(children: [banner, Expanded(child: _body())]),
+    final shell = FocusTraversalGroup(
+      // §7.6 keyboard focus on desktop: a deterministic Tab order plus the
+      // primary-tinted focus overlay from buildHermesTheme.
+      policy: ReadingOrderTraversalPolicy(),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _stack.isNotEmpty) _back();
+        },
+        child: AppScaffold(
+          screenId: _route,
+          screenNumber: idx <= 0 ? '' : 'P$idx',
+          title: t.$1,
+          // Gradient scroll-progress line (Full + Low) around the scrolling body,
+          // with the Full-only aurora mesh drifting behind it (handoff §8.10).
+          body: ScrollProgressLine(
+            child: AuroraBackground(
+              child: banner == null
+                  ? _body()
+                  : Column(children: [banner, Expanded(child: _body())]),
+            ),
+          ),
+          destinations: _nav,
+          selectedId: _isNavTab ? _route : null,
+          onDestinationSelected: _go,
+          unreadCount: _live.unreadCount,
+          onNotifications: () => _go('notifications'),
+          // The prototype's `appbarFor` renders a back arrow on the drill-down
+          // screens only.
+          actions: _showBack
+              ? [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: _back,
+                    icon: const Icon(Icons.arrow_back_outlined),
+                  ),
+                ]
+              : null,
         ),
-        destinations: _nav,
-        selectedId: _isNavTab ? _route : null,
-        onDestinationSelected: _go,
-        unreadCount: _live.unreadCount,
-        onNotifications: () => _go('notifications'),
-        // The prototype's `appbarFor` renders a back arrow on the drill-down
-        // screens only.
-        actions: _showBack
-            ? [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: _back,
-                  icon: const Icon(Icons.arrow_back_outlined),
-                ),
-              ]
-            : null,
       ),
     );
     final call = _call;

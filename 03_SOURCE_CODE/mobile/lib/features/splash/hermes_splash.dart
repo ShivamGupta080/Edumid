@@ -13,11 +13,25 @@ class HermesSplash extends StatefulWidget {
 }
 
 class _HermesSplashState extends State<HermesSplash> with TickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this);
-  late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
-  late final AnimationController _orbit = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+  // Created eagerly in initState: on the Ultra / reduce-motion path nothing
+  // touches them, and a lazily-created `late final` controller would be built
+  // inside dispose() (deactivated element → "Looking up a deactivated widget's
+  // ancestor is unsafe"). Found by test/parent_hermes_bundle_test.dart.
+  late final AnimationController _c;
+  late final AnimationController _ring;
+  late final AnimationController _orbit;
   bool _init = false, _out = false, _done = false;
   int _total = 3300;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this);
+    _ring = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2200));
+    _orbit = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 3200));
+  }
 
   @override
   void didChangeDependencies() {

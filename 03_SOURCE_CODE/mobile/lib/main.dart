@@ -8,6 +8,7 @@ import 'core/perf/perf_governor.dart';
 import 'core/theme/hermes_theme.dart';
 import 'file_picker_web_register_stub.dart'
     if (dart.library.js_interop) 'file_picker_web_register.dart';
+import 'features/splash/hermes_splash.dart';
 import 'login_screen.dart';
 import 'push/push_auto.dart';
 import 'role_router.dart';
@@ -55,6 +56,9 @@ class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
   late final Api _api;
   bool _restoring = true;
   Widget? _home;
+
+  /// The cold-start splash already ran (HermesSplash §6) — never re-show it.
+  bool _splashDone = false;
 
   @override
   void initState() {
@@ -145,11 +149,22 @@ class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
         theme: buildHermesTheme(Brightness.light, tier),
         // Settings → Preferences → Dark theme is a REAL device-local toggle
         // (AppThemeStore): the prototype persists it on the device, not on the
-        // school account. Default is light, so an untouched device renders the
-        // approved light token set exactly as before.
+        // school account. Default is DARK (owner ruling 2026-12-21) so an
+        // untouched device renders the approved Hermes dark token set.
         darkTheme: buildHermesTheme(Brightness.dark, tier),
         themeMode: themeMode,
-        home: _restoring ? const _Splash() : (_home ?? LoginScreen(api: _api)),
+        // Tiered Hermes splash at cold start (handoff §6/§8.3): Full = 3.3 s
+        // animated + tap-to-skip, Low = 1.5 s, Ultra / reduce-motion = skipped
+        // entirely. Only when a PerfScope is mounted (the real app root); the
+        // widget tests and previews go straight to content.
+        home: !_splashDone && PerfScope.maybeOf(context) != null
+            ? HermesSplash(
+                schoolName: 'EdumID',
+                onDone: () => setState(() => _splashDone = true),
+              )
+            : (_restoring
+                ? const _Splash()
+                : (_home ?? LoginScreen(api: _api))),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/perf/motion_profile.dart';
+import '../core/theme/hermes_theme.dart';
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
@@ -1188,7 +1189,9 @@ class PrActionChip extends StatelessWidget {
   }
 }
 
-/// A filled primary button (`.btn filled`).
+/// A filled primary button (`.btn filled`). On the Hermes theme the filled
+/// variant carries the bundle's 135° brand gradient + glow (§3, A5/A6) and
+/// falls back to `colorScheme.primary` where no [HermesExt] is mounted.
 class PrButton extends StatelessWidget {
   const PrButton(
     this.text, {
@@ -1214,6 +1217,10 @@ class PrButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final ext = Theme.of(context).extension<HermesExt>();
+    final mp = MotionProfile.of(context);
+    // Ultra = flat (§4): solid primary, hairline border, no gradient/glow.
+    final grad = !error && !outlined && ext != null && !mp.flatSurfaces;
     final bg = error
         ? cs.errorContainer
         : outlined
@@ -1224,11 +1231,13 @@ class PrButton extends StatelessWidget {
         : outlined
             ? cs.primary
             : cs.onPrimary;
-    final btn = Material(
-      color: bg,
+    Widget btn = Material(
+      color: grad ? Colors.transparent : bg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: outlined ? BorderSide(color: cs.primary) : BorderSide.none,
+        side: outlined
+            ? BorderSide(color: cs.primary)
+            : (mp.flatSurfaces ? BorderSide(color: cs.outlineVariant) : BorderSide.none),
       ),
       child: InkWell(
         onTap: onTap,
@@ -1252,6 +1261,16 @@ class PrButton extends StatelessWidget {
         ),
       ),
     );
+    if (grad) {
+      btn = Container(
+        decoration: BoxDecoration(
+          gradient: ext.linear,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: mp.off ? null : ext.glow,
+        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(12), child: btn),
+      );
+    }
     return block ? SizedBox(width: double.infinity, child: btn) : btn;
   }
 }

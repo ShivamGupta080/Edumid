@@ -10,16 +10,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// So this store is the mobile equivalent of `localStorage`: the choice is
 /// written to SharedPreferences and applied to [MaterialApp.themeMode] at
 /// launch, which makes the toggle a real effect (the app re-themes) and not a
-/// dead switch. Default = light (the approved EdumID token set), so a device
-/// that never touched the switch renders exactly as before.
+/// dead switch.
+///
+/// Default = DARK (owner ruling 2026-12-21): the approved Hermes prototype is a
+/// dark app (`#04060D` scaffold, neon primary), so a device that never touched
+/// the switch must render the dark token set, not the pastel light one. The
+/// Settings toggle still persists an explicit Light choice.
 class AppThemeStore {
   AppThemeStore._();
 
   /// SharedPreferences key (device-local; never sent to the backend).
   static const key = 'edumid.theme.mode';
 
-  /// Live value the root [MaterialApp] listens to.
-  static final ValueNotifier<ThemeMode> mode = ValueNotifier<ThemeMode>(ThemeMode.light);
+  /// Live value the root [MaterialApp] listens to. Dark is the default (owner
+  /// ruling 2026-12-21): the prototype is a dark app.
+  static final ValueNotifier<ThemeMode> mode =
+      ValueNotifier<ThemeMode>(ThemeMode.dark);
 
   static bool get isDark => mode.value == ThemeMode.dark;
 
@@ -32,7 +38,7 @@ class AppThemeStore {
       if (raw == 'dark') mode.value = ThemeMode.dark;
       if (raw == 'light') mode.value = ThemeMode.light;
     } catch (_) {
-      // Storage unavailable (tests / restricted web) — keep the light default.
+      // Storage unavailable (tests / restricted web) — keep the dark default.
     }
   }
 
