@@ -394,6 +394,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           actions: _actions,
           onSelectWard: _selectWard,
           live: _live,
+          api: widget.api,
         ),
       'idcard' => ParentIdCardScreen(
           ward: w,
@@ -404,7 +405,14 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
         ),
       'verify' => ParentVerifyScreen(
           ward: w, actions: _actions, live: _live, api: widget.api),
-      'bus' => ParentBusScreen(ward: w, actions: _actions, live: _live),
+      'bus' => ParentBusScreen(
+          ward: w,
+          actions: _actions,
+          live: _live,
+          api: widget.api,
+          wards: _wards,
+          selected: _wardIdx,
+        ),
       'notifications' => ParentNotificationsLiveScreen(
           api: widget.api,
           onBlocked: _blocked,
@@ -458,6 +466,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           actions: _actions,
           onSelectWard: _selectWard,
           live: _live,
+          api: widget.api,
         ),
     };
   }

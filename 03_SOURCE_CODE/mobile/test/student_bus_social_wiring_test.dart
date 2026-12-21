@@ -50,6 +50,41 @@ class _StubApi implements Api {
       Future<Map<String, dynamic>>.value({});
 
   @override
+  Future<Map<String, dynamic>> transportLiveMe() async {
+    calls.add('transportLiveMe');
+    if (throwOnTransport) throw Exception('network down');
+    if (emptyTransport) {
+      // Real no-assignment contract (live/me, verified on :3100 2026-12-21).
+      return {
+        'data': null,
+        'meta': {'available': false, 'reason': 'no-assignment'},
+      };
+    }
+    // Real live/me row (flat, verified on :3100 2026-12-21): status
+    // active|stale|no_signal, `fix` null unless the server has a REAL fresh
+    // coordinate, stops/etaSeconds/school as returned.
+    return {
+      'data': <String, dynamic>{
+        'studentId': 'stu-uuid-1',
+        'studentName': 'A. Sharma',
+        'status': 'no_signal',
+        'tripActive': false,
+        'route': 'Route 4 · Riverside',
+        'driverId': 'drv-uuid-1',
+        'driverName': 'S. Kulkarni',
+        'driverMobile': '9876500002',
+        'vehicle': 'MH-12-AB-3456',
+        'lastFixAt': null,
+        'fix': null,
+        'stops': <dynamic>[],
+        'etaSeconds': null,
+        'school': {'name': 'Green Valley', 'lat': null, 'lng': null},
+      },
+      'meta': {'available': true},
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> studentTransport() async {
     calls.add('studentTransport');
     if (throwOnTransport) throw Exception('network down');
@@ -115,13 +150,13 @@ void main() {
 
   void _noop(String a, String b) {}
 
-  testWidgets('BUS loads GET /student/transport and shows the REAL route '
-      '(never the prototype sample)', (tester) async {
+  testWidgets('BUS loads the LIVE read GET /transport/live/me and shows the '
+      'REAL route (never the prototype sample)', (tester) async {
     final api = _StubApi();
     await pump(tester,
         StudentBusScreen(api: api, schoolName: 'Green Valley', onBlocked: _noop));
 
-    expect(api.calls, contains('studentTransport'));
+    expect(api.calls, contains('transportLiveMe'));
     // Real route/driver/vehicle from the endpoint, not the prototype sample.
     expect(find.text('Live tracking'), findsOneWidget);
     expect(find.textContaining('Route 4 · Riverside'), findsOneWidget,
@@ -130,15 +165,14 @@ void main() {
         reason: 'the real driver name must be shown');
     expect(find.textContaining('MH-12-AB-3456'), findsOneWidget,
         reason: 'the real vehicle must be shown');
-    expect(find.textContaining('On trip'), findsOneWidget,
-        reason: 'the real trip status must be shown (tripActive=true)');
+    // Honest status: the server sent no fix → No signal, never "Live".
+    expect(find.text('No signal'), findsWidgets,
+        reason: 'fix=null must be labelled No signal');
+    expect(find.text('No live position yet'), findsOneWidget,
+        reason: 'no fix → no guessed marker on the map');
     // Safeguard-8 honesty: NO live tiles the backend never returns (§20.4 D4 b).
-    expect(find.text('ETA'), findsNothing,
-        reason: 'no ETA — backend returns no eta field; never invented');
-    expect(find.text('Speed'), findsNothing,
-        reason: 'no Speed — never a fabricated live speed');
-    expect(find.text('Capacity'), findsNothing,
-        reason: 'no Capacity — backend returns no capacity');
+    expect(find.text('—'), findsWidgets,
+        reason: 'absent ETA/next-stop/speed render the honest dash');
     expect(find.text('Central Square (Stop 5)'), findsNothing,
         reason: 'no stops list — backend returns no stop list');
     // Prototype sample transport must be gone.
@@ -150,30 +184,26 @@ void main() {
         reason: 'the prototype sample driver must be gone');
     expect(find.text('GVPS-07'), findsNothing,
         reason: 'the prototype sample vehicle must be gone');
-    expect(find.text('On time'), findsNothing,
-        reason: 'the prototype sample status must be gone');
     expect(find.text('MG Road (Stop 12)'), findsNothing,
         reason: 'the prototype sample stop must be gone');
-    // Only the transport endpoint was called — never an excluded one.
-    expect(api.calls, ['studentTransport'],
+    // Only the live endpoint was called — never an excluded one.
+    expect(api.calls, ['transportLiveMe'],
         reason: 'no excluded (attendance/fees/timetable/homework/exams) call');
   });
 
-  testWidgets('BUS shows the HONEST empty state naming the meta.reason when '
-      'the student has no transport assignment (no invented rows)', (tester) async {
+  testWidgets('BUS shows the honest "Bus assigned nahi hai" state when the '
+      'student has no transport assignment (no invented rows)', (tester) async {
     final api = _StubApi(emptyTransport: true);
     await pump(tester,
         StudentBusScreen(api: api, schoolName: 'Green Valley', onBlocked: _noop));
 
-    expect(api.calls, contains('studentTransport'));
-    expect(find.text('Transport not available yet'), findsOneWidget,
-        reason: 'honest-empty endpoint must show the empty state');
-    expect(find.textContaining('no-assignment'), findsOneWidget,
-        reason: 'the exact meta.reason must be named');
+    expect(api.calls, contains('transportLiveMe'));
+    expect(find.text('Bus assigned nahi hai'), findsOneWidget,
+        reason: 'no assignment must be stated honestly');
     expect(find.text('Route 3 · Green Valley'), findsNothing,
         reason: 'the prototype sample route must not be fabricated');
-    expect(find.text('Live tracking'), findsNothing,
-        reason: 'no live view on an honest-empty transport');
+    expect(find.text('No live position yet'), findsNothing,
+        reason: 'no map/position without an assignment');
   });
 
   testWidgets('BUS shows a hard error + Retry on a failed read, and Retry '
@@ -182,18 +212,20 @@ void main() {
     await pump(tester,
         StudentBusScreen(api: api, schoolName: 'Green Valley', onBlocked: _noop));
 
-    expect(find.text('Transport could not be loaded'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Bus assigned nahi hai'), findsOneWidget,
+        reason: 'a failed poll must not show a fake live bus');
+    expect(find.textContaining('network down'), findsOneWidget,
+        reason: 'the real failure reason must be named');
     expect(find.text('Route 3 · Green Valley'), findsNothing,
         reason: 'no sample data on an error — only the honest error state');
 
-    // Retry after the network recovers reloads the real route.
+    // Retry (the panel's refresh action) after the network recovers.
     api.throwOnTransport = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.byIcon(Icons.refresh));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
     expect(find.textContaining('Route 4 · Riverside'), findsOneWidget,
-        reason: 'Retry must reload the transport');
+        reason: 'Retry must reload the live bus');
   });
 
   testWidgets('SOCIAL loads GET /student/social-cards and shows the REAL '
@@ -297,7 +329,7 @@ void main() {
     final busApi = _StubApi();
     await pump(tester,
         StudentBusScreen(api: busApi, schoolName: 'Green Valley', onBlocked: _noop));
-    expect(busApi.calls, ['studentTransport'],
+    expect(busApi.calls, ['transportLiveMe'],
         reason: 'bus must not wire attendance/timetable/fees/homework/exams');
     final socialApi = _StubApi();
     await pump(tester,

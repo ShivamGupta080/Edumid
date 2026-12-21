@@ -220,6 +220,16 @@ class _StubApi implements Api {
       };
 
   @override
+  Future<Map<String, dynamic>> transportLiveMe() async {
+    // The home Transport card reads the LIVE endpoint (2026-12-21); no
+    // assignment → honest empty, exactly like the real :3100 response.
+    return {
+      'data': null,
+      'meta': {'available': false, 'reason': 'no-assignment'},
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> studentTimetable() async => {
         'data': <dynamic>[],
         'meta': {'available': false, 'reason': 'no-timetable-rows'},
@@ -407,7 +417,9 @@ void main() {
       // Real notice title from the endpoint.
       expect(find.text('ID card photo collection'), findsWidgets);
       // Honest-empty sections name the backend reason, never a sample route.
-      expect(find.text('no-assignment'), findsWidgets);
+      expect(find.text('Bus assigned nahi hai — transport office se contact karo.'),
+          findsWidgets,
+          reason: 'the live Transport card must state the honest gap');
       expect(find.text('no-timetable-rows'), findsWidgets);
       expect(find.text('no-events-table'), findsWidgets);
       expect(find.textContaining('Route 3'), findsNothing);

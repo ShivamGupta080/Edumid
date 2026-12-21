@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
+import 'student_bus_live.dart';
 import '../core/theme/hermes_theme.dart';
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
@@ -133,8 +134,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   List<Map<String, dynamic>> _attendance = const [];
   List<Map<String, dynamic>> _notices = const [];
   List<Map<String, dynamic>> _events = const [];
-  Map<String, dynamic>? _transport;
-  String? _transportReason;
   List<Map<String, dynamic>> _timetable = const [];
   String? _timetableReason;
   int _socialCards = 0;
@@ -155,8 +154,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     List<Map<String, dynamic>> attendance = const [];
     List<Map<String, dynamic>> notices = const [];
     List<Map<String, dynamic>> events = const [];
-    Map<String, dynamic>? transport;
-    String? transportReason;
     List<Map<String, dynamic>> timetable = const [];
     String? timetableReason;
     var socialCards = 0;
@@ -181,15 +178,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     } catch (_) {
       events = const [];
     }
-    try {
-      final b = await widget.api.studentTransport();
-      final d = b['data'];
-      transport = d is Map ? Map<String, dynamic>.from(d) : null;
-      final m = b['meta'];
-      if (m is Map && m['reason'] != null) transportReason = '${m['reason']}';
-    } catch (_) {
-      transport = null;
-    }
+    // Transport is no longer a one-shot read: the "My Bus" card polls
+    // GET /transport/live/me itself (student_bus_live.dart) so the ETA/status
+    // stay live without reloading the whole home.
     try {
       final b = await widget.api.studentTimetable();
       timetable = _rows(b['data']);
@@ -210,8 +201,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       _attendance = attendance;
       _notices = notices;
       _events = events;
-      _transport = transport;
-      _transportReason = transportReason;
       _timetable = timetable;
       _timetableReason = timetableReason;
       _socialCards = socialCards;
@@ -567,30 +556,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             ),
           ),
         ),
-        // Transport (GET /student/transport)
+        // LIVE BUS (owner request 2026-12-21): GET /transport/live/me via the
+        // card's own 10 s poller (paused while backgrounded).
         _sectionTitle(context, 'Transport'),
-        Card(
-          child: InkWell(
-            onTap: () => onNav?.call('bus'),
-            child: ListTile(
-              leading: IconMotion(
-                kind: motionForKey('delivery'),
-                child: Icon(Icons.directions_bus, color: scheme.primary),
-              ),
-              title: Text(_transport == null
-                  ? _empty
-                  : '${_transport!['route'] ?? _transport!['routeName'] ?? _empty}'),
-              subtitle: Text(_transport == null
-                  ? (_transportReason ?? 'no-assignment')
-                  : '${_transport!['busNo'] ?? _transport!['vehicleNo'] ?? _empty} · '
-                      '${_transport!['stop'] ?? _transport!['stopName'] ?? _empty} · '
-                      'pickup ${_transport!['pickupTime'] ?? _empty}'),
-              trailing: _transport == null
-                  ? null
-                  : _pill(context, 'Live', dot: true),
-            ),
-          ),
-        ),
+        StudentMyBusCard(api: widget.api, onOpen: () => onNav?.call('bus')),
         // Today's timetable (GET /student/timetable — real class_timetable rows)
         _sectionTitle(context, 'Today’s timetable'),
         Card(
@@ -2088,12 +2057,18 @@ class _StudentDocumentsScreenState extends State<StudentDocumentsScreen> {
 
 /// Faithful port of the prototype's `screenBus()` — the LIVE transport view.
 ///
-/// Wired to GET /student/transport (client-scoped, own school). The backend has
-/// no student-route table yet, so it returns `data: []` with `meta.available:
-/// false` + a `meta.reason` (`no-student-route-table`): the screen renders the
-/// honest empty state naming that exact reason (C28) — never the prototype's
-/// demo route rows, never a fake live position (B3/C75).
-class StudentBusScreen extends StatefulWidget {
+/// WIRED TO THE REAL LIVE READ (owner request 2026-12-21):
+/// GET /transport/live/me as the student role → `data` is the caller's OWN row
+/// (`{data:{…}|null, meta:{available,reason}}`), server-resolved from
+/// `user.sub`. The row carries status `active|stale|no_signal`, route/vehicle/
+/// driver identity, the latest REAL fix (null unless fresh), route stops +
+/// etaSeconds and the school point. A student with no assignment sees the
+/// honest "Bus assigned nahi hai" state — never a demo route, never a fake
+/// live position (B3/C75).
+///
+/// The map/polling/status rendering lives in [StudentBusPanel]
+/// (`student_bus_live.dart`) so parent/student/principal share one widget.
+class StudentBusScreen extends StatelessWidget {
   const StudentBusScreen(
       {super.key, required this.api, required this.schoolName,
       this.onBlocked});
@@ -2105,185 +2080,7 @@ class StudentBusScreen extends StatefulWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
-  State<StudentBusScreen> createState() => _StudentBusScreenState();
-}
-
-class _StudentBusScreenState extends State<StudentBusScreen> {
-  Map<String, dynamic>? _body;
-  String? _error;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final b = await widget.api.studentTransport();
-      if (!mounted) return;
-      setState(() {
-        _body = b;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$e';
-        _loading = false;
-      });
-    }
-  }
-
-  /// Route rows the backend actually returned (C28 — never invented).
-  List<Map<String, dynamic>> get _routes {
-    final d = _body?['data'];
-    if (d is List) {
-      return d
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    }
-    return const [];
-  }
-
-  /// The student's OWN bus (safeguard 8, backend b9cfb2d): `data` is a SINGLE
-  /// OBJECT — route + driver + vehicle + trip status. Never the child's own GPS
-  /// coordinates, never ETA/speed/capacity/stops (§20.4 D4 b).
-  Map<String, dynamic>? get _bus {
-    final d = _body?['data'];
-    if (d is Map) return Map<String, dynamic>.from(d);
-    return null;
-  }
-
-  Map<String, dynamic> get _meta =>
-      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
-
-  String _m(String key) {
-    final v = _meta[key];
-    if (v == null) return _empty;
-    final s = '$v'.trim();
-    return s.isEmpty ? _empty : s;
-  }
-
-  /// First non-empty field among `keys` from a row; else honest `—` (C28).
-  String _f(Map<String, dynamic> r, List<String> keys) {
-    for (final k in keys) {
-      final v = r[k];
-      if (v != null && '$v'.trim().isNotEmpty) return '$v'.trim();
-    }
-    return _empty;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_error != null) {
-      return ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          const SizedBox(height: 24),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Icon(Icons.cloud_off, color: scheme.error),
-                  const SizedBox(height: 8),
-                  Text('Transport could not be loaded',
-                      style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(_error!, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: const Text('Retry')),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    final bus = _bus;
-    if (bus == null || (bus['route'] ?? '').toString().trim().isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          _honestEmpty(
-            context,
-            'Transport not available yet',
-            'Reason: ${_m('reason')}',
-            'There is no bus route published for this account yet. Nothing '
-            'is invented here — no fake live position (B3/C75).',
-          ),
-        ],
-      );
-    }
-
-    final routeName = _f(bus, ['route', 'route_name', 'name']);
-    final vehicle = _f(bus, ['vehicle', 'vehicle_no', 'bus_no', 'reg_no']);
-    final driver = _f(bus, ['driverName', 'driver', 'driver_name']);
-    final tripActive = bus['tripActive'] == true;
-
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('Live tracking', style: theme.textTheme.titleLarge),
-            ),
-            _pill(context, tripActive ? 'On trip' : 'Off trip'),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '$routeName · $vehicle · $driver — served by '
-          'GET /student/transport.',
-          style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 12),
-        // Map placeholder (B3/C75 + §20.4 D4 b): the client stays honest — the
-        // backend returns no coordinates for the student's own bus, so there is
-        // NO live map, NO ETA/speed/capacity tiles, and NO stop list to invent.
-        Container(
-          height: 170,
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.map, size: 48, color: scheme.primary),
-                const SizedBox(height: 8),
-                Text('Live position not shown',
-                    style: theme.textTheme.bodySmall),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        _honestEmpty(
-          context,
-          'Route identity only',
-          'Reason: own-bus-identity',
-          'For privacy the student bus screen shows only the route, vehicle and '
-          'driver — never the child’s live location, ETA or speed.',
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => StudentBusPanel(api: api);
 }
 
 // ---------------------------------------------------------------------------

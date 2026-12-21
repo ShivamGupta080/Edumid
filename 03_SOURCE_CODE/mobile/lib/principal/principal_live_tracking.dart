@@ -1,26 +1,31 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
+import '../api.dart';
+import '../core/perf/motion_profile.dart';
+import '../core/transport/bus_live.dart';
+import '../core/transport/bus_live_poller.dart';
+import '../core/transport/bus_live_screen.dart';
+import '../core/widgets/bus_live_map.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import '../api.dart';
 
-/// LIVE GPS TRACKING (real). Renders every GPS-enabled driver's LATEST fix on an
-/// OpenStreetMap (flutter_map — no API key) and POLLS the backend every 5s so the
-/// buses MOVE as drivers report positions.
+/// PRINCIPAL / SCHOOL AUTHORITY — LIVE FLEET (owner request 2026-12-21).
 ///
-/// Data source is REAL: GET /transport/locations (client-scoped) returns the
-/// latest GPS fix per driver from the `driver_locations` table, written by the
-/// driver device (POST /transport/locations). A fix older than 60s is flagged
-/// `stale` (driver likely out of coverage) and its marker dims.
+/// Real read: GET /transport/live — every ACTIVE trip's last fix, driver,
+/// route, student count and staleness, CAMPUS-SCOPED BY THE BACKEND
+/// (`resolveReadCampuses`: school_admin + vice_principal → their own campus,
+/// super_principal → its `user_campuses`). The app never widens that scope.
 ///
-/// Demo note: with no driver app reporting yet, the positions only move when
-/// something POSTs a fix (the seeded demo drivers post via a simulator). The
-/// map + polling pipeline is real; once the driver app reports, these are true
-/// live positions.
+/// Replaces the previous GET /transport/locations map: that route lists driver
+/// REGISTRY rows (with or without a trip), while this one is the fleet of buses
+/// actually ON a trip, with the honest status the owner asked for.
+///
+/// The fleet row carries no ETA and no per-stop list (the backend computes ETA
+/// only for `/transport/live/me`), so the list shows `—` for ETA and the detail
+/// map shows the real fix/school/route stops that the row DOES carry.
 class LiveTrackingScreen extends StatefulWidget {
   const LiveTrackingScreen({super.key, required this.api, this.onBack});
   final Api api;
@@ -30,310 +35,227 @@ class LiveTrackingScreen extends StatefulWidget {
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
 }
 
-class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
-  List<dynamic> _rows = [];
-  bool _loading = true;
-  String? _error;
-  Timer? _timer;
+class _LiveTrackingScreenState extends State<LiveTrackingScreen>
+    with WidgetsBindingObserver {
+  late final BusLivePoller<List<BusLiveView>> _poller;
+  final BusLastKnownStore _lastKnown = BusLastKnownStore();
 
   @override
   void initState() {
     super.initState();
-    _load();
-    // Poll every 5s — the "live" movement comes from drivers POSTing new fixes.
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _load());
+    WidgetsBinding.instance.addObserver(this);
+    _poller = BusLivePoller<List<BusLiveView>>(
+      fetch: () async =>
+          _lastKnown.merge(busFleetViewsFromBody(await widget.api.transportLiveFleet())),
+    )..addListener(_onPoll);
+    _poller.start();
   }
+
+  void _onPoll() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      _poller.handleLifecycle(state);
 
   @override
   void dispose() {
-    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _poller.removeListener(_onPoll);
+    _poller.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    try {
-      final rows = await widget.api.transportLocations();
-      if (!mounted) return;
-      setState(() { _rows = rows; _loading = false; _error = null; });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() { _loading = false; _error = 'Live tracking unavailable (${e.toString().split(' ').first})'; });
-    }
-  }
+  List<BusLiveView> get _fleet => _poller.snapshot ?? const <BusLiveView>[];
 
-  /// Fix-bearing rows (have a lat/lng) — these become map markers.
-  List<Map<String, dynamic>> get _fixes =>
-      _rows.where((r) => (r as Map)['lat'] != null && r['lng'] != null).cast<Map<String, dynamic>>().toList();
+  int get _liveCount =>
+      _fleet.where((b) => b.status == BusLiveStatus.live).length;
 
-  LatLng get _center {
-    final f = _fixes;
-    if (f.isEmpty) return const LatLng(28.5355, 77.3910); // demo school area
-    final lat = f.fold<double>(0, (a, r) => a + ((r['lat'] as num).toDouble())) / f.length;
-    final lng = f.fold<double>(0, (a, r) => a + ((r['lng'] as num).toDouble())) / f.length;
-    return LatLng(lat, lng);
+  /// Open one bus's real map (polls the same fleet read, filtered to that bus).
+  void _openBus(BusLiveView bus) {
+    final key = bus.sessionKey;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => BusLiveScreen(
+        title: bus.vehicle ?? 'Bus',
+        subtitle: bus.route ?? kBusEmpty,
+        fetch: () async {
+          final views =
+              busFleetViewsFromBody(await widget.api.transportLiveFleet());
+          return views.where((v) => v.sessionKey == key).toList();
+        },
+      ),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final liveCount = _fixes.where((r) => r['stale'] != true).length;
     return Scaffold(
       backgroundColor: cs.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            _header(context, cs, liveCount),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null && _fixes.isEmpty
-                      ? _ErrorPane(message: _error!, onRetry: _load)
-                      : Column(
-                          children: [
-                            Expanded(child: _map(cs)),
-                            _driverStrip(cs),
-                          ],
-                        ),
+        child: Column(children: [
+          _header(context),
+          if (_poller.offline)
+            Container(
+              width: double.infinity,
+              color: cs.errorContainer,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              child: Row(children: [
+                Icon(Icons.cloud_off, size: 15, color: cs.onErrorContainer),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Offline · retrying — list pichle successful poll ki hai.',
+                    style: TextStyle(fontSize: 11, color: cs.onErrorContainer),
+                  ),
+                ),
+              ]),
             ),
-          ],
-        ),
+          Expanded(child: _body(context)),
+        ]),
       ),
     );
   }
 
-  Widget _header(BuildContext context, ColorScheme cs, int liveCount) {
+  Widget _header(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (widget.onBack != null) widget.onBack!();
-              Navigator.of(context).maybePop();
-            },
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Live GPS tracking',
-                    style: TextStyle(
-                        fontSize: M3Type.sectionHead,
-                        fontWeight: FontWeight.w700,
-                        color: cs.onSurface)),
-                Row(
-                  children: [
-                    Icon(Icons.my_location, size: 14, color: cs.primary),
-                    const SizedBox(width: 4),
-                    Text('$liveCount of ${_fixes.length} buses live · refreshes every 5s',
-                        style: TextStyle(
-                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          StatusChip(_loading ? '…' : 'LIVE', dot: true),
-        ],
-      ),
-    );
-  }
-
-  Widget _map(ColorScheme cs) {
-    return FlutterMap(
-      options: MapOptions(
-        initialCenter: _center,
-        initialZoom: 13,
-        interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-      ),
-      children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.edumid.principal',
+      child: Row(children: [
+        IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            widget.onBack?.call();
+            Navigator.of(context).maybePop();
+          },
         ),
-        MarkerLayer(
-          markers: [
-            for (final r in _fixes)
-              Marker(
-                point: LatLng((r['lat'] as num).toDouble(), (r['lng'] as num).toDouble()),
-                width: 120,
-                height: 52,
-                alignment: Alignment.topCenter,
-                child: _BusMarker(
-                  name: '${r['name']}',
-                  vehicle: '${r['vehicle'] ?? '—'}',
-                  stale: r['stale'] == true,
-                  accent: cs.primary,
-                ),
-              ),
-          ],
-        ),
-        RichAttributionWidget(
-          attributions: [TextSourceAttribution('OpenStreetMap')],
-        ),
-      ],
-    );
-  }
-
-  /// Horizontal strip of the tracked drivers under the map.
-  Widget _driverStrip(ColorScheme cs) {
-    return Container(
-      height: 148,
-      decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border(top: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: _rows.isEmpty
-          ? Center(
-              child: Text('No drivers in your school registry.',
-                  style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)))
-          : ListView.separated(
-              padding: const EdgeInsets.all(12),
-              itemCount: _rows.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              scrollDirection: Axis.horizontal,
-              itemBuilder: (context, i) {
-                final r = _rows[i] as Map;
-                final hasFix = r['lat'] != null && r['lng'] != null;
-                final stale = r['stale'] == true;
-                final label = !hasFix
-                    ? 'GPS off'
-                    : (stale ? 'Stale' : 'LIVE');
-                final color = !hasFix
-                    ? cs.outlineVariant
-                    : (stale ? cs.tertiary : cs.primary);
-                return Container(
-                  width: 200,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: cs.outlineVariant),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text('${r['name']}',
-                                style: TextStyle(
-                                    fontSize: M3Type.listTitle,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onSurface),
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                          StatusChip(label, dot: true),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text('${r['vehicle'] ?? 'No vehicle'} · route ${r['route'] ?? '—'}',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                      const Spacer(),
-                      if (hasFix)
-                        Text(
-                          '${(r['lat'] as num).toStringAsFixed(4)}, '
-                          '${(r['lng'] as num).toStringAsFixed(4)}\n'
-                          '${r['speed'] != null ? '${(r['speed'] as num).toStringAsFixed(1)} m/s' : ''}',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny,
-                              fontWeight: FontWeight.w600,
-                              color: color),
-                        )
-                      else
-                        Text('No fix reported',
-                            style: TextStyle(
-                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                );
-              },
-            ),
-    );
-  }
-}
-
-/// A bus marker pin (icon + name label). Dims when the fix is stale.
-class _BusMarker extends StatelessWidget {
-  final String name;
-  final String vehicle;
-  final bool stale;
-  final Color accent;
-  const _BusMarker({
-    required this.name,
-    required this.vehicle,
-    required this.stale,
-    required this.accent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final c = stale ? cs.outline : accent;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          decoration: BoxDecoration(
-            color: cs.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c, width: 1.5),
-            boxShadow: const [
-              BoxShadow(blurRadius: 6, color: Colors.black26, offset: Offset(0, 2)),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.directions_bus, size: 18, color: c),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  name.split(' ').first,
-                  style: TextStyle(
-                      fontSize: M3Type.tiny,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Icon(Icons.arrow_drop_down, size: 16, color: c),
-      ],
-    );
-  }
-}
-
-class _ErrorPane extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const _ErrorPane({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.gpp_bad_outlined, size: 40, color: cs.error),
-            const SizedBox(height: 12),
-            Text(message,
-                textAlign: TextAlign.center,
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Live bus tracking',
                 style: TextStyle(
-                    fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
-          ],
+                    fontSize: M3Type.sectionHead,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface)),
+            Row(children: [
+              Icon(Icons.my_location, size: 14, color: cs.primary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  '$_liveCount of ${_fleet.length} buses live · refreshes every '
+                  '${kBusPollInterval.inSeconds}s',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                ),
+              ),
+            ]),
+          ]),
         ),
+        IconButton(
+          tooltip: 'Refresh',
+          onPressed: _poller.refresh,
+          icon: const Icon(Icons.refresh),
+        ),
+        StatusChip(_poller.loading ? '…' : 'LIVE', dot: true),
+      ]),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_poller.loading) return const Center(child: CircularProgressIndicator());
+    if (_fleet.isEmpty) {
+      return ListView(padding: const EdgeInsets.all(16), children: [
+        const SizedBox(height: 24),
+        Icon(Icons.directions_bus_outlined, size: 44, color: cs.outline),
+        const SizedBox(height: 10),
+        Text('Koi active trip nahi',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w700, color: cs.onSurface)),
+        const SizedBox(height: 6),
+        Text(
+          _poller.error != null
+              ? 'Fleet read fail hui: ${_poller.error}'
+              : 'GET /transport/live ne is campus ke liye koi active trip nahi '
+                  'diya. Driver jab trip start karega, bus yahan apne aap aa '
+                  'jaayegi — koi dummy bus nahi.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: FilledButton.tonalIcon(
+            onPressed: _poller.refresh,
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('Retry'),
+          ),
+        ),
+      ]);
+    }
+    final m = MotionProfile.of(context);
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+      itemCount: _fleet.length,
+      separatorBuilder: (_, __) => SizedBox(height: m.off ? 8 : 10),
+      itemBuilder: (context, i) => _fleetRow(context, _fleet[i]),
+    );
+  }
+
+  Widget _fleetRow(BuildContext context, BusLiveView b) {
+    final cs = Theme.of(context).colorScheme;
+    final age = b.fix?.ageSeconds;
+    return PressScale(
+      onTap: () => _openBus(b),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            IconMotion(
+              kind: motionForKey('delivery'),
+              child: Icon(Icons.directions_bus, size: 18, color: cs.primary),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(b.vehicle ?? kBusEmpty,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+            ),
+            BusStatusChip(status: b.status, ageSeconds: age, compact: true),
+          ]),
+          const SizedBox(height: 6),
+          Text('${b.route ?? kBusEmpty} · ${b.driverName ?? kBusEmpty}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Icon(Icons.groups_outlined, size: 14, color: cs.onSurfaceVariant),
+            const SizedBox(width: 4),
+            CountUpText('${b.studentCount ?? 0}',
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: cs.onSurface)),
+            Text(' students',
+                style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+            const SizedBox(width: 14),
+            Icon(Icons.timer_outlined, size: 14, color: cs.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Text('ETA ${kBusEmpty}',
+                style: TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant)),
+            const Spacer(),
+            Text(busAgeLabel(age),
+                style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+            Icon(Icons.chevron_right, size: 15, color: cs.primary),
+          ]),
+        ]),
       ),
     );
   }

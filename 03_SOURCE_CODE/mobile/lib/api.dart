@@ -944,6 +944,29 @@ class Api {
   ///   heading,ts,stale}). Poll this for live bus movement on the map.
   Future<List<dynamic>> transportLocations() => _schoolList('/transport/locations');
 
+  /// GET /transport/live/me — the caller's OWN bus, LIVE (owner request
+  /// 2026-12-21). Parent → `{data:[row…]}` (one row per ward); student →
+  /// `{data:{row}|null, meta:{available,reason}}`. Each row carries the honest
+  /// `status` (`active|stale|no_signal`), route/vehicle/driver identity, the
+  /// latest REAL `fix` (null unless fresh — never a fabricated coordinate),
+  /// route `stops`, `etaSeconds` and the school point. Backend:
+  /// `transport.controller.ts` `@Get('live/me')` → `transport.service.ts liveMe`.
+  Future<Map<String, dynamic>> transportLiveMe() async {
+    final r = await _get('/transport/live/me');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception('/transport/live/me ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /transport/live — the school authority's fleet overview (one row per
+  /// ACTIVE trip: vehicle/route/driver/studentCount/lastFix/stale). Campus
+  /// scoped by the BACKEND (`resolveReadCampuses`): school_admin and
+  /// vice_principal see their own campus, super_principal its `user_campuses`.
+  /// Returns the whole `{data:[…]}` envelope.
+  Future<Map<String, dynamic>> transportLiveFleet() => _sectionMap('/transport/live');
+
   /// Report a live GPS fix for a driver (driver device / demo simulator).
   /// POST /transport/locations {driverId,lat,lng,speed,heading}.
   Future<Map<String, dynamic>> reportDriverLocation(String driverId, double lat,

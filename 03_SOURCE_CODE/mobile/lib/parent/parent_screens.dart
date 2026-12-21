@@ -5,6 +5,7 @@ import '../app_theme_store.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import '../student/pdf_download.dart' as dl;
+import 'parent_bus_live.dart';
 import 'parent_data.dart';
 import 'parent_clip_player.dart';
 import 'parent_incoming_call.dart';
@@ -264,12 +265,16 @@ class ParentHomeScreen extends StatelessWidget {
     required this.actions,
     required this.onSelectWard,
     required this.live,
+    required this.api,
   });
   final List<ParWard> wards;
   final int selected;
   final ParentActions actions;
   final void Function(int) onSelectWard;
   final ParLiveController live;
+
+  /// Real API — the "My Bus" card polls GET /transport/live/me.
+  final Api api;
 
   @override
   Widget build(BuildContext context) {
@@ -399,12 +404,21 @@ class ParentHomeScreen extends StatelessWidget {
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text('Transport', style: theme.textTheme.titleMedium),
       ),
-      // GET /parent/transport returns the parent's OWN child's bus identity
-      // (route/driver/vehicle/trip-status) — shown when the ward has an active
-      // assignment, else honest-empty (C28). Never an invented route/live fix.
+      // LIVE BUS TRACKING (owner request 2026-12-21): the real "My Bus" card —
+      // child name, ETA, next stop + the honest status chip, polled from
+      // GET /transport/live/me every 10 s (paused while backgrounded).
+      ParentMyBusCard(
+        api: api,
+        wardName: w.name,
+        wardId: w.id,
+        onOpen: () => actions.onNav('bus'),
+      ),
+      const SizedBox(height: 8),
+      // GET /parent/transport — the assignment IDENTITY row (route/vehicle/
+      // driver/trip). Shown honestly empty when the ward has no assignment.
       Card(
         child: ListTile(
-          leading: Icon(Icons.directions_bus, color: theme.colorScheme.primary),
+          leading: Icon(Icons.route, color: theme.colorScheme.primary),
           title: Text(busRow != null
               ? '${parTxt(busRow['route'])} · ${parTxt(busRow['vehicle'])}'
               : 'No bus assignment'),
@@ -1189,91 +1203,32 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
 
 class ParentBusScreen extends StatelessWidget {
   const ParentBusScreen(
-      {super.key, required this.ward, required this.actions, required this.live});
+      {super.key,
+      required this.ward,
+      required this.actions,
+      required this.live,
+      required this.api,
+      this.wards = const [],
+      this.selected = 0});
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
+  final Api api;
+
+  /// All of this parent's wards — drives the child switcher on the map.
+  final List<ParWard> wards;
+  final int selected;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // GET /parent/transport returns the parent's OWN child's bus identity
-    // (route/driver/vehicle/trip-status) — never ETA/speed/stops/GPS. When the
-    // ward has no active assignment, show the honest-empty state, never an
-    // invented route or live fix.
-    final cs = theme.colorScheme;
-    final b = ward.bus;
-    final hasBus = live.transportAvailable && b.route != kParEmpty;
-    if (!hasBus) {
-      return ListView(padding: const EdgeInsets.all(12), children: [
-        Row(children: [
-          Expanded(
-              child: Text('Live tracking', style: theme.textTheme.titleLarge)),
-          PrPill(kParEmpty, tone: PillTone.warn),
-        ]),
-        const SizedBox(height: 8),
-        PrEmpty(
-          icon: Icons.directions_bus_outlined,
-          title: 'No bus assignment',
-          sub: live.transportAvailable
-              ? 'No active transport assignment is recorded for '
-                  '${ward.name}. GET /parent/transport returned no bus row '
-                  'for this ward — shown honestly empty (C28).'
-              : 'Parent transport could not be loaded '
-                  '(${live.transportReason}).',
-          action: PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-              'The server returns route, driver, vehicle and trip status for '
-              'your own child only — no live ETA, speed, capacity, stops or '
-              'GPS coordinates are provided.'),
-        ),
-      ]);
-    }
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      Row(children: [
-        Expanded(child: Text('Live tracking', style: theme.textTheme.titleLarge)),
-        PrPill(b.status, tone: PillTone.ok),
-      ]),
-      const SizedBox(height: 6),
-      Text('${b.route} · ${b.no} · driver ${b.driver}',
-          style: theme.textTheme.bodyMedium),
-      const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          // Only the fields the backend actually returns — route/vehicle/
-          // driver/trip-status. No ETA, speed, capacity, pickup/drop or stops
-          // are fabricated (§20.4 D4 b, P1-5 safeguard 3).
-          child: PrKvTable(rows: [
-            MapEntry('Route', b.route),
-            MapEntry('Vehicle', b.no),
-            MapEntry('Driver', b.driver),
-            MapEntry('Trip', b.status),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
-      Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text('Privacy', style: theme.textTheme.titleMedium),
-      ),
-      Card(
-        child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.shield_outlined, color: cs.primary),
-            title: const Text('Own-child only'),
-            subtitle: const Text(
-                'This bus view is scoped to your own ward. Route, driver and '
-                'vehicle identity are shown; live GPS movement is a '
-                'documented Phase-2 follow-up and is not activated.'),
-          ),
-        ]),
-      ),
-    ]);
+    // LIVE BUS TRACKING (owner request 2026-12-21): GET /transport/live/me —
+    // this parent's OWN children only. The map draws nothing but real server
+    // coordinates; a ward with no assignment shows "Bus assigned nahi hai".
+    return ParentBusPanel(
+      api: api,
+      initialKey: ward.id,
+      showChildSwitcher: wards.length > 1,
+    );
   }
 }
 
