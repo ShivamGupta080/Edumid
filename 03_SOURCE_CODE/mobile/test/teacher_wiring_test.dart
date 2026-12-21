@@ -299,20 +299,28 @@ void main() {
   });
 
   testWidgets(
-      'GAP ns-photo-*: student photo is an HONEST-BLOCK — the only photo write '
-      'is vendor-scoped, so it never calls createStudent or any upload',
+      'ns-photo: student photo is WIRED — POST /school/students/:id/photo is '
+      'reachable for a teacher (migration 0078), so before a student record '
+      'exists the button names the missing step instead of a dead dialog',
       (tester) async {
+    // The old assertion expected the vendor-only HONEST-BLOCK text. Migration
+    // `0078_photo_upload_teacher_staff.sql` granted `student.photo.upload` to
+    // `teacher` (own assigned class), so that block was stale.
     final api = _RecordingApi();
     await pump(tester, TeacherAddStudentScreen(api: api));
 
     await tester.tap(find.text('Capture / attach photo'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('Add the student first'), findsOneWidget,
+        reason: 'the photo attaches to a created record — say so, never fake it');
     expect(find.textContaining('No teacher-scoped photo endpoint exists'),
-        findsOneWidget,
-        reason: 'the honest vendor-only reason must be shown, not a fake upload');
+        findsNothing,
+        reason: 'the teacher photo endpoint exists since migration 0078');
     expect(api.calls, isNot(contains('createStudent')),
         reason: 'no student should be created by a photo tap');
+    expect(api.calls, isNot(contains('uploadStudentPhoto')),
+        reason: 'nothing to attach the photo to yet');
   });
 
   testWidgets(

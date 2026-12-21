@@ -12,8 +12,14 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/theme/hermes_theme.dart' show HermesExt;
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
+import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -21,6 +27,30 @@ import '../principal/principal_widgets.dart';
 import '../school/notification_center.dart';
 import 'teacher_data.dart';
 import 'teacher_push.dart';
+
+/// Printed-ID-card ink for the CR80 preview (Phase 1 card art). This is the
+/// physical card's own navy — a SEMANTIC colour like the WhatsApp green, not a
+/// brand token: it must look identical on light and dark app themes because it
+/// is what the printed card looks like.
+const Color _cr80Navy = Color(0xFF1B2A5E);
+
+/// Prototype semantic status pills (`teacher_app_prototype.html:684-689`):
+/// attendance P / L / A use ok / warn / bad in both brightnesses. These stay
+/// literal by design — they are status colours, not brand tokens.
+(Color, Color) _attTone(BuildContext c, String status) {
+  final dark = Theme.of(c).brightness == Brightness.dark;
+  return switch (status) {
+    'present' => dark
+        ? (const Color(0x2E22C55E), const Color(0xFF86EFAC))
+        : (const Color(0xFFDCFCE7), const Color(0xFF166534)),
+    'late' => dark
+        ? (const Color(0x2EF59E0B), const Color(0xFFFCD34D))
+        : (const Color(0xFFFEF3C7), const Color(0xFF92400E)),
+    _ => dark
+        ? (const Color(0x2EEF4444), const Color(0xFFFCA5A5))
+        : (const Color(0xFFFEE2E2), const Color(0xFF991B1B)),
+  };
+}
 
 /// Weekday name for a [DateTime] (Mon..Sun, ISO). Guards the `days`/`tt` maps
 /// which only carry Mon–Fri.
@@ -151,6 +181,185 @@ Future<bool> teacherCorrectionSheet(
   }
 }
 
+/// Prototype `.stat-card` (4n+1..4 container cycle) with the Hermes motion
+/// layer: the 40px icon tile floats (`motionForKey`), the value counts up
+/// (Full tier) and a tappable card presses + ticks (PressScale haptic).
+class TeacherStatCard extends StatelessWidget {
+  const TeacherStatCard({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.onTap,
+    this.tone = 0,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+
+  /// Container-tone rotation index: 0 primary / 1 secondary / 2 tertiary /
+  /// 3 surface-high (the prototype's `:nth-child(4n+1..4)` cycle).
+  final int tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (bg, fg, iconBg, iconFg) = switch (tone % 4) {
+      0 => (cs.primaryContainer, cs.onPrimaryContainer, cs.primary, cs.onPrimary),
+      1 => (
+          cs.secondaryContainer,
+          cs.onSecondaryContainer,
+          cs.onSecondaryContainer,
+          cs.secondaryContainer
+        ),
+      2 => (cs.tertiaryContainer, cs.onTertiaryContainer, cs.tertiary, cs.onTertiary),
+      _ => (
+          cs.surfaceContainerHigh,
+          cs.onSurface,
+          cs.primaryContainer,
+          cs.onPrimaryContainer
+        ),
+    };
+    final body = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: IconMotion(
+                  kind: motionForKey(label),
+                  child: Icon(icon, size: 22, color: iconFg),
+                ),
+              ),
+              if (onTap != null) const Spacer(),
+              if (onTap != null)
+                Icon(Icons.chevron_right, size: 18, color: fg.withOpacity(.7)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          CountUpText(
+            value,
+            style: TextStyle(
+              fontSize: M3Type.statValue,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label,
+              style: TextStyle(
+                  fontSize: M3Type.statLabel, color: fg.withOpacity(.8))),
+        ],
+      ),
+    );
+    if (onTap == null) return body;
+    return PressScale(onTap: onTap, child: body);
+  }
+}
+
+/// Prototype `.quick-card` — 44px tonal icon chip over the title + sub, tinted
+/// by `i % 3` through the primary / secondary / tertiary containers
+/// (`teacher_app_prototype.html:1188-1191`), PressScale press feedback and a
+/// one-shot wiggle on the icon (both gated by MotionProfile).
+class TeacherQuickAction extends StatefulWidget {
+  const TeacherQuickAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.sub,
+    required this.i,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final int i;
+  final VoidCallback onTap;
+
+  @override
+  State<TeacherQuickAction> createState() => _TeacherQuickActionState();
+}
+
+class _TeacherQuickActionState extends State<TeacherQuickAction> {
+  int _token = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (chipBg, chipFg) = switch ((widget.i % 3) + 1) {
+      1 => (cs.primaryContainer, cs.onPrimaryContainer),
+      2 => (cs.secondaryContainer, cs.onSecondaryContainer),
+      _ => (cs.tertiaryContainer, cs.onTertiaryContainer),
+    };
+    return PressScale(
+      onTap: () {
+        setState(() => _token++);
+        widget.onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconMotion(
+                kind: IconMotionKind.wiggle,
+                playToken: _token,
+                child: Icon(widget.icon, size: 22, color: chipFg),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            Text(widget.sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12, color: cs.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A. Dashboard / Home
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -270,35 +479,35 @@ class TeacherHomeScreen extends StatelessWidget {
         StatGrid(
           columns: 2,
           cards: [
-            StatCard(
+            TeacherStatCard(
               icon: Icons.today_outlined,
               value: '$_todayCount',
               label: 'Today\u2019s classes',
               tone: 0,
               onTap: () => onOpen('attendance'),
             ),
-            StatCard(
+            TeacherStatCard(
               icon: Icons.groups_outlined,
               value: '$_inScope',
               label: 'Assigned students',
               tone: 1,
               onTap: () => onOpen('students'),
             ),
-            StatCard(
+            TeacherStatCard(
               icon: Icons.fact_check_outlined,
               value: '$attPending',
               label: 'Attendance pending',
               tone: 2,
               onTap: () => onOpen('attendance'),
             ),
-            StatCard(
+            TeacherStatCard(
               icon: Icons.badge_outlined,
               value: '$proofPending',
               label: 'Correction requests',
               tone: 3,
               onTap: () => onOpen('proof'),
             ),
-            StatCard(
+            TeacherStatCard(
               icon: Icons.photo_camera_outlined,
               value: '$_missPhoto',
               label: 'Missing photos',
@@ -358,14 +567,21 @@ class TeacherHomeScreen extends StatelessWidget {
 
   Widget _hero(BuildContext context, String greet, String dateStr) {
     final cs = Theme.of(context).colorScheme;
+    // Hermes bundle hero: the same 135° gradient in BOTH brightnesses
+    // (`hermes_theme.dart:58-65`), so the copy is white on glass — exactly the
+    // treatment the student + parent homes use. Falls back to the container
+    // pair when no HermesExt is mounted (widget tests / previews).
+    final ext = Theme.of(context).extension<HermesExt>();
+    const onHero = Colors.white;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: M3Vibrant.heroGradient(cs),
+        color: cs.primaryContainer,
+        gradient: ext?.linear,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: M3Shadow.card(cs.shadow),
+        boxShadow: ext?.glow ?? M3Shadow.card(cs.shadow),
       ),
       child: Row(
         children: [
@@ -373,16 +589,19 @@ class TeacherHomeScreen extends StatelessWidget {
             width: 64,
             height: 64,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: cs.onPrimaryContainer,
-            ),
+            decoration: ext == null
+                ? BoxDecoration(shape: BoxShape.circle, color: cs.onPrimaryContainer)
+                : BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(.18),
+                    border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+                  ),
             child: Text(
               m3Initials(_liveName),
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
-                color: cs.primaryContainer,
+                color: ext == null ? cs.primaryContainer : onHero,
               ),
             ),
           ),
@@ -396,7 +615,9 @@ class TeacherHomeScreen extends StatelessWidget {
                   greet,
                   style: TextStyle(
                     fontSize: 14,
-                    color: cs.onPrimaryContainer.withOpacity(0.8),
+                    color: ext == null
+                        ? cs.onPrimaryContainer.withOpacity(0.8)
+                        : onHero.withOpacity(.9),
                   ),
                 ),
                 Text(
@@ -405,7 +626,7 @@ class TeacherHomeScreen extends StatelessWidget {
                     fontSize: M3Type.heroName,
                     fontWeight: FontWeight.w600,
                     height: 30 / 28,
-                    color: cs.onPrimaryContainer,
+                    color: ext == null ? cs.onPrimaryContainer : onHero,
                   ),
                 ),
                 Text(
@@ -415,7 +636,9 @@ class TeacherHomeScreen extends StatelessWidget {
                   '\u2014',
                   style: TextStyle(
                     fontSize: M3Type.heroSub,
-                    color: cs.onPrimaryContainer.withOpacity(0.85),
+                    color: ext == null
+                        ? cs.onPrimaryContainer.withOpacity(0.85)
+                        : onHero.withOpacity(.85),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -423,21 +646,22 @@ class TeacherHomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
-                    color: cs.onPrimaryContainer,
+                    color: ext == null ? cs.onPrimaryContainer : const Color(0x33FFFFFF),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.verified_user,
-                          size: 15, color: cs.primaryContainer),
+                          size: 15,
+                          color: ext == null ? cs.primaryContainer : onHero),
                       const SizedBox(width: 5),
                       Text(
                         _liveSchool,
                         style: TextStyle(
                           fontSize: M3Type.chip,
                           fontWeight: FontWeight.w500,
-                          color: cs.primaryContainer,
+                          color: ext == null ? cs.primaryContainer : onHero,
                         ),
                       ),
                     ],
@@ -477,111 +701,74 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _quickRow(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final q = (String route, IconData icon, String title, String sub) =>
-        M3Pressable(
-          pressedScale: 0.97,
-          radius: 14,
-          child: Material(
-            color: cs.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: cs.outlineVariant),
-            ),
-            child: InkWell(
-              onTap: () => onOpen(route),
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: M3Vibrant.container(cs, 0),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(icon,
-                          size: 22, color: M3Vibrant.onContainer(cs, 0)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          Text(
-                            sub,
-                            style: TextStyle(
-                              fontSize: M3Type.small,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-
+    // Prototype `.quick-row` (teacher_app_prototype.html:1921-1928): 2-column
+    // grid of column cards, icon chip tinted by position. `Add student` is the
+    // app's 7th action (the prototype keeps it in its Quick-actions sheet).
+    final items = <Widget>[
+      TeacherQuickAction(
+          icon: Icons.today_outlined,
+          title: 'Take Attendance',
+          sub: 'Mark 10A & 10B',
+          i: 0,
+          onTap: () => onOpen('attendance')),
+      TeacherQuickAction(
+          icon: Icons.groups_outlined,
+          title: 'View Students',
+          sub: 'Assigned roster',
+          i: 1,
+          onTap: () => onOpen('students')),
+      TeacherQuickAction(
+          icon: Icons.fact_check_outlined,
+          title: 'Verify Students',
+          sub: '$verPending pending',
+          i: 2,
+          onTap: () => onOpen('verify')),
+      TeacherQuickAction(
+          icon: Icons.badge_outlined,
+          title: 'Correction requests',
+          sub: '$proofPending pending',
+          i: 3,
+          onTap: () => onOpen('proof')),
+      TeacherQuickAction(
+          icon: Icons.storefront_outlined,
+          title: 'Product Gallery',
+          sub: 'Browse & order',
+          i: 4,
+          onTap: () => onOpen('products')),
+      TeacherQuickAction(
+          icon: Icons.share_outlined,
+          title: 'Recognition',
+          sub: 'Share achievements',
+          i: 5,
+          onTap: () => onOpen('social')),
+      TeacherQuickAction(
+          icon: Icons.person_add_alt_outlined,
+          title: 'Add student',
+          sub: 'Full admission form',
+          i: 6,
+          onTap: () => onOpen('addstudent')),
+    ];
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-                child: q('attendance', Icons.today_outlined, 'Take Attendance',
-                    'Mark 10A & 10B')),
-            const SizedBox(width: 10),
-            Expanded(
-                child: q('students', Icons.groups_outlined, 'View Students',
-                    'Assigned roster')),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-                child: q('verify', Icons.fact_check_outlined, 'Verify Students',
-                    '$verPending pending')),
-            const SizedBox(width: 10),
-            Expanded(
-                child: q('proof', Icons.badge_outlined, 'Correction requests',
-                    '$proofPending pending')),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-                child: q('products', Icons.storefront_outlined,
-                    'Product Gallery', 'Browse & order')),
-            const SizedBox(width: 10),
-            Expanded(
-                child: q('social', Icons.share_outlined, 'Recognition',
-                    'Share achievements')),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-                child: q('addstudent', Icons.person_add_alt_outlined,
-                    'Add student', 'Full admission form')),
-          ],
-        ),
+        for (var i = 0; i < items.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 10),
+          // IntrinsicHeight gives the two cards of a row the SAME height (the
+          // prototype's grid), without asking for an unbounded height.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: items[i]),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: i + 1 < items.length
+                      ? items[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -804,8 +991,11 @@ class TeacherClassesScreen extends StatelessWidget {
                 color: M3Vibrant.container(cs, i),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(Icons.school_outlined,
-                  color: M3Vibrant.onContainer(cs, i)),
+              child: IconMotion(
+                kind: IconMotionKind.float,
+                child: Icon(Icons.school_outlined,
+                    color: M3Vibrant.onContainer(cs, i)),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -2015,6 +2205,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
 
   Widget _markRow(BuildContext context, _MarkRow r) {
     final cs = Theme.of(context).colorScheme;
+    final (toneBg, toneFg) = _attTone(context, r.status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
@@ -2048,12 +2239,20 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             selected: {r.status},
             onSelectionChanged: (s) {
               if (s.isNotEmpty) {
+                HapticFeedback.selectionClick();
                 setState(() => r.status = s.first);
               }
             },
             showSelectedIcon: false,
-            style: const ButtonStyle(
+            style: ButtonStyle(
               visualDensity: VisualDensity.compact,
+              // Semantic P / L / A: the selected segment takes the prototype's
+              // ok / warn / bad pill colour for the mark this row carries.
+              backgroundColor: WidgetStateProperty.resolveWith((st) =>
+                  st.contains(WidgetState.selected) ? toneBg : cs.surfaceContainerLow),
+              foregroundColor: WidgetStateProperty.resolveWith((st) =>
+                  st.contains(WidgetState.selected) ? toneFg : cs.onSurfaceVariant),
+              side: WidgetStatePropertyAll(BorderSide(color: cs.outlineVariant)),
             ),
           ),
         ],
@@ -2605,7 +2804,7 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFF1B2A5E),
+                color: _cr80Navy,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -2622,7 +2821,7 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
                         style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1B2A5E))),
+                            color: _cr80Navy)),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -3091,9 +3290,12 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: M3Vibrant.heroGradient(cs),
+            color: cs.primaryContainer,
+            gradient: Theme.of(context).extension<HermesExt>()?.linear ??
+                M3Vibrant.heroGradient(cs),
             borderRadius: BorderRadius.circular(24),
-            boxShadow: M3Shadow.card(cs.shadow),
+            boxShadow: Theme.of(context).extension<HermesExt>()?.glow ??
+                M3Shadow.card(cs.shadow),
           ),
           child: Row(
             children: [
@@ -3103,13 +3305,15 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: cs.onPrimaryContainer,
+                  color: Colors.white.withOpacity(.18),
+                  border:
+                      Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
                 ),
                 child: Text(m3Initials(name),
-                    style: TextStyle(
+                    style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
-                        color: cs.primaryContainer)),
+                        color: Colors.white)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -3120,30 +3324,30 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                         style: TextStyle(
                             fontSize: M3Type.heroName,
                             fontWeight: FontWeight.w600,
-                            color: cs.onPrimaryContainer)),
+                            color: Colors.white)),
                     Text('$designation \u00b7 \u2014',
                         style: TextStyle(
                             fontSize: M3Type.heroSub,
-                            color: cs.onPrimaryContainer.withOpacity(0.85))),
+                            color: Colors.white.withOpacity(.85))),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
-                        color: cs.onPrimaryContainer,
+                        color: const Color(0x33FFFFFF),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_user,
-                              size: 15, color: cs.primaryContainer),
+                          const Icon(Icons.verified_user,
+                              size: 15, color: Colors.white),
                           const SizedBox(width: 5),
                           Text('\u2014', // C28: school name not returned.
                               style: TextStyle(
                                   fontSize: M3Type.chip,
                                   fontWeight: FontWeight.w500,
-                                  color: cs.primaryContainer)),
+                                  color: Colors.white)),
                         ],
                       ),
                     ),
@@ -3231,6 +3435,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               context: context,
               builder: (_) => ChangePasswordDialog(api: api),
             )),
+        const SizedBox(height: 12),
+        SectionHead('Preferences', marginTop: 4),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            // Auto / Full / Low / Ultra motion tier — the same device-local
+            // control the student, parent and driver apps carry. It hides
+            // itself when no PerfScope is mounted (tests / previews).
+            const PerfSettingTile(),
+          ],
+        ),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.lock_outline,
@@ -3356,56 +3571,75 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
       child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: M3Vibrant.container(cs, 0),
-                    borderRadius: BorderRadius.circular(13),
+        // Prototype `.dh-hero` (`teacher_app_prototype.html:1301-1309`): the
+        // 120° primary→tertiary gradient with white copy, on the Hermes bundle
+        // stops so light + dark both read as the same saturated hero.
+        Container(
+          padding: const EdgeInsets.all(20),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            gradient: Theme.of(context).extension<HermesExt>()?.linear ??
+                M3Vibrant.heroGradient(cs),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: Theme.of(context).extension<HermesExt>()?.glow ??
+                M3Shadow.card(cs.shadow),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.22),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const IconMotion(
+                      kind: IconMotionKind.float,
+                      child:
+                          Icon(Icons.school_outlined, size: 30, color: Colors.white),
+                    ),
                   ),
-                  child: Icon(Icons.school_outlined,
-                      color: M3Vibrant.onContainer(cs, 0)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_schoolName,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_schoolName,
+                            style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                                color: Colors.white)),
+                        Text(
+                          _classNames.isEmpty
+                              ? 'No assigned classes'
+                              : _classNames.join(', '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface)),
-                      Text(
-                        _classNames.isEmpty
-                            ? 'No assigned classes'
-                            : _classNames.join(', '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: M3Type.listSub,
-                            color: cs.onSurfaceVariant)),
+                              fontSize: 13,
+                              color: Colors.white.withOpacity(.88)),
+                        ),
                       ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                _stat(context, '$nStudents', 'Students'),
-                _stat(context, '$nClasses', 'Classes'),
-                _stat(context, '$nClasses', 'My Classes'),
-              ],
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _stat(context, '$nStudents', 'Students'),
+                  _stat(context, '$nClasses', 'Classes'),
+                  _stat(context, '$nClasses', 'My Classes'),
+                ],
+              ),
+            ],
+          ),
         ),
         SectionHead('Data Sections', marginTop: 18),
         const SizedBox(height: 6),
@@ -3425,17 +3659,18 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
   }
 
   Widget _stat(BuildContext context, String v, String l) {
-    final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Column(
         children: [
-          Text(v,
-              style: TextStyle(
+          CountUpText(v,
+              style: const TextStyle(
                   fontSize: M3Type.kpiNumber,
                   fontWeight: FontWeight.w700,
-                  color: cs.primary)),
+                  color: Colors.white)),
           Text(l,
-              style: TextStyle(fontSize: M3Type.kpiLabel, color: cs.onSurfaceVariant)),
+              style: TextStyle(
+                  fontSize: M3Type.kpiLabel,
+                  color: Colors.white.withOpacity(.85))),
         ],
       ),
     );

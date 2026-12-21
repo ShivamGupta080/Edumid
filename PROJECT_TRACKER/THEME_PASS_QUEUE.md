@@ -11,7 +11,7 @@ Standard (future-proof, locked):
 |---|----------|--------------------------|------|--------|
 | 1 | student | 9 (2 files) | `proc_5fc0a0acded6` | running |
 | 2 | parent | 42 (4 files) — all justified: hero white, QR plate, clip overlay, semantic orange | done (lane 2026-12-21) |
-| 3 | teacher | 8 (2 files) | — | queued |
+| 3 | teacher | 8 (3 files) → 0 brand hexes (1 justified card ink) | done (2026-12-21) |
 | 4 | principal | 94 (6 files) | — | queued |
 | 5 | staff | 6 (1 file) | — | queued |
 | 6 | vendor | 2 (2 files) | — | queued |

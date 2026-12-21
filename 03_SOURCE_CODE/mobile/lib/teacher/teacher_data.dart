@@ -205,19 +205,19 @@ class TData {
       'id': 1, 'name': 'Smart NFC ID Card', 'price': '\u20b9120 / card',
       'desc': 'Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.',
       'features': ['NFC chip', 'Tap to verify', 'Tamper-proof'], 'emoji': '\ud83e\udd6a',
-      'grad': [0xFF667EEA, 0xFF764BA2], 'roles': ['teacher', 'staff', 'principal', 'superprincipal'], 'isNew': true,
+      'roles': ['teacher', 'staff', 'principal', 'superprincipal'], 'isNew': true,
     },
     {
       'id': 2, 'name': 'QR Digital Certificate', 'price': '\u20b940 / cert',
       'desc': 'Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.',
       'features': ['Secure QR', 'Online verify', 'Watermarked'], 'emoji': '\ud83d\udcdc',
-      'grad': [0xFF4FACFE, 0xFF00F2FE], 'roles': ['principal', 'teacher', 'superprincipal'], 'isNew': true,
+      'roles': ['principal', 'teacher', 'superprincipal'], 'isNew': true,
     },
     {
       'id': 3, 'name': 'Photo Merit Certificates', 'price': '\u20b960 / cert',
       'desc': 'Premium merit certificates with the student photo printed right on the certificate.',
       'features': ['Photo printed', 'Premium paper', 'Custom seal'], 'emoji': '\ud83c\udfc6',
-      'grad': [0xFFF093FB, 0xFFF5576C], 'roles': ['principal', 'superprincipal'], 'isNew': false,
+      'roles': ['principal', 'superprincipal'], 'isNew': false,
     },
   ];
 

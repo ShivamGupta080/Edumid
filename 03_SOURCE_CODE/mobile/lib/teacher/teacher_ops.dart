@@ -12,10 +12,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/theme/hermes_theme.dart' show HermesExt;
+import '../core/widgets/icon_motion.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import '../principal/principal_extras.dart' show pickAndUploadStudentPhoto;
 import '../principal/principal_widgets.dart';
 import 'teacher_data.dart';
+
+/// Product-gallery card gradient — the Hermes bundle's own accents
+/// (`hermes_theme.dart:53`), cycled by card index. The old per-product brand
+/// hexes lived in `teacher_data.dart`; a catalogue swatch is not a school
+/// colour, so it follows the theme instead of a hard-coded gradient.
+LinearGradient _productGradient(int i) {
+  const a = [HermesExt.cyan, HermesExt.violet, HermesExt.pink, HermesExt.mint];
+  final c = a[i % a.length];
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [c, c.withOpacity(.55)],
+  );
+}
 
 /// Attendance detail — per-assigned-class summary + the attendance helpers
 /// (§23.9 Gap C).
@@ -1909,14 +1926,7 @@ class TeacherProductsScreen extends StatelessWidget {
         Container(
           height: 96,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color((p['grad'] as List)[0]),
-                Color((p['grad'] as List)[1]),
-              ],
-            ),
+            gradient: _productGradient(i),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Stack(
@@ -2031,14 +2041,7 @@ class TeacherProductScreen extends StatelessWidget {
             Container(
               height: 140,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color((p['grad'] as List)[0]),
-                    Color((p['grad'] as List)[1]),
-                  ],
-                ),
+                gradient: _productGradient(productId - 1),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Center(
@@ -2268,10 +2271,10 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
 /// — the teacher's JWT carries `client`, so the student is added to the
 /// caller's OWN school. Success/error are surfaced honestly.
 ///
-/// `ns-photo-*` is honestly omitted: the only student-photo write is
-/// POST /clients/:clientId/photos (photos.controller `register`) which is
-/// @RequireScope('vendor') — NOT reachable with a teacher token. So the photo
-/// step says so plainly (showBlockedDialog) instead of faking a capture.
+/// `ns-photo-*` is REAL: `POST /school/students/:id/photo` (base64-in-JSON,
+/// `student.photo.upload`) — migration `0078_photo_upload_teacher_staff.sql`
+/// grants the key to `teacher` and the service keeps the own-assigned-class
+/// scope. The button is live once the student record exists.
 class TeacherAddStudentScreen extends StatefulWidget {
   const TeacherAddStudentScreen({super.key, this.api});
   final Api? api;
@@ -2293,6 +2296,12 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
   bool _busy = false;
   String? _result;
   String? _error;
+
+  /// Id of the student created by the last successful `_submit` — the photo
+  /// upload (`POST /school/students/:id/photo`) needs it, so the photo stage
+  /// stays honest until a record actually exists.
+  String? _createdId;
+  String? _photoNote;
 
   @override
   void initState() {
@@ -2385,8 +2394,11 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
       final data = await api.createStudent(body);
       if (!mounted) return;
       setState(() {
+        final id = data['id'] != null ? '${data['id']}' : null;
+        _createdId = id;
+        _photoNote = null;
         _result = 'Student added'
-            '${data['id'] != null ? ' (${data['id']})' : ''}';
+            '${id != null ? ' ($id)' : ''}';
         _admissionCtrl.clear();
         _nameCtrl.clear();
         _rollCtrl.clear();
@@ -2402,14 +2414,24 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
     }
   }
 
-  /// HONEST-BLOCK: the only student-photo write endpoint is vendor-scoped.
-  Future<void> _capturePhoto() => showBlockedDialog(
-      context,
-      'Student photo',
-      'No teacher-scoped photo endpoint exists. The only student-photo write '
-          'is POST /clients/:clientId/photos, which is @RequireScope(vendor) — '
-          'not reachable with a teacher token. Photo capture is part of the '
-          'vendor proof-reading flow, so it is omitted here rather than faked.');
+  /// Photo upload is REAL (owner ruling 2026-12-20 + migration
+  /// `0078_photo_upload_teacher_staff.sql` granted `student.photo.upload` to
+  /// `teacher`; the service keeps the own-assigned-class scope). It attaches to
+  /// the record created by `_submit`, so before that it says what is missing
+  /// instead of offering a dead button.
+  Future<void> _capturePhoto() async {
+    final api = widget.api;
+    final id = _createdId;
+    if (api == null || id == null || id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Add the student first — the photo attaches to the new record.')));
+      return;
+    }
+    await pickAndUploadStudentPhoto(context, api, id, onDone: () {
+      if (mounted) setState(() => _photoNote = 'Photo uploaded for $id');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2502,15 +2524,41 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Student photo',
-                style: TextStyle(
-                    fontSize: M3Type.listSub,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface)),
-            const SizedBox(height: 8),
+            Row(
+              children: [
+                const IconMotion(
+                  kind: IconMotionKind.stamp,
+                  child: Icon(Icons.photo_camera_outlined, size: 22),
+                ),
+                const SizedBox(width: 8),
+                Text('Student photo',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+                _createdId == null
+                    ? 'Card stage 3 of 8 · add the student first, then attach '
+                        'the photo (POST /school/students/:id/photo).'
+                    : 'Card stage 3 of 8 · attach the photo for $_createdId — '
+                        'it appears on the ID card straight away (no review gate).',
+                style:
+                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 10),
             PrButton('Capture / attach photo',
                 icon: Icons.camera_alt_outlined, outlined: true,
                 onTap: _capturePhoto),
+            if (_photoNote != null) ...[
+              const SizedBox(height: 8),
+              Text(_photoNote!,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w600,
+                      color: cs.primary)),
+            ],
           ],
         ),
         const SizedBox(height: 12),
@@ -2886,6 +2934,21 @@ class _TeacherNoticeNewScreenState extends State<TeacherNoticeNewScreen> {
         SectionCard(
           padding: const EdgeInsets.all(16),
           children: [
+            Row(
+              children: [
+                const IconMotion(
+                  kind: IconMotionKind.pulse,
+                  child: Icon(Icons.edit_note_outlined, size: 24),
+                ),
+                const SizedBox(width: 8),
+                Text('Notice content',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+              ],
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _titleCtrl,
               decoration: InputDecoration(
