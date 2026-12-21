@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/transport/bus_live.dart';
+import '../core/widgets/bus_live_map.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
@@ -273,26 +275,139 @@ Future<void> openLiveGps(BuildContext context, Map<String, dynamic> d) {
   );
 }
 
-/// 5 · TRIPS — no trip endpoint exists for the school app: honest blocked.
-Future<void> openTrips(BuildContext context, Map<String, dynamic> d) {
-  return showBlockedDialog(
+/// 5 · TRIPS — the driver's LIVE trip(s), read from the SAME fleet endpoint the
+/// Live tracking screen polls (`GET /transport/live`, campus-scoped server
+/// side). The backend records trip start/end (driver side) and the live fleet
+/// row, but exposes no trip-HISTORY list, so this sheet shows the trips that
+/// are on the road right now and says exactly that — never a fabricated
+/// history row. Backend ask (handed over, not faked): `GET /transport/trips`.
+Future<void> openTrips(
+    BuildContext context, Api api, Map<String, dynamic> d) async {
+  final cs = Theme.of(context).colorScheme;
+  final name = '${d['name'] ?? ''}'.trim();
+  final vehicle = '${d['vehicle'] ?? ''}'.trim();
+  var mine = const <BusLiveView>[];
+  String? error;
+  try {
+    final views = busFleetViewsFromBody(await api.transportLiveFleet());
+    mine = views
+        .where((v) =>
+            (name.isNotEmpty && (v.driverName ?? '').trim() == name) ||
+            (vehicle.isNotEmpty && (v.vehicle ?? '').trim() == vehicle))
+        .toList(growable: false);
+  } catch (e) {
+    error = '$e';
+  }
+  if (!context.mounted) return;
+  await prShowSheet(
     context,
-    'Trip history · ${d['name'] ?? '—'}',
-    'Trip history is not tracked yet. The backend has no school-side trip list '
-    'endpoint (only the driver app’s own trip actions), so no trip rows are '
-    'shown here.',
+    title: 'Trips · ${name.isEmpty ? kBusEmpty : name}',
+    children: [
+      if (error != null)
+        Text('Fleet read failed: $error',
+            style: TextStyle(fontSize: M3Type.small, color: cs.error))
+      else if (mine.isEmpty)
+        Text(
+          'No trip is running for this driver right now. '
+          'A trip appears here the moment the driver app starts one.',
+          style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+        )
+      else
+        for (final t in mine)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.directions_bus_outlined, color: cs.primary),
+            title: Text('${t.vehicle ?? kBusEmpty} · ${t.route ?? kBusEmpty}'),
+            subtitle: Text(
+                'Live · ${t.studentCount ?? 0} students · last fix '
+                '${busAgeLabel(t.fix?.ageSeconds)}'),
+            trailing: BusStatusChip(
+                status: t.status, ageSeconds: t.fix?.ageSeconds, compact: true),
+          ),
+      const SizedBox(height: 8),
+      Text(
+        'Only the trips running right now are listed — the backend keeps no '
+        'school-side trip history (handed to the backend as GET /transport/trips).',
+        style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+      ),
+    ],
   );
 }
 
-/// 6 · TRANSPORT STUDENTS — no route-wise student list endpoint: honest blocked.
+/// 6 · TRANSPORT STUDENTS — REAL `GET /transport/routes`: every route label in
+/// this school with the LIVE number of students assigned to it
+/// (`student_transport_assignments`). The driver's own route is highlighted.
+/// Per-student names are not exposed by that read, so none are invented.
 Future<void> openTransportStudents(
-    BuildContext context, Map<String, dynamic> d) {
-  return showBlockedDialog(
+    BuildContext context, Api api, Map<String, dynamic> d) async {
+  final cs = Theme.of(context).colorScheme;
+  var rows = const <Map<String, dynamic>>[];
+  String? error;
+  String? reason;
+  try {
+    final env = await api.transportRoutesEnvelope();
+    rows = ((env['data'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((r) => Map<String, dynamic>.from(r))
+        .toList(growable: false);
+    final meta = env['meta'];
+    if (rows.isEmpty && meta is Map && meta['reason'] != null) {
+      reason = '${meta['reason']}';
+    }
+  } catch (e) {
+    error = '$e';
+  }
+  if (!context.mounted) return;
+  final own = '${d['route'] ?? ''}'.trim();
+  final total = rows.fold<int>(
+      0, (s, r) => s + ((r['studentCount'] is num) ? (r['studentCount'] as num).toInt() : 0));
+  await prShowSheet(
     context,
-    'Transport students',
-    'A route-wise student list is not exposed yet. The backend has per-student '
-    'bus reads (GET /parent/transport, GET /student/transport) but no list of '
-    'every student on a route, so nothing is shown here.',
+    title: 'Transport students',
+    children: [
+      if (error != null)
+        Text('Route read failed: $error',
+            style: TextStyle(fontSize: M3Type.small, color: cs.error))
+      else if (rows.isEmpty)
+        Text(
+          reason == null
+              ? 'No route label is recorded yet, so no student is mapped to a '
+                  'route in this school.'
+              : 'No route label is recorded yet ($reason).',
+          style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+        )
+      else ...[
+        Text('$total students mapped across ${rows.length} route(s)',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        for (final r in rows)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.route_outlined,
+                color: (own.isNotEmpty && '${r['name'] ?? ''}' == own)
+                    ? cs.primary
+                    : cs.outline),
+            title: Text('${r['name'] ?? kBusEmpty}'),
+            subtitle: Text([
+              '${(r['studentCount'] is num) ? (r['studentCount'] as num).toInt() : 0} students',
+              if (r['vehicles'] is List && (r['vehicles'] as List).isNotEmpty)
+                (r['vehicles'] as List).join(', '),
+            ].join(' · ')),
+            trailing: (own.isNotEmpty && '${r['name'] ?? ''}' == own)
+                ? StatusChip('This driver', dot: true)
+                : null,
+          ),
+        const SizedBox(height: 6),
+        Text(
+          'Counts come from GET /transport/routes (live). Per-student names for '
+          'a route are not exposed by that read, so none are listed here.',
+          style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+        ),
+      ],
+    ],
   );
 }
 

@@ -20,8 +20,9 @@ import 'principal_widgets.dart';
 /// Owner-only). Rows are `{id, action, target, tenant, actor:{id,name,email,
 /// role}, meta, at}` and `meta.stats` gives the real counters, so the KPIs are
 /// server numbers and the list is real events — the prototype's
-/// `PR_AAA_EVENTS` sample array is NOT used. The usage block stays `—` (no
-/// per-staff usage read exists) with an honest note.
+/// `PR_AAA_EVENTS` sample array is NOT used. The usage block's `Time on app`
+/// stays `—` (no per-staff usage read exists) with an honest note, while the
+/// other three tiles are REAL counts over the loaded audit rows.
 class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key, required this.api});
   final Api api;
@@ -190,22 +191,35 @@ class _ActivityScreenState extends State<ActivityScreen> {
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
                 ),
-                Text('Last 7 days',
+                Text(_rows.isEmpty ? 'Last 7 days' : 'Last ${_rows.length} events',
                     style: TextStyle(
                         fontSize: M3Type.small, color: cs.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 12),
+            // `Time on app` is genuinely not tracked by any backend read, so it
+            // stays `—`. The other three are REAL counts over the audit rows
+            // loaded below (`GET /school/activity`) — never a guessed number.
             Row(children: [
               _usageMetric(cs, '—', 'Time on app'),
-              _usageMetric(cs, '—', 'New records'),
-              _usageMetric(cs, '—', 'Edited'),
-              _usageMetric(cs, '—', 'Sent to print'),
+              _usageMetric(
+                  cs,
+                  _countEvents((a) =>
+                      a.contains('create') || a.contains('add') || a.contains('new')),
+                  'New records'),
+              _usageMetric(
+                  cs,
+                  _countEvents((a) =>
+                      a.contains('update') || a.contains('edit') || a.contains('patch')),
+                  'Edited'),
+              _usageMetric(cs, _countEvents((a) => a.contains('print')),
+                  'Sent to print'),
             ]),
             const SizedBox(height: 14),
             Text(
-              'Usage metrics (time on app, records edited) are not tracked yet — '
-              'no per-staff usage read exists. The event list below is real.',
+              'Time on app is not tracked (no per-staff usage read exists). '
+              'New / edited / sent-to-print counts are real: they are counted '
+              'from the audit events loaded below.',
               style: TextStyle(fontSize: M3Type.small, color: cs.outline),
             ),
           ],
@@ -335,6 +349,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
         ],
       ),
     );
+  }
+
+  /// REAL counters derived from the audit rows actually loaded (never a guessed
+  /// number): `—` while loading / failed / when the server returned no rows.
+  String _countEvents(bool Function(String action) match) {
+    if (_loading || _error != null || _rows.isEmpty) return '—';
+    return '${_rows.where((r) => match('${r['action'] ?? ''}'.toLowerCase())).length}';
   }
 
   Widget _usageMetric(ColorScheme cs, String n, String label) => Expanded(

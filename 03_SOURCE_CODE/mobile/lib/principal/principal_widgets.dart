@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/perf/motion_profile.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
@@ -8,6 +12,334 @@ import '../m3/m3_theme.dart';
 
 /// Shared building blocks for the Principal screens: async-state wrappers,
 /// banners, kv tables, progress bars, segmented tabs and status pills.
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Hermes motion layer (role 4 of 8) — same treatment as student / parent /
+// teacher: prototype `.stat-card` / `.snap-tile` / `.quick-card` layout with
+// the animated icon + counting value on top. Every animation asks
+// [MotionProfile]; Ultra and OS reduce-motion get the identical static card,
+// so nothing is "broken" on the flat tier.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One-shot staggered entrance (Full tier only). Wrapping section N of a
+/// dashboard gives the prototype's cascade without re-triggering on rebuild.
+class PrEntrance extends StatefulWidget {
+  const PrEntrance({super.key, required this.index, required this.child});
+
+  /// Position in the cascade (0-based); each step adds [PrEntrance.step].
+  final int index;
+  final Widget child;
+
+  static const step = Duration(milliseconds: 45);
+
+  @override
+  State<PrEntrance> createState() => _PrEntranceState();
+}
+
+class _PrEntranceState extends State<PrEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: M3Motion.durMd);
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MotionProfile.of(context).stagger) {
+      _c.value = 1;
+      return;
+    }
+    final delay = PrEntrance.step * widget.index;
+    Future<void>.delayed(delay, () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _c, curve: M3Motion.ease),
+      child: SlideTransition(
+        position: Tween<Offset>(
+                begin: const Offset(0, .035), end: Offset.zero)
+            .animate(CurvedAnimation(parent: _c, curve: M3Motion.decelerate)),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The tone cycle of `.stat-card` (4n+1..4): whole card = container, text = the
+/// matching on-colour, icon tile = the complementary tone.
+(Color bg, Color fg, Color iconBg, Color iconFg) _statTones(
+    ColorScheme cs, int tone) {
+  switch (tone % 4) {
+    case 0:
+      return (cs.primaryContainer, cs.onPrimaryContainer, cs.primary, cs.onPrimary);
+    case 1:
+      return (cs.secondaryContainer, cs.onSecondaryContainer,
+          cs.onSecondaryContainer, cs.secondaryContainer);
+    case 2:
+      return (cs.tertiaryContainer, cs.onTertiaryContainer, cs.tertiary, cs.onTertiary);
+    default:
+      return (cs.surfaceContainerHigh, cs.onSurface, cs.primaryContainer,
+          cs.onPrimaryContainer);
+  }
+}
+
+/// Prototype `.stat-card` with the Hermes motion layer: the 40px icon tile
+/// floats (`motionForKey`), the value counts up on the Full tier
+/// ([CountUpText]) and the card presses + ticks ([PressScale] haptic).
+class PrStatCard extends StatelessWidget {
+  const PrStatCard({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.delta,
+    this.onTap,
+    this.tone = 1,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final String? delta;
+  final VoidCallback? onTap;
+  final int tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (bg, fg, iconBg, iconFg) = _statTones(cs, tone);
+    final body = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconMotion(
+                kind: motionForKey(label),
+                child: Icon(icon, size: 22, color: iconFg),
+              ),
+            ),
+            if (onTap != null) const Spacer(),
+            if (onTap != null)
+              Icon(Icons.chevron_right, size: 18, color: fg.withOpacity(.7)),
+          ]),
+          const SizedBox(height: 12),
+          CountUpText(
+            value,
+            style: TextStyle(
+                fontSize: M3Type.statValue,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                color: fg),
+          ),
+          const SizedBox(height: 2),
+          Text(label,
+              style: TextStyle(fontSize: M3Type.statLabel, color: fg.withOpacity(.8))),
+          if (delta != null) ...[
+            const SizedBox(height: 8),
+            Text(delta!,
+                style: TextStyle(
+                    fontSize: M3Type.small,
+                    fontWeight: FontWeight.w600,
+                    color: fg.withOpacity(.85))),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return body;
+    return PressScale(onTap: onTap, child: body);
+  }
+}
+
+/// Prototype `.snap-grid .snap-tile` (42px vibrant tile, 19px value, 12.5px
+/// label, chevron) with the same motion layer as [PrStatCard].
+class PrSnapTile extends StatelessWidget {
+  const PrSnapTile({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.onTap,
+    this.tone = 1,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+  final int tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final body = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: M3Vibrant.container(cs, tone),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: IconMotion(
+              kind: motionForKey(label),
+              child: Icon(icon, size: 22, color: M3Vibrant.onContainer(cs, tone)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CountUpText(value,
+                    style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        color: cs.onSurface)),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right,
+              size: 20, color: cs.onSurfaceVariant.withOpacity(0.7)),
+        ],
+      ),
+    );
+    if (onTap == null) return body;
+    return PressScale(onTap: onTap, child: body);
+  }
+}
+
+/// Prototype `.kpi-tile` quick action: 40px tonal chip cycling
+/// primary / secondary / tertiary containers, a one-shot wiggle on the icon
+/// when pressed and the same spring press as every other tile.
+class PrQuickTile extends StatefulWidget {
+  const PrQuickTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.sub,
+    required this.i,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final int i;
+  final VoidCallback onTap;
+
+  @override
+  State<PrQuickTile> createState() => _PrQuickTileState();
+}
+
+class _PrQuickTileState extends State<PrQuickTile> {
+  int _token = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (chipBg, chipFg) = switch ((widget.i % 3) + 1) {
+      1 => (cs.primaryContainer, cs.onPrimaryContainer),
+      2 => (cs.secondaryContainer, cs.onSecondaryContainer),
+      _ => (cs.tertiaryContainer, cs.onTertiaryContainer),
+    };
+    return PressScale(
+      onTap: () {
+        setState(() => _token++);
+        widget.onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconMotion(
+                kind: IconMotionKind.wiggle,
+                playToken: _token,
+                child: Icon(widget.icon, size: 20, color: chipFg),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface)),
+                  const SizedBox(height: 2),
+                  Text(widget.sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: cs.outline),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Honest blocked-state dialog (P-113 pattern): a control whose backend/business
 /// rule is genuinely unresolved shows a clear reason — never a fake success,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../core/widgets/scroll_progress.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_scaffold.dart';
@@ -405,7 +406,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         screenId: _route,
         screenNumber: 'PR$_screenNumber',
         title: t.$1,
-        body: _body(),
+        body: ScrollProgressLine(child: _body()),
         destinations: _nav,
         selectedId: _isHome ? _route : null,
         onDestinationSelected: _go,

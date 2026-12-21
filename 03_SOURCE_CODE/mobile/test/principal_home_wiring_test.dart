@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/m3/m3_components.dart';
 import 'package:edumid_app/principal/principal_app.dart';
+import 'package:edumid_app/principal/principal_widgets.dart';
 
 /// C28 wiring guards for the Principal home dashboard.
 ///
@@ -168,13 +169,13 @@ void main() {
   }
 
   String statValue(WidgetTester tester, String label) => tester
-      .widget<StatCard>(find.byWidgetPredicate(
-          (w) => w is StatCard && w.label == label))
+      .widget<PrStatCard>(find.byWidgetPredicate(
+          (w) => w is PrStatCard && w.label == label))
       .value;
 
   String snapValue(WidgetTester tester, String label) => tester
-      .widget<SnapTile>(find.byWidgetPredicate(
-          (w) => w is SnapTile && w.label == label))
+      .widget<PrSnapTile>(find.byWidgetPredicate(
+          (w) => w is PrSnapTile && w.label == label))
       .value;
 
   String itemBadge(WidgetTester tester, String title) => tester

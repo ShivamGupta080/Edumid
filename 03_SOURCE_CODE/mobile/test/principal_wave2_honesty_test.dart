@@ -25,6 +25,7 @@ class _MockApi implements Api {
     this.activity = const {},
     this.routes = const [],
     this.routesMeta = const {},
+    this.liveFleet = const [],
   });
 
   List<dynamic> drivers;
@@ -32,6 +33,9 @@ class _MockApi implements Api {
   Map<String, dynamic> summary;
   List<dynamic> records;
   Map<String, dynamic> profile;
+
+  /// `GET /transport/live` rows for the Trips sheet.
+  List<dynamic> liveFleet;
 
   /// BW2 `GET /transport/routes` rows + envelope meta (row 23).
   List<dynamic> routes;
@@ -43,6 +47,14 @@ class _MockApi implements Api {
         'meta': routesMeta.isEmpty
             ? {'available': true, 'count': routes.length}
             : routesMeta,
+      };
+
+  /// `GET /transport/live` — the fleet read behind the Trips sheet
+  /// (wired 2026-12-21; the school authority's own live trips).
+  @override
+  Future<Map<String, dynamic>> transportLiveFleet() async => {
+        'data': liveFleet,
+        'meta': {'count': liveFleet.length},
       };
 
   /// Every PATCH /transport/drivers/:id the screen actually sent.
@@ -212,25 +224,51 @@ void main() {
       ]);
     });
 
-    testWidgets('Trips / Students are honest blocks, not sample lists',
+    testWidgets('Trips / Students read LIVE transport endpoints (wired)',
         (tester) async {
-      await pump(tester,
-          TransportScreen(api: _MockApi(drivers: [driver])));
+      await pump(
+          tester,
+          TransportScreen(
+              api: _MockApi(
+            drivers: [driver],
+            routes: [
+              {
+                'name': 'Route 3',
+                'studentCount': 4,
+                'vehicles': ['Bus 4'],
+                'drivers': [],
+              }
+            ],
+            liveFleet: [
+              {
+                'driverName': '${driver['name']}',
+                'vehicle': '${driver['vehicle']}',
+                'route': 'Route 3',
+                'status': 'active',
+                'studentCount': 4,
+              }
+            ],
+          )));
 
+      // Wired 2026-12-21: Trips is no longer a "no endpoint" dialog — it reads
+      // GET /transport/live and lists the trips on the road right now.
       final trips = find.widgetWithText(ActionChip, 'Trips');
       await tester.ensureVisible(trips);
       await tester.tap(trips);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Trip history is not tracked yet'), findsOneWidget);
-      await tester.tap(find.text('Got it'));
+      expect(find.textContaining('Trips ·'), findsOneWidget);
+      expect(find.textContaining('students · last fix'), findsOneWidget);
+      Navigator.of(tester.element(find.textContaining('Trips ·'))).pop();
       await tester.pumpAndSettle();
 
+      // Students reads the REAL GET /transport/routes counts.
       final students = find.widgetWithText(ActionChip, 'Students');
       await tester.ensureVisible(students);
       await tester.tap(students);
       await tester.pumpAndSettle();
-      expect(find.textContaining('route-wise student list is not exposed'),
-          findsOneWidget);
+      expect(find.text('Transport students'), findsOneWidget);
+      expect(find.textContaining('4 students mapped across'), findsOneWidget);
+      expect(find.text('4 students · Bus 4'), findsOneWidget);
     });
   });
 

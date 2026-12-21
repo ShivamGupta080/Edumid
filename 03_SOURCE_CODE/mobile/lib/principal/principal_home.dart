@@ -182,11 +182,14 @@ class PrincipalHomeScreen extends StatelessWidget {
       children: [
         // 1. `.p-hero` (gradient) — principal's own name, school as the
         // institution tag. Never hard-code a role label or a sample name.
-        HeroCard(
-          name: _principalName,
-          subtitle: roleLabel ?? _schoolName,
-          academicYear: _academicYear,
-          tag: _schoolName,
+        PrEntrance(
+          index: 0,
+          child: HeroCard(
+            name: _principalName,
+            subtitle: roleLabel ?? _schoolName,
+            academicYear: _academicYear,
+            tag: _schoolName,
+          ),
         ),
         if (error != null) ...[
           const SizedBox(height: 12),
@@ -198,9 +201,11 @@ class PrincipalHomeScreen extends StatelessWidget {
         // copy — a fabricated delta is never shown; the delta slot carries a
         // real derived line or nothing).
         const SizedBox(height: 16),
-        StatGrid(
+        PrEntrance(
+          index: 1,
+          child: StatGrid(
           cards: [
-            StatCard(
+            PrStatCard(
               icon: Icons.assignment_outlined,
               value: loading ? '…' : _fmt(m.activeProjects),
               label: 'Active projects',
@@ -208,7 +213,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               tone: 0,
               onTap: onOpenProjects,
             ),
-            StatCard(
+            PrStatCard(
               icon: Icons.groups_outlined,
               value: loading ? '…' : _fmt(_studentsCount),
               label: 'Students (school)',
@@ -216,7 +221,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               tone: 1,
               onTap: onOpenRoster,
             ),
-            StatCard(
+            PrStatCard(
               icon: Icons.report_problem_outlined,
               value: loading ? '…' : _fmt(m.openComplaints),
               label: 'Open complaints',
@@ -225,56 +230,63 @@ class PrincipalHomeScreen extends StatelessWidget {
               onTap: onOpenComplaints,
             ),
           ],
+          ),
         ),
 
         // 3. School snapshot (`.snap-grid`) — the prototype's 12 tiles, in
         // prototype order. A tile whose source returns no rows renders `—`
         // (never a fabricated 0).
-        SectionHead(
+        PrEntrance(
+          index: 2,
+          child: SectionHead(
           'School snapshot',
           trailing: StatusChip(
             '${_fmt(_classesCount)} classes · ${_fmt(m.nSections)} sections',
             dot: true,
           ),
+          ),
         ),
-        SnapGrid(tiles: [
-          SnapTile(icon: Icons.supervisor_account_outlined,
+        PrEntrance(
+          index: 3,
+          child: SnapGrid(tiles: [
+          PrSnapTile(icon: Icons.supervisor_account_outlined,
               value: loading ? '…' : _fmt(m.nTeachers), label: 'Teachers', tone: 0,
               onTap: onOpenTeachers),
-          SnapTile(icon: Icons.work_outline,
+          PrSnapTile(icon: Icons.work_outline,
               value: loading ? '…' : _fmt(m.nStaff), label: 'School staff', tone: 1,
               onTap: onOpenStaff),
-          SnapTile(icon: Icons.directions_bus_outlined,
+          PrSnapTile(icon: Icons.directions_bus_outlined,
               value: loading ? '…' : _fmt(m.nDrivers), label: 'Drivers', tone: 2,
               onTap: onOpenTransport),
-          SnapTile(icon: Icons.school_outlined,
+          PrSnapTile(icon: Icons.school_outlined,
               value: loading ? '…' : _fmt(_classesCount), label: 'Classes', tone: 0,
               onTap: onOpenClasses),
-          SnapTile(icon: Icons.view_list_outlined,
+          PrSnapTile(icon: Icons.view_list_outlined,
               value: loading ? '…' : _fmt(m.nSections), label: 'Sections', tone: 1,
               onTap: onOpenClasses),
-          SnapTile(icon: Icons.camera_alt_outlined,
+          PrSnapTile(icon: Icons.camera_alt_outlined,
               value: loading ? '…' : _fmt(m.noPhoto), label: 'No photo', tone: 2,
               onTap: onOpenData),
-          SnapTile(icon: Icons.pending_outlined,
+          PrSnapTile(icon: Icons.pending_outlined,
               value: loading ? '…' : _fmt(m.dataIncomplete), label: 'Data incomplete', tone: 0,
               onTap: onOpenData),
-          SnapTile(icon: Icons.fact_check_outlined,
+          PrSnapTile(icon: Icons.fact_check_outlined,
               value: loading ? '…' : _fmt(m.proofsApproved), label: 'Proofs approved', tone: 1,
               onTap: onOpenProofs),
-          SnapTile(icon: Icons.print_outlined,
+          PrSnapTile(icon: Icons.print_outlined,
               value: loading ? '…' : _fmt(m.inProduction),
               label: 'In production', tone: 2, onTap: onOpenOrders),
-          SnapTile(icon: Icons.local_shipping_outlined,
+          PrSnapTile(icon: Icons.local_shipping_outlined,
               value: loading ? '…' : _fmt(m.dispatched),
               label: 'Dispatched', tone: 0, onTap: onOpenDelivery),
-          SnapTile(icon: Icons.check_circle_outline,
+          PrSnapTile(icon: Icons.check_circle_outline,
               value: loading ? '…' : _fmt(m.delivered),
               label: 'Delivered', tone: 1, onTap: onOpenDelivery),
-          SnapTile(icon: Icons.today_outlined,
+          PrSnapTile(icon: Icons.today_outlined,
               value: loading ? '…' : _attendanceLabel, label: 'Attendance today', tone: 2,
               onTap: onOpenAttendance),
         ]),
+        ),
 
         // 4. Class wise summary — live classes from GET /school/classes.
         SectionHead('Class wise summary',
@@ -393,10 +405,10 @@ class PrincipalHomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                Expanded(child: _quickTile(context, acts[i])),
+                Expanded(child: _quickTile(acts[i], i)),
                 if (i + 1 < acts.length) ...[
                   const SizedBox(width: 12),
-                  Expanded(child: _quickTile(context, acts[i + 1])),
+                  Expanded(child: _quickTile(acts[i + 1], i + 1)),
                 ] else
                   const Spacer(),
               ],
@@ -406,50 +418,11 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _quickTile(BuildContext context, (IconData, String, String, VoidCallback) a) {
-    final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: a.$4,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 40, height: 40,
-                decoration: BoxDecoration(
-                  color: cs.primaryContainer,
-                  borderRadius: BorderRadius.circular(12)),
-                child: Icon(a.$1, size: 20, color: cs.onPrimaryContainer),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(a.$2,
-                        style: TextStyle(
-                            fontSize: M3Type.listSub,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurface)),
-                    const SizedBox(height: 2),
-                    Text(a.$3,
-                        style: TextStyle(
-                            fontSize: M3Type.tiny,
-                            color: cs.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 18, color: cs.outline),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  /// One `.kpi-tile` quick action — [PrQuickTile] carries the Hermes motion
+  /// layer (tonal chip cycling primary/secondary/tertiary, one-shot wiggle on
+  /// press, spring press + haptic) exactly like the teacher/parent dashboards.
+  Widget _quickTile((IconData, String, String, VoidCallback) a, int i) =>
+      PrQuickTile(icon: a.$1, title: a.$2, sub: a.$3, i: i, onTap: a.$4);
 
   /// Attendance this week — LIVE from GET /school/attendance-trend (day rows)
   /// + GET /attendance/summary (per-class rows for the top-3 list). An empty

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import 'principal_extras.dart' show prAmber, prErrDeep, prOkDeep;
 import 'principal_widgets.dart';
 
 /// ADD CLASS — `PR_screenAddClass`: create / edit / delete / restore a class,
@@ -863,11 +864,11 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
         SectionHead('Notify on status',
             trailing: Text('per attendance status',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
-        _statusRow(context, 'Present', 'Call when marked present', const Color(0xFF2E7D32),
+        _statusRow(context, 'Present', 'Call when marked present', prOkDeep,
             _onPresent, _master ? (v) => setState(() => _onPresent = v) : null),
-        _statusRow(context, 'Absent', 'Call when marked absent', const Color(0xFFC62828),
+        _statusRow(context, 'Absent', 'Call when marked absent', prErrDeep,
             _onAbsent, _master ? (v) => setState(() => _onAbsent = v) : null),
-        _statusRow(context, 'Leave', 'Call when leave is approved', const Color(0xFFF9A825),
+        _statusRow(context, 'Leave', 'Call when leave is approved', prAmber,
             _onLeave, _master ? (v) => setState(() => _onLeave = v) : null),
         SectionHead('Delivery',
             trailing: Text('channels',

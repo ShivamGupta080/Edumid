@@ -53,6 +53,9 @@ class QrCodeScreen extends StatefulWidget {
 }
 
 class _QrCodeScreenState extends State<QrCodeScreen> {
+  /// The school's QR ink choices — USER DATA, not theme: the picked colour is
+  /// printed into the QR image and stored with it, so these stay literal
+  /// (Hermes rule: brand hexes move to the scheme, user-picked colours do not).
   static const List<Color> _brands = [
     Color(0xFF00696E),
     Color(0xFF7B5EA7),

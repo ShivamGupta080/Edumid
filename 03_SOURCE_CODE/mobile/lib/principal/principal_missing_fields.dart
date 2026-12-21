@@ -270,17 +270,16 @@ class _MissingFieldsSummaryScreenState extends State<MissingFieldsSummaryScreen>
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5E35B1),
-        foregroundColor: Colors.white,
+        backgroundColor: cs.primary,
+        foregroundColor: cs.onPrimary,
         leading: widget.onBack != null
             ? IconButton(
                 icon: const Icon(Icons.arrow_back), onPressed: widget.onBack)
             : null,
         title: Text('Missing Fields Summary',
-            style: const TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: cs.onPrimary, fontWeight: FontWeight.w700)),
       ),
       body: PrAsync(
         loading: _loading,
@@ -317,23 +316,23 @@ class _MissingFieldsSummaryScreenState extends State<MissingFieldsSummaryScreen>
                     ]),
                   ],
                   const SizedBox(height: 14),
-                  // Purple column header.
+                  // Column header — brand fill from the scheme (was #5E35B1).
                   Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF5E35B1),
+                      color: cs.primary,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(children: [
-                      const Expanded(
+                      Expanded(
                           child: Text('Field Name',
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: cs.onPrimary,
                                   fontWeight: FontWeight.w700))),
                       Text('Missing Count',
                           style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: cs.onPrimary.withOpacity(0.9),
                               fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -356,10 +355,10 @@ class _MissingFieldsSummaryScreenState extends State<MissingFieldsSummaryScreen>
         Container(
           width: 40, height: 40, alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xFF5E35B1).withOpacity(0.12),
+            color: cs.primary.withOpacity(0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(Icons.person_outline, color: Color(0xFF5E35B1)),
+          child: Icon(Icons.person_outline, color: cs.primary),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -409,7 +408,7 @@ class _MissingFieldsSummaryScreenState extends State<MissingFieldsSummaryScreen>
                 value: pct,
                 strokeWidth: 6,
                 backgroundColor: cs.surfaceContainerHighest,
-                color: const Color(0xFF5E35B1)),
+                color: cs.primary),
             Text('${(pct * 100).round()}%',
                 style: TextStyle(
                     fontSize: M3Type.small,

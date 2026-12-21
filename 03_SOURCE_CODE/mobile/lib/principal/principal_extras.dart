@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../app_theme_store.dart';
+import '../features/settings/perf_setting_tile.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
@@ -298,32 +299,57 @@ CardJourney cardJourney(Map<String, dynamic>? cardStage) {
   return CardJourney(stage, status, kind, missing, proof, next);
 }
 
-/// Prototype palette for the journey status pill / stage dot (soft bg + text).
+// ── Brand accent ───────────────────────────────────────────────────────────
+// The prototype's `--brand` purple is the app BRAND hue and the Hermes theme
+// owns it: every brand dot / bar / icon now reads `cs.primary` (light #1F5BFF,
+// dark #4DE3FF). Context-free helpers take the ColorScheme as a parameter.
+Color prBrand(ColorScheme cs) => cs.primary;
+
+// ── Semantic status palette — kept literal ON PURPOSE ──────────────────────
+// success / info / error / warning are STATUS colours, not brand: a live green
+// dot stays green and an error red stays red in both themes (Hermes 3-bucket
+// rule). One named constant per role instead of scattered raw hexes.
+const prOk = Color(0xFF22C55E); // success dot / pill / in-transit
+const prOkDeep = Color(0xFF2E7D32); // success ink on a soft bg
+const prOkSoft = Color(0xFFE8F5E9); // success soft bg
+const prOkSoftAlt = Color(0xFFDCFCE7); // success soft bg (in-transit pill)
+const prErr = Color(0xFFEF4444); // error / destructive
+const prErrDeep = Color(0xFFD93025); // error ink on a soft bg
+const prErrSoft = Color(0xFFFDE8E8); // error soft bg
+const prInfo = Color(0xFF3B82F6); // info / printing
+const prWarn = Color(0xFFF97316); // need-action (prototype `--orange`)
+const prAmber = Color(0xFFF59E0B); // stale / in transit
+const prEmerald = Color(0xFF10B981); // delivered / received
+const prWhatsApp = Color(0xFF25D366); // WhatsApp brand mark
+const prSms = Color(0xFF2E9E5B); // SMS channel mark
+const prWarnSoft = Color(0xFFFEF3C7); // warn soft bg
+const prWarnDeep = Color(0xFF92400E); // warn ink on a soft bg
+const prInfoSoft = Color(0xFFDBEAFE); // info soft bg
+const prInfoDeep = Color(0xFF1E40AF); // info ink on a soft bg
+const prOkInk = Color(0xFF065F46); // success ink (dark pills)
+
+/// Prototype palette for the journey status pill (soft bg + ink). Semantic
+/// pairs stay literal; the BRAND pair ('delivered') follows the scheme so the
+/// pill re-tints with Hermes light/dark.
 const _journeyPill = <String, (Color, Color)>{
-  'received': (Color(0xFFD1FAE5), Color(0xFF065F46)),
-  'delivered': (Color(0xFFEDE9FE), Color(0xFF5B21B6)),
-  'printing': (Color(0xFFDBEAFE), Color(0xFF1E40AF)),
-  'complete': (Color(0xFFD1FAE5), Color(0xFF065F46)),
-  'nophoto': (Color(0xFFFEF3C7), Color(0xFF92400E)),
-  'incomplete': (Color(0xFFFEF3C7), Color(0xFF92400E)),
+  'received': (prOkSoftAlt, prOkInk),
+  'printing': (prInfoSoft, prInfoDeep),
+  'complete': (prOkSoftAlt, prOkInk),
+  'nophoto': (prWarnSoft, prWarnDeep),
+  'incomplete': (prWarnSoft, prWarnDeep),
 };
 
-const _brand = Color(0xFF7E22CE);
-const _teal = Color(0xFF10B981);
-const _blue = Color(0xFF3B82F6);
-const _red = Color(0xFFEF4444);
-// Prototype `--orange:#F97316` (need-action pill, warning sub-lines).
-const _orange = Color(0xFFF97316);
+(Color, Color) journeyPillColors(String kind, ColorScheme cs) =>
+    kind == 'delivered'
+        ? (cs.primaryContainer, cs.onPrimaryContainer)
+        : (_journeyPill[kind] ?? (prWarnSoft, prWarnDeep));
 
-(Color, Color) journeyPillColors(String kind) =>
-    _journeyPill[kind] ?? (const Color(0xFFFEF3C7), const Color(0xFF92400E));
-
-Color stageDotColor(CardJourney j) {
-  if (j.stage == 8) return _teal;
-  if (j.kind == 'delivered') return _brand;
-  if (j.kind == 'printing') return _blue;
-  if (j.stage >= 3) return _teal; // photo added
-  return _red;
+Color stageDotColor(CardJourney j, ColorScheme cs) {
+  if (j.stage == 8) return prEmerald;
+  if (j.kind == 'delivered') return prBrand(cs);
+  if (j.kind == 'printing') return prInfo;
+  if (j.stage >= 3) return prEmerald; // photo added
+  return prErr;
 }
 
 // ---------------------------------------------------------------------------
@@ -351,14 +377,19 @@ const Map<String, (String, String)> kCardStatus =
 /// Prototype `--orange/--red/--green/--blue/--amber/--emerald/--brand`
 /// (tone-orange … tone-purple, final 194-200).
 const Map<String, Color> kToneColor = <String, Color>{
-  'orange': Color(0xFFF97316),
-  'red': Color(0xFFEF4444),
-  'green': Color(0xFF22C55E),
-  'blue': Color(0xFF3B82F6),
-  'amber': Color(0xFFF59E0B),
-  'emerald': Color(0xFF10B981),
-  'purple': _brand,
+  'orange': prWarn,
+  'red': prErr,
+  'green': prOk,
+  'blue': prInfo,
+  'amber': prAmber,
+  'emerald': prEmerald,
 };
+
+/// Tone key -> the fill colour for a status block. `purple` is the prototype's
+/// BRAND tone, so it reads the scheme (`secondary`: violet in light, mid violet
+/// in dark — white status text stays legible on both) instead of a raw hex.
+Color toneColorFor(String tone, ColorScheme cs) =>
+    tone == 'purple' ? cs.secondary : (kToneColor[tone] ?? cs.secondary);
 
 /// Compact short label (`shortLabel` final 911).
 String compactStatusLabel(String label) =>
@@ -588,6 +619,7 @@ class CardPhotoLightbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final vw = MediaQuery.sizeOf(context).width * .72;
     final size = vw > 300 ? 300.0 : vw;
     final initials = name.isEmpty
@@ -605,8 +637,8 @@ class CardPhotoLightbox extends StatelessWidget {
     ].join(' · ');
     final fallback = Center(
       child: Text(initials,
-          style: const TextStyle(
-              fontSize: 64, fontWeight: FontWeight.w700, color: _brand)),
+          style: TextStyle(
+              fontSize: 64, fontWeight: FontWeight.w700, color: cs.primary)),
     );
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -630,7 +662,9 @@ class CardPhotoLightbox extends StatelessWidget {
                       alignment: Alignment.center,
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEDE9FE), // --brand-100
+                        // Lightbox is a fixed dark scrim (rgba(12,10,20,.92)),
+                        // so this photo plate stays a light surface by design.
+                        color: cs.primaryContainer, // photo plate
                         shape: BoxShape.circle,
                         border: Border.all(
                             color: const Color(0x26FFFFFF), width: 5),
@@ -1368,7 +1402,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
               onPressed: () => Navigator.of(dctx).pop(false),
               child: const Text('Cancel')),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _red),
+              style: FilledButton.styleFrom(backgroundColor: prErr),
               onPressed: () => Navigator.of(dctx).pop(true),
               child: const Text('Delete')),
         ],
@@ -1753,8 +1787,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                     horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: _needOnly
-                                      ? _orange
-                                      : _orange.withOpacity(.14),
+                                      ? prWarn
+                                      : prWarn.withOpacity(.14),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -1764,7 +1798,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                   style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
-                                      color: _needOnly ? Colors.white : _orange),
+                                      color: _needOnly ? Colors.white : prWarn),
                                 ),
                               ),
                             ),
@@ -2518,6 +2552,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                       height: 64,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
+                        // Fixed deep-brand plate for the photo placeholder: it
+                        // carries a white person glyph, so it stays dark in
+                        // both themes (same rule as the teacher CR80 card ink).
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -2539,10 +2576,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             style: const TextStyle(
                                 fontSize: 13.5, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 3),
-                        _wrow(Icons.event, adm.isEmpty ? 'ADM —' : adm),
-                        _wrow(Icons.school_outlined,
+                        _wrow(cs, Icons.event, adm.isEmpty ? 'ADM —' : adm),
+                        _wrow(cs, Icons.school_outlined,
                             '${cls.isEmpty ? '—' : cls}'),
-                        _wrow(Icons.person_outline,
+                        _wrow(cs, Icons.person_outline,
                             'Father: ${father.isEmpty ? '—' : father}'),
                       ],
                     ),
@@ -2563,22 +2600,15 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                   Row(
                     children: [
                       quick(Icons.phone, 'call',
-                          phone.isEmpty
-                              ? cs.outline
-                              : const Color(0xFF1E5EFF)),
+                          phone.isEmpty ? cs.outline : cs.primary),
                       const SizedBox(width: 6),
                       quick(Icons.sms_outlined, 'message',
-                          phone.isEmpty
-                              ? cs.outline
-                              : const Color(0xFF2E9E5B)),
+                          phone.isEmpty ? cs.outline : prSms),
                       const SizedBox(width: 6),
                       quick(Icons.chat, 'whatsapp',
-                          phone.isEmpty
-                              ? cs.outline
-                              : const Color(0xFF25D366)),
+                          phone.isEmpty ? cs.outline : prWhatsApp),
                       const SizedBox(width: 6),
-                      quick(Icons.share_outlined, 'share',
-                          const Color(0xFF1E5EFF)),
+                      quick(Icons.share_outlined, 'share', cs.primary),
                       const SizedBox(width: 10),
                       // Prototype `.wprog-box` (414-422): green box, count
                       // line + next label, 8-seg bar.
@@ -2587,7 +2617,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: prOkSoft,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(
@@ -2597,13 +2627,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                   style: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF2E7D32))),
+                                      color: prOkDeep)),
                               Text(nextStageLabel(j),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                       fontSize: 9,
-                                      color: Color(0xFF2E7D32))),
+                                      color: prOkDeep)),
                               const SizedBox(height: 3),
                               _segBar(cs, j.stage, mini: true, times: times),
                             ],
@@ -2626,18 +2656,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   /// `.wrow` (final 391-393): 12px icon + one ellipsised line.
-  Widget _wrow(IconData icon, String text) => Padding(
+  Widget _wrow(ColorScheme cs, IconData icon, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Row(
           children: [
-            Icon(icon, size: 12, color: const Color(0xFF1E5EFF)),
+            Icon(icon, size: 12, color: cs.primary),
             const SizedBox(width: 4),
             Expanded(
               child: Text(text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 10.5, color: Color(0xFF1A237E))),
+                  style: TextStyle(
+                      fontSize: 10.5, color: cs.onSurface)),
             ),
           ],
         ),
@@ -2647,8 +2677,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   Widget _compactStatusBadge(ColorScheme cs, String label, String tone,
       CardJourney j) {
     final warn = j.missing > 0;
-    final bg = warn ? const Color(0xFFFDE8E8) : const Color(0xFFE8F5E9);
-    final fg = warn ? const Color(0xFFD93025) : const Color(0xFF2E7D32);
+    final bg = warn ? prErrSoft : prOkSoft;
+    final fg = warn ? prErrDeep : prOkDeep;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration:
@@ -2681,11 +2711,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       if (j.stage >= 8) ...[
         if (canCard(_role, 'requestedit'))
           _wbtn(cs, 'Request Edit', Icons.edit_outlined,
-              const Color(0xFF4CAF50),
+              prOk,
               onTap: () => _requestEdit(m)),
         if (canCard(_role, 'reprint'))
           _wbtn(cs, 'Lost & Reprint', Icons.refresh,
-              const Color(0xFF4CAF50),
+              prOk,
               onTap: () => _lostReprint(m)),
       ] else if (j.stage >= 5) ...[
         // Printed / transit / delivered → the per-status primary (cardAction).
@@ -2696,24 +2726,24 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         // school role holds those grants, so the un-wired buttons are REMOVED
         // instead of shipping a dead control. Only Mark Received stays.
         if (j.status == 'DELIVERED' && canCard(_role, 'markreceived'))
-          _wbtn(cs, 'Mark Received', Icons.check, const Color(0xFF4CAF50),
+          _wbtn(cs, 'Mark Received', Icons.check, prOk,
               onTap: () => _markReceived(m)),
       ] else if (j.stage == 4) ...[
         // Sent for print, not printed yet → Request Edit only (owner A.2).
         if (canCard(_role, 'requestedit'))
           _wbtn(cs, 'Request Edit', Icons.edit_outlined,
-              const Color(0xFF4CAF50),
+              prOk,
               onTap: () => _requestEdit(m)),
       ] else ...[
         // Before send print → Edit + Delete (granted only) + Send Print.
         if (canCard(_role, 'edit'))
-          _wbtn(cs, 'Edit', Icons.edit_outlined, const Color(0xFF1976D2),
+          _wbtn(cs, 'Edit', Icons.edit_outlined, prInfo,
               outline: true, onTap: () => _editProfile(m)),
         if (canCard(_role, 'delete'))
-          _wbtn(cs, null, Icons.delete_outline, const Color(0xFFD32F2F),
+          _wbtn(cs, null, Icons.delete_outline, prErr,
               outline: true, onTap: () => _deleteStudent(m)),
         if (canCard(_role, 'sendprint'))
-          _wbtn(cs, 'Send Print', Icons.send, const Color(0xFF4CAF50),
+          _wbtn(cs, 'Send Print', Icons.send, prOk,
               onTap: () => _sendForPrinting(m)),
       ],
     ];
@@ -2833,7 +2863,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                         fontStyle: unset ? FontStyle.italic : FontStyle.normal,
-                        color: unset ? _orange : cs.onSurface)),
+                        color: unset ? prWarn : cs.onSurface)),
               ),
             ],
           ),
@@ -2891,7 +2921,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             height: 96,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEDE9FE),
+                              color: cs.primaryContainer,
                               shape: BoxShape.circle,
                               border: Border.all(color: cs.outlineVariant, width: 2),
                             ),
@@ -2908,10 +2938,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                             .map((w) => w[0])
                                             .join()
                                             .toUpperCase(),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 26,
                                         fontWeight: FontWeight.w700,
-                                        color: _brand),
+                                        color: cs.primary),
                                   ),
                                 ),
                                 Positioned(
@@ -2921,7 +2951,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                     width: 18,
                                     height: 18,
                                     decoration: BoxDecoration(
-                                      color: stageDotColor(j),
+                                      color: stageDotColor(j, cs),
                                       shape: BoxShape.circle,
                                       border:
                                           Border.all(color: cs.surface, width: 3),
@@ -2993,13 +3023,13 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: prWarnSoft,
                                 borderRadius: BorderRadius.circular(999)),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(Icons.error_outline,
-                                    size: 10, color: Color(0xFF92400E)),
+                                    size: 10, color: prWarnDeep),
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text('${j.missing} missing',
@@ -3008,7 +3038,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                       style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF92400E))),
+                                          color: prWarnDeep)),
                                 ),
                               ],
                             ),
@@ -3082,19 +3112,19 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      caBtn(Icons.phone, phone.isEmpty ? cs.outline : _brand,
+                      caBtn(Icons.phone, phone.isEmpty ? cs.outline : cs.primary,
                           phone.isEmpty ? _noPhone : () => _call(phone),
                           tip: 'Call'),
                       caBtn(
                           Icons.chat,
-                          phone.isEmpty ? cs.outline : const Color(0xFF25D366),
+                          phone.isEmpty ? cs.outline : prWhatsApp,
                           phone.isEmpty ? _noPhone : () => _whatsapp(phone),
                           tip: 'WhatsApp'),
                       caBtn(Icons.sms_outlined,
-                          phone.isEmpty ? cs.outline : _teal,
+                          phone.isEmpty ? cs.outline : prSms,
                           phone.isEmpty ? _noPhone : () => _sms(phone),
                           tip: 'Message'),
-                      caBtn(Icons.share_outlined, _blue, () {
+                      caBtn(Icons.share_outlined, cs.primary, () {
                         CardShareSheet.show(context,
                             api: widget.api,
                             student: full,
@@ -3150,7 +3180,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                     constraints: const BoxConstraints(minWidth: 118),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                    color: kToneColor[tone] ?? _brand,
+                    color: toneColorFor(tone, cs),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -3251,9 +3281,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 margin: EdgeInsets.only(right: i == 7 ? 0 : 3),
                 decoration: BoxDecoration(
                   color: i < j.stage
-                      ? _brand
+                      ? cs.primary
                       : (i == j.stage && j.stage < 8
-                          ? const Color(0xFFC4B5FD)
+                          ? cs.primary.withOpacity(.45)
                           : cs.outlineVariant),
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -3274,7 +3304,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.inventory_2_outlined, size: 14, color: _brand),
+          Icon(Icons.inventory_2_outlined, size: 14, color: cs.primary),
           const SizedBox(width: 7),
           Expanded(
             child: Text.rich(TextSpan(children: [
@@ -3292,18 +3322,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       rows.add(Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-            color: const Color(0xFFDCFCE7),
+            color: prOkSoftAlt,
             borderRadius: BorderRadius.circular(999)),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.circle, size: 6, color: Color(0xFF22C55E)),
+            Icon(Icons.circle, size: 6, color: prOk),
             SizedBox(width: 5),
             Text('In transit',
                 style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF22C55E))),
+                    color: prOk)),
           ],
         ),
       ));
@@ -3311,7 +3341,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     Widget who(IconData icon, String label, String value) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 14, color: _brand),
+            Icon(icon, size: 14, color: cs.primary),
             const SizedBox(width: 7),
             Expanded(
               child: Text.rich(TextSpan(children: [
@@ -3366,10 +3396,10 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       final items = <Widget>[
         if (canCard(_role, 'requestedit'))
           _wbtn(cs, 'Request Edit', Icons.edit_outlined,
-              const Color(0xFF4CAF50),
+              prOk,
               onTap: () => _requestEdit(m)),
         if (canCard(_role, 'reprint'))
-          _wbtn(cs, 'Lost & Reprint', Icons.refresh, const Color(0xFF4CAF50),
+          _wbtn(cs, 'Lost & Reprint', Icons.refresh, prOk,
               onTap: () => _lostReprint(m)),
       ];
       if (items.isEmpty) {
@@ -3435,7 +3465,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        color: act == 'sendprint' ? _brand : _teal,
+        color: act == 'sendprint' ? cs.secondary : prOk,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3478,9 +3508,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 margin: EdgeInsets.only(right: i == 7 ? 0 : 2),
                 decoration: BoxDecoration(
                   color: i < stage
-                      ? _brand
+                      ? cs.primary
                       : (i == stage && stage < 8
-                          ? const Color(0xFFC4B5FD)
+                          ? cs.primary.withOpacity(.45)
                           : cs.surfaceContainerHighest),
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -4862,20 +4892,20 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
 
   /// `.sheet-head` — avatar + name + class/admission + pills + `.sheet-x`.
   Widget _head(ColorScheme cs, CardJourney j) {
-    final (pb, pf) = journeyPillColors(j.kind);
+    final (pb, pf) = journeyPillColors(j.kind, cs);
     final profileLabel = j.missing > 0
         ? '${j.missing} field${j.missing > 1 ? 's' : ''} incomplete'
         : 'PROFILE COMPLETE';
     final profileTone =
-        j.missing > 0 ? const Color(0xFFFEF3C7) : const Color(0xFFD1FAE5);
+        j.missing > 0 ? prWarnSoft : prOkSoftAlt;
     final profileInk =
-        j.missing > 0 ? const Color(0xFF92400E) : const Color(0xFF065F46);
+        j.missing > 0 ? prWarnDeep : prOkInk;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 6, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _avatar(cs, stageDotColor(j)),
+          _avatar(cs, stageDotColor(j, cs)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -4971,7 +5001,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                 value: j.stage / 8,
                 minHeight: 8,
                 backgroundColor: cs.surfaceContainerHighest,
-                color: _brand),
+                color: cs.primary),
           ),
           const SizedBox(height: 8),
           Text('${j.stage} / 8 · $pct%',
@@ -5235,8 +5265,8 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                               'a QC reference).'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 42),
-                        foregroundColor: _red,
-                        side: const BorderSide(color: _red),
+                        foregroundColor: prErr,
+                        side: const BorderSide(color: prErr),
                       ),
                       child: const Text('Not Received'),
                     ),
@@ -5791,7 +5821,7 @@ class _CardShareSheetState extends State<CardShareSheet> {
                 ),
                 IconButton(
                   tooltip: 'WhatsApp',
-                  color: const Color(0xFF25D366),
+                  color: prWhatsApp,
                   onPressed: _waLink,
                   icon: const Icon(Icons.chat, size: 18),
                 ),
@@ -6654,6 +6684,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeColor: cs.primary,
                 ),
               )),
+          // Auto / Full / Low / Ultra motion tier (same control as student,
+          // parent, teacher and driver). Hidden by itself when no PerfScope is
+          // mounted, so a bare widget test still renders.
+          const PerfSettingTile(),
           _row(context, 'Biometric unlock',
               'Not available in this build — no biometric package is bundled (device-local)',
               trailing: Text('—',

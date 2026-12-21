@@ -1181,12 +1181,13 @@ class _TransportScreenState extends State<TransportScreen> {
                       ActionChip(
                         avatar: const Icon(Icons.timeline_outlined, size: 18),
                         label: const Text('Trips'),
-                        onPressed: () => openTrips(context, d),
+                        onPressed: () => openTrips(context, widget.api, d),
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.groups_outlined, size: 18),
                         label: const Text('Students'),
-                        onPressed: () => openTransportStudents(context, d),
+                        onPressed: () =>
+                            openTransportStudents(context, widget.api, d),
                       ),
                     ],
                   ),

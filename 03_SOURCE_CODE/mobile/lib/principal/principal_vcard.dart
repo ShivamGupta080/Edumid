@@ -104,6 +104,9 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
     return n == null ? null : Color(n);
   }
 
+  /// WHITE-LABEL vCard ink: the school's own brand colour arrives from the
+  /// server (`brandColor`); the literal is only the fallback used when the
+  /// school has not chosen one. It is printed content, not app chrome.
   Color get _brand => _hex(_s('brandColor')) ?? const Color(0xFF00696e);
 
   void _toast(String m) {
