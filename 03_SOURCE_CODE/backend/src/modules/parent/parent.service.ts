@@ -5,6 +5,7 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
 import { currentStudentPhoto } from '../photos/student-photo';
+import { wardRelation, wardStatuses } from './ward-status';
 
 /**
  * Parent console read endpoints (parent role app).
@@ -72,6 +73,28 @@ export class ParentService {
       [user.sub],
     );
     const u = r.rows[0];
+    // Owner ruling 2026-12-21 (prototype wins): the hero sub-line is
+    // `relation · school` (parent_app_prototype.html:1764/:3158) and `relation`
+    // was the one field the parent API never returned. It is derived from the
+    // caller's OWN wards (students.profile guardian slots) — never a constant,
+    // and `null` (→ "—") when no ward/guardian information exists.
+    let relation: string | null = null;
+    if (user.role === 'parent' && user.client) {
+      const wards = await this.wardIds(user);
+      if (wards.length) {
+        const wr = await this.pool.query(
+          `SELECT s.id, s.profile, s.custom_fields
+             FROM students s
+            WHERE s.id = ANY($1::uuid[]) AND s.client_id = $2 AND s.deleted_at IS NULL
+            ORDER BY s.full_name`,
+          [wards, user.client],
+        );
+        for (const row of wr.rows) {
+          relation = wardRelation(u?.full_name ?? null, row.profile, row.custom_fields);
+          if (relation) break;
+        }
+      }
+    }
     return {
       data: {
         id: u?.id ?? user.sub,
@@ -80,6 +103,7 @@ export class ParentService {
         phone: u?.phone ?? null,
         status: u?.status ?? null,
         role: user.role ?? null,
+        relation,
         clientId: u?.client_id ?? user.client ?? null,
         createdAt: u?.created_at ?? null,
       },
@@ -266,21 +290,57 @@ export class ParentService {
     };
   }
 
-  /** GET /api/parent/id-card-status — wards' photo/card availability. */
+  /**
+   * GET /api/parent/id-card-status — wards' photo/proof/id-card availability.
+   *
+   * Owner ruling 2026-12-21 (prototype wins): this row used to carry only
+   * `hasPhoto`, so the parent home's "ID Card Status" summary rendered three red
+   * "—" pills. Each ward now also carries the prototype's status labels
+   * (`photoStatus` / `studentDataStatus` / `proofStatus` / `idCardStatus`,
+   * parent_app_prototype.html:1787, :2053-2056) derived from real rows —
+   * see `ward-status.ts` for the exact source of every value.
+   */
   async idCardStatus(user: AuthedUser) {
     const wards = await this.wardIds(user);
     if (!wards.length) return { data: [] };
     const r = await this.pool.query(
-      `SELECT s.id, s.full_name, s.admission_no,
-              (s.photo_asset_id IS NOT NULL) AS has_photo
+      `SELECT s.id, s.full_name, s.admission_no, s.class_id, s.profile,
+              s.custom_fields, s.print_release_status, s.photo_asset_id,
+              (s.photo_asset_id IS NOT NULL) AS has_photo,
+              c.name AS class_name
          FROM students s
-        WHERE s.id = ANY($1::uuid[]) AND s.client_id = $2 AND s.deleted_at IS NULL`,
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.id = ANY($1::uuid[]) AND s.client_id = $2 AND s.deleted_at IS NULL
+        ORDER BY s.full_name`,
       [wards, user.client],
     );
-    return { data: r.rows.map((w) => ({
-      id: w.id, fullName: w.full_name, admissionNo: w.admission_no,
-      hasPhoto: w.has_photo,
-    })) };
+    const me = await this.pool.query(`SELECT full_name FROM users WHERE id = $1`, [user.sub]);
+    const statuses = await wardStatuses(
+      this.pool,
+      user.client!,
+      r.rows as any,
+      this.forms,
+      me.rows[0]?.full_name ?? null,
+    );
+    return { data: r.rows.map((w) => {
+      const st = statuses.get(w.id);
+      return {
+        id: w.id,
+        fullName: w.full_name,
+        admissionNo: w.admission_no,
+        className: w.class_name ?? null,
+        hasPhoto: !!w.has_photo || !!st?.hasPhoto,
+        photoUrl: st?.photoUrl ?? null,
+        relation: st?.relation ?? null,
+        photoStatus: st?.photoStatus ?? (w.has_photo ? 'Captured' : 'Pending'),
+        studentDataStatus: st?.studentDataStatus ?? null,
+        proofStatus: st?.proofStatus ?? null,
+        proofVersion: st?.proofVersion ?? null,
+        proofUpdatedAt: st?.proofUpdatedAt ?? null,
+        idCardStatus: st?.idCardStatus ?? null,
+        lastUpdated: st?.lastUpdated ?? null,
+      };
+    }) };
   }
 
   /**

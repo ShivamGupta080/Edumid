@@ -24,17 +24,23 @@ describe('ParentService — ward link + child profile + targeted notices', () =>
   let pool: { query: jest.Mock };
   let service: ParentService;
 
-  function mockPool(opts: { phone?: string | null; wards?: string[]; wardRow?: any; noticeRows?: any[] } = {}) {
+  function mockPool(opts: { phone?: string | null; wards?: string[]; wardRow?: any; noticeRows?: any[]; profileRows?: any[]; me?: any } = {}) {
     const wards = opts.wards ?? [];
     pool = {
       query: jest.fn().mockImplementation((sql: string) => {
         if (sql.includes('SELECT phone FROM users')) return Promise.resolve({ rows: [{ phone: opts.phone ?? null }] });
-        if (sql.includes('FROM students s') && sql.includes('parent_user_id') && sql.includes('SELECT s.id FROM students')) {
+        if (sql.includes('SELECT id, full_name, email, phone')) {
+          return Promise.resolve({ rows: [{ id: 'u-parent', full_name: opts.me?.full_name ?? null, email: 'p@x', phone: null, status: 'active', client_id: 'c1', created_at: null }] });
+        }
+        if (sql.includes('SELECT phone, full_name FROM users')) return Promise.resolve({ rows: [{ phone: opts.phone ?? null, full_name: opts.me?.full_name ?? null }] });
+        if (sql.includes('SELECT full_name FROM users')) return Promise.resolve({ rows: opts.me ? [opts.me] : [] });
+        if (sql.includes('SELECT s.id FROM students')) {
           return Promise.resolve({ rows: wards.map((id) => ({ id })) });
         }
         if (sql.includes('FROM students s') && sql.includes('has_photo')) {
           return Promise.resolve({ rows: opts.wardRow ? [opts.wardRow] : [] });
         }
+        if (sql.includes('SELECT s.id, s.profile, s.custom_fields')) return Promise.resolve({ rows: opts.profileRows ?? [] });
         if (sql.includes('FROM notices')) return Promise.resolve({ rows: opts.noticeRows ?? [] });
         return Promise.resolve({ rows: [] });
       }),
@@ -74,6 +80,27 @@ describe('ParentService — ward link + child profile + targeted notices', () =>
     expect((pool.query as jest.Mock).mock.calls.some((c) => String(c[0]).includes('FROM students'))).toBe(false);
   });
 
+  it('id-card-status carries the prototype status labels per ward (photo/proof/id-card)', async () => {
+    mockPool({
+      wards: [WARD],
+      me: { full_name: 'Demo Parent' },
+      wardRow: {
+        id: WARD, full_name: 'Aarav Sharma', admission_no: 'DEMOADM001', has_photo: true,
+        class_id: null, profile: { guardian: 'Rakesh Sharma' }, custom_fields: {},
+        print_release_status: 'not_sent', class_name: 'Class 10-A',
+      },
+    });
+    const res: any = await service.idCardStatus(parentUser);
+    expect(res.data[0]).toMatchObject({
+      id: WARD, className: 'Class 10-A', relation: 'Father / Guardian 1',
+      photoStatus: 'Captured', idCardStatus: 'Photo Captured',
+    });
+    // proofStatus/studentDataStatus are honest nulls when no proof row / form
+    // settings are reachable — never a fabricated label.
+    expect(res.data[0]).toHaveProperty('proofStatus');
+    expect(res.data[0]).toHaveProperty('studentDataStatus');
+  });
+
   // ── child profile (ward dashboard "Details") ──────────────────────────────
   it('wardProfile returns the child detail for the caller OWN ward', async () => {
     mockPool({
@@ -101,6 +128,23 @@ describe('ParentService — ward link + child profile + targeted notices', () =>
     mockPool({ wards: [WARD] });
     await expect(service.wardProfile(parentUser, 'not-a-uuid')).rejects.toBeInstanceOf(NotFoundException);
     expect((pool.query as jest.Mock).mock.calls.some((c) => String(c[0]).includes('has_photo'))).toBe(false);
+  });
+
+  // ── profile: relation (owner ruling 2026-12-21) ───────────────────────────
+  it('profile returns `relation` from the ward guardian slot (prototype hero sub-line)', async () => {
+    mockPool({
+      wards: [WARD],
+      me: { full_name: 'Demo Parent' },
+      profileRows: [{ id: WARD, profile: { guardian: 'Rakesh Sharma' }, custom_fields: {} }],
+    });
+    const res: any = await service.profile(parentUser);
+    expect(res.data).toMatchObject({ relation: 'Father / Guardian 1', fullName: 'Demo Parent' });
+  });
+
+  it('profile returns relation null (honest "—") when no ward/guardian information exists', async () => {
+    mockPool({ wards: [], me: { full_name: 'Demo Parent' } });
+    const res: any = await service.profile(parentUser);
+    expect(res.data.relation).toBeNull();
   });
 
   // ── notices ───────────────────────────────────────────────────────────────

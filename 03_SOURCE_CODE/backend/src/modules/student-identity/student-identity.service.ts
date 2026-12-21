@@ -7,6 +7,7 @@ import { FormSettingsService } from '../forms/form-settings.service';
 import { buildIdCardPdf, buildIdCardBatchPdf, buildIdCardClassesPdf, IdCardBatchCard } from './id-card.pdf';
 import { CardTokenKind, mintCardToken, mintIdentityToken, tokenHash, verifyCardToken } from './card-token';
 import { buildVcardPage, INVALID_LINK_PAGE } from './vcard-page';
+import { wardStatuses } from '../parent/ward-status';
 
 /** UUID format guard — a garbage id must 404, never raise a PG invalid-uuid 500. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -371,11 +372,13 @@ export class StudentIdentityService {
     if (user.role !== 'parent') {
       throw new ForbiddenException({ code: 'ROLE', message: 'Parent role required' });
     }
-    const u = await this.pool.query(`SELECT phone FROM users WHERE id = $1`, [user.sub]);
+    const u = await this.pool.query(`SELECT phone, full_name FROM users WHERE id = $1`, [user.sub]);
     const phone = (u.rows[0]?.phone ?? '') as string;
+    const parentName = (u.rows[0]?.full_name ?? null) as string | null;
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.status,
-              c.name AS class_name, s.class_id
+              c.name AS class_name, s.class_id, s.profile, s.custom_fields,
+              s.print_release_status, s.photo_asset_id
          FROM students s
          LEFT JOIN classes c ON c.id = s.class_id
         WHERE s.client_id = $1 AND s.deleted_at IS NULL
@@ -384,17 +387,41 @@ export class StudentIdentityService {
         ORDER BY s.full_name`,
       [user.client, phone, user.sub],
     );
+    // Owner ruling 2026-12-21 (prototype wins): the parent ward list also
+    // carries the prototype's `relation` + per-ward photo/proof/id-card status
+    // labels (parent_app_prototype.html:1764, :1787, :2053) — derived from real
+    // rows, never a sample. See `parent/ward-status.ts`.
+    const statuses = await wardStatuses(
+      this.pool,
+      user.client,
+      r.rows as any,
+      this.forms,
+      parentName,
+    );
     return {
       data: {
-        wards: r.rows.map((w) => ({
-          id: w.id,
-          admission_no: w.admission_no,
-          roll_no: w.roll_no,
-          full_name: w.full_name,
-          status: w.status,
-          class_name: w.class_name,
-          class_id: w.class_id,
-        })),
+        wards: r.rows.map((w) => {
+          const st = statuses.get(w.id);
+          return {
+            id: w.id,
+            admission_no: w.admission_no,
+            roll_no: w.roll_no,
+            full_name: w.full_name,
+            status: w.status,
+            class_name: w.class_name,
+            class_id: w.class_id,
+            relation: st?.relation ?? null,
+            hasPhoto: st?.hasPhoto ?? false,
+            photoUrl: st?.photoUrl ?? null,
+            photoStatus: st?.photoStatus ?? null,
+            studentDataStatus: st?.studentDataStatus ?? null,
+            proofStatus: st?.proofStatus ?? null,
+            proofVersion: st?.proofVersion ?? null,
+            proofUpdatedAt: st?.proofUpdatedAt ?? null,
+            idCardStatus: st?.idCardStatus ?? null,
+            lastUpdated: st?.lastUpdated ?? null,
+          };
+        }),
       },
     };
   }

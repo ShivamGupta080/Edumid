@@ -213,6 +213,48 @@ describe('Parent console access boundaries (D-89) (e2e)', () => {
 
   // ------------------------------------------------------------ id-card-status
 
+  it('ward status labels (owner ruling 2026-12-21): relation + photo/proof/id-card per ward', async () => {
+    // The parent home's hero sub-line is `relation · school` and the ID Card
+    // Status block shows Captured / Ready for Review / Proof Ready
+    // (parent_app_prototype.html:3158, :3166). Both used to be `—` because the
+    // API returned neither. Now: relation + the status labels, from real rows.
+    const cid = await seedSchool('PAT');
+    const phone = uniquePhone();
+    const parent = await seedUser(cid, 'parent', phone);
+    const project = await seedProject(cid, 'P', parent.userId);
+    const cls = await seedClass(project, 'A');
+    const ward = await pool.query(
+      `INSERT INTO students (client_id, admission_no, full_name, profile, custom_fields, class_id, status)
+       VALUES ($1,$2,'Child One','{"guardian":"Someone Else"}'::jsonb,$3::jsonb,$4,'active') RETURNING id`,
+      [cid, `ADM-${Date.now()}-${Math.floor(Math.random() * 1e6)}`, JSON.stringify({ parent_phone: phone }), cls],
+    );
+    const wardId = ward.rows[0].id as string;
+    await seedProof(project, 1);
+
+    const wards = await request(app.getHttpServer())
+      .get('/api/v1/parent/wards').set('Authorization', `Bearer ${parent.token}`);
+    expect(wards.status).toBe(200);
+    const row = (wards.body.data.wards as any[]).find((w) => w.id === wardId);
+    expect(row).toMatchObject({
+      relation: 'Father / Guardian 1', // the ward's primary-guardian slot
+      photoStatus: 'Pending',          // no photo row → honest early step
+      proofStatus: 'Approved',         // the class's real proof row
+      proofVersion: 1,
+      idCardStatus: 'Photo Pending',   // photo is step 1 of the prototype flow
+    });
+
+    const status = await request(app.getHttpServer())
+      .get('/api/v1/parent/id-card-status').set('Authorization', `Bearer ${parent.token}`);
+    expect(status.status).toBe(200);
+    expect((status.body.data as any[]).find((w) => w.id === wardId))
+      .toMatchObject({ relation: 'Father / Guardian 1', proofStatus: 'Approved', photoStatus: 'Pending' });
+
+    const prof = await request(app.getHttpServer())
+      .get('/api/v1/parent/profile').set('Authorization', `Bearer ${parent.token}`);
+    expect(prof.status).toBe(200);
+    expect(prof.body.data.relation).toBe('Father / Guardian 1');
+  });
+
   it('id-card-status: a parent sees ONLY their own ward', async () => {
     const cid = await seedSchool('PAI');
     const phone = uniquePhone();
