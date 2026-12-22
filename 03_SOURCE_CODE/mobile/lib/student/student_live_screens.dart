@@ -487,6 +487,16 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
       Text(
           '· GET /api/student/id-card/payload (28 fields) · GET /api/student/id-card/events · POST /api/student/id-card/reprint',
           style: theme.textTheme.bodySmall),
+      // Honest note when the 28-field print payload route failed: the card below
+      // then renders the bundle's `card.fields` instead of the payload.
+      if (_payloadError != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+              'Print payload unavailable — $_payloadError. '
+              'Card fields come from the ID-card bundle.',
+              style: theme.textTheme.bodySmall),
+        ),
       const SizedBox(height: 14),
       // Front/back flip (prototype `.idcard.show-back`, `:2689`): the two faces
       // are pre-built and the shared switch turns them on the Y axis.
