@@ -17,6 +17,12 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../core/motion/edumid_hud.dart';
 import '../core/motion/edumid_screen_enter.dart';
+import '../core/motion/edumid_pressable.dart';
+import '../core/motion/edumid_gradient_border.dart';
+import '../core/motion/edumid_motion_theme.dart';
+import '../core/motion/edumid_aurora.dart';
+import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_live_dot.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
@@ -216,27 +222,31 @@ class TeacherStatCard extends StatelessWidget {
       2 => cs.secondary,
       _ => cs.onSurface,
     };
-    final body = EdumidHudCard(
-      padding: const EdgeInsets.all(16),
+    return EdumidPressable(
+      duration: EdumidMotion.fast,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              EdumidIconChip(
-                size: 40,
-                radius: 12,
-                child: IconMotion(
-                  kind: motionForKey(label),
-                  child: Icon(icon, size: 22),
+      child: EdumidGradientBorderCard(
+        radius: 24,
+        fillColor: cs.surfaceContainer,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                EdumidIconChip(
+                  size: 40,
+                  radius: 12,
+                  child: IconMotion(
+                    kind: motionForKey(label),
+                    child: Icon(icon, size: 22),
+                  ),
                 ),
-              ),
-              if (onTap != null) const Spacer(),
-              if (onTap != null)
-                Icon(Icons.chevron_right,
-                    size: 18, color: cs.onSurfaceVariant.withOpacity(.7)),
+                if (onTap != null) const Spacer(),
+                if (onTap != null)
+                  Icon(Icons.chevron_right,
+                      size: 18, color: cs.onSurfaceVariant.withOpacity(.7)),
             ],
           ),
           const SizedBox(height: 12),
@@ -254,11 +264,10 @@ class TeacherStatCard extends StatelessWidget {
               style: TextStyle(
                   fontSize: 13, // `:808` `.st-label{font-size:13px}`
                   color: cs.onSurfaceVariant)),
-        ],
+          ],
+        ),
       ),
     );
-    // EdumidHudCard already owns the press feedback when onTap is set.
-    return body;
   }
 }
 
@@ -292,39 +301,43 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return EdumidHudCard(
-      radius: EdumidHud.radiusCard,
-      padding: const EdgeInsets.all(16),
+    return EdumidPressable(
+      duration: EdumidMotion.fast,
       onTap: () {
         setState(() => _token++);
         widget.onTap();
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          EdumidIconChip(
-            size: 44,
-            radius: 12,
-            child: IconMotion(
-              kind: IconMotionKind.wiggle,
-              playToken: _token,
-              child: Icon(widget.icon, size: 22),
+      child: EdumidGradientBorderCard(
+        radius: EdumidHud.radiusCard,
+        fillColor: cs.surfaceContainer,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EdumidIconChip(
+              size: 44,
+              radius: 12,
+              child: IconMotion(
+                kind: IconMotionKind.wiggle,
+                playToken: _token,
+                child: Icon(widget.icon, size: 22),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface)),
-          Text(widget.sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-        ],
+            const SizedBox(height: 10),
+            Text(widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            Text(widget.sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          ],
+        ),
       ),
     );
   }
@@ -555,88 +568,90 @@ class TeacherHomeScreen extends StatelessWidget {
     // (`:1700`), radius 28 (`:1511`). The old tonal `primaryContainer` block was
     // the "generic M3" look the owner rejected.
     const onHero = Colors.white;
-    return EdumidHeroSurface(
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withOpacity(.18),
-              border:
-                  Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
-            ),
-            child: Text(
-              m3Initials(_liveName),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: onHero,
+    return AuroraBackground(
+      child: EdumidHeroSurface(
+        child: Row(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(.18),
+                border:
+                    Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+              ),
+              child: Text(
+                m3Initials(_liveName),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: onHero,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  greet,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: onHero.withOpacity(.9),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    greet,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: onHero.withOpacity(.9),
+                    ),
                   ),
-                ),
-                Text(
-                  _liveName,
-                  style: const TextStyle(
-                    fontSize: 32, // `:1701` `.hero-name{font-size:32px}`
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                    color: onHero,
+                  Text(
+                    _liveName,
+                    style: const TextStyle(
+                      fontSize: 32, // `:1701` `.hero-name{font-size:32px}`
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                      color: onHero,
+                    ),
                   ),
-                ),
-                Text(
-                  // designation/employeeId are NOT carried by /school/overview;
-                  // render the honest em-dash rather than the TData sample
-                  // ('Senior Teacher · EMP-GVPS-0421') for every login (C28).
-                  '\u2014',
-                  style: TextStyle(
-                    fontSize: M3Type.heroSub,
-                    color: onHero.withOpacity(.85),
+                  Text(
+                    // designation/employeeId are NOT carried by /school/overview;
+                    // render the honest em-dash rather than the TData sample
+                    // ('Senior Teacher · EMP-GVPS-0421') for every login (C28).
+                    '\\u2014',
+                    style: TextStyle(
+                      fontSize: M3Type.heroSub,
+                      color: onHero.withOpacity(.85),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0x33FFFFFF),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.verified_user, size: 15, color: onHero),
-                      const SizedBox(width: 5),
-                      Text(
-                        _liveSchool,
-                        style: const TextStyle(
-                          fontSize: M3Type.chip,
-                          fontWeight: FontWeight.w500,
-                          color: onHero,
+                  const SizedBox(height: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0x33FFFFFF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.verified_user, size: 15, color: onHero),
+                        const SizedBox(width: 5),
+                        Text(
+                          _liveSchool,
+                          style: const TextStyle(
+                            fontSize: M3Type.chip,
+                            fontWeight: FontWeight.w500,
+                            color: onHero,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
