@@ -1,0 +1,18 @@
+Notices
+Mark all read (4)
+GET/POST /api/notices · announcements broadcast to all roles (PRS §15.3).
+Suggested to you & product updates1 unread suggestion · 3 products
+TODAY
+Proof review window open — Annual ID Cards
+v2 proofs for Class 10 & 9 pending your approval. Deadline Friday.
+Today · 09:40 · Proof
+Delivery confirmation pending — Class 10 batch
+Delhivery AWB DLH-882310 arrived; 88/90 accounted. Confirm receipt.
+Today · 08:15 · Delivery
+YESTERDAY
+Annual Sports Day — schedule released
+Events run 20 Dec. Class-wise practice starts Monday.
+Yesterday · 15:12 · Event
+Critical complaint: short delivery (CMP-8821)
+SLA due 23 Nov. Escalation to Super Admin after deadline.
+Yesterday · 11:05 · Complaint

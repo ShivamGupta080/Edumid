@@ -2446,10 +2446,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                         ? 'Saved for this campus (GET / PUT '
                             '/school/forms/students). The Add and Edit student '
                             'forms read the same document.'
-                        : 'Server route GET /school/forms/students is not live '
-                            'yet${note.isEmpty ? '' : ' ($note)'} — this device '
-                            'only. The Add and Edit forms on this device use '
-                            'the same local document.',
+                        : 'Could not read the campus copy '
+                            '(GET /school/forms/students)'
+                            '${note.isEmpty ? '' : ' — $note'}. Showing this '
+                            'device\'s copy; the Add and Edit student forms here '
+                            'use the same local document.',
                     style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 for (final (tKey, fsKey, label) in kViewSettingsFields)

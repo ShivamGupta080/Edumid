@@ -371,32 +371,32 @@ class PrincipalHomeScreen extends StatelessWidget {
         onOpenClass: onOpenClass,
       );
 
-  /// Quick actions — the prototype's manual-work actions
-  /// (`principal_quick_actions_prototype.html`, `QA_ACTIONS`: 11 wired
-  /// actions in prototype order) PLUS the Design Studio entry the home
-  /// prototype's own `quick` row carries at its 3rd position
-  /// (`principal_app_prototype.html:3641`
-  /// `{ act:'design-studio', icon:'palette', title:'Design Studio',
-  /// sub:'Select · assign · lock' }`). Without that tile the built PR3 studio
-  /// was only reachable 2 taps deep inside Projects. Each tile opens its real
-  /// screen/route; none are dead. Voice clip lives inside Attendance Alerts
-  /// (prototype).
+  /// Quick actions — the PROTOTYPE's home `quick` row, all 8 tiles in order
+  /// (`principal_app_hermes.html:4490-4499`):
+  ///   Attendance · Projects · Design Studio · Order progress · Delivery ·
+  ///   Reprints · Products · Recognition.
+  /// The previous 12-tile grid here was the FAB sheet's MANUAL-WORKS list
+  /// (`PR_QA_ACTIONS`) duplicated onto the home — those actions live in the
+  /// quick-actions FAB (`principal_quick.dart`), which the prototype keeps
+  /// separate. Subs carry the prototype's wording; the two numeric subs use the
+  /// live metrics (an unloaded count renders `—`, never a sample number).
   Widget _quickActions(BuildContext context) {
-    void q(String route) => onQuickAction(route);
+    String n(int? v) => v == null ? '\u2014' : '$v';
     final acts = <(IconData, String, String, VoidCallback)>[
-      (Icons.class_outlined, 'Add Class', 'New class / section', () => q('addclass')),
-      (Icons.person_add_outlined, 'Add Teacher', 'Onboard faculty', () => q('newteacher')),
-      // Prototype home `quick` row, 3rd entry (principal_app_prototype.html:3641).
-      (Icons.palette_outlined, 'Design Studio', 'Select · assign · lock', () => q('studio')),
-      (Icons.person_add_alt_1_outlined, 'Add Student', 'Enrol new admission', () => q('newstudent')),
-      (Icons.group_add_outlined, 'Add Staff', 'Non-teaching staff', () => q('newstaff')),
-      (Icons.notifications_active_outlined, 'Add Notice', 'Post to classes', () => q('notices')),
-      (Icons.swap_horiz_outlined, 'Assign Class Teacher', 'Class → teacher map', () => q('assignct')),
-      (Icons.tune_outlined, 'Form Settings', 'Custom ID-card fields', () => q('formset')),
-      (Icons.share_outlined, 'Share Web App Link', 'Invite via link', () => q('sharelink')),
-      (Icons.qr_code_2_outlined, 'Generate QR Code', 'With school branding', () => q('qrcode')),
-      (Icons.mic_none_outlined, 'Voice Call Clip Upload', 'In-app call alert', () => q('attalerts')),
-      (Icons.notifications_none_outlined, 'Attendance Alerts', 'SMS · call · summary', () => q('attalerts')),
+      (Icons.calendar_today_outlined, 'Attendance', 'Monitor + override (C34)',
+          onOpenAttendance),
+      (Icons.assignment_outlined, 'Projects',
+          '${n(metrics.activeProjects)} active', onOpenProjects),
+      (Icons.palette_outlined, 'Design Studio', 'Select \u00b7 assign \u00b7 lock',
+          onOpenStudio),
+      (Icons.print_outlined, 'Order progress', 'Production summary', onOpenOrders),
+      (Icons.local_shipping_outlined, 'Delivery', 'Sign-off (C26)', onOpenDelivery),
+      (Icons.refresh, 'Reprints', '${n(metrics.pendingReprints)} to approve',
+          onOpenReprints),
+      // No published-product count is loaded on the home; the tile still opens
+      // the real gallery rather than inventing "N published".
+      (Icons.storefront_outlined, 'Products', 'Product gallery', onOpenProducts),
+      (Icons.share_outlined, 'Recognition', 'Share achievements', onOpenSocial),
     ];
     return Column(
       children: [
@@ -505,7 +505,10 @@ class PrincipalHomeScreen extends StatelessWidget {
         if (trend.isNotEmpty) ...[
           const SizedBox(height: 16),
           SizedBox(
-            height: 96,
+            // 68 (tallest bar) + value line + day label + the 4px gaps = 104:
+            // a 96px box clipped 8-12px of the three tallest bars (real
+            // RenderFlex overflow at the 390dp prototype width).
+            height: 112,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

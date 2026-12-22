@@ -57,6 +57,7 @@ void main() {
   Future<void> pumpHome(
     WidgetTester tester, {
     required ValueChanged<String> onQuickAction,
+    VoidCallback? onOpenStudio,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -82,7 +83,7 @@ void main() {
           onOpenReprints: () {},
           onOpenProducts: () {},
           onOpenSocial: () {},
-          onOpenStudio: () {},
+          onOpenStudio: onOpenStudio ?? () {},
           onOpenClasses: () {},
           onOpenTeachers: () {},
           onOpenStaff: () {},
@@ -105,30 +106,45 @@ void main() {
         reason: 'prototype icon is `palette`');
   });
 
-  testWidgets('Design Studio sits 3rd in the quick-action grid (prototype order)',
+  testWidgets('the quick-action row is the prototype 8-tile row, in order',
       (tester) async {
     await pumpHome(tester, onQuickAction: (_) {});
+    // principal_app_hermes.html:4490-4499 — the home `quick` row is the MONITOR
+    // row (Attendance · Projects · Design Studio · Order progress · Delivery ·
+    // Reprints · Products · Recognition). The manual-work actions
+    // (Add Class/Teacher/…) belong to the quick-actions FAB sheet
+    // (`principal_quick.dart`), not to this row.
+    for (final label in [
+      'Attendance', 'Projects', 'Design Studio', 'Order progress',
+      'Delivery', 'Reprints', 'Products', 'Recognition',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: '$label tile must render');
+    }
+    expect(find.text('Add Teacher'), findsNothing,
+        reason: 'manual works moved back to the FAB sheet');
+    final attendance = tester.getTopLeft(find.text('Attendance'));
+    final projects = tester.getTopLeft(find.text('Projects'));
     final studio = tester.getTopLeft(find.text('Design Studio'));
-    final addTeacher = tester.getTopLeft(find.text('Add Teacher'));
-    final addStudent = tester.getTopLeft(find.text('Add Student'));
-    expect(studio.dy, greaterThan(addTeacher.dy),
-        reason: 'Design Studio comes after the 1st grid row');
-    expect(studio.dy, addStudent.dy,
-        reason: 'Design Studio shares the 2nd row with Add Student');
-    expect(studio.dx, lessThan(addStudent.dx),
-        reason: 'Design Studio is the left (3rd) tile of that row');
+    final orders = tester.getTopLeft(find.text('Order progress'));
+    expect(attendance.dy, projects.dy, reason: 'Attendance + Projects = row 1');
+    expect(studio.dy, orders.dy, reason: 'Design Studio + Order progress = row 2');
+    expect(studio.dy, greaterThan(projects.dy), reason: 'studio is the 3rd tile');
+    expect(studio.dx, lessThan(orders.dx), reason: 'studio is the left tile');
   });
 
-  testWidgets("tile tap routes through onQuickAction('studio')", (tester) async {
+  testWidgets('tile tap calls the studio route callback', (tester) async {
+    var studio = 0;
     final calls = <String>[];
-    await pumpHome(tester, onQuickAction: calls.add);
+    await pumpHome(tester, onQuickAction: calls.add, onOpenStudio: () => studio++);
     final tile = find.text('Design Studio');
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();
-    expect(calls, ['studio'],
-        reason: 'the tile must ask the shell for the registered studio route');
+    expect(studio, 1,
+        reason: 'the tile must open the registered studio route');
+    expect(calls, isEmpty,
+        reason: 'the monitor tiles no longer go through onQuickAction');
   });
 
   testWidgets("tapping the tile in the shell opens StudioScreen (route guard)",

@@ -1,0 +1,46 @@
+Design & Proof Studio
+Draft
+Configure ID-card designs, assign them by Form Setting data, review proofs and approve one authoritative project version.
+1
+Project
+2
+Designs
+3
+Instances
+4
+Assign
+5
+Allocate
+6
+Validate
+7
+Proofs
+8
+Approve
+Project
+Design library
+Instances (W-06)
+Assignments
+Allocation
+Validation
+Proofs
+Approve & lock
+Change requests
+Version history
+Annual ID Card 2026–27
+Selected
+—
+5 designs
+in_review
+Due —
+Estimated volume · —
+Continue to designs →
+Select the project you want to design, assign and approve. Each project keeps its own designs, assignment rules and locked versions.
+PR3
+Studio
+4
+Home
+Data
+Attendance
+Correction requests
+More

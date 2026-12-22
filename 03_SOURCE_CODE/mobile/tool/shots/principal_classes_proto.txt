@@ -1,0 +1,124 @@
+Classes
+10 classes
+Add Class
+ID-card workflow by class (T4/T5) · tap Student List to open that class roster in the tracker.
+Class 6A
+Section A · 1 students · Class Teacher Anita Desai
+Partial
+Cards Received
+0
+In Production
+1
+Pending
+0
+Attendance
+95%
+Student List
+Class 6B
+Section B · 0 students · Class Teacher Rohit Kulkarni
+Partial
+Cards Received
+0
+In Production
+0
+Pending
+0
+Attendance
+92%
+Student List
+Class 7A
+Section A · 0 students · Class Teacher Meena Joshi
+Partial
+Cards Received
+0
+In Production
+0
+Pending
+0
+Attendance
+98%
+Student List
+Class 7B
+Section B · 1 students · Class Teacher Farhan Ali
+Partial
+Cards Received
+0
+In Production
+0
+Pending
+1
+Attendance
+90%
+Student List
+Class 8A
+Section A · 1 students · Class Teacher Sunita Rao
+Partial
+Cards Received
+1
+In Production
+0
+Pending
+0
+Attendance
+89%
+Student List
+Class 8B
+Section B · 1 students · Class Teacher Deepak Nair
+Partial
+Cards Received
+0
+In Production
+1
+Pending
+0
+Attendance
+90%
+Student List
+Class 9A
+Section A · 2 students · Class Teacher Kavita Menon
+Partial
+Cards Received
+0
+In Production
+1
+Pending
+1
+Attendance
+94%
+Student List
+Class 9B
+Section B · 1 students · Class Teacher Arvind Sharma
+Partial
+Cards Received
+0
+In Production
+1
+Pending
+0
+Attendance
+93%
+Student List
+Class 10A
+Section A · 7 students · Class Teacher Priya Verma
+Partial
+Cards Received
+0
+In Production
+4
+Pending
+3
+Attendance
+91%
+Student List
+Class 10B
+Section B · 4 students · Class Teacher Sandeep Bhat
+Partial
+Cards Received
+0
+In Production
+4
+Pending
+0
+Attendance
+93%
+Student List

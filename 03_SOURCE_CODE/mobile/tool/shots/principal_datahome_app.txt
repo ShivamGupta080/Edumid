@@ -1,0 +1,29 @@
+Data & documents
+C2 · F · C64
+School-wide data overview · live from the backend.
+Green Valley Public School
+Main Campus · Noida
+431
+Students
+2
+Teachers
+2
+Classes
+Data Sections
+Classes
+2
+Teachers
+2
+Students
+431
+Staff
+6
+School-wide data · role-scoped by permission (C23 · C28). DELETE is soft only (C6).
+PR4
+Data
+4
+Home
+Data
+Attendance
+Correction requests
+More

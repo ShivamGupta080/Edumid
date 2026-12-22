@@ -1,0 +1,29 @@
+Attendance monitor
+94% today
+School-wide view (C16 · C34) · GET /attendance/summary · GET /attendance/records · PATCH /attendance/:id/override · GET /corrections · GET /school/activity.
+By class
+6-day trend
+Corrections
+Audit log
+80
+Total
+75
+Present
+0
+Absent
+94%
+Attendance %
+Marked attendance records for 2026-12-22; every override is audited with previous → new, reason and timestamp (C16 · C34).
+Class
+Date
+Load roster
+Pick a class
+Choose a class and date, then load the roster.
+PR14
+Attendance
+4
+Home
+Data
+Attendance
+Correction requests
+More

@@ -416,7 +416,11 @@ void main() {
       while (tester.takeException() != null) {}
 
       expect(find.text('View settings'), findsOneWidget);
-      expect(find.textContaining('not live yet'), findsOneWidget);
+      // Copy corrected 2026-12-22: `GET /school/forms/:id` IS live
+      // (`principal.controller.ts:115`), so a failed read is named as a failed
+      // read instead of the stale "route is not live yet" claim.
+      expect(find.textContaining('Could not read the campus copy'), findsOneWidget);
+      expect(find.textContaining('not live yet'), findsNothing);
       expect(find.textContaining('FORM_NOT_FOUND'), findsOneWidget,
           reason: 'the server\'s own error is quoted, never hidden');
 

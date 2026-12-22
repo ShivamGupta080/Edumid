@@ -1,0 +1,44 @@
+ID Card Tracker
+2 students
+Student ID-card tracking (T4/T5) · live roster.
+Search by name / admission no / roll no
+All · 2
+Incomplete · 2
+Not Printed · 2
+Printing · 0
+Printing Done · —
+In Transit · 0
+Not Received · 2
+Received · 0
+Reprinted · 0
+All classes
+Sort & Filter
+Compact list
+Stages derive from real per-student cardStage flags (Data/Photo/Print/Delivered/Received — C28 honest). Printing & Dispatch are per-batch (no per-student stage). Delivered ≠ Received (G2). Proof is a flag.
+2 need action
+2 incomplete cards float on top · fewest missing fields first, then A–Z
+AG
+ADM-2024-0802
+2 missing
+Aryan Gupta
+D.O.B. not set
+—
+9A
+—
+—
+—
+—
+1 OF 8 STAGES
+Profile Edited
+STATUS
+PROFILE INCOMPLETE
+Please complete: 2 profile field(s)
+SEND PRINT
+PR5
+Data
+4
+Home
+Data
+Attendance
+Correction requests
+More

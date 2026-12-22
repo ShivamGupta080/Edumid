@@ -314,6 +314,22 @@ class _ProofsScreenState extends State<ProofsScreen> {
   String _filter = 'pending';
   String? _busyId;
 
+  /// `GET /school/proofs` returns `{id,status,version,createdAt,designName,
+  /// studentId,studentName,admissionNo}` — the per-student proof sheet is NOT
+  /// in the payload (`studentName`/`admissionNo` are null by design), so a field
+  /// the read does not carry renders `—`. Never the literal Dart `null`, which
+  /// is what `'${p['student']}'` used to print.
+  static String _v(dynamic v) {
+    final s = '${v ?? ''}'.trim();
+    return (s.isEmpty || s == 'null') ? '\u2014' : s;
+  }
+
+  /// ISO timestamp → `YYYY-MM-DD` (or `—` when the row carries none).
+  static String _dateOnly(dynamic v) {
+    final s = _v(v);
+    return s.length >= 10 ? s.substring(0, 10) : s;
+  }
+
   /// Live R-2 delegation ledger (`GET /school/delegations`) — the proofs header
   /// names the ACTIVE proof.approve delegate, or states honestly that the
   /// Principal is the final approver. Never a sample name (A1 honesty fix).
@@ -452,9 +468,13 @@ class _ProofsScreenState extends State<ProofsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Student: ${p['student'] ?? '—'} · ${p['cls'] ?? ''}'),
+            Text('Student: ${_v(p['studentName'] ?? p['student_name'])} · '
+                '${_v(p['className'] ?? p['class_name'])}'),
             const SizedBox(height: 8),
-            Text('Version ${p['version'] ?? '1'} · ${p['created_at'] ?? '—'}'),
+            Text('Design: ${_v(p['designName'])}'),
+            const SizedBox(height: 8),
+            Text('Version ${_v(p['version'])} · '
+                '${_dateOnly(p['createdAt'] ?? p['created_at'])}'),
             const SizedBox(height: 8),
             Text('Status: ${p['status'] ?? '—'}',
                 style: TextStyle(
@@ -596,12 +616,18 @@ class _ProofsScreenState extends State<ProofsScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('${p['student']} · ${p['cls']} · Roll ${p['roll']} · ${p['admission']}',
+                  Text(
+                      '${_v(p['studentName'] ?? p['student_name'])} · '
+                      '${_v(p['className'] ?? p['class_name'])} · '
+                      'Roll ${_v(p['rollNo'])} · ${_v(p['admissionNo'])}',
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('proof ${p['version']} · GET /api/proofs/:projectId',
+                  // Real payload fields: design name + proof date. The student
+                  // columns stay `—` until the read projects a proof sheet.
+                  Text('proof ${_v(p['version'])} · ${_v(p['designName'])} · '
+                      '${_dateOnly(p['createdAt'] ?? p['created_at'])}',
                       style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
                   if (tags.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -614,7 +640,7 @@ class _ProofsScreenState extends State<ProofsScreen> {
             ),
           ],
         ),
-        if ('${p['remarks']}'.isNotEmpty) ...[
+        if (_v(p['remarks']) != '\u2014') ...[
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
@@ -623,16 +649,17 @@ class _ProofsScreenState extends State<ProofsScreen> {
               color: cs.surfaceContainerLow,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text('${p['remarks']}',
+            child: Text(_v(p['remarks']),
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           ),
         ],
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          // History is real (loaded record metadata). View/Zoom are omitted:
-          // the proof model carries no image URL — a fake preview would be a
-          // fabricated result, so no dead chips are rendered.
-          PrActionChip('History',
+          // Prototype label is "Approval history"; the data is the real loaded
+          // record (version · date · design · status). View/Zoom are omitted:
+          // the proof model carries no image URL, so a fake preview would be a
+          // fabricated result.
+          PrActionChip('Approval history',
               icon: Icons.history_outlined, onTap: () => _showHistory(p)),
         ]),
         if (pending) ...[
@@ -710,6 +737,11 @@ class _ProofsScreenState extends State<ProofsScreen> {
                 ? null
                 : () => _approveBulk(sel),
             small: true,
+            // A Row cannot give a child infinite width — `block` (the default)
+            // wraps the button in `SizedBox(width: double.infinity)`, which
+            // threw "BoxConstraints forces an infinite width" and took the whole
+            // proofs screen down as soon as one proof was pending.
+            block: false,
           ),
         ],
       ),
@@ -1998,6 +2030,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _corrError;
   String? _corrBusyId;
 
+  // ── Audit log (GET /school/activity — school-scoped audit trail) ───────────
+  /// C16: every override writes an `attendance.override` row into the server
+  /// audit trail with `previous_status` · `new_status` · `override_reason` ·
+  /// timestamp. `GET /school/activity` is the school-scoped read of that trail
+  /// (platform `GET /audit` is Owner-only), so this tab lists REAL override
+  /// events instead of claiming no endpoint exists.
+  List<Map<String, dynamic>> _auditRows = const [];
+  bool _auditLoading = false;
+  bool _auditLoaded = false;
+  String? _auditError;
+
   static String _fmt(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
@@ -2021,7 +2064,47 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     await Future.wait([_loadSummary(), _loadClasses()]);
     if (_tab == 1 && _trendDays.isEmpty) await _loadTrend();
     if (_tab == 2) await _loadCorrections();
+    if (_tab == 3) await _loadAudit();
     if (_classId != null) await _loadRecords();
+  }
+
+  /// C16 audit trail — `GET /school/activity` (school-scoped, read-only).
+  ///
+  /// The prototype's Audit log tab prints, per override, the timestamp, the
+  /// previous value, the new value and the reason. Those are exactly the fields
+  /// the server writes into `audit_events.meta` on `PATCH
+  /// /attendance/:id/override` (`attendance.service.ts` → `attendance.override`),
+  /// so the tab reads them from the real trail and never invents a row. The
+  /// route takes no action filter on the mobile contract, so the response is
+  /// filtered here to the `attendance*` actions.
+  Future<void> _loadAudit() async {
+    setState(() {
+      _auditLoading = true;
+      _auditError = null;
+    });
+    try {
+      final env = await widget.api.schoolActivity(limit: 200);
+      final data = env['data'];
+      final rows = <Map<String, dynamic>>[
+        for (final r in (data is List ? data : const []))
+          if (r is Map &&
+              '${r['action'] ?? ''}'.toLowerCase().startsWith('attendance'))
+            Map<String, dynamic>.from(r),
+      ];
+      if (!mounted) return;
+      setState(() {
+        _auditRows = rows;
+        _auditLoading = false;
+        _auditLoaded = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _auditLoading = false;
+        _auditError = 'Could not load the audit trail (GET /school/activity). '
+            'Server said: ${e.toString().replaceFirst('Exception: ', '')}';
+      });
+    }
   }
 
   Future<void> _loadSummary() async {
@@ -2160,7 +2243,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   StatusChip(_sumLoading ? '…' : '${_pct()}% today', dot: true)),
           Text('School-wide view (C16 · C34) · GET /attendance/summary · '
               'GET /attendance/records · PATCH /attendance/:id/override · '
-              'GET /corrections.',
+              'GET /corrections · GET /school/activity.',
               style:
                   TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
@@ -2171,6 +2254,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               setState(() => _tab = i);
               if (i == 1 && _trendDays.isEmpty && !_trendLoading) _loadTrend();
               if (i == 2 && !_corrLoaded && !_corrLoading) _loadCorrections();
+              if (i == 3 && !_auditLoaded && !_auditLoading) _loadAudit();
             },
           ),
           const SizedBox(height: 12),
@@ -2861,47 +2945,111 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return '${two(d.day)} ${months[d.month - 1]} ${two(d.hour)}:${two(d.minute)}';
   }
 
+  /// Audit log tab — LIVE from `GET /school/activity` (see [_loadAudit]).
+  ///
+  /// The prototype prints, per override: timestamp · previous value · new value
+  /// · reason. Those come from the server's own `audit_events.meta`
+  /// (`previous_status` / `new_status` / `override_reason`), so a row the read
+  /// does not carry renders `—` and nothing is invented.
   Widget _audit(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _requiresApi(
-      cs,
-      Icons.verified_user_outlined,
-      'Audit log requires API',
-      'There is no attendance audit-list endpoint exposed yet. Every override '
-      'is written to the server audit trail (actor, action '
-      'attendance.override, previous/new status, reason, timestamp) per C16 — '
-      'it is queryable through the backend, not yet through this screen.',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead(
+          'Audit log',
+          trailing: StatusChip(
+            _auditLoading
+                ? '…'
+                : '${_auditRows.length} override${_auditRows.length == 1 ? '' : 's'}',
+            dot: true,
+          ),
+        ),
+        Text(
+          'Audit rule (C16 · C34): every override records timestamp, previous '
+          'value, new value and reason. Source: GET /school/activity '
+          '(school-scoped audit trail).',
+          style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+        ),
+        const SizedBox(height: 10),
+        PrAsync(
+          loading: _auditLoading,
+          error: _auditError,
+          items: _auditRows,
+          onRetry: _loadAudit,
+          emptyIcon: Icons.history_toggle_off_outlined,
+          emptyTitle: 'No overrides yet',
+          emptySub: 'Every attendance override you make appears here with its '
+              'previous status, new status and reason.',
+          builder: (context, items) => Column(
+            children: [
+              for (final r in items) ...[
+                _auditRow(context, r as Map<String, dynamic>),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _requiresApi(ColorScheme cs, IconData icon, String title, String sub) {
+  /// One real `attendance.override` audit row: actor · role, action, the
+  /// server's previous → new status, the reason and the timestamp.
+  Widget _auditRow(BuildContext context, Map<String, dynamic> r) {
+    final cs = Theme.of(context).colorScheme;
+    final meta = (r['meta'] is Map)
+        ? Map<String, dynamic>.from(r['meta'] as Map)
+        : const <String, dynamic>{};
+    final actor = (r['actor'] is Map)
+        ? Map<String, dynamic>.from(r['actor'] as Map)
+        : const <String, dynamic>{};
+    String s(dynamic v) {
+      final t = '${v ?? ''}'.trim();
+      return (t.isEmpty || t == 'null') ? '\u2014' : t;
+    }
+
+    final who = s(actor['name'] ?? actor['email']);
+    final role = s(actor['role']);
+    final prev = s(meta['previous_status']);
+    final next = s(meta['new_status']);
+    final reason = s(meta['override_reason']);
+    final cls = s(meta['att_date']);
+    final period = s(meta['period']);
     return SectionCard(
       flat: false,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: cs.primary),
-            const SizedBox(width: 10),
+            Icon(Icons.history_outlined, size: 18, color: cs.primary),
+            const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  const SizedBox(height: 4),
-                  Text(sub,
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                ],
+              child: Text(
+                '$who${role == '\u2014' ? '' : ' · $role'}',
+                style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface),
               ),
             ),
+            Text(_fmtDate(s(r['at'])),
+                style:
+                    TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
           ],
         ),
+        const SizedBox(height: 8),
+        Text('$prev \u2192 $next',
+            style: TextStyle(
+                fontSize: M3Type.listSub,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface)),
+        const SizedBox(height: 2),
+        Text('Reason: $reason',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text('Date: $cls · Period $period · ${s(r['action'])}',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
       ],
     );
   }

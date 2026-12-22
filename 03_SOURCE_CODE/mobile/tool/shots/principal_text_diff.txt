@@ -1,0 +1,522 @@
+### home: 75 prototype line(s) not in the build, 9 build-only line(s)
+   PROTO ONLY : +1 vs last term
+   PROTO ONLY : 10 classes
+   PROTO ONLY : 1 critical
+   PROTO ONLY : 10 classes · 10 sections
+   PROTO ONLY : 12
+   PROTO ONLY : 10
+   PROTO ONLY : 10
+   PROTO ONLY : 568
+   PROTO ONLY : 181
+   PROTO ONLY : 91
+   PROTO ONLY : Class wise summary
+   PROTO ONLY : Form fields & quantity
+   PROTO ONLY : Class wise summary10 classes · 18 students · complete school snapshot
+   PROTO ONLY : Multi-campus: every count above is restricted to your authorized school. This prototype is scoped to a single campus; the consolidated multi-campus school-level view is not developed yet and is tracked as future scope (PRS §15).
+   PROTO ONLY : Action needed
+   PROTO ONLY : Review all
+   PROTO ONLY : Correction request pendingC36 · default final approver
+   PROTO ONLY : 5
+   PROTO ONLY : Reprints with youC25 · final approval
+   PROTO ONLY : Delivery discrepanciesC26 · receipt confirm
+   PROTO ONLY : Open complaintsC37 · SLA aware
+   PROTO ONLY : Quick actions
+   PROTO ONLY : Monitor + override (C34)
+   PROTO ONLY : Projects
+   PROTO ONLY : 3 active
+   PROTO ONLY : Design Studio
+   PROTO ONLY : Select · assign · lock
+   PROTO ONLY : Order progress
+   PROTO ONLY : Production summary
+   PROTO ONLY : Delivery
+   PROTO ONLY : Sign-off (C26)
+   PROTO ONLY : Reprints
+   PROTO ONLY : 2 to approve
+   PROTO ONLY : Products
+   PROTO ONLY : 3 published
+   PROTO ONLY : Recognition
+   PROTO ONLY : Share achievements
+   PROTO ONLY : Attendance this week
+   PROTO ONLY : Monitor
+   PROTO ONLY : 399 of 431 present today
+   PROTO ONLY : 405
+   PROTO ONLY : Mon
+   PROTO ONLY : 398
+   PROTO ONLY : Tue
+   PROTO ONLY : 411
+   PROTO ONLY : Wed
+   PROTO ONLY : 402
+   PROTO ONLY : Thu
+   PROTO ONLY : 388
+   PROTO ONLY : Fri
+   PROTO ONLY : 396
+   PROTO ONLY : Sat
+   PROTO ONLY : 7A
+   PROTO ONLY : 44/45
+   PROTO ONLY : 6A
+   PROTO ONLY : 40/42
+   PROTO ONLY : 9A
+   PROTO ONLY : 45/48
+   PROTO ONLY : Production summary
+   PROTO ONLY : Orders
+   PROTO ONLY : Annual ID Cards 2026-27
+   PROTO ONLY : 431 cards · 46% · In Production
+   PROTO ONLY : ID Cards — Classes 6-8
+   PROTO ONLY : 250 cards · 26% · In Production
+   PROTO ONLY : Notices
+   PROTO ONLY : See all
+   PROTO ONLY : Proof review window open — Annual ID Cards
+   PROTO ONLY : v2 proofs for Class 10 & 9 pending your approval. Deadline Friday.
+   PROTO ONLY : Today · 09:40 · Proof
+   PROTO ONLY : Delivery confirmation pending — Class 10 batch
+   PROTO ONLY : Delhivery AWB DLH-882310 arrived; 88/90 accounted. Confirm receipt.
+   PROTO ONLY : Today · 08:15 · Delivery
+   PROTO ONLY : Annual Sports Day — schedule released
+   PROTO ONLY : Events run 20 Dec. Class-wise practice starts Monday.
+   PROTO ONLY : Yesterday · 15:12 · Event
+   BUILD ONLY : DK
+   BUILD ONLY : 1 in production
+   BUILD ONLY : 2 classes · 0 sections
+   BUILD ONLY : 2 classes · 0 sections
+   BUILD ONLY : PR1
+   BUILD ONLY : Home
+   BUILD ONLY : Home
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### datahome: 4 prototype line(s) not in the build, 8 build-only line(s)
+   PROTO ONLY : 12
+   PROTO ONLY : 10
+   PROTO ONLY : 10
+   PROTO ONLY : 12
+   BUILD ONLY : Data & documents
+   BUILD ONLY : C2 · F · C64
+   BUILD ONLY : School-wide data overview · live from the backend.
+   BUILD ONLY : PR4
+   BUILD ONLY : Home
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### students: 0 prototype line(s) not in the build, 44 build-only line(s)
+   BUILD ONLY : ID Card Tracker
+   BUILD ONLY : 2 students
+   BUILD ONLY : Student ID-card tracking (T4/T5) · live roster.
+   BUILD ONLY : Search by name / admission no / roll no
+   BUILD ONLY : All · 2
+   BUILD ONLY : Incomplete · 2
+   BUILD ONLY : Not Printed · 2
+   BUILD ONLY : Printing · 0
+   BUILD ONLY : Printing Done · —
+   BUILD ONLY : In Transit · 0
+   BUILD ONLY : Not Received · 2
+   BUILD ONLY : Received · 0
+   BUILD ONLY : Reprinted · 0
+   BUILD ONLY : All classes
+   BUILD ONLY : Sort & Filter
+   BUILD ONLY : Compact list
+   BUILD ONLY : Stages derive from real per-student cardStage flags (Data/Photo/Print/Delivered/Received — C28 honest). Printing & Dispatch are per-batch (no per-student stage). Delivered ≠ Received (G2). Proof is a flag.
+   BUILD ONLY : 2 need action
+   BUILD ONLY : 2 incomplete cards float on top · fewest missing fields first, then A–Z
+   BUILD ONLY : AG
+   BUILD ONLY : ADM-2024-0802
+   BUILD ONLY : 2 missing
+   BUILD ONLY : Aryan Gupta
+   BUILD ONLY : D.O.B. not set
+   BUILD ONLY : —
+   BUILD ONLY : 9A
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : 1 OF 8 STAGES
+   BUILD ONLY : Profile Edited
+   BUILD ONLY : STATUS
+   BUILD ONLY : PROFILE INCOMPLETE
+   BUILD ONLY : Please complete: 2 profile field(s)
+   BUILD ONLY : SEND PRINT
+   BUILD ONLY : PR5
+   BUILD ONLY : Data
+   BUILD ONLY : 4
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### classes: 33 prototype line(s) not in the build, 25 build-only line(s)
+   PROTO ONLY : 10 classes
+   PROTO ONLY : ID-card workflow by class (T4/T5) · tap Student List to open that class roster in the tracker.
+   PROTO ONLY : Section A · 1 students · Class Teacher Anita Desai
+   PROTO ONLY : Partial
+   PROTO ONLY : 95%
+   PROTO ONLY : Section B · 0 students · Class Teacher Rohit Kulkarni
+   PROTO ONLY : Partial
+   PROTO ONLY : 92%
+   PROTO ONLY : Section A · 0 students · Class Teacher Meena Joshi
+   PROTO ONLY : Partial
+   PROTO ONLY : 98%
+   PROTO ONLY : Section B · 1 students · Class Teacher Farhan Ali
+   PROTO ONLY : Partial
+   PROTO ONLY : 90%
+   PROTO ONLY : Section A · 1 students · Class Teacher Sunita Rao
+   PROTO ONLY : Partial
+   PROTO ONLY : 89%
+   PROTO ONLY : Section B · 1 students · Class Teacher Deepak Nair
+   PROTO ONLY : Partial
+   PROTO ONLY : 90%
+   PROTO ONLY : Section A · 2 students · Class Teacher Kavita Menon
+   PROTO ONLY : Partial
+   PROTO ONLY : 94%
+   PROTO ONLY : Section B · 1 students · Class Teacher Arvind Sharma
+   PROTO ONLY : Partial
+   PROTO ONLY : 93%
+   PROTO ONLY : Section A · 7 students · Class Teacher Priya Verma
+   PROTO ONLY : Partial
+   PROTO ONLY : 3
+   PROTO ONLY : 91%
+   PROTO ONLY : Section B · 4 students · Class Teacher Sandeep Bhat
+   PROTO ONLY : Partial
+   PROTO ONLY : 93%
+   BUILD ONLY : 2 classes
+   BUILD ONLY : ID-card workflow by class (T4/T5) · tap Student List to open that class roster.
+   BUILD ONLY : Search class
+   BUILD ONLY : Download proof PDF (all classes, class-wise)
+   BUILD ONLY : Class Class 6A
+   BUILD ONLY : Section A · 1 students · Class Teacher —
+   BUILD ONLY : Active
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : Per-class pipeline counts are shown on Home → Class wise summary (GET /school/students cardStage).
+   BUILD ONLY : Class Class 6B
+   BUILD ONLY : Section A · 0 students · Class Teacher —
+   BUILD ONLY : Active
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : —
+   BUILD ONLY : Per-class pipeline counts are shown on Home → Class wise summary (GET /school/students cardStage).
+   BUILD ONLY : PR6
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### teachers: 84 prototype line(s) not in the build, 10 build-only line(s)
+   PROTO ONLY : 12 teachers
+   PROTO ONLY : GET/POST/DELETE /api/teacher-assignments · assignments follow the approved permission model (subject-wise if enabled).
+   PROTO ONLY : Active
+   PROTO ONLY : TGT · Mathematics · TCH-0101 · +91 98200 10001
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 6A
+   PROTO ONLY : Mathematics
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : TGT · Science · TCH-0102 · +91 98200 10002
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 6B
+   PROTO ONLY : Science
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · English · TCH-0103 · +91 98200 10003
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 7A, 8B
+   PROTO ONLY : English, Social Science
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Social Science · TCH-0104 · +91 98200 10004
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 7B
+   PROTO ONLY : Social Science
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : TGT · Science · TCH-0105 · +91 98200 10005
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 8A, 9A
+   PROTO ONLY : Science, Physics
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Physics · TCH-0106 · +91 98200 10006
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 8B
+   PROTO ONLY : Physics
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Hindi · TCH-0107 · +91 98200 10007
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 9A, 10B
+   PROTO ONLY : Hindi
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Chemistry · TCH-0108 · +91 98200 10008
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 9B
+   PROTO ONLY : Chemistry
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Biology · TCH-0109 · +91 98200 10009
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 10A
+   PROTO ONLY : Biology
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : On Leave
+   PROTO ONLY : TGT · Computer Science · TCH-0110 · +91 98200 10010
+   PROTO ONLY : Class teacher: Yes
+   PROTO ONLY : 10B, 6A
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : TGT · Arts · TCH-0111 · +91 98200 10011
+   PROTO ONLY : Class teacher: No
+   PROTO ONLY : Unassigned
+   PROTO ONLY : Fine Arts, Music
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   PROTO ONLY : Active
+   PROTO ONLY : PGT · Physical Education · TCH-0112 · +91 98200 10012
+   PROTO ONLY : Class teacher: No
+   PROTO ONLY : Unassigned
+   PROTO ONLY : Class teacher
+   PROTO ONLY : Students
+   BUILD ONLY : GET/POST /school/teachers · assignments follow the approved permission model.
+   BUILD ONLY : TGT · +91 98200 10001
+   BUILD ONLY : active
+   BUILD ONLY : TGT · +91 98200 10002
+   BUILD ONLY : active
+   BUILD ONLY : PR25
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### attendance: 29 prototype line(s) not in the build, 15 build-only line(s)
+   PROTO ONLY : 93% today
+   PROTO ONLY : School-wide view (C16 · C34) · GET /api/attendance/summary. Overrides are audited.
+   PROTO ONLY : Attendance date
+   PROTO ONLY : 431
+   PROTO ONLY : Total students
+   PROTO ONLY : 399
+   PROTO ONLY : 32
+   PROTO ONLY : 93%
+   PROTO ONLY : 6A
+   PROTO ONLY : 40/42 · 95%
+   PROTO ONLY : 6B
+   PROTO ONLY : 35/38 · 92%
+   PROTO ONLY : 7A
+   PROTO ONLY : 44/45 · 98%
+   PROTO ONLY : 7B
+   PROTO ONLY : 36/40 · 90%
+   PROTO ONLY : 8A
+   PROTO ONLY : 39/44 · 89%
+   PROTO ONLY : 8B
+   PROTO ONLY : 37/41 · 90%
+   PROTO ONLY : 9A
+   PROTO ONLY : 45/48 · 94%
+   PROTO ONLY : 9B
+   PROTO ONLY : 40/43 · 93%
+   PROTO ONLY : 10A
+   PROTO ONLY : 42/46 · 91%
+   PROTO ONLY : 10B
+   PROTO ONLY : 41/44 · 93%
+   PROTO ONLY : Audit rule (C16 · C34): every override records timestamp, previous value, new value and reason. Unassigned teachers have no roster or attendance access.
+   BUILD ONLY : 94% today
+   BUILD ONLY : School-wide view (C16 · C34) · GET /attendance/summary · GET /attendance/records · PATCH /attendance/:id/override · GET /corrections · GET /school/activity.
+   BUILD ONLY : 80
+   BUILD ONLY : 75
+   BUILD ONLY : Marked attendance records for 2026-12-22; every override is audited with previous → new, reason and timestamp (C16 · C34).
+   BUILD ONLY : Class
+   BUILD ONLY : Date
+   BUILD ONLY : Load roster
+   BUILD ONLY : Pick a class
+   BUILD ONLY : Choose a class and date, then load the roster.
+   BUILD ONLY : PR14
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### notices: 14 prototype line(s) not in the build, 15 build-only line(s)
+   PROTO ONLY : Mark all read (4)
+   PROTO ONLY : GET/POST /api/notices · announcements broadcast to all roles (PRS §15.3).
+   PROTO ONLY : Suggested to you & product updates1 unread suggestion · 3 products
+   PROTO ONLY : TODAY
+   PROTO ONLY : v2 proofs for Class 10 & 9 pending your approval. Deadline Friday.
+   PROTO ONLY : Today · 09:40 · Proof
+   PROTO ONLY : Delivery confirmation pending — Class 10 batch
+   PROTO ONLY : Delhivery AWB DLH-882310 arrived; 88/90 accounted. Confirm receipt.
+   PROTO ONLY : Today · 08:15 · Delivery
+   PROTO ONLY : YESTERDAY
+   PROTO ONLY : Yesterday · 15:12 · Event
+   PROTO ONLY : Critical complaint: short delivery (CMP-8821)
+   PROTO ONLY : SLA due 23 Nov. Escalation to Super Admin after deadline.
+   PROTO ONLY : Yesterday · 11:05 · Complaint
+   BUILD ONLY : Mark read
+   BUILD ONLY : New
+   BUILD ONLY : GET/POST /school/notices · announcements broadcast to all roles.
+   BUILD ONLY : 2026-12-21T09:40:00Z
+   BUILD ONLY : Unread
+   BUILD ONLY : Mark read
+   BUILD ONLY : 2026-12-20T15:12:00Z
+   BUILD ONLY : Unread
+   BUILD ONLY : Mark read
+   BUILD ONLY : PR21
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### proofs: 52 prototype line(s) not in the build, 15 build-only line(s)
+   PROTO ONLY : 5 pending
+   PROTO ONLY : You are the default final approver (C36). Delegation active: Proof approval delegated to Ms. S. Iyer (Vice Principal).
+   PROTO ONLY : Pending (5)
+   PROTO ONLY : Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+   PROTO ONLY : photo-ok
+   PROTO ONLY : data-ok
+   PROTO ONLY : Photo retake applied
+   PROTO ONLY : View proof
+   PROTO ONLY : Zoom
+   PROTO ONLY : Previous version
+   PROTO ONLY : Approval history
+   PROTO ONLY : Assign approver
+   PROTO ONLY : Request changes
+   PROTO ONLY : Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+   PROTO ONLY : data-ok
+   PROTO ONLY : minor-fix
+   PROTO ONLY : Roll no. corrected
+   PROTO ONLY : View proof
+   PROTO ONLY : Zoom
+   PROTO ONLY : Previous version
+   PROTO ONLY : Approval history
+   PROTO ONLY : Assign approver
+   PROTO ONLY : Request changes
+   PROTO ONLY : PF-3299
+   PROTO ONLY : Annual ID Cards 2026-27 · proof v1 · GET /api/proofs/:projectId
+   PROTO ONLY : data-issue
+   PROTO ONLY : Admission no. mismatch — needs data correction
+   PROTO ONLY : View proof
+   PROTO ONLY : Zoom
+   PROTO ONLY : Previous version
+   PROTO ONLY : Approval history
+   PROTO ONLY : Assign approver
+   PROTO ONLY : Request changes
+   PROTO ONLY : PF-3298
+   PROTO ONLY : Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+   PROTO ONLY : photo-ok
+   PROTO ONLY : View proof
+   PROTO ONLY : Zoom
+   PROTO ONLY : Previous version
+   PROTO ONLY : Approval history
+   PROTO ONLY : Assign approver
+   PROTO ONLY : Request changes
+   PROTO ONLY : PF-3297
+   PROTO ONLY : Annual ID Cards 2026-27 · proof v1 · GET /api/proofs/:projectId
+   PROTO ONLY : New batch
+   PROTO ONLY : View proof
+   PROTO ONLY : Zoom
+   PROTO ONLY : Previous version
+   PROTO ONLY : Approval history
+   PROTO ONLY : Assign approver
+   PROTO ONLY : Request changes
+   PROTO ONLY : Approving 0 of 5 pending proofs
+   BUILD ONLY : 1 pending
+   BUILD ONLY : You are the final approver (C36). No proof.approve delegation is active.
+   BUILD ONLY : Pending (1)
+   BUILD ONLY : — · — · Roll — · —
+   BUILD ONLY : proof 2 · Eco Green · 2026-12-18
+   BUILD ONLY : History
+   BUILD ONLY : Approve proof
+   BUILD ONLY : Approving 0 of 1 pending proof
+   BUILD ONLY : PR16
+   BUILD ONLY : Proofs
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### studio: 16 prototype line(s) not in the build, 10 build-only line(s)
+   PROTO ONLY : Annual ID Card 2026–27 Selected
+   PROTO ONLY : All campuses · Students
+   PROTO ONLY : In review
+   PROTO ONLY : Due 15 Dec 2026
+   PROTO ONLY : Estimated volume · 2,140 cards
+   PROTO ONLY : Selected campuses · New joiners
+   PROTO ONLY : 3 designs
+   PROTO ONLY : Due 30 Nov 2026
+   PROTO ONLY : Estimated volume · 312 cards
+   PROTO ONLY : Select project
+   PROTO ONLY : All campuses · Staff
+   PROTO ONLY : 2 designs
+   PROTO ONLY : Proofing
+   PROTO ONLY : Due 10 Dec 2026
+   PROTO ONLY : Estimated volume · 186 cards
+   PROTO ONLY : Select project
+   BUILD ONLY : —
+   BUILD ONLY : in_review
+   BUILD ONLY : Due —
+   BUILD ONLY : Estimated volume · —
+   BUILD ONLY : PR3
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More
+
+### profile: 33 prototype line(s) not in the build, 12 build-only line(s)
+   PROTO ONLY : Principal · Designation
+   PROTO ONLY : Active
+   PROTO ONLY : Edit personal details
+   PROTO ONLY : Lock profile
+   PROTO ONLY : Principal's authorised signature
+   PROTO ONLY : ✍️
+   PROTO ONLY : No signature added yet
+   PROTO ONLY : Add Principal sign
+   PROTO ONLY : Manager's signature
+   PROTO ONLY : 📋
+   PROTO ONLY : Manager ka signature add karein — ye SP, VP aur Principal cards par aayega.
+   PROTO ONLY : Add Manager sign
+   PROTO ONLY : Full name Dr. Rajesh Khanna
+   PROTO ONLY : Profile photo Uploaded · 1:1 crop
+   PROTO ONLY : Gender Male
+   PROTO ONLY : Date of birth 08 Mar 1974
+   PROTO ONLY : Mobile number +91 98100 12345
+   PROTO ONLY : Alternate mobile +91 98100 54321
+   PROTO ONLY : Email principal@gvps.edu.in
+   PROTO ONLY : Address 42, Green Valley Colony, Sector 15, Noida
+   PROTO ONLY : Emergency contact name Sunita Khanna
+   PROTO ONLY : Emergency contact number +91 98100 98765
+   PROTO ONLY : Emergency contact relation Spouse
+   PROTO ONLY : Principal ID PRN-GVPS-001
+   PROTO ONLY : School Green Valley Public School
+   PROTO ONLY : Campus Main Campus · Noida
+   PROTO ONLY : Designation Principal
+   PROTO ONLY : Joining date 01 Apr 2016
+   PROTO ONLY : Employment status Active
+   PROTO ONLY : Academic session 2026-27
+   PROTO ONLY : Email (registered) rajesh.khanna@greenvalley.edu.in
+   PROTO ONLY : Password ••••••••
+   PROTO ONLY : B · Profile: Personal details editable hain aur save par LOCK ho jaati hain — details ID cards & documents par print hoti hain. School, campus aur Principal ID School Admin set karta hai.
+   BUILD ONLY : My profile
+   BUILD ONLY : C58: Your profile and password are managed from here.
+   BUILD ONLY : Academic Year —
+   BUILD ONLY : No personal details returned by the school server yet.
+   BUILD ONLY : Your registered email is shown under Personal details.
+   BUILD ONLY : PR24
+   BUILD ONLY : My profile
+   BUILD ONLY : Home
+   BUILD ONLY : Data
+   BUILD ONLY : Attendance
+   BUILD ONLY : Correction requests
+   BUILD ONLY : More

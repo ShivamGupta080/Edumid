@@ -1,0 +1,72 @@
+Correction request pending
+5 pending
+You are the default final approver (C36). Delegation active: Proof approval delegated to Ms. S. Iyer (Vice Principal).
+Pending (5)
+All
+PF-3301
+Pending
+Ishita Rao · 10A · Roll 10A-12 · ADM-2024-0661
+Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+photo-ok
+data-ok
+ Photo retake applied
+View proof
+Zoom
+Previous version
+Approval history
+Assign approver
+Request changes
+Approve
+PF-3300
+Pending
+Aryan Gupta · 9A · Roll 9A-26 · ADM-2024-0802
+Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+data-ok
+minor-fix
+ Roll no. corrected
+View proof
+Zoom
+Previous version
+Approval history
+Assign approver
+Request changes
+Approve
+PF-3299
+Pending
+Dev Mishra · 7B · Roll 7B-19 · ADM-2024-0521
+Annual ID Cards 2026-27 · proof v1 · GET /api/proofs/:projectId
+data-issue
+ Admission no. mismatch — needs data correction
+View proof
+Zoom
+Previous version
+Approval history
+Assign approver
+Request changes
+Approve
+PF-3298
+Pending
+Vivaan Mehta · 10A · Roll 10A-17 · ADM-2024-0793
+Annual ID Cards 2026-27 · proof v2 · GET /api/proofs/:projectId
+photo-ok
+View proof
+Zoom
+Previous version
+Approval history
+Assign approver
+Request changes
+Approve
+PF-3297
+Pending
+Meera Iyer · 10B · Roll 10B-08 · ADM-2024-0573
+Annual ID Cards 2026-27 · proof v1 · GET /api/proofs/:projectId
+ New batch
+View proof
+Zoom
+Previous version
+Approval history
+Assign approver
+Request changes
+Approve
+Approving 0 of 5 pending proofs
+Approve selected

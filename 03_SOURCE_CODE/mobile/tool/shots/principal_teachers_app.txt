@@ -1,0 +1,26 @@
+Teachers
+2 teachers
+Add teacher
+GET/POST /school/teachers · assignments follow the approved permission model.
+AD
+Anita Desai
+TGT · +91 98200 10001
+active
+View
+Assign class
+Assign subject
+RK
+Rohit Kulkarni
+TGT · +91 98200 10002
+active
+View
+Assign class
+Assign subject
+PR25
+Teachers
+4
+Home
+Data
+Attendance
+Correction requests
+More

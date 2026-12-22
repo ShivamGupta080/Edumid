@@ -1,0 +1,48 @@
+Attendance monitor
+93% today
+School-wide view (C16 · C34) · GET /api/attendance/summary. Overrides are audited.
+22 Nov 2026
+Attendance date
+431
+Total students
+399
+Present
+32
+Absent
+93%
+Attendance %
+By class
+6-day trend
+Corrections
+Audit log
+6A
+Anita Desai
+40/42 · 95%
+6B
+Rohit Kulkarni
+35/38 · 92%
+7A
+Meena Joshi
+44/45 · 98%
+7B
+Farhan Ali
+36/40 · 90%
+8A
+Sunita Rao
+39/44 · 89%
+8B
+Deepak Nair
+37/41 · 90%
+9A
+Kavita Menon
+45/48 · 94%
+9B
+Arvind Sharma
+40/43 · 93%
+10A
+Priya Verma
+42/46 · 91%
+10B
+Sandeep Bhat
+41/44 · 93%
+Audit rule (C16 · C34): every override records timestamp, previous value, new value and reason. Unassigned teachers have no roster or attendance access.

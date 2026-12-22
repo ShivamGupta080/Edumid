@@ -1,0 +1,40 @@
+Classes
+2 classes
+ID-card workflow by class (T4/T5) · tap Student List to open that class roster.
+Search class
+Add Class
+Download proof PDF (all classes, class-wise)
+Class Class 6A
+Section A · 1 students · Class Teacher —
+Active
+Cards Received
+—
+In Production
+—
+Pending
+—
+Attendance
+—
+Per-class pipeline counts are shown on Home → Class wise summary (GET /school/students cardStage).
+Student List
+Class Class 6B
+Section A · 0 students · Class Teacher —
+Active
+Cards Received
+—
+In Production
+—
+Pending
+—
+Attendance
+—
+Per-class pipeline counts are shown on Home → Class wise summary (GET /school/students cardStage).
+Student List
+PR6
+Classes
+4
+Home
+Data
+Attendance
+Correction requests
+More

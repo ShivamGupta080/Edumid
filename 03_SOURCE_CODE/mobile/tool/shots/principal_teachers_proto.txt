@@ -1,0 +1,160 @@
+Teachers
+12 teachers
+Add teacher
+GET/POST/DELETE /api/teacher-assignments · assignments follow the approved permission model (subject-wise if enabled).
+AD
+Anita Desai
+Active
+TGT · Mathematics · TCH-0101 · +91 98200 10001
+Class teacher: Yes
+6A
+Mathematics
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+RK
+Rohit Kulkarni
+Active
+TGT · Science · TCH-0102 · +91 98200 10002
+Class teacher: Yes
+6B
+Science
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+MJ
+Meena Joshi
+Active
+PGT · English · TCH-0103 · +91 98200 10003
+Class teacher: Yes
+7A, 8B
+English, Social Science
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+FA
+Farhan Ali
+Active
+PGT · Social Science · TCH-0104 · +91 98200 10004
+Class teacher: Yes
+7B
+Social Science
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+SR
+Sunita Rao
+Active
+TGT · Science · TCH-0105 · +91 98200 10005
+Class teacher: Yes
+8A, 9A
+Science, Physics
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+DN
+Deepak Nair
+Active
+PGT · Physics · TCH-0106 · +91 98200 10006
+Class teacher: Yes
+8B
+Physics
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+KM
+Kavita Menon
+Active
+PGT · Hindi · TCH-0107 · +91 98200 10007
+Class teacher: Yes
+9A, 10B
+Hindi
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+AS
+Arvind Sharma
+Active
+PGT · Chemistry · TCH-0108 · +91 98200 10008
+Class teacher: Yes
+9B
+Chemistry
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+PV
+Priya Verma
+Active
+PGT · Biology · TCH-0109 · +91 98200 10009
+Class teacher: Yes
+10A
+Biology
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+SB
+Sandeep Bhat
+On Leave
+TGT · Computer Science · TCH-0110 · +91 98200 10010
+Class teacher: Yes
+10B, 6A
+CS
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+RD
+Rekha D’Souza
+Active
+TGT · Arts · TCH-0111 · +91 98200 10011
+Class teacher: No
+Unassigned
+Fine Arts, Music
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students
+VJ
+Vikram Joshi
+Active
+PGT · Physical Education · TCH-0112 · +91 98200 10012
+Class teacher: No
+Unassigned
+PE
+View
+Assign class
+Assign subject
+Class teacher
+Attendance
+Students

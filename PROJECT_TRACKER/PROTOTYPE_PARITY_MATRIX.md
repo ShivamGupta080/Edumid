@@ -1132,3 +1132,50 @@ Bundle source of truth: `02_DESIGN/Hermes_UI_Handoff/HERMES_UI_HANDOFF.md` + `fl
 **Screenshots (owner can open them):** `03_SOURCE_CODE/mobile/tool/shots/` — `parent_home_dark_1.png` / `_2.png` / `_3.png` are the same dashboard at t≈0.42 s / 1.02 s / 1.62 s (228,914 and 88,712 differing bytes between consecutive frames = aurora drift + stagger + count-up really moving), `parent_splash_t0.png` / `parent_splash_t1.png` (start vs 1 s), `parent_home_ultra.png` (flat, hairline, complete), `parent_tier_chip.png`. Regenerate with `flutter test tool/parent_shots.dart --update-goldens` (kept out of `test/` so CI never picks it up). The dashboard frames read dark navy with the cyan→purple neon hero, glass cards and the "Animations · Full (auto)" chip — the pastel/white render is gone.
 
 **Not in this lane (reported, not silently skipped):** the other 7 roles still carry the pre-bundle look — this pass was parent + the shared core (`hermes_theme`, `PrButton`, splash, perf widgets). A separate design drop `02_DESIGN/Hermes_Splash_Kit/` (GIF-based `EdumIdSplash`, no tiering) sits untracked in the tree and was **not** applied: it conflicts with §6 of the handoff (tiered splash) and needs an owner decision.
+
+## 22. Principal — prototype-parity round (2026-12-22, mobile lane)
+
+**Truth file:** `D:\EDUMID\02_DESIGN\Mobile_Design\principal_app_hermes.html` (owner-named; same 46 `data-screen` ids as the older `principal_app_prototype.html`, +1,245 lines of restyled chrome, `<html data-theme="light">`) + `principal_proof_workflow_hermes.html` + `principal_design_proof_studio_hermes.html`.
+
+**Tooling added (so this is repeatable, not eyeballed):**
+
+| File | What it does |
+|---|---|
+| `mobile/tool/principal_proto_shots.js` | CDP capture of the prototype's 10 principal screens at 390x844 @2x (`state.loggedIn`/`state.screen` + `render()`), → `tool/shots/principal_parity_<s>_proto.png` |
+| `mobile/tool/principal_proto_text.js` | Same run, dumps each screen's rendered `innerText` → `principal_<s>_proto.txt` |
+| `mobile/tool/principal_parity_shots.dart` | Golden capture of the REAL `PrincipalApp` shell (bottom nav + More sheet + quick actions), 390x844 @3x → `principal_parity_<s>_app.png` **and** `principal_<s>_app.txt` |
+| `mobile/tool/principal_sbs.py` | Composes `principal_parity_<s>_sbs.png` (build left, prototype right) |
+| `mobile/tool/principal_text_diff.py` | Line diff of the two text dumps → `tool/shots/principal_text_diff.txt` |
+
+**Fixed (real defects, each with evidence):**
+
+| # | Defect | Fix | Evidence |
+|---|---|---|---|
+| P1 | **Proofs screen crashed on layout.** `_bulkBar` put `PrButton(block: true)` (default) inside a `Row`; `block` wraps the button in `SizedBox(width: double.infinity)` → "BoxConstraints forces an infinite width" the moment one proof was pending. | `block: false` — `principal_ops.dart:739` | new test renders the real `ProofsScreen` with a pending proof |
+| P2 | Proofs card printed the literal Dart `null`: it interpolated `p['student'] / ['cls'] / ['roll'] / ['admission'] / ['remarks']`, keys `GET /school/proofs` does not return (it returns `id,status,version,createdAt,designName,studentId,studentName,admissionNo`). | honest `—` for absent fields, REAL `designName` + `createdAt` rendered, `_showHistory` reads the same camelCase keys — `principal_ops.dart:316-340,468-478,644-655` | `test/principal_audit_proofs_parity_test.dart` (no `null` text, `proof 2 · Eco Green · 2026-12-18`) |
+| P3 | **Attendance tab 4 "Audit log" claimed "no attendance audit-list endpoint".** The endpoint exists: `GET /school/activity` (`backend/src/modules/principal/principal.controller.ts:90`) and every override writes `audit_events` `action='attendance.override'` with `meta.{previous_status,new_status,override_reason,att_date,period}` (`attendance.service.ts:477-488`). | tab now lists the real trail (filtered to `attendance*`), previous → new · reason · actor · timestamp, honest empty state — `principal_ops.dart` `_loadAudit` / `_audit` / `_auditRow` | 2 new tests (real rows + honest empty) |
+| P4 | Home quick-actions row rendered the FAB sheet's 12 MANUAL WORKS (Add Class/Teacher/…); the prototype's home `quick` row is the 8 monitor tiles (`principal_app_hermes.html:4490-4499`). Manual works already live in the quick-actions FAB (`principal_quick.dart`). | 8 tiles in prototype order, prototype subs; the two numeric subs use live `PrincipalHomeMetrics` (`—` when unloaded, never a sample) — `principal_home.dart:374-400` | `test/principal_home_studio_tile_test.dart` (labels + row positions + tap callback) |
+| P5 | "Attendance this week" bar chart overflowed by 8-12 px at 390 dp (three tallest bars clipped): 68 px bar + value + day label + gaps = 104 px inside a 96 px box. | box height 112 — `principal_home.dart:508` | golden run at 390x844 renders with zero RenderFlex overflow (was 3 per frame) |
+| P6 | Form-Settings sheet said "Server route GET /school/forms/students is not live yet" — the route IS live (`principal.controller.ts:115` `@Get('school/forms/:id')`); the message fires on a FAILED READ, not a missing route. | copy → "Could not read the campus copy (GET /school/forms/students) — <server reason>" | `test/principal_tracker_r2_test.dart` (updated assertion, `not live yet` now asserted absent) |
+
+**Evidence (real runs, this tree):**
+
+- `flutter analyze` → **713 issues, 0 errors** (warnings/infos only).
+- `flutter test` → full suite green (see the run log below; baseline 668 + 3 new = 671).
+- `flutter build web --release --dart-define=API_BASE_URL=http://192.168.29.233:3100/api/v1` → `build/web/main.dart.js` **5,234,610 B**, md5 **`d322779ea3a3762066439f9c7d173c2e`**.
+- Side-by-side sheets: `mobile/tool/shots/principal_parity_{home,datahome,students,classes,teachers,attendance,notices,proofs,studio,profile}_sbs.png` (build | prototype).
+
+**Prototype screens the task named that DO NOT exist in the prototype (not built, per rule 1 — copy the prototype, never invent):** `fees` (0 occurrences of "fees" in `principal_app_hermes.html`), `school`/`campus` (the school+staff+campus block is the `profile` screen; there is no separate campus screen — and multi-campus consolidated view is PRS §15 future scope, the prototype itself prints that note).
+
+**Still UNVERIFIED / open (reported, not faked):**
+
+| Gap | Why it is not wired |
+|---|---|
+| Proofs per-row `View proof` / `Zoom` / `Previous version` | `GET /school/proofs` returns no image URL and no `projectId`, so no real preview can be built. **Backend ask:** add `projectId` + `imageUrl` (or `GET /school/proofs/:id`) to the read. |
+| Proofs `Request changes` (reject/revision) | No reject endpoint exists (`/school/proofs/:proofId/sign-off` only). **Backend ask:** `POST /school/proofs/:id/request-changes {reason}`. |
+| Proofs `Assign approver` | `POST /school/delegations` exists (`api.grantSchoolDelegation`) and is used by the Access screen; a per-proof delegate picker is a separate flow — not started this round. |
+| Profile `Principal's / Manager's signature` upload | No signature column and no read/write route in the backend (grep: 0 hits in `school/*.controller.ts`). Renders `—` + honest note. **Backend ask:** `GET/PUT /school/signatures`. |
+| Teachers `Class teacher` / `Students` chips | The teacher card carries View / Assign class / Assign subject (subject assignment has no endpoint — honest block). `Students` needs a teacher→class→roster route on the shell. |
+| Home `Products · N published` | No product count is loaded on the home; the tile opens the real gallery with the sub "Product gallery" instead of inventing a number. |
+| Attendance "By class" per-class `40/42 · 95%` column | The build shows a class picker + real roster (GET /attendance/records) instead of a full class list with percentages; `/attendance/summary` per-class rows are loaded, the render is not ported yet. |
+
