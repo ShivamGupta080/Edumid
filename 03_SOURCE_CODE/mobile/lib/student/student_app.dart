@@ -11,9 +11,14 @@ import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
+import 'student_attendance_screen.dart';
+import 'student_documents_screen.dart';
+import 'student_home_screen.dart';
 import 'student_live_screens.dart';
+import 'student_more_screen.dart';
 import 'student_notices_screen.dart';
 import 'student_screens.dart';
+import 'student_timetable_screen.dart';
 import '../my_digital_vcard_screen.dart';
 
 /// EdumID Student app — a faithful port of the prototype

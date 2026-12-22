@@ -2117,8 +2117,13 @@ class Api {
   /// `requester_role='student'`) and records a `reprint_requested` card event.
   /// Returns the created row (`{id, orderId, projectId, reason, reasonText,
   /// quantity, status, requestChannel, requesterRole, note, createdAt}`).
-  Future<Map<String, dynamic>> studentReprint(String reason) async {
-    final r = await _post('/student/id-card/reprint', {'reason': reason});
+  Future<Map<String, dynamic>> studentReprint(String reason,
+      {int? quantity, String? note}) async {
+    final r = await _post('/student/id-card/reprint', {
+      'reason': reason,
+      if (quantity != null) 'quantity': quantity,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
     if (r.statusCode == 201 || r.statusCode == 200) {
       final body = jsonDecode(r.body);
       final data = body is Map ? body['data'] : null;
@@ -2222,7 +2227,22 @@ class Api {
 
   /// GET /student/attendance — the caller's OWN attendance marks (real rows).
   /// Honest-empty (`meta.reason = no-attendance-rows`) until marks are recorded.
-  Future<Map<String, dynamic>> studentAttendance() => _sectionMap('/student/attendance');
+  /// `month` (YYYY-MM) narrows to one month; the response's `meta.months` /
+  /// `meta.term` carry the per-month roll-up the prototype's month chips + 4
+  /// stat tiles render (student.service.ts `attendanceSummary`).
+  Future<Map<String, dynamic>> studentAttendance({String? month}) =>
+      _sectionMap((month == null || month.isEmpty)
+          ? '/student/attendance'
+          : '/student/attendance?month=${Uri.encodeComponent(month)}');
+
+  /// GET /student/home — the student dashboard in ONE read
+  /// (student.service.ts `home()`): hero identity, the ID-card stage flow,
+  /// attendance roll-up + month list, latest notices, achievements count, the
+  /// caller's own bus row, today's timetable periods and the school fee block.
+  /// Every block is real-or-honest-empty (`available:false` + `reason`), so a
+  /// missing block renders `—`, never a sample.
+  Future<Map<String, dynamic>> studentHome() => _sectionMap('/student/home');
+
 
   /// GET /student/reprints — reprint requests for the caller's OWN ID record.
   /// Honest-empty (`meta.reason = no-reprint-rows`) when the student has none.

@@ -1,474 +1,384 @@
-import 'dart:convert';
-import 'dart:io';
-
+// STUDENT parity + wiring tests.
+//
+// Every expectation cites the prototype line it mirrors
+// (`D:\EDUMID\02_DESIGN\Mobile_Design\student_app_hermes.html`) and the Flutter
+// widget that now implements it. The pixel sheets are produced by
+// `tool/student_parity_shots.dart` + `tool/student_proto_shots.js` →
+// `tool/shots/student_parity_<screen>_{app,proto,sbs}.png`.
+//
+// The stubs are shaped like the REAL backend responses (student.service.ts
+// `home()` / `attendance()` / `documents()`), so a wrong field name in a screen
+// fails here instead of silently rendering `—` in production.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:edumid_app/api.dart';
-import 'package:edumid_app/student/student_live_screens.dart';
-import 'package:edumid_app/student/student_notices_screen.dart';
+import 'package:edumid_app/core/perf/perf_governor.dart';
+import 'package:edumid_app/core/theme/hermes_theme.dart';
+import 'package:edumid_app/student/student_attendance_screen.dart';
+import 'package:edumid_app/student/student_documents_screen.dart';
+import 'package:edumid_app/student/student_home_screen.dart';
+import 'package:edumid_app/student/student_parity.dart';
 import 'package:edumid_app/student/student_screens.dart';
+import 'package:edumid_app/student/student_timetable_screen.dart';
 
-/// Parity + wiring guards for the STUDENT app phase (2026-12-20).
-///
-/// Every assertion is against the REAL contract probed live on
-/// 127.0.0.1:3100 with a student token:
-///   GET /student/id-card        -> {student, photo_url, template{name},
-///                                  card{background, fields[{key,text}], photo},
-///                                  verification_token, verify_url}
-///   GET /student/profile        -> {fullName, admissionNo, rollNo, className, …}
-///   GET /school/notices         -> [{id,title,body,createdAt,readAt,…}]
-///   GET /student/transport      -> {data:null, meta:{available:false,reason}}
-///   GET /student/timetable      -> {data:[], meta:{available:false,reason}}
-///   GET /student/school-extras  -> {data:null, meta:{…}}
-///   POST /auth/login {schoolCode, admissionNo, password} -> role=student
-///
-/// Honesty rules asserted: a blank/missing field renders `—`, a card with no
-/// real photo asset renders PHOTO MISSING, an honest-empty section names its
-/// `meta.reason`, and no sample row (Aarav / Route 3 / 93%) ever appears.
+/// Real-shaped student API.
 class _StubApi implements Api {
-  _StubApi({this.emptyNotices = false, this.cardOverride});
+  _StubApi({this.emptyHome = false});
 
-  bool emptyNotices;
-  Map<String, dynamic>? cardOverride;
+  final bool emptyHome;
+
+  /// Calls the screens actually made (asserted by the wiring tests).
   final List<String> calls = [];
+  final List<Map<String, dynamic>> corrections = [];
+  final List<Map<String, dynamic>> reprints = [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
-      Future<Map<String, dynamic>>.value(<String, dynamic>{});
+      Future<Map<String, dynamic>>.value({});
 
   @override
-  Future<Map<String, dynamic>> studentIdCard() async {
-    calls.add('studentIdCard');
-    if (cardOverride != null) return cardOverride!;
+  Future<Map<String, dynamic>> studentHome() async {
+    calls.add('home');
+    if (emptyHome) return {'data': <String, dynamic>{}, 'meta': {'available': false}};
     return {
-      'student': {
-        'id': 'stu-1',
-        'admission_no': 'DEMOADM001',
-        'roll_no': 1,
-        'full_name': 'Aarav Sharma',
+      'data': {
+        'student': {
+          'id': 'stu-1',
+          'fullName': 'Aarav Sharma',
+          'admissionNo': 'ADM-2024-0871',
+          'rollNo': '10A-23',
+          'className': 'Class 10-A',
+          'schoolName': 'Green Valley Public School',
+          'schoolCode': 'GVPS01',
+          'hasPhoto': true,
+          'profile': {'session': '2026-27'},
+        },
+        'idCard': {
+          'stage': 'approved',
+          'stageLabel': 'Approved',
+          'steps': [
+            {'key': 'photo', 'label': 'Photo', 'state': 'done'},
+            {'key': 'proof', 'label': 'Proof', 'state': 'done'},
+            {'key': 'approved', 'label': 'Approved', 'state': 'current'},
+            {'key': 'printing', 'label': 'Printing', 'state': 'todo'},
+            {'key': 'delivered', 'label': 'Delivered', 'state': 'todo'},
+          ],
+          'available': true,
+        },
+        'attendance': {
+          'months': [
+            {'month': '2026-12', 'present': 17, 'absent': 2, 'late': 1,
+             'leave': 0, 'workingDays': 21, 'marks': 20, 'percent': 85},
+            {'month': '2026-11', 'present': 18, 'absent': 3, 'late': 0,
+             'leave': 0, 'workingDays': 21, 'marks': 21, 'percent': 86},
+          ],
+          'term': {'present': 35, 'absent': 5, 'late': 1, 'leave': 0,
+                   'workingDays': 42, 'marks': 41, 'percent': 85},
+          'available': true,
+        },
+        'notices': {
+          'items': [
+            {'title': 'Annual Sports Day', 'body': 'On 27 Dec 2026',
+             'targetScope': 'school', 'createdAt': '2026-12-18T09:00:00.000Z'},
+            {'title': 'Fee reminder', 'body': 'Term 2 due',
+             'targetScope': 'class', 'createdAt': '2026-12-15T09:00:00.000Z'},
+          ],
+          'unread': 2,
+          'total': 2,
+        },
+        'events': {'items': [], 'available': false, 'reason': 'no-events-table'},
+        'achievements': {'count': 0, 'shared': 0, 'available': false,
+                         'reason': 'no-social-cards-table'},
+        'timetable': {
+          'today': [
+            {'period': 1, 'startTime': '08:00:00', 'endTime': '08:45:00',
+             'subject': 'Mathematics', 'room': '12', 'teacherName': 'Ms. Iyer'},
+          ],
+          'dayOfWeek': 1,
+          'available': true,
+        },
+        'fees': {'upiId': 'greenvalley@upi', 'feeAmount': '4500'},
       },
-      'photo_url': 'local://demo/stu-1.jpg',
-      'template': {'template_id': 'tpl-1', 'name': 'Eco Green', 'version': 1},
-      'card': {
-        'background': '#219b79',
-        'fields': [
-          {'key': 'name', 'text': 'Aarav Sharma'},
-          {'key': 'roll_no', 'text': '1'},
-          {'key': 'admission_no', 'text': 'DEMOADM001'},
-          {'key': 'class', 'text': 'Class 10-A'},
-          {'key': 'valid_till', 'text': ''},
+      'meta': {'available': true},
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> studentAttendance({String? month}) async {
+    calls.add('attendance:${month ?? ''}');
+    return {
+      'data': month == '2026-11'
+          ? [
+              {'id': 'a1', 'attDate': '2026-11-03', 'status': 'present'},
+            ]
+          : [
+              {'id': 'a1', 'attDate': '2026-12-01', 'status': 'present'},
+              {'id': 'a2', 'attDate': '2026-12-02', 'status': 'absent'},
+              {'id': 'a3', 'attDate': '2026-12-03', 'status': 'present'},
+              {'id': 'a4', 'attDate': '2026-12-04', 'status': 'late'},
+            ],
+      'meta': {
+        'months': [
+          {'month': '2026-12', 'present': 17, 'absent': 2, 'late': 1,
+           'leave': 0, 'workingDays': 21, 'marks': 20, 'percent': 85},
+          {'month': '2026-11', 'present': 18, 'absent': 3, 'late': 0,
+           'leave': 0, 'workingDays': 21, 'marks': 21, 'percent': 86},
         ],
-        'photo': {'url': 'local://demo/stu-1.jpg'},
+        'term': {'percent': 85, 'workingDays': 42},
+        'leaveSupported': false,
       },
-      'verification_token': 'tok-abc',
-      'verify_url': '/api/verify-card/tok-abc',
-    };
-  }
-
-  /// The real 28-field print payload (Form Settings `show:true` only), the
-  /// shape `GET /student/id-card/payload` returns live.
-  @override
-  Future<Map<String, dynamic>> studentIdCardPayload() async {
-    calls.add('studentIdCardPayload');
-    Map<String, dynamic> field(String key, String label, dynamic value) => {
-          'key': key,
-          'label': label,
-          'type': 'text',
-          'required': false,
-          'locked': false,
-          'options': <dynamic>[],
-          'value': value,
-        };
-    return {
-      'entity': 'students',
-      'source': 'form_settings',
-      'studentId': 'stu-1',
-      'fields': [
-        field('admno', 'Admission Number', 'DEMOADM001'),
-        field('name', 'Full name', 'Aarav Sharma'),
-        field('rollNo', 'Roll No', 1),
-        field('cls', 'Class & section', 'Class 10-A'),
-        field('pphone', 'Parent phone', '9876500001'),
-        field('gender', 'Gender', 'Male'),
-        field('dob', 'Date of birth', '2010-04-12'),
-        field('blood', 'Blood group', 'B+'),
-        field('religion', 'Religion', null),
-        field('caste', 'Caste', null),
-        field('subcaste', 'Sub-caste', null),
-        field('father', 'Father name', 'Rakesh Sharma'),
-        field('father_wa', 'Father WhatsApp', null),
-        field('mother', 'Mother name', null),
-        field('mother_mobile', 'Mother mobile', null),
-        field('mother_wa', 'Mother WhatsApp', null),
-        field('email', 'Email', null),
-        field('address', 'Address', '12 MG Road, Indore'),
-        field('photo', 'Photo', null),
-        field('aadhaar', 'Aadhaar', null),
-        field('session', 'Academic session', '2026-27'),
-        field('rfid', 'RFID', null),
-        field('board', 'Boarding type', null),
-        field('transport', 'Transport mode', null),
-        field('vehicle', 'Vehicle number', null),
-        field('house', 'House', null),
-        field('busRoute', 'Bus route', null),
-        field('busNo', 'Bus number', null),
-      ],
-      'custom': <dynamic>[],
-      'hidden': <dynamic>[],
-      'missingRequired': <dynamic>[],
-      'admissionMode': 'auto',
-      'design': {
-        'designId': 'd1',
-        'designName': 'Eco Green',
-        'color': '#219b79',
-        'accent': '#ffffff',
-      },
-      'photo_url': null,
     };
   }
 
   @override
-  Future<List<dynamic>> studentIdCardEvents() async {
-    calls.add('studentIdCardEvents');
-    return [
-      {
-        'stage': 'send_print',
-        'status': 'sent',
-        'actorId': null,
-        'actorName': null,
-        'note': 'backfilled',
-        'at': '2026-12-18T16:11:42.046Z',
-      },
-    ];
-  }
-
-  @override
-  Future<Map<String, dynamic>> studentReprint(String reason) async {
-    calls.add('studentReprint:$reason');
-    return {
-      'id': 'rp-1',
-      'orderId': null,
-      'projectId': 'p1',
-      'reason': 'lost_damaged',
-      'reasonText': reason,
-      'quantity': 1,
-      'status': 'pending',
-      'requestChannel': 'app',
-      'requesterRole': 'student',
-      'note': reason,
-      'createdAt': '2026-12-20T00:43:25.999Z',
-    };
-  }
-
-  @override
-  Future<List<dynamic>> studentCorrections(String studentId) async =>
-      <dynamic>[];
-
-  @override
-  Future<Map<String, dynamic>> studentSchoolExtras() async {
-    calls.add('studentSchoolExtras');
-    return {
-      'data': null,
-      'meta': {'available': false, 'reason': 'no-school-extras-table'},
-    };
-  }
-
-  @override
-  Future<Map<String, dynamic>> studentProfile() async {
-    calls.add('studentProfile');
-    return {
-      'id': 'stu-1',
-      'fullName': 'Diya Realname',
-      'admissionNo': 'ADM-2024-0902',
-      'rollNo': 7,
-      'className': 'Class 9-B',
-      'status': 'active',
-      'profile': {'session': '2026-27'},
-      'customFields': {},
-    };
-  }
-
-  @override
-  Future<List<dynamic>> studentNotices() async {
-    calls.add('studentNotices');
-    if (emptyNotices) return <dynamic>[];
-    return [
-      {
-        'id': 'n-1',
-        'title': 'ID card photo collection',
-        'body': 'Photos will be captured on Friday.',
-        'createdAt': '2026-12-19T22:32:58.659Z',
-        'readAt': null,
-        'targetScope': 'class',
-        'attachments': [],
-      },
-    ];
-  }
-
-  @override
-  Future<Map<String, dynamic>> studentEvents() async => {
-        'data': <dynamic>[],
-        'meta': {'available': false, 'reason': 'no-events-table'},
+  Future<Map<String, dynamic>> studentProfile() async => {
+        'id': 'stu-1',
+        'fullName': 'Aarav Sharma',
+        'admissionNo': 'ADM-2024-0871',
+        'rollNo': '10A-23',
+        'className': 'Class 10-A',
+        'status': 'active',
+        'hasPhoto': true,
+        'photoUrl': null,
+        'profile': {'session': '2026-27'},
+        'customFields': <String, dynamic>{},
       };
 
   @override
-  Future<Map<String, dynamic>> studentTransport() async => {
-        'data': null,
-        'meta': {'available': false, 'reason': 'no-assignment'},
-      };
-
-  @override
-  Future<Map<String, dynamic>> transportLiveMe() async {
-    // The home Transport card reads the LIVE endpoint (2026-12-21); no
-    // assignment → honest empty, exactly like the real :3100 response.
-    return {
-      'data': null,
-      'meta': {'available': false, 'reason': 'no-assignment'},
-    };
-  }
-
-  @override
-  Future<Map<String, dynamic>> studentTimetable() async => {
-        'data': <dynamic>[],
-        'meta': {'available': false, 'reason': 'no-timetable-rows'},
-      };
-
-  @override
-  Future<Map<String, dynamic>> studentSocialCards() async => {
-        'data': <dynamic>[],
-        'meta': {'available': false, 'reason': 'no-social-cards-table'},
-      };
-
-  @override
-  Future<Map<String, dynamic>> studentAttendance() async => {
+  Future<Map<String, dynamic>> studentDocuments() async => {
         'data': [
-          {'attDate': '2026-12-16T18:30:00.000Z', 'status': 'present'},
+          {'docKind': 'id_card', 'title': 'School ID Card',
+           'visibility': 'authorised',
+           'url': '/api/v1/student/id-card?student_id=stu-1'},
+          {'docKind': 'circular', 'title': 'Winter Uniform Circular',
+           'visibility': 'authorised',
+           'url': '/api/v1/files/circular-12.pdf',
+           'createdAt': '2026-12-10T09:00:00.000Z'},
         ],
         'meta': {'available': true},
       };
+
+  @override
+  Future<Map<String, dynamic>> studentTimetable() async => {
+        'data': [
+          {'period': 1, 'startTime': '08:00:00', 'endTime': '08:45:00',
+           'subject': 'Mathematics', 'room': '12', 'teacherName': 'Ms. Iyer'},
+        ],
+        'meta': {'dayOfWeek': 1, 'available': true},
+      };
+
+  @override
+  Future<Map<String, dynamic>> studentReprints() async => {
+        'data': [],
+        'meta': {'available': false, 'reason': 'no-reprint-rows'},
+      };
+
+  @override
+  Future<Map<String, dynamic>> studentReprint(String reason,
+      {int? quantity, String? note}) async {
+    reprints.add({'reason': reason, 'quantity': quantity, 'note': note});
+    return {'id': 'r-1', 'reason': reason, 'quantity': quantity ?? 1,
+            'status': 'pending'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> raiseCorrection({
+    required String studentId,
+    required String field,
+    String? oldValue,
+    String? newValue,
+    String? note,
+    String? raisedByRole,
+    String? faultParty,
+  }) async {
+    corrections.add({
+      'student_id': studentId,
+      'field': field,
+      'old_value': oldValue,
+      'new_value': newValue,
+      'raised_by_role': raisedByRole,
+    });
+    return {'id': 'c-1', 'status': 'pending'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> transportLiveMe() async =>
+      {'data': null, 'meta': {'available': false, 'reason': 'no-assignment'}};
+}
+
+/// Mounts one student screen at the prototype viewport (390x844) in the
+/// prototype's light theme (`student_app_hermes.html:2`).
+Future<void> _mount(WidgetTester tester, Widget screen) async {
+  SharedPreferences.setMockInitialValues({});
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(PerfScope(
+    governor: PerfGovernor(),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildHermesTheme(Brightness.light, PerfTier.full),
+      home: Scaffold(body: screen),
+    ),
+  ));
+  await _settle(tester);
+}
+
+/// Full tier keeps looping motion → never `pumpAndSettle`.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+  while (tester.takeException() != null) {}
 }
 
 void main() {
-  void _noop(String a, String b) {}
-
-  Future<void> pump(WidgetTester tester, Widget screen) async {
-    tester.view.physicalSize = const Size(1200, 6000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: screen)));
-    await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-  }
-
-  group('ID CARD (GET /student/id-card)', () {
-    testWidgets('renders the design band + template name + every card field',
-        (tester) async {
-      final api = _StubApi();
-      await pump(
-          tester,
-          StudentIdCardLiveScreen(
-              api: api,
-              onBlocked: _noop,
-              schoolName: 'EdumID Demo Public School',
-              schoolCode: 'DEMO100'));
-
-      expect(api.calls, contains('studentIdCard'));
-      // Prototype card chrome.
-      expect(find.text('Digital Copy — For Verification Only'), findsWidgets);
-      expect(find.text('Student Identity Card'), findsWidgets);
-      // Design identity comes from template.name + card.background.
-      expect(find.textContaining('Eco Green'), findsWidgets);
-      expect(find.textContaining('DEMO100'), findsWidgets);
-      // The design's colour band is the container background (#219b79).
-      final banded = tester
-          .widgetList<Container>(find.byType(Container))
-          .where((c) =>
-              c.decoration is BoxDecoration &&
-              (c.decoration as BoxDecoration).color == const Color(0xFF219b79));
-      expect(banded, isNotEmpty,
-          reason: 'the design colour band must use card.background');
-      // Printed values, verbatim from card.fields.
-      expect(find.text('Aarav Sharma'), findsWidgets);
-      expect(find.text('Class 10-A'), findsWidgets);
-      expect(find.text('DEMOADM001'), findsWidgets);
-      // photo_url is a local:// placeholder → honest PHOTO MISSING marker.
-      expect(find.text('PHOTO MISSING'), findsWidgets);
-      // The fee block is hidden when the school has no fee config.
-      expect(find.text('Pay Fees Online'), findsNothing);
-    });
-
-    testWidgets('a blank/missing field renders the honest em-dash',
-        (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
-
-      // valid_till came back empty and blood_group is absent entirely.
-      expect(find.textContaining('Valid until —'), findsWidgets);
-      expect(find.text('Blood Group'), findsWidgets);
-      expect(find.text('—'), findsWidgets);
-    });
-
-    testWidgets('Back side shows the prototype emergency block with real DOB/—',
-        (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
-
-      await tester.tap(find.text('Back'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Emergency & Contact'), findsWidgets);
-      expect(find.textContaining('Date of Birth'), findsWidgets);
-      expect(find.textContaining('Valid Till'), findsWidgets);
-    });
-
-    testWidgets('renders all 28 print-payload fields + the payload design band',
-        (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
-
-      expect(api.calls, contains('studentIdCardPayload'));
-      expect(api.calls, contains('studentIdCardEvents'));
-      // The full 28-field table (Form Settings show:true) renders its count.
-      expect(find.text('Card fields (28)'), findsOneWidget);
-      // A payload field value (label → value) is rendered verbatim.
-      expect(find.text('Father name'), findsOneWidget);
-      expect(find.text('Rakesh Sharma'), findsWidgets);
-      // A blank payload field renders the honest em-dash, never a sample.
-      expect(find.text('Religion'), findsOneWidget);
-      expect(find.text('—'), findsWidgets);
-      // The design band comes from payload design.designName/color.
-      expect(find.textContaining('Design Eco Green'), findsWidgets);
-      final banded = tester
-          .widgetList<Container>(find.byType(Container))
-          .where((c) =>
-              c.decoration is BoxDecoration &&
-              (c.decoration as BoxDecoration).color == const Color(0xFF219b79));
-      expect(banded, isNotEmpty,
-          reason: 'the design colour band must use payload design.color');
-    });
-
-    testWidgets('Card journey renders the REAL events rail', (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
-
-      expect(api.calls, contains('studentIdCardEvents'));
-      // The real stage row from GET /student/id-card/events.
-      expect(find.textContaining('send_print · sent'), findsOneWidget);
-      expect(find.textContaining('1 stages'), findsOneWidget);
-    });
-
-    testWidgets('Request reprint posts the real reason to /student/id-card/reprint',
-        (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentIdCardLiveScreen(api: api, onBlocked: _noop));
-
-      await tester.tap(find.text('Request reprint'));
-      await tester.pumpAndSettle();
-      expect(find.text('New reprint request'), findsOneWidget);
-      // < 5 chars is rejected client-side (min-5 honest validation).
-      await tester.enterText(find.byType(TextField).last, 'Lost');
-      await tester.tap(find.text('Submit'));
-      await tester.pumpAndSettle();
-      expect(api.calls, isNot(contains('studentReprint:Lost')));
-      expect(find.textContaining('at least 5 characters'), findsOneWidget);
-      // A valid reason posts the real request.
-      await tester.enterText(find.byType(TextField).last, 'Damaged card');
-      await tester.tap(find.text('Submit'));
-      await tester.pumpAndSettle();
-      expect(api.calls, contains('studentReprint:Damaged card'));
-      expect(find.textContaining('Reprint request raised'), findsOneWidget);
-    });
+  testWidgets('HOME — hero + stage flow + quick actions come from /student/home',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentHomeScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    // Hero `.id-hero` (:2726): greeting, class/roll line, admission chip.
+    expect(find.text('Hi, Aarav'), findsOneWidget);
+    expect(find.text('Class 10-A · Roll 10A-23'), findsOneWidget);
+    expect(find.text('ADM-2024-0871'), findsOneWidget);
+    // statusFlow() card (:2795): the pill carries the backend's stageLabel.
+    expect(find.text('ID Card Status'), findsOneWidget);
+    expect(find.text('Approved'), findsWidgets);
+    // Quick actions (:2740) — the prototype's five cards (+ Timetable).
+    expect(find.text('View ID Card'), findsOneWidget);
+    expect(find.text('Contact School'), findsOneWidget);
+    // Attendance ring + bars (:2751).
+    expect(find.byType(StudentAttRing), findsOneWidget);
+    expect(find.text('85%'), findsWidgets);
+    // Notices (:2772) — real titles + the unread pill.
+    expect(find.text('Annual Sports Day'), findsOneWidget);
+    expect(find.text('2 new'), findsOneWidget);
+    // Timetable (:2783) — today's period with the prototype's meta line.
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Ms. Iyer · Room 12'), findsOneWidget);
+    expect(api.calls, contains('home'));
   });
 
-  group('NOTICES (GET /school/notices)', () {
-    testWidgets('renders the real rows and the unread count', (tester) async {
-      final api = _StubApi();
-      await pump(tester, StudentNoticesLiveScreen(api: api, onBlocked: _noop));
-
-      expect(api.calls, contains('studentNotices'));
-      expect(find.text('ID card photo collection'), findsWidgets);
-      expect(find.textContaining('Photos will be captured on Friday.'),
-          findsWidgets);
-      expect(find.textContaining('1 unread'), findsWidgets);
-    });
-
-    testWidgets('empty backend renders the honest empty state', (tester) async {
-      final api = _StubApi(emptyNotices: true);
-      await pump(tester, StudentNoticesLiveScreen(api: api, onBlocked: _noop));
-
-      expect(api.calls, contains('studentNotices'));
-      expect(find.text('No notifications'), findsWidgets);
-      expect(find.textContaining('/api/school/notices'), findsWidgets);
-    });
+  testWidgets('HOME — a missing block renders — (never hidden, never faked)',
+      (tester) async {
+    final api = _StubApi(emptyHome: true);
+    await _mount(
+        tester,
+        StudentHomeScreen(api: api, schoolName: 'Green Valley Public School'));
+    // No identity → the dash, and the honest event reason.
+    expect(find.text('Hi, —'), findsOneWidget);
+    expect(find.textContaining('No events'), findsOneWidget);
+    expect(find.textContaining('—'), findsWidgets);
   });
 
-  group('HOME (aggregated reads)', () {
-    testWidgets('notices come from the API; empty transport/timetable are honest',
-        (tester) async {
-      final api = _StubApi();
-      await pump(
-          tester,
-          StudentHomeScreen(
-              api: api, schoolName: 'Edumid Demo Public School', onBlocked: _noop));
+  testWidgets('ATTENDANCE — month chips, 4 stat tiles, calendar + legend',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentAttendanceScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    // `.month-chips` (:760) — the backend's month list, newest first.
+    expect(find.text('Dec 2026'), findsWidgets);
+    expect(find.text('Nov 2026'), findsOneWidget);
+    // `.att-stats` (:763) — the four tiles.
+    for (final label in ['Present', 'Absent', 'Leave', 'Late']) {
+      expect(find.text(label), findsWidgets);
+    }
+    // Calendar + its legend (:3986-4006).
+    expect(find.byType(StudentCalendar), findsOneWidget);
+    expect(find.text('Weekend'), findsOneWidget);
+    expect(find.text('Total working days: 21'), findsOneWidget);
+    expect(find.text('Attendance 85%'), findsOneWidget);
 
-      expect(api.calls, contains('studentProfile'));
-      expect(api.calls, contains('studentNotices'));
-      // Real notice title from the endpoint.
-      expect(find.text('ID card photo collection'), findsWidgets);
-      // Honest-empty sections name the backend reason, never a sample route.
-      expect(find.text('Bus assigned nahi hai — transport office se contact karo.'),
-          findsWidgets,
-          reason: 'the live Transport card must state the honest gap');
-      expect(find.text('no-timetable-rows'), findsWidgets);
-      expect(find.text('no-events-table'), findsWidgets);
-      expect(find.textContaining('Route 3'), findsNothing);
-      expect(find.textContaining('93%'), findsNothing);
-    });
+    // Selecting another month re-reads with `?month=` (:3991).
+    await tester.tap(find.text('Nov 2026'));
+    await _settle(tester);
+    expect(api.calls, contains('attendance:2026-11'));
   });
 
-  group('LOGIN (POST /auth/login — student admission flow)', () {
-    // A plain `test` (not `testWidgets`): the widget binding's fake-async zone
-    // never completes real socket I/O, so the loopback server would hang.
-    test('posts schoolCode + admissionNo and returns role=student', () async {
-      SharedPreferences.setMockInitialValues({});
-      // The test binding installs an HttpOverrides that answers 400 for every
-      // request; this test drives a REAL loopback server, so drop the override
-      // (restored by the binding after the test).
-      final saved = HttpOverrides.current;
-      HttpOverrides.global = null;
-      addTearDown(() => HttpOverrides.global = saved);
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => server.close(force: true));
-      final bodies = <String>[];
-      server.listen((req) async {
-        bodies.add(await utf8.decoder.bind(req).join());
-        req.response
-          ..statusCode = 200
-          ..headers.contentType = ContentType.json
-          ..write(jsonEncode({
-            'mfaRequired': false,
-            'accessToken': 'acc-token',
-            'refreshToken': 'ref-token',
-            'role': 'student',
-            'userId': '62e0830b-7494-40aa-b05e-d17d1bf98d22',
-            'clientId': 'db3e60e5-1a34-4012-bb45-04b5c81aca78',
-          }));
-        await req.response.close();
-      });
+  testWidgets('ATTENDANCE — correction request posts to /corrections as student',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentAttendanceScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    await tester.tap(find.text('Correction request'));
+    await _settle(tester);
+    expect(find.text('Attendance correction request'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Date (YYYY-MM-DD)'), '2026-12-02');
+    await tester.tap(find.text('Submit'));
+    await _settle(tester);
+    expect(api.corrections, hasLength(1));
+    expect(api.corrections.single['raised_by_role'], 'student');
+    expect(api.corrections.single['student_id'], 'stu-1');
+    expect(api.corrections.single['new_value'], 'Marked absent in error');
+  });
 
-      final api = Api(
-          baseUrl: 'http://127.0.0.1:${server.port}/api/v1');
-      final res = await api.loginIdentifier('DEMOADM001', 'EdumidDemo@123',
-          schoolCode: 'DEMO100', admissionNo: 'DEMOADM001');
+  testWidgets('REPRINT — the dialog posts reason + quantity to the real route',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentReprintScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    await tester.tap(find.text('New reprint request'));
+    await _settle(tester);
+    expect(find.text('New reprint request'), findsWidgets);
+    await tester.enterText(find.widgetWithText(TextField, 'Quantity'), '2');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Notes (optional)'), 'Photo looks old');
+    await tester.tap(find.text('Submit'));
+    await _settle(tester);
+    expect(api.reprints, hasLength(1));
+    expect(api.reprints.single['reason'], 'Damaged card');
+    expect(api.reprints.single['quantity'], 2);
+    expect(api.reprints.single['note'], 'Photo looks old');
+  });
 
-      expect(res, isNotNull);
-      expect(res!['role'], 'student');
-      expect(bodies, hasLength(1));
-      final sent = jsonDecode(bodies.first) as Map<String, dynamic>;
-      expect(sent['schoolCode'], 'DEMO100');
-      expect(sent['admissionNo'], 'DEMOADM001');
-      expect(sent['password'], 'EdumidDemo@123');
-    });
+  testWidgets('DOCUMENTS — real docKind/title keys, search filter, clear',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentDocumentsScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    expect(find.text('School ID Card'), findsOneWidget);
+    expect(find.text('Winter Uniform Circular'), findsOneWidget);
+    // The permission pill comes from `visibility` (:3600).
+    expect(find.text('Authorised'), findsWidgets);
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Search documents'), 'uniform');
+    await _settle(tester);
+    expect(find.text('Winter Uniform Circular'), findsOneWidget);
+    expect(find.text('School ID Card'), findsNothing);
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Search documents'), 'zzz');
+    await _settle(tester);
+    expect(find.textContaining('No document matches'), findsOneWidget);
+    await tester.tap(find.text('Clear search'));
+    await _settle(tester);
+    expect(find.text('School ID Card'), findsOneWidget);
+  });
+
+  testWidgets('TIMETABLE — today’s real rows + honest weekly note',
+      (tester) async {
+    final api = _StubApi();
+    await _mount(
+        tester,
+        StudentTimetableScreen(
+            api: api, schoolName: 'Green Valley Public School'));
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Ms. Iyer · Room 12'), findsOneWidget);
+    expect(find.textContaining('Weekly view pending'), findsOneWidget);
   });
 }

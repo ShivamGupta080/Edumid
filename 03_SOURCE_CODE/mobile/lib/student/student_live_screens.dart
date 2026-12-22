@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/motion/edumid_card_switch.dart';
 import '../core/widgets/icon_motion.dart';
 import '../principal/principal_widgets.dart';
 import 'pdf_download.dart' as dl;
@@ -487,7 +488,13 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           '· GET /api/student/id-card/payload (28 fields) · GET /api/student/id-card/events · POST /api/student/id-card/reprint',
           style: theme.textTheme.bodySmall),
       const SizedBox(height: 14),
-      _idCardBlock(context),
+      // Front/back flip (prototype `.idcard.show-back`, `:2689`): the two faces
+      // are pre-built and the shared switch turns them on the Y axis.
+      EdumidCardSwitch(
+        showFront: _side == 'front',
+        front: _idCardBlock(context, side: 'front'),
+        back: _idCardBlock(context, side: 'back'),
+      ),
       const SizedBox(height: 10),
       Center(
         child: SegmentedButton<String>(
@@ -875,8 +882,9 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
   /// from the REAL bundle: the design's colour band + name come from
   /// `template`/`card.background`, the printed values from `card.fields`
   /// (a blank value renders `—`, no photo renders PHOTO MISSING).
-  Widget _idCardBlock(BuildContext context) {
+  Widget _idCardBlock(BuildContext context, {String? side}) {
     final scheme = Theme.of(context).colorScheme;
+    final face = side ?? _side;
     final band = _designColor(scheme);
     final onBand = ThemeData.estimateBrightnessForColor(band) == Brightness.dark
         ? Colors.white
@@ -930,7 +938,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
             style: TextStyle(
                 color: onBand, fontSize: 11, letterSpacing: .6)),
         const SizedBox(height: 10),
-        if (_side == 'front') ...[
+        if (face == 'front') ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // Photo — or the honest PHOTO MISSING marker.
             Container(
