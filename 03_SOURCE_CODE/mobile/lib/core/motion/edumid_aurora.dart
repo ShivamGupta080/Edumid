@@ -46,7 +46,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final mp = MotionProfile.of(context);
-    if (mp.tier == PerfTier.ultra || mp.off) {
+    // Honor test/preview binding (no PerfScope ancestor → enabled == false)
+    // and Ultra/reduced-motion: no ticking controller in those cases.
+    if (mp.tier == PerfTier.ultra || mp.off || !mp.enabled) {
       _c.stop();
       return;
     }
@@ -60,7 +62,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   void didUpdateWidget(AuroraBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
     final mp = MotionProfile.of(context);
-    if (mp.tier == PerfTier.ultra || mp.off) {
+    if (mp.tier == PerfTier.ultra || mp.off || !mp.enabled) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat(reverse: true);
@@ -83,8 +85,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 
     return Stack(
       children: [
-        widget.child,
-        // Aurora blobs behind content
+        // Aurora blobs BEHIND content (prototype: glow content ke peeche hai)
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
@@ -107,6 +108,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
             ),
           ),
         ),
+        widget.child,
       ],
     );
   }

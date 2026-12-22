@@ -21,8 +21,6 @@ import '../core/motion/edumid_pressable.dart';
 import '../core/motion/edumid_gradient_border.dart';
 import '../core/motion/edumid_motion_theme.dart';
 import '../core/motion/edumid_aurora.dart';
-import '../core/motion/edumid_glass_card.dart';
-import '../core/motion/edumid_live_dot.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
