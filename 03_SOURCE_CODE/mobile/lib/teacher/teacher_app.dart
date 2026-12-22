@@ -269,10 +269,41 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         moreTitle: 'More',
         unreadCount: _unread,
         onNotifications: () => _go('notifications'),
+        moreTile: _signOutTile(context),
         fab: _QuickActionsFab(
           onOpen: () => _showQuickActions(context),
         ),
       ),
+    );
+  }
+
+  /// Prototype More-screen `Sign out` (`:3619-3620`, `data-act="logout"`):
+  /// revoke the refresh token server-side (POST /auth/logout, C61) and tell the
+  /// teacher to relaunch — never a silent no-op.
+  Future<void> _signOut() async {
+    try {
+      await widget.api.logout();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Signed out \u2014 please relaunch to sign in again.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Sign out failed: $e'),
+      ));
+    }
+  }
+
+  Widget _signOutTile(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(Icons.logout, color: cs.error),
+      title: Text('Sign out', style: TextStyle(color: cs.error)),
+      onTap: () {
+        Navigator.of(context).maybePop();
+        _signOut();
+      },
     );
   }
 
