@@ -2242,6 +2242,24 @@ class Api {
   /// GET /teacher/profile — the teacher's own account + role (real `users`).
   Future<Map<String, dynamic>> teacherProfile() => _sectionMap('/teacher/profile');
 
+  /// GET /teacher/home — the ONE dashboard aggregate the teacher home renders
+  /// (`teacher.service.ts:home`): `dayProgress`, `stats`, `classes`,
+  /// `timetableToday`, `notifications`, plus `meta` reasons so a tile with no
+  /// backing table (project deadline) stays honest instead of sampled.
+  Future<Map<String, dynamic>> teacherHome() => _sectionMap('/teacher/home');
+
+  /// GET /teacher/notices — full-school broadcasts + notices of the teacher's
+  /// OWN classes (C24: another class's targeted notice never comes back).
+  Future<List<dynamic>> teacherNotices() => _teacherList('/teacher/notices');
+
+  /// POST /teacher/attendance — the audited teacher write path (C16). Body is
+  /// the canonical `{class_id, att_date, marks:[{student_id, status}]}`; the
+  /// stored states are present | absent | late (a 'leave' is rejected by name,
+  /// never silently stored as something else).
+  Future<Map<String, dynamic>> teacherMarkAttendance(
+          Map<String, dynamic> body) =>
+      _postEnvelope('/teacher/attendance', body);
+
   /// GET /teacher/classes — the teacher's assigned classes (real `user_classes`).
   Future<List<dynamic>> teacherClasses() => _teacherList('/teacher/classes');
 

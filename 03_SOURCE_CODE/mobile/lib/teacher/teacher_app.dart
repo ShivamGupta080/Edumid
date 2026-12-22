@@ -300,12 +300,13 @@ class _HomeHostState extends State<_HomeHost> {
     _load();
   }
 
-  /// Live home payload from the TEACHER contract only:
-  /// `/school/overview` (identity) + `/teacher/students` + `/teacher/proof-queue`
-  /// + `/teacher/classes` + `/teacher/verify-queue` + `/teacher/notifications`
-  /// + `/teacher/timetable`. The old call was `/school/classes` (a PRINCIPAL
-  /// route) → 403 for a teacher token, so every count silently fell back to the
-  /// [TData] sample. Counts are now the live list lengths (0 = honest empty).
+  /// Live home payload. PRIMARY source is `GET /teacher/home`
+  /// (`teacher.service.ts:home`): one C24-scoped round-trip returning
+  /// dayProgress, stats, classes, `timetableToday` and the latest notifications.
+  /// `/school/overview` still supplies the school identity line, and
+  /// verify/proof queues keep their own routes. If the aggregate does not answer
+  /// (older backend) the individual teacher endpoints are used instead; a
+  /// failing one stays an honest empty list — never a [TData] sample.
   Future<void> _load() async {
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
@@ -315,10 +316,58 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> nf = const [];
     List<dynamic> tt = const [];
     int unread = 0;
+
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
       ov = null;
+    }
+
+    Map<String, dynamic> home = const <String, dynamic>{};
+    try {
+      final h = await widget.api.teacherHome();
+      final d = h['data'];
+      if (d is Map) home = Map<String, dynamic>.from(d);
+      final m = h['meta'];
+      if (m is Map) unread = int.tryParse('${m['unread'] ?? 0}') ?? 0;
+    } catch (_) {
+      home = const <String, dynamic>{};
+    }
+    final hClasses = home['classes'];
+    if (hClasses is List) cl = hClasses;
+    final hNotifs = home['notifications'];
+    if (hNotifs is List) nf = hNotifs;
+    final hTt = home['timetableToday'];
+    if (hTt is List) tt = hTt;
+
+    if (cl.isEmpty) {
+      try {
+        cl = await widget.api.teacherClasses();
+      } catch (_) {
+        // classes: best-effort; empty = honest empty.
+      }
+    }
+    if (tt.isEmpty) {
+      try {
+        final t = await widget.api.teacherTimetable();
+        final d = t['data'];
+        if (d is List) tt = d;
+      } catch (_) {
+        // timetable: best-effort; empty = honest empty.
+      }
+    }
+    if (nf.isEmpty) {
+      try {
+        final n = await widget.api.teacherNotifications();
+        final d = n['data'];
+        final list = d is Map ? d['notifications'] : d;
+        if (list is List) nf = list;
+        if (d is Map && unread == 0) {
+          unread = int.tryParse('${d['unread'] ?? 0}') ?? 0;
+        }
+      } catch (_) {
+        // notifications: best-effort; empty = honest empty.
+      }
     }
     try {
       st = await widget.api.teacherStudents();
@@ -331,30 +380,9 @@ class _HomeHostState extends State<_HomeHost> {
       // proofs: best-effort; empty = honest empty.
     }
     try {
-      cl = await widget.api.teacherClasses();
-    } catch (_) {
-      // classes: best-effort; empty = honest empty.
-    }
-    try {
       vf = await widget.api.teacherVerifyQueue();
     } catch (_) {
       // verify: best-effort; empty = honest empty.
-    }
-    try {
-      final n = await widget.api.teacherNotifications();
-      final d = n['data'];
-      final list = d is Map ? d['notifications'] : d;
-      if (list is List) nf = list;
-      if (d is Map) unread = int.tryParse('${d['unread'] ?? 0}') ?? 0;
-    } catch (_) {
-      // notifications: best-effort; empty = honest empty.
-    }
-    try {
-      final t = await widget.api.teacherTimetable();
-      final d = t['data'];
-      if (d is List) tt = d;
-    } catch (_) {
-      // timetable: best-effort; empty = honest empty.
     }
     if (!mounted) return;
     widget.onLive(st, pf, cl, unread);
@@ -371,7 +399,14 @@ class _HomeHostState extends State<_HomeHost> {
 
   /// Live counts only — the [TData] sample lengths are never substituted, so a
   /// teacher with no assigned class sees 0, not 'Priya Verma's 2 classes'.
-  int get _attPending => _classes.length;
+  ///
+  /// `attendancePending` is the prototype's derivation
+  /// (`teacher_app_hermes.html:2690` `T_classes.filter(c=>c.attendance==='Pending').length`):
+  /// classes whose attendance is still Pending — NOT the total class count.
+  int get _attPending => _classes
+      .where(
+          (c) => c is Map && '${c['attendance'] ?? 'Pending'}' == 'Pending')
+      .length;
   int get _verPending => _verify.length;
   int get _proofPending => _proofs.length;
 

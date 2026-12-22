@@ -15,10 +15,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../core/motion/edumid_hud.dart';
+import '../core/motion/edumid_screen_enter.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
-import '../core/widgets/press_scale.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
@@ -206,72 +207,58 @@ class TeacherStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final (bg, fg, iconBg, iconFg) = switch (tone % 4) {
-      0 => (cs.primaryContainer, cs.onPrimaryContainer, cs.primary, cs.onPrimary),
-      1 => (
-          cs.secondaryContainer,
-          cs.onSecondaryContainer,
-          cs.onSecondaryContainer,
-          cs.secondaryContainer
-        ),
-      2 => (cs.tertiaryContainer, cs.onTertiaryContainer, cs.tertiary, cs.onTertiary),
-      _ => (
-          cs.surfaceContainerHigh,
-          cs.onSurface,
-          cs.primaryContainer,
-          cs.onPrimaryContainer
-        ),
+    // Prototype `.stat-card` (`teacher_app_hermes.html:797-808`): the glass
+    // sheet + `--hm-grad-soft` icon chip + 26px value, NOT a tonal M3 block.
+    // The tone index still rotates the VALUE colour so six cards stay readable.
+    final valueColor = switch (tone % 4) {
+      0 => cs.primary,
+      1 => cs.tertiary,
+      2 => cs.secondary,
+      _ => cs.onSurface,
     };
-    final body = Container(
+    final body = EdumidHudCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.outlineVariant),
-      ),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              EdumidIconChip(
+                size: 40,
+                radius: 12,
                 child: IconMotion(
                   kind: motionForKey(label),
-                  child: Icon(icon, size: 22, color: iconFg),
+                  child: Icon(icon, size: 22),
                 ),
               ),
               if (onTap != null) const Spacer(),
               if (onTap != null)
-                Icon(Icons.chevron_right, size: 18, color: fg.withOpacity(.7)),
+                Icon(Icons.chevron_right,
+                    size: 18, color: cs.onSurfaceVariant.withOpacity(.7)),
             ],
           ),
           const SizedBox(height: 12),
           CountUpText(
             value,
             style: TextStyle(
-              fontSize: M3Type.statValue,
-              fontWeight: FontWeight.w700,
+              fontSize: 26, // `:807` `.st-val{font-size:26px}`
+              fontWeight: FontWeight.w600,
               height: 1.2,
-              color: fg,
+              color: valueColor,
             ),
           ),
           const SizedBox(height: 2),
           Text(label,
               style: TextStyle(
-                  fontSize: M3Type.statLabel, color: fg.withOpacity(.8))),
+                  fontSize: 13, // `:808` `.st-label{font-size:13px}`
+                  color: cs.onSurfaceVariant)),
         ],
       ),
     );
-    if (onTap == null) return body;
-    return PressScale(onTap: onTap, child: body);
+    // EdumidHudCard already owns the press feedback when onTap is set.
+    return body;
   }
 }
 
@@ -305,56 +292,39 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final (chipBg, chipFg) = switch ((widget.i % 3) + 1) {
-      1 => (cs.primaryContainer, cs.onPrimaryContainer),
-      2 => (cs.secondaryContainer, cs.onSecondaryContainer),
-      _ => (cs.tertiaryContainer, cs.onTertiaryContainer),
-    };
-    return PressScale(
+    return EdumidHudCard(
+      radius: EdumidHud.radiusCard,
+      padding: const EdgeInsets.all(16),
       onTap: () {
         setState(() => _token++);
         widget.onTap();
       },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: cs.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: IconMotion(
-                kind: IconMotionKind.wiggle,
-                playToken: _token,
-                child: Icon(widget.icon, size: 22, color: chipFg),
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EdumidIconChip(
+            size: 44,
+            radius: 12,
+            child: IconMotion(
+              kind: IconMotionKind.wiggle,
+              playToken: _token,
+              child: Icon(widget.icon, size: 22),
             ),
-            const SizedBox(height: 10),
-            Text(widget.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface)),
-            Text(widget.sub,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12, color: cs.onSurfaceVariant)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          Text(widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface)),
+          Text(widget.sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        ],
       ),
     );
   }
@@ -433,7 +403,11 @@ class TeacherHomeScreen extends StatelessWidget {
     final rows = <List<String>>[];
     for (final r in timetable) {
       if (r is! Map) continue;
-      if (int.tryParse('${r['dayOfWeek']}') != today) continue;
+      // `/teacher/home` returns `timetableToday` already filtered to today, so a
+      // row without `dayOfWeek` is today's; a full week from
+      // `/teacher/timetable` carries the ISO day and is filtered here.
+      final dow = int.tryParse('${r['dayOfWeek']}');
+      if (dow != null && dow != today) continue;
       String t(dynamic v) {
         final s = '${v ?? ''}';
         return s.length >= 5 ? s.substring(0, 5) : s;
@@ -468,15 +442,25 @@ class TeacherHomeScreen extends StatelessWidget {
         ? 0
         : (dayDone / classes.length * 100).round();
     final tt = _todayRows;
+    // Prototype entry motion (`teacher_app_hermes.html:1569` `.card,.stat-card
+    // {animation:hmRise .55s}` + `:1722` `--i` stagger): each home section
+    // rises in 45 ms apart, like the prototype's staggered dashboard. Ultra /
+    // reduced motion renders instantly (MotionProfile gates it inside).
+    var _i = 0;
+    Widget rise(Widget w) => EdumidScreenEnter(
+          duration: const Duration(milliseconds: 380),
+          delay: Duration(milliseconds: 45 * (_i++)),
+          child: w,
+        );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        _hero(context, greet, dateStr),
+        rise(_hero(context, greet, dateStr)),
         const SizedBox(height: 14),
-        _dayProgress(context, dayDone, dayPct, attPending),
+        rise(_dayProgress(context, dayDone, dayPct, attPending)),
         const SizedBox(height: 14),
-        StatGrid(
+        rise(StatGrid(
           columns: 2,
           cards: [
             TeacherStatCard(
@@ -515,14 +499,14 @@ class TeacherHomeScreen extends StatelessWidget {
               onTap: () => onOpen('reports'),
             ),
           ],
-        ),
-        SectionHead('Quick actions', marginTop: 22),
+        )),
+        rise(SectionHead('Quick actions', marginTop: 22)),
         const SizedBox(height: 6),
-        _quickRow(context),
+        rise(_quickRow(context)),
         const SizedBox(height: 18),
-        SectionHead('Today\u2019s timetable', marginTop: 0),
+        rise(SectionHead('Today\u2019s timetable', marginTop: 0)),
         const SizedBox(height: 6),
-        SectionCard(
+        rise(SectionCard(
           children: [
             for (final r in tt) _ttRow(context, r),
             if (tt.isEmpty)
@@ -534,10 +518,10 @@ class TeacherHomeScreen extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
           ],
-        ),
-        SectionHead('Notifications', marginTop: 18),
+        )),
+        rise(SectionHead('Notifications', marginTop: 18)),
         const SizedBox(height: 6),
-        SectionCard(
+        rise(SectionCard(
           children: [
             if (notifs.isEmpty)
               Text(
@@ -549,7 +533,7 @@ class TeacherHomeScreen extends StatelessWidget {
             for (final n in notifs.take(3))
               if (n is Map) _notifRow(context, Map<String, dynamic>.from(n)),
           ],
-        ),
+        )),
       ],
     );
   }
@@ -566,42 +550,30 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _hero(BuildContext context, String greet, String dateStr) {
-    final cs = Theme.of(context).colorScheme;
-    // Hermes bundle hero: the same 135° gradient in BOTH brightnesses
-    // (`hermes_theme.dart:58-65`), so the copy is white on glass — exactly the
-    // treatment the student + parent homes use. Falls back to the container
-    // pair when no HermesExt is mounted (widget tests / previews).
-    final ext = Theme.of(context).extension<HermesExt>();
+    // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): the brand 135°
+    // gradient + the rotating conic ring (`:1699`) + the violet/cyan glow
+    // (`:1700`), radius 28 (`:1511`). The old tonal `primaryContainer` block was
+    // the "generic M3" look the owner rejected.
     const onHero = Colors.white;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        gradient: ext?.linear,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ext?.glow ?? M3Shadow.card(cs.shadow),
-      ),
+    return EdumidHeroSurface(
       child: Row(
         children: [
           Container(
             width: 64,
             height: 64,
             alignment: Alignment.center,
-            decoration: ext == null
-                ? BoxDecoration(shape: BoxShape.circle, color: cs.onPrimaryContainer)
-                : BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(.18),
-                    border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
-                  ),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withOpacity(.18),
+              border:
+                  Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+            ),
             child: Text(
               m3Initials(_liveName),
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
-                color: ext == null ? cs.primaryContainer : onHero,
+                color: onHero,
               ),
             ),
           ),
@@ -615,18 +587,16 @@ class TeacherHomeScreen extends StatelessWidget {
                   greet,
                   style: TextStyle(
                     fontSize: 14,
-                    color: ext == null
-                        ? cs.onPrimaryContainer.withOpacity(0.8)
-                        : onHero.withOpacity(.9),
+                    color: onHero.withOpacity(.9),
                   ),
                 ),
                 Text(
                   _liveName,
-                  style: TextStyle(
-                    fontSize: M3Type.heroName,
-                    fontWeight: FontWeight.w600,
-                    height: 30 / 28,
-                    color: ext == null ? cs.onPrimaryContainer : onHero,
+                  style: const TextStyle(
+                    fontSize: 32, // `:1701` `.hero-name{font-size:32px}`
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                    color: onHero,
                   ),
                 ),
                 Text(
@@ -636,32 +606,28 @@ class TeacherHomeScreen extends StatelessWidget {
                   '\u2014',
                   style: TextStyle(
                     fontSize: M3Type.heroSub,
-                    color: ext == null
-                        ? cs.onPrimaryContainer.withOpacity(0.85)
-                        : onHero.withOpacity(.85),
+                    color: onHero.withOpacity(.85),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
-                    color: ext == null ? cs.onPrimaryContainer : const Color(0x33FFFFFF),
+                    color: const Color(0x33FFFFFF),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.verified_user,
-                          size: 15,
-                          color: ext == null ? cs.primaryContainer : onHero),
+                      const Icon(Icons.verified_user, size: 15, color: onHero),
                       const SizedBox(width: 5),
                       Text(
                         _liveSchool,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: M3Type.chip,
                           fontWeight: FontWeight.w500,
-                          color: ext == null ? cs.primaryContainer : onHero,
+                          color: onHero,
                         ),
                       ),
                     ],
@@ -708,7 +674,14 @@ class TeacherHomeScreen extends StatelessWidget {
       TeacherQuickAction(
           icon: Icons.today_outlined,
           title: 'Take Attendance',
-          sub: 'Mark 10A & 10B',
+          // Prototype `:2724` hardcodes 'Mark 10A & 10B'; the live line names
+          // the teacher's OWN assigned classes (honest 'No class assigned').
+          sub: classes.isEmpty
+              ? 'No class assigned'
+              : 'Mark ${classes
+                  .map((c) => c is Map ? '${c['name'] ?? c['classScope'] ?? ''}' : '')
+                  .where((s) => s.isNotEmpty)
+                  .join(' & ')}',
           i: 0,
           onTap: () => onOpen('attendance')),
       TeacherQuickAction(
@@ -977,10 +950,13 @@ class TeacherClassesScreen extends StatelessWidget {
     final classTeacher = '${m['classTeacher'] ?? '\u2014'}';
     final subjectTeacher = '${m['subjectTeacher'] ?? '\u2014'}';
 
-    return SectionCard(
-      flat: false,
+    // Prototype `.class-tile` (`teacher_app_hermes.html:829-830`) is the glass
+    // card; the tonal `SectionCard` was the generic look.
+    return EdumidHudCard(
       padding: const EdgeInsets.all(16),
-      children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         Row(
           children: [
             Container(
@@ -1036,6 +1012,11 @@ class TeacherClassesScreen extends StatelessWidget {
           children: [
             PrActionChip('Open Class',
                 icon: Icons.open_in_new, onTap: () => onOpen('students', cls: cls)),
+            // Prototype `.class-actions` has BOTH `Open Class` and
+            // `Student List` (`teacher_app_hermes.html:2985-2986`).
+            PrActionChip('Student List',
+                icon: Icons.list_alt_outlined,
+                onTap: () => onOpen('students', cls: cls)),
             PrActionChip('Take Attendance',
                 icon: Icons.today_outlined, onTap: () => onOpen('attendance', cls: cls)),
             PrActionChip('Verify Data',
@@ -1057,7 +1038,8 @@ class TeacherClassesScreen extends StatelessWidget {
                 }),
           ],
         ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -2063,6 +2045,69 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     }
   }
 
+  /// One `.att-header` meta cell (`teacher_app_hermes.html:3034` `.m`/`b`).
+  Widget _meta(BuildContext context, String k, String v) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(k, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        Text(v,
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurface)),
+      ],
+    );
+  }
+
+  /// The live row of the selected class (honest empty when not found).
+  Map<String, dynamic> get _selectedClass {
+    for (final c in _classes) {
+      if (c is Map && '${c['id']}' == _classId) {
+        return Map<String, dynamic>.from(c);
+      }
+    }
+    return const <String, dynamic>{};
+  }
+
+  String get _classLabel {
+    final n = '${_selectedClass['name'] ?? _selectedClass['classScope'] ?? ''}';
+    return n.isEmpty
+        ? '\u2014'
+        : n.replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+  }
+
+  String get _sectionLabel {
+    final s = '${_selectedClass['classScope'] ?? ''}';
+    return s.isEmpty ? '\u2014' : s;
+  }
+
+  int get _marked => _rows.where((r) => r.status.isNotEmpty).length;
+  int get _present => _rows.where((r) => r.status == 'present').length;
+  int get _absent => _rows.where((r) => r.status == 'absent').length;
+  int get _late => _rows.where((r) => r.status == 'late').length;
+  int get _unmarked => _rows.length - _marked;
+
+  /// `.att-all` (`teacher_app_hermes.html:3052-3053`): bulk-mark the whole
+  /// roster locally. Submit (`POST /attendance/bulk`) persists it — no fake
+  /// per-row round-trip.
+  void _markAll(String status) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      for (final r in _rows) {
+        r.status = status;
+      }
+    });
+  }
+
+  /// `.att-reset` (`:3054`): clear the local marks back to unmarked.
+  void _resetMarks() => setState(() {
+        for (final r in _rows) {
+          r.status = '';
+        }
+      });
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -2081,13 +2126,17 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   Future<void> _submit() async {
     final cid = _classId;
     if (cid == null || cid.isEmpty || _rows.isEmpty || _submitting) return;
+    // Only MARKED rows are submitted — an unmarked row has no status yet (the
+    // prototype disables Submit until at least one student is marked, `:3063`).
+    final marked = [for (final r in _rows) if (r.status.isNotEmpty) r];
+    if (marked.isEmpty) return;
     setState(() => _submitting = true);
     try {
-      await widget.api.bulkAttendance({
+      await widget.api.teacherMarkAttendance({
         'class_id': cid,
         'att_date': _fmtDate(_date),
         'marks': [
-          for (final r in _rows) {'student_id': r.id, 'status': r.status},
+          for (final r in marked) {'student_id': r.id, 'status': r.status},
         ],
       });
       if (!mounted) return;
@@ -2127,30 +2176,63 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             sub: _error ?? 'Check your connection and retry.',
           )
         else ...[
-          SectionCard(
-            padding: const EdgeInsets.all(12),
-            children: [
-              DropdownButtonFormField<String>(
-                value: _classId,
-                decoration: const InputDecoration(
-                  labelText: 'Class',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final c in _classes)
-                    DropdownMenuItem<String>(
-                      value: '${c['id']}',
-                      child: Text(
-                        '${c['name'] ?? c['classScope'] ?? c['id']}',
-                      ),
-                    ),
-                ],
-                onChanged: (v) {
-                  setState(() => _classId = v);
-                  _loadRoster();
-                },
-              ),
-              const SizedBox(height: 8),
+          // Prototype `.class-chips` (`teacher_app_hermes.html:3047`): one chip
+          // per assigned class, the selected one filled — not a dropdown.
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _classes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final c = _classes[i];
+                final m = c is Map ? c : const <String, dynamic>{};
+                final id = '${m['id']}';
+                final label =
+                    '${m['name'] ?? m['classScope'] ?? id}'.replaceFirst(
+                        RegExp(r'^Class\s+', caseSensitive: false), '');
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: id == _classId,
+                  onSelected: (_) {
+                    if (id == _classId) return;
+                    setState(() => _classId = id);
+                    _loadRoster();
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          EdumidHudCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                // `.att-header` (`:3034-3037`): Date / Class / Section /
+                // Total / Status meta grid above the roster.
+                Row(children: [
+                  Expanded(child: _meta(context, 'Date', _dateCtrl.text)),
+                  Expanded(child: _meta(context, 'Class', _classLabel)),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: _meta(context, 'Section', _sectionLabel)),
+                  Expanded(
+                      child:
+                          _meta(context, 'Total students', '${_rows.length}')),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                      child: _meta(
+                          context,
+                          'Status',
+                          _rows.isEmpty
+                              ? '\u2014'
+                              : '$_marked/${_rows.length} marked')),
+                  Expanded(child: _meta(context, 'Pending', '$_unmarked')),
+                ]),
+                const SizedBox(height: 12),
               TextField(
                 controller: _dateCtrl,
                 readOnly: true,
@@ -2169,8 +2251,31 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                         fontWeight: FontWeight.w600,
                         color: cs.primary)),
               ],
-            ],
+              ],
+            ),
           ),
+          const SizedBox(height: 12),
+          // `.att-summary` (`:3049-3050`): Present / Absent / Late / unmarked.
+          // The prototype's 4th state `Leave` is NOT a stored status — the
+          // backend contract is present | absent | late only (C16), so it is
+          // stated in the caption below, never faked as a button.
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            PrPill('Present $_present'),
+            PrPill('Absent $_absent'),
+            PrPill('Late $_late'),
+            PrPill('Unmarked $_unmarked'),
+          ]),
+          const SizedBox(height: 10),
+          // `.class-actions` (`:3051-3054`): Mark All Present / All Absent /
+          // Reset. All three are LOCAL edits; Submit persists them.
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            PrActionChip('Mark All Present',
+                icon: Icons.done_all, onTap: () => _markAll('present')),
+            PrActionChip('Mark All Absent',
+                icon: Icons.person_off_outlined,
+                onTap: () => _markAll('absent')),
+            PrActionChip('Reset', icon: Icons.restart_alt, onTap: _resetMarks),
+          ]),
           const SizedBox(height: 12),
           if (_loadingRoster)
             const PrSkeletonList(rows: 4)
@@ -2192,10 +2297,37 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               ],
             ),
             const SizedBox(height: 12),
+            // `.att-actionbar` progress (`:3058`): done of total marked.
+            PrProgress(
+                value: _rows.isEmpty
+                    ? 0
+                    : (_marked / _rows.length * 100).toDouble()),
+            const SizedBox(height: 6),
+            Text(
+              '$_marked of ${_rows.length} marked'
+              '${_unmarked > 0 ? ' \u00b7 $_unmarked left' : ' \u00b7 complete'}',
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              // Prototype note (`:3056`). Leave is not a stored status (C16).
+              'After submission, changes are restricted and audited. Use '
+              'Correction Request for later edits. Marks: present / absent / '
+              'late only.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
             PrButton(
-              _submitting ? 'Saving\u2026' : 'Submit attendance',
-              icon: Icons.save_outlined,
-              onTap: _submitting ? null : _submit,
+              _submitting
+                  ? 'Saving\u2026'
+                  : (_marked == 0
+                      ? 'Mark at least one student'
+                      : 'Submit attendance'),
+              icon: Icons.send_outlined,
+              onTap: (_submitting || _marked == 0) ? null : _submit,
             ),
           ],
         ],
@@ -2273,7 +2405,8 @@ class _MarkRow {
   final String name;
   final String? roll;
   final String? admission;
-  String status = 'present';
+  /// Empty until the teacher marks the row (the prototype starts unmarked).
+  String status = '';
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -3140,7 +3273,16 @@ class TeacherNotificationsScreen extends StatelessWidget {
     Object? firstError;
     var failures = 0;
     try {
-      items.addAll(noticeItemsFrom(await api.schoolNotices()));
+      // `/teacher/notices` is the TEACHER-scoped board (full-school broadcasts
+      // + notices targeted at the caller's own classes, C24) and its `read_at`
+      // is the teacher's own column. `/school/notices` is the principal route
+      // and can 403 for a teacher token, so it is only the fallback.
+      final t = await api.teacherNotices();
+      if (t.isNotEmpty) {
+        items.addAll(noticeItemsFrom(t));
+      } else {
+        items.addAll(noticeItemsFrom(await api.schoolNotices()));
+      }
     } catch (e) {
       failures++;
       firstError = e;
@@ -3264,7 +3406,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     if (_loading) {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
@@ -3285,18 +3426,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           PrError(message: _error!, onRetry: _load),
           const SizedBox(height: 12),
         ],
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: cs.primaryContainer,
-            gradient: Theme.of(context).extension<HermesExt>()?.linear ??
-                M3Vibrant.heroGradient(cs),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: Theme.of(context).extension<HermesExt>()?.glow ??
-                M3Shadow.card(cs.shadow),
-          ),
+        // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): the brand
+        // 135° gradient + conic HUD ring + glow, radius 28.
+        EdumidHeroSurface(
           child: Row(
             children: [
               Container(
