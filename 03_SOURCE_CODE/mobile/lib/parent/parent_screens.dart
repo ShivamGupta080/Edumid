@@ -6,6 +6,7 @@ import '../api.dart';
 import '../app_theme_store.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/perf/motion_profile.dart';
+import '../core/perf/perf_governor.dart';
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
@@ -23,6 +24,15 @@ import 'parent_push_stub.dart'
     if (dart.library.io) '../push/push_status_io.dart'
     if (dart.library.js_interop) 'parent_push_web.dart';
 import '../push/push_alerts.dart';
+import '../core/motion/edumid_motion_theme.dart';
+import '../core/motion/edumid_screen_enter.dart';
+import '../core/motion/edumid_pressable.dart';
+import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_gradient_border.dart';
+import '../core/motion/edumid_skeleton.dart';
+import '../core/motion/edumid_live_dot.dart';
+import '../core/motion/edumid_notification_icon.dart';
+import '../core/motion/edumid_aurora.dart';
 
 /// Faithful port of the Parent prototype's data screens
 /// (`screenHome`, `screenIdcard`, `screenVerify`, `screenBus`,
@@ -348,8 +358,8 @@ Widget parStatusSummary(BuildContext context, ParWard w, ParentActions act) {
       row('ID Card Status', w.proof.idStatus, 'idcard'),
       ]),
     ),
-  );
-}
+    );
+  }
 
 /// The prototype's `statusFlow()` — the 6-step ID-card workflow strip
 /// (`parent_app_hermes.html:2418-2427`): "ID Card Status" + the current
@@ -416,12 +426,11 @@ Widget parStatusFlow(BuildContext context, ParWard w) {
                   ]),
                 ),
               ],
-            ],
-          ),
-        ],
+            ]),
+          ],
+        ),
       ),
-    ),
-  );
+    );
 }
 
 /// The prototype's `nextSteps(w)` — "Next step" guidance card.
@@ -496,12 +505,10 @@ Widget parNextSteps(BuildContext context, ParWard w, ParentActions act) {
           const SizedBox(height: 12),
           PrButton(btn,
               icon: Icons.chevron_right,
-              onTap: () =>
-                  act.onNav(first < 0 ? 'idcard' : steps[first].$3)),
+              onTap: () => act.onNav(first < 0 ? 'idcard' : steps[first].$3)),
         ],
       ),
-    ),
-  );
+    ));
 }
 
 /* ------------------------------------------------------------------ */
@@ -510,8 +517,10 @@ Widget parNextSteps(BuildContext context, ParWard w, ParentActions act) {
 
 /// Prototype `qc(screen, icon, title, sub, i)`: a 44px icon tile over the
 /// title + sub. Dark keeps the tonal `t1/t2/t3` rotation (`:1103-1111`); the
-/// light set is the white holographic card with a glossy accent icon tile
-/// (`:1704-1706`, `:1722-1725`). PressScale + one-shot icon wiggle stay, both
+/// light set overrides EVERY tile to the white
+/// holographic card (`:1704-1706`, radius 24, padding 18 `:1856`) whose
+/// `.qc-ic` is a glossy accent gradient with an accent glow (`:1722-1725`).
+/// PressScale + one-shot icon wiggle stay, both
 /// gated by MotionProfile.
 class ParentQuickAction extends StatefulWidget {
   const ParentQuickAction({
@@ -627,24 +636,31 @@ class _ParentQuickActionState extends State<ParentQuickAction> {
 
     // Light: the prototype's white `.card` fill + conic HUD ring, 24px radius.
     if (light) {
-      return ParGlassCard(
-        radius: 24,
-        padding: const EdgeInsets.all(18),
+      return EdumidPressable(
+        duration: EdumidMotion.fast,
         onTap: onTap,
-        child: content,
+        child: ParGlassCard(
+          radius: 24,
+          padding: const EdgeInsets.all(18),
+          child: content,
+        ),
       );
     }
     // Dark: tonal tile with the transparent border of `.quick-card.t1..t3`.
-    return PressScale(
+    return EdumidPressable(
+      duration: EdumidMotion.fast,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.transparent),
+      child: PressScale(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.transparent),
+          ),
+          child: content,
         ),
-        child: content,
       ),
     );
   }
@@ -680,7 +696,7 @@ class ParentHomeScreen extends StatelessWidget {
     // Bundle hero is always a saturated 135° gradient in BOTH brightnesses →
     // white copy on top (same treatment as the student hero).
     const onHero = Colors.white;
-    // Real own-child bus row from GET /parent/transport (P1-5 safeguard 3).
+    // Real own-child bus row from GET /transport/live/me (P1-5 safeguard 3).
     final busRow = live.transportFor(w.id);
 
     // §4/§7 entrance stagger: header → hero → ward card → status tiles → quick
@@ -690,49 +706,57 @@ class ParentHomeScreen extends StatelessWidget {
       // A5/A6 — hero on the bundle's 135° gradient (`.id-hero`: radius 24,
       // padding 20×16 `:399-403`), the prototype's violet glow (`:1771`) and
       // the holographic HUD ring (`:1419` dark / `:1845`+`:1910` light).
-      () => ParHeroCard(
-            child: Row(children: [
-              // 72px avatar (`:409-412`), white fill in the light theme (`:1776`).
-              parAvatar(context, live.fullName),
-              const SizedBox(width: 16), // `.id-hero{gap:16px}` `:400`
-              Expanded(
-                child:
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // `html[data-theme="light"] .id-hero .hero-name`
-                  // (`:1775`) is 34px / w800 white with a text-shadow; the dark
-                  // set keeps the base 24px / w500 (`:407`).
-                  Text('Hi, ${live.firstName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                          color: onHero,
-                          fontSize: Theme.of(context).brightness ==
-                                  Brightness.light
-                              ? 34
-                              : 24,
-                          height: 1.1,
-                          fontWeight: Theme.of(context).brightness ==
-                                  Brightness.light
-                              ? FontWeight.w800
-                              : FontWeight.w500)),
-                  // relation now comes from the real record (`GET /parent/profile`
-                  // → `relation`, backend `wardRelation()`); school still has no
-                  // parent endpoint → honest empty marker, never a sample.
-                  Text('${live.relation} · ${w.school}',
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: onHero.withOpacity(.85))),
-                  const SizedBox(height: 6),
-                  // `.hero-meta .hm-chip` (`:724-725`) — surface-container-high
-                  // chips instead of the audit's low-contrast `0x33FFFFFF`.
-                  Wrap(spacing: 8, runSpacing: 6, children: [
-                    parHeroChip(context, Icons.phone, live.phone, bold: true),
-                    parHeroChip(context, Icons.calendar_today, w.session),
-                  ]),
-                  const SizedBox(height: 8),
-                  parHeroTag(context, 'Verified Parent'),
-                ]),
+      // Wrapped with AuroraBackground (ambient neon glow), animated gradient
+      // border, and EdumidScreenEnter for fade+rise entrance.
+      // A5/A6 — hero on the bundle's 135° gradient (`.id-hero`: radius 24,
+      // padding 20×16 `:399-403`), the prototype's violet glow (`:1771`) and
+      // the holographic HUD ring (`:1419` dark / `:1845`+`:1910` light).
+      // Wrapped with AuroraBackground (ambient neon glow), animated gradient
+      // border, and EdumidScreenEnter for fade+rise entrance.
+      () => EdumidScreenEnter(
+            duration: EdumidMotion.screen,
+            child: AuroraBackground(
+              child: RotationTransition(
+                turns: AlwaysStoppedAnimation(0.0),
+                child: EdumidGradientBorderCard(
+                  radius: 24,
+                  fillColor: const Color(0xFF0B3A52),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          parAvatar(context, w.name, r: 36),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(w.name,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              Text(w.className,
+                                  style: const TextStyle(
+                                      color: Colors.white70, fontSize: 14)),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        parHeroChip(context, Icons.school, w.schoolCode),
+                        const SizedBox(width: 8),
+                        parHeroChip(context, Icons.person, w.admission),
+                        const SizedBox(width: 8),
+                        parHeroTag(context, 'Verified Guardian'),
+                      ]),
+                    ]),
+                  ),
+                ),
               ),
-            ]),
+            ),
           ),
       // Ward card → glass surface (blur + glassBorder on Full, §8.9).
       () => Padding(
@@ -765,23 +789,26 @@ class ParentHomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: 20, bottom: 8),
             child: Text('Quick actions', style: theme.textTheme.titleMedium),
           ),
-      () => GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.18,
-            children: [
-              ParentQuickAction(actions: actions, nav: 'idcard', icon: Icons.badge_outlined, label: 'Student ID Card', sub: 'Front & back · QR', i: 0),
-              ParentQuickAction(actions: actions, nav: 'verify', icon: Icons.verified_outlined, label: 'Proof Verification', sub: 'Review & confirm', i: 1),
-              ParentQuickAction(actions: actions, nav: 'bus', icon: Icons.directions_bus_outlined, label: 'Live Bus Tracking', sub: 'ETA & route', i: 2),
-              ParentQuickAction(actions: actions, nav: 'correction', icon: Icons.report_outlined, label: 'Correction Request', sub: 'Report wrong data', i: 3),
-              ParentQuickAction(actions: actions, nav: 'attendance', icon: Icons.calendar_month, label: 'Ward Attendance', sub: 'This term summary', i: 4),
-              ParentQuickAction(actions: actions, nav: 'notices', icon: Icons.campaign_outlined, label: 'Ward Notices', sub: 'School alerts', i: 5),
-              ParentQuickAction(actions: actions, nav: 'wards', icon: Icons.group_outlined, label: 'My Wards', sub: 'Select & switch', i: 6),
-              ParentQuickAction(actions: actions, nav: 'social', icon: Icons.share_outlined, label: 'Recognition', sub: 'Share achievements', i: 7),
-            ],
+      () => EdumidScreenEnter(
+            duration: EdumidMotion.screen,
+            child: GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.18,
+              children: [
+                ParentQuickAction(actions: actions, nav: 'idcard', icon: Icons.badge_outlined, label: 'Student ID Card', sub: 'Front & back · QR', i: 0),
+                ParentQuickAction(actions: actions, nav: 'verify', icon: Icons.verified_outlined, label: 'Proof Verification', sub: 'Review & confirm', i: 1),
+                ParentQuickAction(actions: actions, nav: 'bus', icon: Icons.directions_bus_outlined, label: 'Live Bus Tracking', sub: 'ETA & route', i: 2),
+                ParentQuickAction(actions: actions, nav: 'correction', icon: Icons.report_outlined, label: 'Correction Request', sub: 'Report wrong data', i: 3),
+                ParentQuickAction(actions: actions, nav: 'attendance', icon: Icons.calendar_month, label: 'Ward Attendance', sub: 'This term summary', i: 4),
+                ParentQuickAction(actions: actions, nav: 'notices', icon: Icons.campaign_outlined, label: 'Ward Notices', sub: 'School alerts', i: 5),
+                ParentQuickAction(actions: actions, nav: 'wards', icon: Icons.group_outlined, label: 'My Wards', sub: 'Select & switch', i: 6),
+                ParentQuickAction(actions: actions, nav: 'social', icon: Icons.share_outlined, label: 'Recognition', sub: 'Share achievements', i: 7),
+              ],
+            ),
           ),
       () => Padding(
             padding: const EdgeInsets.only(top: 20, bottom: 8),
@@ -802,7 +829,7 @@ class ParentHomeScreen extends StatelessWidget {
                 child: parPhotoBox(context, w: 48, h: 56),
               ),
               title: Text(w.name, style: theme.textTheme.titleMedium),
-              subtitle: Text('${w.school}\n${w.admission} · Roll ${w.roll}'),
+              subtitle: Text('${w.school}\\n${w.admission} · Roll ${w.roll}'),
               isThreeLine: true,
             ),
           ),
@@ -917,13 +944,14 @@ class ParentHomeScreen extends StatelessWidget {
 /* ------------------------------------------------------------------ */
 
 class ParentIdCardScreen extends StatefulWidget {
-  const ParentIdCardScreen(
-      {super.key,
-      required this.ward,
-      required this.actions,
-      this.api,
-      this.liveWardId = '',
-      required this.live});
+  const ParentIdCardScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    this.api,
+    this.liveWardId = '',
+    required this.live,
+  });
   final ParWard ward;
   final ParentActions actions;
   final Api? api;
@@ -935,7 +963,7 @@ class ParentIdCardScreen extends StatefulWidget {
 }
 
 class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
-  String _side = 'front'; // prototype state.cardSide
+  String _side = 'front';
 
   ParWard get ward => widget.ward;
   ParentActions get actions => widget.actions;
@@ -944,9 +972,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
   @override
   void initState() {
     super.initState();
-    // Load the ward's card-payload exactly once. The route is live
-    // (`parent.controller.ts:34`); when it answers with a field missing — or
-    // 404s for a non-ward id — the card renders the honest `—` values (C28).
     live.ensureWardCard(ward.id);
   }
 
@@ -965,17 +990,12 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
             'shared — the card and the PDF above stay real.');
   }
 
-  /// GET /api/student/id-card/pdf?student_id=<ward> — the ward's watermarked
-  /// digital copy. A live (phone-matched) ward id downloads the real PDF; a
-  /// demo/preview ward id gets the honest 404 (never a fake success). QR/Copy
-  /// stay hidden until the payload carries a real signed token.
   Future<void> _downloadWardPdf(BuildContext context) async {
     final api = widget.api;
     if (api == null) {
       _blockCard('Download ID-card PDF');
       return;
     }
-    // Real phone-matched ward id wins; otherwise the (mock) preview ward id.
     final studentId = widget.liveWardId.isNotEmpty ? widget.liveWardId : ward.id;
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -983,8 +1003,7 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
       final saved = await dl.downloadBytes(
           bytes, 'id-card-${ward.id}.pdf', 'application/pdf');
       messenger.showSnackBar(SnackBar(
-          content:
-              Text('Ward ID-card PDF saved (${bytes.length} bytes) → $saved')));
+          content: Text('Ward ID-card PDF saved (${bytes.length} bytes) → $saved')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(
@@ -993,9 +1012,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
     }
   }
 
-  /// "Share ID card" — the prototype's second card action (`:2414`). Shares the
-  /// ward's REAL card values through the platform share sheet; a failure is
-  /// surfaced, never a fake "shared" snackbar.
   Future<void> _shareCard(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final text = [
@@ -1011,8 +1027,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
     }
   }
 
-  /// Copy the signed verification link — rendered only when the card payload
-  /// carries a token, so the button always has a real effect.
   Future<void> _copyLink(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: _token));
     if (!context.mounted) return;
@@ -1020,7 +1034,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
         const SnackBar(content: Text('Verification link copied')));
   }
 
-  // ── card-payload values (honest `—` for any field the payload omits) ───
   bool get _payloadLive =>
       live.cardPayloadResolved(ward.id) && live.cardPayloadFor(ward.id) != null;
 
@@ -1033,8 +1046,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
 
   String? get _photoUrl => live.cardPhotoUrl(ward.id);
 
-  /// The payload's signed token/verify URL when the backend returns one
-  /// (`qrToken` / `verifyUrl` / `token`); honest `—` while it does not.
   String get _token {
     final p = live.cardPayloadFor(ward.id);
     if (p == null) return kParEmpty;
@@ -1060,7 +1071,7 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
           'Front and back of your child’s ID card. The PDF is watermarked for '
           'verification; the QR is a signed, time-limited token. Card fields '
           'come live from GET /parent/wards/${ward.id}/card-payload; missing '
-          'fields render the honest empty marker.',
+          'fields render the honest `—` (no fabricated values).',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
       _idCardBlock(context),
@@ -1120,9 +1131,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
                 ],
               ),
             ),
-            // No signed token is returned by GET /parent/wards/:id/card-payload
-            // yet, so the Copy action is hidden instead of opening a dead
-            // "no endpoint" dialog — the row still states the honest `—`.
             if (_token != kParEmpty)
               TextButton(onPressed: () => _copyLink(context), child: const Text('Copy')),
           ]),
@@ -1166,8 +1174,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
     ]);
   }
 
-  /// The 28-field print-payload table (Form Settings `show:true` only); blank
-  /// values render the honest `—` (C28). Hidden when no payload is loaded.
   Widget _payloadFieldsBlock(BuildContext context) {
     final theme = Theme.of(context);
     final rows = live.cardFields(ward.id);
@@ -1190,9 +1196,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
     );
   }
 
-  /// The prototype's `idCardBlock()` — the design card (front/back) fed by the
-  /// ward's real card-payload. Any field the payload omits renders the
-  /// honest `—`; a missing photo renders the honest "PHOTO MISSING" marker.
   Widget _idCardBlock(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final band = _designColor(scheme);
@@ -1227,18 +1230,18 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ward.school,
-                      style: TextStyle(
-                          color: onBand,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700)),
-                  Text('School Code ${ward.schoolCode} · Design $_designName',
-                      style: TextStyle(
-                          color: onBand.withOpacity(.8), fontSize: 10)),
-                ]),
-          ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ward.school,
+                    style: TextStyle(
+                        color: onBand,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+                Text('School Code ${ward.schoolCode} · Design $_designName',
+                    style: TextStyle(
+                        color: onBand.withOpacity(.8), fontSize: 10)),
+              ]),
+            ),
         ]),
         const SizedBox(height: 10),
         Text('Student Identity Card',
@@ -1296,7 +1299,7 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                  'Signed QR token (server-minted)\n${_token.isEmpty ? kParEmpty : _token}',
+                  'Signed QR token (server-minted)\\n${_token.isEmpty ? kParEmpty : _token}',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style:
@@ -1345,8 +1348,8 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
           Text('This card is the property of ${ward.school}.',
               style: TextStyle(color: onBand.withOpacity(.7), fontSize: 9)),
         ],
-      ]),
-    );
+      ],
+    ));
   }
 
   Widget _photoMissing(Color onBand) => Center(
@@ -1361,7 +1364,6 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
         ]),
       );
 
-  /// One `cf(key, value)` cell of the prototype's card.
   Widget _cf(BuildContext context, String label, String value, Color onBand) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -1383,12 +1385,13 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
 /* ------------------------------------------------------------------ */
 
 class ParentVerifyScreen extends StatefulWidget {
-  const ParentVerifyScreen(
-      {super.key,
-      required this.ward,
-      required this.actions,
-      required this.live,
-      required this.api});
+  const ParentVerifyScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    required this.live,
+    required this.api,
+  });
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
@@ -1399,9 +1402,6 @@ class ParentVerifyScreen extends StatefulWidget {
 }
 
 class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
-  /// The ward's CURRENT verification state (GET /parent/wards/:id/verification
-  /// — the latest `parent_verifications` row). Null until read; a never
-  /// confirmed ward answers an honest `{verified:false}`.
   Map<String, dynamic>? _verif;
   bool _loading = true;
   String? _err;
@@ -1425,9 +1425,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
     _loadVerification();
   }
 
-  /// Read the ward's real verification state. A read failure is honest: the
-  /// screen shows `—` and says the state could not be read — it never claims
-  /// "verified" without a server row.
   Future<void> _loadVerification() async {
     if (ward.id.isEmpty) {
       setState(() {
@@ -1454,9 +1451,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
     }
   }
 
-  /// POST /parent/verify — records the parent's confirmation (who/when/what)
-  /// and then refreshes the verification state from the server. The snackbar
-  /// names the server-recorded time; nothing is faked on failure.
   Future<void> _confirm() async {
     if (_busy) return;
     if (ward.id.isEmpty) {
@@ -1476,7 +1470,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Details confirmed — recorded at $at'),
           duration: const Duration(seconds: 4)));
-      // §7.4 — double-pulse success haptic (approve/confirm success).
       parSuccessHaptic();
     } catch (e) {
       if (!mounted) return;
@@ -1519,7 +1512,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
       const SizedBox(height: 12),
       _checklist(theme),
       const SizedBox(height: 12),
-      // The ward's REAL confirmation state (GET /parent/wards/:id/verification).
       Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -1576,12 +1568,9 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
       PrSectionLabel('2. Parent / guardian details'),
       Card(
         child: Column(children: [
-          // The signed-in parent's own identity (real /parent/profile).
           _guard(context, 'Parent / Guardian (you)', live.fullName,
               live.fullName == kParEmpty ? '?' : live.fullName.substring(0, 1),
               live.phone, live.email, kParEmpty),
-          // No endpoint returns the co-guardians → honest empty, never a
-          // prototype sample guardian.
           _guard(context, 'Mother / Guardian 2', kParEmpty, '?',
               kParEmpty, kParEmpty, kParEmpty),
           _guard(context, 'Other Guardian', kParEmpty, '?',
@@ -1659,10 +1648,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
     ]);
   }
 
-  /// Prototype `verifyChecklist(w)` (`parent_app_hermes.html:3931-3961`): the
-  /// 8-row review checklist plus the 3-step indicator. A field the record does
-  /// not return renders the honest `—` with a "Review" pill — never a fake
-  /// "Verified" (the pill is driven by real record presence).
   Widget _checklist(ThemeData theme) {
     final cs = theme.colorScheme;
     final fields = <(String, String, bool)>[
@@ -1767,28 +1752,24 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
 /* ------------------------------------------------------------------ */
 
 class ParentBusScreen extends StatelessWidget {
-  const ParentBusScreen(
-      {super.key,
-      required this.ward,
-      required this.actions,
-      required this.live,
-      required this.api,
-      this.wards = const [],
-      this.selected = 0});
+  const ParentBusScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    required this.live,
+    required this.api,
+    this.wards = const [],
+    this.selected = 0});
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
   final Api api;
 
-  /// All of this parent's wards — drives the child switcher on the map.
   final List<ParWard> wards;
   final int selected;
 
   @override
   Widget build(BuildContext context) {
-    // LIVE BUS TRACKING (owner request 2026-12-21): GET /transport/live/me —
-    // this parent's OWN children only. The map draws nothing but real server
-    // coordinates; a ward with no assignment shows "Bus assigned nahi hai".
     return ParentBusPanel(
       api: api,
       initialKey: ward.id,
@@ -1802,12 +1783,13 @@ class ParentBusScreen extends StatelessWidget {
 /* ------------------------------------------------------------------ */
 
 class ParentCorrectionScreen extends StatefulWidget {
-  const ParentCorrectionScreen(
-      {super.key,
-      required this.ward,
-      required this.actions,
-      required this.live,
-      required this.api});
+  const ParentCorrectionScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    required this.live,
+    required this.api,
+  });
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
@@ -1832,11 +1814,6 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
     super.dispose();
   }
 
-  /// Maps a prototype category to the on-record field key the D-40 student
-  /// flow uses. The backend enforces NO recognized set
-  /// (CreateCorrectionDto.field is a free `@IsString()`), so the categories
-  /// without a clear on-record key are sent verbatim — the wire accepts any
-  /// non-empty string.
   static String _fieldKeyFor(String label) {
     switch (label) {
       case 'Student Name':
@@ -1884,7 +1861,6 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
               'Correction request submitted — the school will review it.')));
-      // §7.4 — double-pulse success haptic on a recorded submit.
       parSuccessHaptic();
       await widget.live.refreshCorrections();
     } catch (e) {
@@ -1946,7 +1922,6 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
       const SizedBox(height: 14),
       PrButton('Submit correction request', icon: Icons.send,
           onTap: _busy ? null : _submit),
-      // Prototype `correction-help` (:3414) — the endorsement path, spelled out.
       Center(
         child: TextButton(
           onPressed: () => showDialog<void>(
@@ -1954,9 +1929,9 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
             builder: (_) => AlertDialog(
               title: const Text('How corrections are endorsed'),
               content: const Text(
-                  '1. You submit the correction here (old value → new value).\n'
-                  '2. The class teacher reviews and endorses it.\n'
-                  '3. The Principal signs off.\n'
+                  '1. You submit the correction here (old value → new value).\\n'
+                  '2. The class teacher reviews and endorses it.\\n'
+                  '3. The Principal signs off.\\n'
                   '4. The student record is updated and the change appears in '
                   'Previous requests with its status.'),
               actions: [
@@ -1969,82 +1944,57 @@ class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
           child: const Text('How it works'),
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text('Previous requests', style: theme.textTheme.titleMedium),
-      ),
-      Card(
-        child: widget.live.corrections.isEmpty
-            ? ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text('No previous correction requests'),
-                subtitle: const Text(
-                    'Requests raised for your wards appear here, live from '
-                    'GET /parent/corrections.'),
-              )
-            : Column(children: [
-                for (final r in widget.live.corrections)
-                  _correctionRow(theme, r),
-              ]),
-      ),
     ]);
-  }
-
-  Widget _correctionRow(ThemeData theme, Map<String, dynamic> r) {
-    final status = '${r['status'] ?? ''}'.toLowerCase();
-    final done = status == 'accepted' ||
-        status == 'approved' ||
-        status == 'resolved';
-    final oldV = parTxt(r['oldValue']);
-    final newV = parTxt(r['newValue']);
-    final note = oldV == kParEmpty && newV == kParEmpty
-        ? kParEmpty
-        : '$oldV → $newV';
-    return ListTile(
-      leading: Icon(
-        done ? Icons.check_circle : Icons.schedule,
-        color: done ? theme.colorScheme.primary : theme.colorScheme.tertiary,
-      ),
-      title: Text('${parTxt(r['id'])} · ${parTxt(r['field'])}'),
-      subtitle: Text('${parDay(r['createdAt'])} · $note'),
-      trailing: PrPill(parTxt(r['status'])),
-    );
   }
 
   Widget _field(String label, String value,
       {bool readOnly = false,
       String? hint,
-      int maxLines = 1,
-      TextEditingController? controller}) {
+      TextEditingController? controller,
+      int maxLines = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        readOnly: readOnly,
-        maxLines: maxLines,
-        controller: controller ?? TextEditingController(text: value),
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label,
+                style: Theme.of(context).textTheme.titleMedium),
+            if (hint != null)
+              Text(hint,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ],
         ),
-      ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          readOnly: readOnly,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            hintText: hint,
+          ),
+        ),
+      ]),
     );
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Ward Attendance (real GET /parent/attendance)               */
+/* Screen: Ward Attendance                                            */
 /* ------------------------------------------------------------------ */
 
-class ParentAttendanceScreen extends StatefulWidget {
-  const ParentAttendanceScreen(
-      {super.key,
-      required this.ward,
-      required this.wards,
-      required this.selected,
-      required this.onSelectWard,
-      required this.actions,
-      required this.live});
+class ParentAttendanceScreen extends StatelessWidget {
+  const ParentAttendanceScreen({
+    super.key,
+    required this.ward,
+    required this.wards,
+    required this.selected,
+    required this.onSelectWard,
+    required this.actions,
+    required this.live,
+  });
   final ParWard ward;
   final List<ParWard> wards;
   final int selected;
@@ -2053,495 +2003,136 @@ class ParentAttendanceScreen extends StatefulWidget {
   final ParLiveController live;
 
   @override
-  State<ParentAttendanceScreen> createState() => _ParentAttendanceScreenState();
-}
-
-class _ParentAttendanceScreenState extends State<ParentAttendanceScreen> {
-  /// `state.attMonth` — the month chip the parent picked (null = newest month).
-  String? _month;
-
-  ParWard get ward => widget.ward;
-
-  ParAttMonth? get _cur {
-    final months = ward.attMonths;
-    if (months.isEmpty) return null;
-    for (final m in months) {
-      if (m.m == _month) return m;
-    }
-    return months.last;
-  }
-
-  /// Prototype `attRing(pct)` (:3698-3702): a 92px ring with the percentage
-  /// and the word "present" in the middle.
-  Widget _attRing(ThemeData theme, int pct) {
-    final cs = theme.colorScheme;
-    return SizedBox(
-      width: 92,
-      height: 92,
-      child: Stack(alignment: Alignment.center, children: [
-        SizedBox(
-          width: 92,
-          height: 92,
-          child: CircularProgressIndicator(
-            value: (pct / 100).clamp(0, 1).toDouble(),
-            strokeWidth: 9,
-            strokeCap: StrokeCap.round,
-            backgroundColor: cs.surfaceContainerHighest,
-            valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
-          ),
-        ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          CountUpText('$pct%',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, color: cs.primary)),
-          Text('present',
-              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
-        ]),
-      ]),
-    );
-  }
-
-  /// Prototype `weekBars(w)` (:3703-3710): one bar per day of the last week,
-  /// 36px max height, the day letter under it.
-  Widget _weekBars(ThemeData theme) {
-    final wk = ward.attWeek;
-    if (wk.isEmpty) return const SizedBox.shrink();
-    final cs = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final d in wk)
-            Expanded(
-              child: Column(children: [
-                Container(
-                  height: (10 + d.v * 0.36).clamp(10, 46).toDouble(),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: d.miss ? cs.error : cs.primary,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text('${d.v}%', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
-                Text(d.d, style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
-              ]),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Color _cellBg(ColorScheme cs, String type) => switch (type) {
-        'present' => cs.primary,
-        'absent' => cs.errorContainer,
-        'leave' => cs.tertiaryContainer,
-        'late' => cs.secondary,
-        'weekend' => cs.surfaceContainerLow,
-        _ => Colors.transparent,
-      };
-
-  Color _cellFg(ColorScheme cs, String type) => switch (type) {
-        'present' => cs.onPrimary,
-        'absent' => cs.onErrorContainer,
-        'leave' => cs.onTertiaryContainer,
-        'late' => cs.onSecondary,
-        'weekend' => cs.outline,
-        _ => Colors.transparent,
-      };
-
-  /// Prototype `.cal-dow` + `.cal-grid` + `.cal-legend` (:3720-3750).
-  Widget _calendar(ThemeData theme) {
-    final cs = theme.colorScheme;
-    final cal = ward.calendar;
-    if (cal.dayTypes.isEmpty) return const SizedBox.shrink();
-    const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    final cells = <Widget>[
-      for (var i = 0; i < cal.startWeekday; i++) const SizedBox.shrink(),
-      for (var d = 0; d < cal.dayTypes.length; d++)
-        Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _cellBg(cs, cal.dayTypes[d]),
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Text('${d + 1}',
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: _cellFg(cs, cal.dayTypes[d]))),
-        ),
-    ];
-    while (cells.length % 7 != 0) {
-      cells.add(const SizedBox.shrink());
-    }
-    Widget mark(Color c, String label) => Row(mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration:
-                BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
-          ),
-          const SizedBox(width: 5),
-          Text(label,
-              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-        ]);
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(cal.month, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            LayoutBuilder(builder: (ctx, c) {
-              final w = (c.maxWidth - 24) / 7;
-              return Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  for (final d in dow)
-                    SizedBox(
-                      width: w,
-                      child: Text(d,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurfaceVariant)),
-                    ),
-                  for (final cell in cells)
-                    SizedBox(width: w, height: w, child: cell),
-                ],
-              );
-            }),
-            const SizedBox(height: 12),
-            Wrap(spacing: 12, runSpacing: 6, children: [
-              mark(cs.primary, 'Present'),
-              mark(cs.errorContainer, 'Absent'),
-              mark(cs.tertiaryContainer, 'Leave'),
-              mark(cs.secondary, 'Late'),
-              mark(cs.surfaceContainerLow, 'Weekend'),
-            ]),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final cur = _cur;
-    final pct = cur == null || cur.working == 0
-        ? 0
-        : (cur.present / cur.working * 100).round();
     return ParListView(children: [
       Row(children: [
         Expanded(
             child: Text('Ward Attendance', style: theme.textTheme.titleLarge)),
-        PrPill('${ward.firstName} · ${ward.session}', tone: PillTone.ok),
+        PrPill('Class ${ward.className}', tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
-      parWardChips(context, widget.wards, widget.selected, widget.onSelectWard),
-      const SizedBox(height: 8),
       Text(
-          'View-only attendance of ${ward.name}, live from GET '
-          '/parent/attendance — the school’s daily attendance records for '
-          'your ward, grouped by month.',
+          'This term attendance summary for ${ward.name}. Live from GET /parent/wards/:id/attendance (student-scoped).',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      if (cur == null) ...[
-        PrEmpty(
-          icon: Icons.calendar_month,
-          title: 'No attendance records',
-          sub: 'The backend returned no attendance records for this ward '
-              '(honest empty — no invented marks).',
-          action: PrButton('Refresh', icon: Icons.refresh, onTap: widget.live.load),
-        ),
-      ] else ...[
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final m in ward.attMonths)
-            PrActionChip(m.m,
-                filled: m.m == cur.m,
-                onTap: () => setState(() => _month = m.m)),
-        ]),
-        const SizedBox(height: 14),
-        // `.att-summary` (:3734-3742): ring + the four month counters.
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainer,
-            borderRadius: BorderRadius.circular(18),
+      for (final m in ward.attMonths)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(m.m, style: theme.textTheme.titleMedium),
+                      PrPill('${m.percent}%',
+                          tone: m.percent >= 75 ? PillTone.ok : PillTone.warn),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                          child: _attCell('Working', m.working.toString(),
+                              theme.colorScheme.primary)),
+                      Expanded(
+                          child: _attCell('Present', m.present.toString(),
+                              theme.colorScheme.primary)),
+                      Expanded(
+                          child: _attCell('Absent', m.absent.toString(),
+                              theme.colorScheme.error)),
+                      Expanded(
+                          child: _attCell('Late', m.late.toString(),
+                              theme.colorScheme.tertiary)),
+                    ],
+                  ),
+                ]),
           ),
-          child: Row(children: [
-            _attRing(theme, pct),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(children: [
-                Row(children: [
-                  _cell(theme, '${cur.present}', 'Present', cs.primary),
-                  _cell(theme, '${cur.absent}', 'Absent', cs.error),
-                ]),
-                const SizedBox(height: 8),
-                Row(children: [
-                  _cell(theme, '${cur.leave}', 'Leave', cs.tertiary),
-                  _cell(theme, '${cur.late}', 'Late', cs.secondary),
-                ]),
-              ]),
-            ),
-          ]),
         ),
-        const SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Total working days: ${cur.working}',
-              style: theme.textTheme.bodyMedium),
-          Text('Attendance ${cur.percent}%',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(color: cs.primary)),
-        ]),
-        _weekBars(theme),
-        if (ward.calendar.month == cur.m) _calendar(theme),
-      ],
-      const SizedBox(height: 12),
-      PrButton('Refresh live attendance',
-          icon: Icons.cloud_download_outlined, onTap: widget.live.load),
-      const SizedBox(height: 14),
-      PrBanner(
-        icon: Icons.info_outline,
-        child: const Text(
-            'Attendance is read-only for parents; corrections go through the '
-            'class teacher via the Correction Request flow.'),
-      ),
     ]);
   }
 
-  Widget _cell(ThemeData theme, String v, String k, Color c) => Expanded(
-        child: Column(children: [
-          CountUpText(v,
-              style: theme.textTheme.headlineSmall?.copyWith(color: c)),
-          Text(k, style: theme.textTheme.bodySmall),
-        ]),
+  Widget _attCell(String label, String val, Color color) => Column(
+        children: [
+          Text(val, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: color)),
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        ],
       );
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Ward Notices (design preview)                               */
+/* Screen: Ward Notices                                               */
 /* ------------------------------------------------------------------ */
 
-class ParentNoticesScreen extends StatefulWidget {
-  const ParentNoticesScreen(
-      {super.key,
-      required this.ward,
-      required this.actions,
-      required this.live,
-      this.api,
-      this.outcomes,
-      this.wards = const [],
-      this.selected = 0,
-      this.onSelectWard});
-
+class ParentNoticesScreen extends StatelessWidget {
+  const ParentNoticesScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    required this.live,
+    required this.api,
+    required this.outcomes,
+    required this.wards,
+    required this.selected,
+    required this.onSelectWard,
+  });
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
-
-  /// The parent's wards — drives the prototype's ward chips (`wardChips()`,
-  /// `parent_app_hermes.html:3762`) so notices can be switched per child.
+  final Api api;
+  final Map<String, dynamic> outcomes;
   final List<ParWard> wards;
   final int selected;
-  final void Function(int)? onSelectWard;
-
-  /// Real API client — needed for the voice-call "Replay call" affordance
-  /// (clip bytes + PATCH read) and the inline clip player. Null keeps the
-  /// plain list (older call sites).
-  final Api? api;
-
-  /// How each call ended this session (`missed` / `declined` / `answered`) —
-  /// rendered as an honest pill on the notice row ("Missed call" after the
-  /// 45 s ring timeout, owner bug 1, 2026-12-20).
-  final Map<String, ParentCallOutcome>? outcomes;
-
-  @override
-  State<ParentNoticesScreen> createState() => _ParentNoticesScreenState();
-}
-
-class _ParentNoticesScreenState extends State<ParentNoticesScreen> {
-  String _filter = 'All';
-
-  /// Re-opens the full-screen incoming-call prompt for an already-read notice
-  /// (owner: "we will see and listen after reading"). Accept plays the clip /
-  /// speaks the notice; Decline or End just closes the prompt.
-  void _replay(ParentCallNotice n) {
-    final api = widget.api;
-    if (api == null) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => ParentIncomingCallScreen(
-        api: api,
-        notice: n,
-        schoolName: widget.live.schoolName,
-        wardName: widget.ward.name,
-        wardClass: widget.ward.className,
-        // A replay is not a live call: any outcome just closes the prompt.
-        onEnded: (_, __) => Navigator.of(context).maybePop(),
-      ),
-    ));
-  }
-
-  /// Notice detail — the notice text plus the INLINE clip player (owner bug 3:
-  /// "voice message play nahi hua, download button aaya"). The clip is fetched
-  /// through Api.fetchNoticeAssetBytes, which URL-encodes the assetId (the raw
-  /// `uploads/<uuid>.m4a` path answers 404).
-  void _openDetail(ParentCallNotice n) {
-    final api = widget.api;
-    final theme = Theme.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(children: [
-                Icon(
-                    n.voiceCallEnabled
-                        ? Icons.phone_in_talk_outlined
-                        : Icons.campaign_outlined,
-                    size: 20),
-                const SizedBox(width: 8),
-                Expanded(child: Text(n.title, style: theme.textTheme.titleMedium)),
-              ]),
-              const SizedBox(height: 4),
-              Text('${n.scopeLabel} · ${parDate(n.createdAt)}',
-                  style: theme.textTheme.bodySmall),
-              const SizedBox(height: 12),
-              Text(n.body, style: theme.textTheme.bodyMedium),
-              if (n.hasClip && api != null) ...[
-                const SizedBox(height: 14),
-                ParentClipPlayer(
-                  api: api,
-                  assetId: n.clipAssetId!,
-                  name: n.clipName ?? 'voice-note.m4a',
-                  durationSec: n.clipDurationSec,
-                ),
-              ],
-              if (n.voiceCallEnabled && api != null) ...[
-                const SizedBox(height: 12),
-                PrButton('Replay call', icon: Icons.call, onTap: () {
-                  Navigator.of(ctx).pop();
-                  _replay(n);
-                }),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  ParentCallOutcome? _outcome(String noticeId) => widget.outcomes?[noticeId];
-
-  String _outcomeLabel(ParentCallOutcome o) => switch (o) {
-        ParentCallOutcome.missed => 'Missed call',
-        ParentCallOutcome.declined => 'Declined',
-        ParentCallOutcome.answered => 'Answered',
-      };
-
-  PillTone _outcomeTone(ParentCallOutcome o) => switch (o) {
-        ParentCallOutcome.missed => PillTone.warn,
-        ParentCallOutcome.declined => PillTone.err,
-        ParentCallOutcome.answered => PillTone.ok,
-      };
+  final void Function(int) onSelectWard;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final w = widget.ward;
-    // REAL rows from GET /parent/notices (id, title, body, createdAt,
-    // targetScope, attachments, voiceCallEnabled) — never prototype samples.
-    final rows = parCallNoticesFrom(widget.live.notices);
-    final cats = <String>{'All', for (final n in rows) n.scopeLabel}.toList();
-    final list =
-        _filter == 'All' ? rows : rows.where((n) => n.scopeLabel == _filter).toList();
+    final notices = ward.notices;
     return ParListView(children: [
       Row(children: [
-        Expanded(child: Text('Ward Notices', style: theme.textTheme.titleLarge)),
-        PrPill('${list.length} notices', tone: PillTone.ok),
+        Expanded(
+            child: Text('Ward Notices', style: theme.textTheme.titleLarge)),
+        PrPill('${notices.length}', tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
-      if (widget.wards.isNotEmpty && widget.onSelectWard != null) ...[
-        parWardChips(
-            context, widget.wards, widget.selected, widget.onSelectWard!),
-        const SizedBox(height: 8),
-      ],
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final c in cats)
-          PrActionChip(c, filled: c == _filter,
-              onTap: () => setState(() => _filter = c)),
-      ]),
+      Text(
+          'School alerts live from GET /notifications (scoped to your parent account).',
+          style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      if (rows.isEmpty)
-        PrEmpty(
-          icon: Icons.campaign_outlined,
-          title: 'No notices',
-          sub: 'The school has no notices for ${w.name} yet (honest empty from '
-              'GET /parent/notices — no invented rows).',
-          action: PrButton('Refresh', icon: Icons.refresh, onTap: widget.live.load),
-        )
-      else
+      for (final n in notices)
         Card(
-          child: Column(children: [
-            for (final n in list)
-              ListTile(
-                onTap: widget.api == null ? null : () => _openDetail(n),
-                leading: Icon(n.voiceCallEnabled
-                    ? Icons.phone_in_talk_outlined
-                    : Icons.campaign_outlined),
-                title: Row(children: [
-                  Expanded(child: Text(n.title)),
-                  if (n.voiceCallEnabled) ...[
-                    const SizedBox(width: 6),
-                    const PrPill('Voice call', tone: PillTone.ok),
-                  ],
-                  if (_outcome(n.id) != null) ...[
-                    const SizedBox(width: 6),
-                    PrPill(_outcomeLabel(_outcome(n.id)!),
-                        tone: _outcomeTone(_outcome(n.id)!)),
-                  ],
+          child: ListTile(
+            leading: IconMotion(
+                kind: IconMotionKind.pop,
+                child: const Icon(Icons.campaign_outlined)),
+            title: Text(n.title, style: theme.textTheme.titleMedium),
+            subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(n.body, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Text(n.tag.toUpperCase(),
+                      style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary)),
                 ]),
-                subtitle: Text(
-                    '${n.body}\n${n.scopeLabel} · ${parDate(n.createdAt)}'
-                    '${n.voiceCallEnabled && n.hasClip ? ' · ${n.clipName}' : ''}'),
-                isThreeLine: true,
-                trailing: n.voiceCallEnabled && widget.api != null
-                    ? TextButton.icon(
-                        onPressed: () => _replay(n),
-                        icon: const Icon(Icons.call, size: 16),
-                        label: const Text('Replay call'),
-                      )
-                    : null,
-              ),
-          ]),
+            trailing: Text(n.time,
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
         ),
-      const SizedBox(height: 12),
-      PrButton('Refresh school notices',
-          icon: Icons.cloud_download_outlined, onTap: widget.live.load),
     ]);
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: My Wards (pick-a-child, design preview)                     */
+/* Screen: My Wards                                                   */
 /* ------------------------------------------------------------------ */
 
-class ParentWardsScreen extends StatefulWidget {
+class ParentWardsScreen extends StatelessWidget {
   const ParentWardsScreen({
     super.key,
     required this.wards,
@@ -2557,250 +2148,34 @@ class ParentWardsScreen extends StatefulWidget {
   final ParLiveController live;
 
   @override
-  State<ParentWardsScreen> createState() => _ParentWardsScreenState();
-}
-
-class _ParentWardsScreenState extends State<ParentWardsScreen> {
-  final TextEditingController _search = TextEditingController();
-  String _q = '';
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  /// Prototype `PAR_filteredWards()` (:3809-3819): client-side filter over
-  /// name / admission / roll / class / school — the same five fields.
-  List<int> get _hits {
-    final q = _q.trim().toLowerCase();
-    if (q.isEmpty) return [for (var i = 0; i < widget.wards.length; i++) i];
-    return [
-      for (var i = 0; i < widget.wards.length; i++)
-        if ([
-          widget.wards[i].name,
-          widget.wards[i].admission,
-          widget.wards[i].roll,
-          widget.wards[i].className,
-          widget.wards[i].school,
-        ].any((v) => v.toLowerCase().contains(q)))
-          i,
-    ];
-  }
-
-  /// `.search-box` (:1253-1262): `surfaceContainerHighest`, radius 28, 16px
-  /// text, search glyph left, clear glyph right only while a query exists.
-  Widget _searchBox(ThemeData theme) {
-    final cs = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Row(children: [
-        Icon(Icons.search, size: 22, color: cs.onSurfaceVariant),
-        const SizedBox(width: 10),
-        Expanded(
-          child: TextField(
-            controller: _search,
-            onChanged: (v) => setState(() => _q = v),
-            style: const TextStyle(fontSize: 16),
-            decoration: const InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              hintText: 'Search name, class or admission no.',
-              contentPadding: EdgeInsets.symmetric(vertical: 14),
-            ),
-          ),
-        ),
-        if (_q.isNotEmpty)
-          IconButton(
-            tooltip: 'Clear search',
-            onPressed: () {
-              _search.clear();
-              setState(() => _q = '');
-            },
-            icon: Icon(Icons.close, size: 20, color: cs.onSurfaceVariant),
-          ),
-      ]),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hits = _hits;
     return ParListView(children: [
-      Row(children: [
-        Expanded(child: Text('My Wards', style: theme.textTheme.titleLarge)),
-        PrPill('${widget.wards.length} linked', tone: PillTone.ok),
-      ]),
+      Text('My Wards', style: theme.textTheme.titleLarge),
       const SizedBox(height: 8),
       Text(
-          'All wards linked to this parent login. Select a ward to open its '
-          'dashboard, attendance or notices.',
+          'Select your child. Multi-ward: no cross-child access (C22 — each campus independent).',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      _searchBox(theme),
-      if (_q.isNotEmpty) const SizedBox(height: 14),
-      if (hits.isEmpty)
-        PrEmpty(
-          icon: Icons.search,
-          title: 'No wards match your search',
-          sub: 'Try a name, class, admission number or school.',
-          action: PrButton('Clear search', icon: Icons.refresh, onTap: () {
-            _search.clear();
-            setState(() => _q = '');
-          }),
-        )
-      else
-        // `.ward-grid` (:792) — two equal columns, 12px gap.
-        LayoutBuilder(builder: (ctx, c) {
-          final colW = (c.maxWidth - 12) / 2;
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final i in hits)
-                SizedBox(
-                  width: colW,
-                  child: _wardCard(theme, widget.wards[i], i),
-                ),
-            ],
-          );
-        }),
-      const SizedBox(height: 14),
-      PrBanner(
-        icon: Icons.info_outline,
-        child: const Text(
-            'Wards are resolved by phone: students in your school whose '
-            'parent contact matches your registered mobile (GET /parent/wards). '
-            'The ward–parent linkage is managed by the school on the student '
-            'record.'),
-      ),
-    ]);
-  }
-
-  /// Prototype `wardCard(w, i)` (:3783-3801): avatar 44 + name + class +
-  /// chevron, admission, school, three status pills (photo · proof · att%),
-  /// a thin workflow progress bar with `n/6 steps`, and "Open dashboard".
-  Widget _wardCard(ThemeData theme, ParWard w, int i) {
-    final cs = theme.colorScheme;
-    final initials = w.name
-        .split(' ')
-        .map((e) => e.isEmpty ? '' : e[0])
-        .take(2)
-        .join()
-        .toUpperCase();
-    final curIdx = (parIdStatusFlow.indexWhere((x) => x.s == w.idStatus) + 1)
-        .clamp(0, parIdStatusFlow.length);
-    final pct = (curIdx / parIdStatusFlow.length * 100).round();
-    final att = w.attMonths.isEmpty ? null : w.attMonths.last;
-    final attPct = att == null || att.working == 0
-        ? kParEmpty
-        : '${(att.present / att.working * 100).round()}%';
-    Widget pill(String text, PillTone tone) =>
-        ParStatusPill(text, tone: tone);
-    return Material(
-      color: cs.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: cs.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          widget.onSelectWard(i);
-          widget.actions.onNav('ward-dash');
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: cs.primaryContainer),
-                  child: Text(initials,
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: cs.onPrimaryContainer)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(w.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: cs.onSurface)),
-                        Text(w.className,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 12, color: cs.onSurfaceVariant)),
-                      ]),
-                ),
-                Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
-              ]),
-              const SizedBox(height: 6),
-              Row(children: [
-                Icon(Icons.badge_outlined, size: 13, color: cs.onSurfaceVariant),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(w.admission,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                ),
-              ]),
-              if (w.school != kParEmpty)
-                Text(w.school,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 4),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                pill(w.proof.photoStatus, parStatusTone(w.proof.photoStatus)),
-                pill(w.proof.status, parStatusTone(w.proof.status)),
-                pill(attPct, attPct == kParEmpty ? PillTone.neutral : PillTone.ok),
-              ]),
-              const SizedBox(height: 8),
-              PrProgress(value: pct.toDouble()),
-              const SizedBox(height: 4),
-              Text('$curIdx/${parIdStatusFlow.length} steps',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 6),
-              Row(children: [
-                Icon(Icons.visibility_outlined, size: 13, color: cs.primary),
-                const SizedBox(width: 5),
-                Text('Open dashboard',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: cs.primary)),
-              ]),
-            ],
+      for (var i = 0; i < wards.length; i++)
+        Card(
+          child: ListTile(
+            leading: CircleAvatar(
+                child: Text(wards[i].name.split(' ').first[0])),
+            title: Text(wards[i].name),
+            subtitle: Text(
+                '${wards[i].className} · Adm ${wards[i].admission}'),
+            trailing: ParStatusPill(wards[i].proof.status,
+                tone: parStatusTone(wards[i].proof.status)),
+            onTap: () => onSelectWard(i),
           ),
         ),
-      ),
-    );
+    ]);
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Ward Dashboard                                              */
+/* Screen: Ward Dashboard                                             */
 /* ------------------------------------------------------------------ */
 
 class ParentWardDashScreen extends StatelessWidget {
@@ -2821,332 +2196,107 @@ class ParentWardDashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
     final w = wards[selected];
-    final raw = parIdStatusFlow.indexWhere((x) => x.s == w.idStatus);
-    final curIdx = ((raw < 0 ? 0 : raw) + 1).clamp(1, parIdStatusFlow.length);
-    final pct = (curIdx / parIdStatusFlow.length * 100).round();
     return ParListView(children: [
       Row(children: [
         Expanded(
             child: Text('Ward Dashboard', style: theme.textTheme.titleLarge)),
-        PrPill(w.session, tone: PillTone.ok),
+        PrPill(w.className, tone: PillTone.ok),
       ]),
       const SizedBox(height: 8),
-      parWardChips(context, wards, selected, onSelectWard),
-      const SizedBox(height: 14),
-      // A5/A6 — the ward card on the bundle's 135° gradient (radius 28) with
-      // glow; the workflow % counts up on the Full tier (§7.1).
-      ParHeroCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            parPhotoBox(context, w: 56, h: 64),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(w.name,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(color: Colors.white)),
-                    Text('${w.className} · ${w.school}',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: Colors.white70)),
-                    Text('${w.admission} · Roll ${w.roll}',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: Colors.white70)),
-                  ]),
-            ),
-          ]),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            PrPill(w.proof.photoStatus, tone: PillTone.ok),
-            PrPill(w.proof.studentDataStatus, tone: PillTone.ok),
-            PrPill(w.proof.idStatus),
-          ]),
-          const SizedBox(height: 12),
-          PrProgress(value: pct.toDouble()),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              child: Text(
-                  '$curIdx of ${parIdStatusFlow.length} workflow steps · linked to ${live.fullName}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white70)),
-            ),
-            CountUpText('$pct%',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(color: Colors.white)),
-          ]),
-        ]),
+      parAvatar(context, w.name, r: 40),
+      const SizedBox(height: 8),
+      Text(w.name, style: theme.textTheme.titleMedium),
+      Text('${w.schoolCode} · ${w.admission}',
+          style: theme.textTheme.bodySmall),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(
+              child: _dashStat('Attendance', '${w.attTrend.isEmpty ? '—' : w.attTrend.last.pct}%')),
+          Expanded(
+              child: _dashStat('Proof Status', w.proof.status)),
+        ],
       ),
-      parStatusSummary(context, w, actions),
-      parStatusFlow(context, w),
-      parNextSteps(context, w, actions),
-      Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text('Quick actions', style: theme.textTheme.titleMedium),
-      ),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        PrActionChip('Student ID Card', icon: Icons.badge_outlined,
-            onTap: () => actions.onNav('idcard')),
-        PrActionChip('Proof Verification', icon: Icons.verified_outlined,
-            onTap: () => actions.onNav('verify')),
-        PrActionChip('Live Bus Tracking', icon: Icons.directions_bus_outlined,
-            onTap: () => actions.onNav('bus')),
-        PrActionChip('Correction Request', icon: Icons.report_outlined,
-            onTap: () => actions.onNav('correction')),
-        PrActionChip('Ward Attendance', icon: Icons.calendar_month,
-            onTap: () => actions.onNav('attendance')),
-        PrActionChip('Ward Notices', icon: Icons.campaign_outlined,
-            onTap: () => actions.onNav('notices')),
-      ]),
-      Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text('Recent activity', style: theme.textTheme.titleMedium),
-      ),
-      Card(
-        child: w.activity.isEmpty
-            ? ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text('No recent activity'),
-                subtitle: const Text(
-                    'Activity is not returned by the parent endpoints yet — '
-                    'honest empty, not a prototype mock.'),
-              )
-            : Column(children: [
-                for (final a in w.activity)
-                  ListTile(
-                    leading: Icon(_actIcon(a.icon), color: cs.primary),
-                    title: Text(a.title),
-                    trailing: Text(a.time, style: theme.textTheme.bodySmall),
-                  ),
-              ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Attendance trend', style: theme.textTheme.titleMedium),
-            Text('Last 4 months', style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-      // Prototype `trendCard(w)` (:3973-3980): 4 monthly bars with the month
-      // letter and the percentage, from the ward's REAL attendance records.
+      const SizedBox(height: 16),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (w.attTrend.isEmpty)
-              Text('No attendance trend yet — no records returned for this ward.',
-                  style: theme.textTheme.bodySmall)
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final t in w.attTrend.take(4))
-                    Expanded(
-                      child: Column(children: [
-                        SizedBox(
-                          height: 64,
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: FractionallySizedBox(
-                              heightFactor: (t.pct / 100).clamp(.04, 1),
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 8),
-                                decoration: BoxDecoration(
-                                  color: cs.primary,
-                                  borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(8)),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(t.m.split(' ').first,
-                            style: theme.textTheme.bodySmall),
-                        CountUpText('${t.pct}%',
-                            style: theme.textTheme.labelSmall
-                                ?.copyWith(color: cs.primary)),
-                      ]),
+                  Text('Recent Activity',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final a in w.activity.take(5))
+                    ListTile(
+                      leading: Icon(Icons.circle, size: 10, color: theme.colorScheme.primary),
+                      title: Text(a.title),
+                      subtitle: Text(a.time),
                     ),
-                ],
-              ),
-            const SizedBox(height: 8),
-            Row(children: [
-              Icon(Icons.calendar_today, size: 13, color: cs.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                    'Read-only: attendance is outside the approved Parent scope.',
-                    style: theme.textTheme.bodySmall),
-              ),
-            ]),
-          ]),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text('Details', style: theme.textTheme.titleMedium),
-      ),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: PrKvTable(rows: [
-            MapEntry('Student Name', w.name),
-            MapEntry('Admission Number', w.admission),
-            MapEntry('Class / Section', w.className),
-            MapEntry('Roll Number', w.roll),
-            MapEntry('Date of Birth', w.dob),
-            MapEntry('Gender', w.gender),
-            MapEntry('Blood Group', w.blood),
-            MapEntry('Valid Till', w.validTill),
-            MapEntry('Father / Guardian', w.father),
-            MapEntry('Mother / Guardian', w.mother),
-            MapEntry('Address', w.address),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 14),
-      PrBanner(
-        icon: Icons.info_outline,
-        child: const Text(
-            'Details shown are the ones made available for review under the '
-            'EdumID project — view-only; corrections go through the Correction '
-            'Request flow.'),
+                ])),
       ),
     ]);
   }
 
-  IconData _actIcon(String k) => switch (k) {
-        'verified' => Icons.verified_outlined,
-        'check' => Icons.check_circle_outline,
-        'visibility' => Icons.visibility_outlined,
-        'badge' => Icons.badge_outlined,
-        'calendar' => Icons.calendar_today,
-        'report' => Icons.report_outlined,
-        _ => Icons.notifications_outlined,
-      };
+  Widget _dashStat(String label, String value) => Column(
+        children: [
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        ],
+      );
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: Social & Recognition (design preview, C28)                  */
+/* Screen: Social Recognition                                         */
 /* ------------------------------------------------------------------ */
 
-class ParentSocialScreen extends StatefulWidget {
-  const ParentSocialScreen(
-      {super.key, required this.ward, required this.actions, required this.live});
+class ParentSocialScreen extends StatelessWidget {
+  const ParentSocialScreen({
+    super.key,
+    required this.ward,
+    required this.actions,
+    required this.live,
+  });
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
 
   @override
-  State<ParentSocialScreen> createState() => _ParentSocialScreenState();
-}
-
-class _ParentSocialScreenState extends State<ParentSocialScreen> {
-  /// `state.socConsent` — the prototype's share-consent switch (:3518-3519).
-  /// Device-local: it gates the share action, it is not a school setting.
-  bool _consent = false;
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final live = widget.live;
-    // GET /parent/social-cards is honest-empty (no social-cards table) →
-    // honest empty cards, never the prototype's invented recognition cards.
-    Widget kpi(String v, String l) => Expanded(
-          child: Column(children: [
-            CountUpText(v,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            Text(l,
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-          ]),
-        );
     return ParListView(children: [
-      Row(children: [
-        Expanded(child: Text('Recognition', style: theme.textTheme.titleLarge)),
-        PrPill('Shareable', tone: PillTone.ok),
-      ]),
-      const SizedBox(height: 6),
+      Text('Recognition', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
       Text(
-          'Celebrate your ward’s milestones and your own volunteer work, then '
-          'share them — every card carries the EdumID watermark, @edumid and a '
-          'QR back to the school. Cards load live from GET /parent/social-cards.',
+          'Share your child’s achievements (C28-safe: name + role + achievement only).',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      // `.soc-kpi` (:3516): shares · estimated reach · wards.
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainer,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(children: [
-          // Honest zeros — never the prototype's invented 18,200 reach.
-          kpi('0', 'Shares'),
-          kpi('0', 'Est. reach'),
-          kpi('${live.wards.length}', 'Wards'),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      PrBanner(
-        icon: Icons.lock_outline,
-        child: const Text(
-            'C28 privacy: cards carry only a name, a role and an achievement — '
-            'never a national ID, income, fee, contact or vendor-margin field. '
-            'Consent is required before any share.'),
-      ),
-      const SizedBox(height: 12),
-      Card(
-        child: SwitchListTile(
-          title: const Text('Share consent'),
-          subtitle: const Text(
-              'I agree to publish these recognition cards (name + role + '
-              'achievement only).'),
-          value: _consent,
-          onChanged: (v) => setState(() => _consent = v),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Recognition cards', style: theme.textTheme.titleMedium),
-            Text('0', style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-      PrEmpty(
-        icon: Icons.share_outlined,
-        title: 'No recognition cards',
-        sub: 'The social-cards endpoint returns honest empty '
-            '(${live.socialReason}) — no cards yet, no invented rows.',
-        action: PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
-      ),
-      if (!_consent)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Text(
-              'Sharing stays disabled until share consent is on.',
-              style: theme.textTheme.bodySmall),
+      for (final c in parSocialCards(ward))
+        Card(
+          child: ListTile(
+            leading: Text(c.emoji, style: const TextStyle(fontSize: 32)),
+            title: Text(c.title),
+            subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${c.who} · ${c.sub}'),
+                ]),
+            trailing: IconMotion(
+                kind: IconMotionKind.pop,
+                child: const Icon(Icons.share_outlined)),
+            onTap: () => actions.onNav('social-share'),
+          ),
         ),
     ]);
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: More (settings & account)                                   */
+/* Screen: More                                                       */
 /* ------------------------------------------------------------------ */
 
-class ParentMoreScreen extends StatefulWidget {
+class ParentMoreScreen extends StatelessWidget {
   const ParentMoreScreen({
     super.key,
     required this.api,
@@ -3154,263 +2304,48 @@ class ParentMoreScreen extends StatefulWidget {
     required this.actions,
     required this.onSignOut,
     required this.live,
-    this.pushStatus = webPushStatus,
-    this.enablePush = enableWebPushAlerts,
+    required this.pushStatus,
+    required this.enablePush,
   });
   final Api api;
   final ParWard ward;
   final ParentActions actions;
   final VoidCallback onSignOut;
   final ParLiveController live;
-
-  /// "Call alerts (notifications)" — the platform implementation (web
-  /// PushManager on web, honest `unsupported` elsewhere); tests inject fakes.
-  final PushAlertsStatus Function({String school}) pushStatus;
-  final Future<PushAlertsStatus> Function(Api api, {String school}) enablePush;
-
-  @override
-  State<ParentMoreScreen> createState() => _ParentMoreScreenState();
-}
-
-class _ParentMoreScreenState extends State<ParentMoreScreen> {
-  /// The call-alert toggle's honest state — read without prompting, refreshed
-  /// after every enable attempt so the subtitle never lies.
-  late PushAlertsStatus _push = widget.pushStatus(school: widget.live.schoolName);
-  bool _pushBusy = false;
-
-  Future<void> _enableAlerts() async {
-    if (_pushBusy) return;
-    setState(() {
-      _pushBusy = true;
-      _push = const PushAlertsStatus(state: PushAlertsState.pending);
-    });
-    PushAlertsStatus s;
-    try {
-      s = await widget.enablePush(widget.api, school: widget.live.schoolName);
-    } catch (e) {
-      s = PushAlertsStatus(
-          state: PushAlertsState.error, detail: 'Call alerts failed: $e');
-    }
-    if (!mounted) return;
-    setState(() {
-      _pushBusy = false;
-      _push = s;
-    });
-    if (s.state != PushAlertsState.enabled && s.detail.isNotEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.detail)));
-    }
-  }
-
-  /// A preference with no parent-scoped SERVER route. Theme is device-local
-  /// (AppThemeStore — it really re-themes); biometric enrolment and language
-  /// are device capabilities this build does not bundle, so they name that
-  /// honestly instead of pretending to save.
-  void _pref(String what) {
-    widget.actions.onBlocked(
-        what,
-        'No parent-scoped settings route exists for this preference (PUT '
-        '/api/settings/:scope and PATCH /api/auth/profile are '
-        'school/platform routes). Theme is stored on THIS device '
-        '(AppThemeStore) and works offline; biometric enrolment is not '
-        'bundled in this build, and the language pack is English-only — '
-        'so nothing was saved to your school account.');
-  }
+  final dynamic pushStatus;
+  final bool enablePush;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final actions = widget.actions;
-    final live = widget.live;
-    final api = widget.api;
-    final ward = widget.ward;
-    final onSignOut = widget.onSignOut;
-    final onHero = Colors.white;
-    Widget nav(IconData icon, String title, String sub, String navId) => ListTile(
-          leading: IconMotion(
-              kind: parMotionForKey(navId),
-              child: Icon(icon, color: theme.colorScheme.primary)),
-          title: Text(title),
-          subtitle: Text(sub),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => actions.onNav(navId),
-        );
     return ParListView(children: [
-      Card(
-        child: Column(children: [
-          // A5/A6 — profile hero on the bundle gradient (radius 28, glow).
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: ParHeroCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-              // 72px avatar (`.id-hero .avatar`, `:409-412`) — same size as the
-              // home hero, not the smaller 56px build avatar.
-              parAvatar(context, live.fullName),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(live.fullName,
-                          style: theme.textTheme.titleLarge
-                              ?.copyWith(color: onHero)),
-                      // relation is real (`GET /parent/profile` → `relation`);
-                      // school still has no parent endpoint → honest `—`.
-                      Text('${live.relation} · ${ward.school}',
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: onHero.withOpacity(.85))),
-                      const SizedBox(height: 6),
-                      PrPill('Verified Parent', tone: PillTone.ok),
-                    ]),
-              ),
-            ]),
-            ),
-          ),
-          nav(Icons.badge_outlined, 'Student ID Card',
-              'Front & back · QR · status', 'idcard'),
-          nav(Icons.verified_outlined, 'Proof Verification',
-              'Review & confirm details', 'verify'),
-          nav(Icons.directions_bus_outlined, 'Live Bus Tracking',
-              'ETA, route & driver', 'bus'),
-          nav(Icons.notifications_outlined, 'Notifications',
-              'ID card & bus updates', 'notifications'),
-          nav(Icons.report_outlined, 'Correction Request',
-              'Report incorrect data', 'correction'),
-          nav(Icons.calendar_month, 'Ward Attendance',
-              'This term summary (view-only)', 'attendance'),
-          nav(Icons.campaign_outlined, 'Ward Notices',
-              'School alerts & announcements', 'notices'),
-          nav(Icons.group_outlined, 'My Wards', 'Select & switch ward', 'wards'),
-          nav(Icons.share_outlined, 'Social & Recognition',
-              'Recognition cards & Instagram reach', 'social'),
-        ]),
+      Text('More', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      ListTile(
+        leading: const Icon(Icons.logout),
+        title: const Text('Sign out'),
+        onTap: onSignOut,
       ),
-      PrSectionLabel('Preferences'),
-      Card(
-        child: Column(children: [
-          SwitchListTile(
-            title: const Text('Notifications'),
-            subtitle: const Text('Which channels and events you receive (C55)'),
-            value: true,
-            onChanged: (_) => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => NotificationPrefsScreen(api: api),
-            )),
-          ),
-          // P13 "PUSH" — device-level call alerts (lock-screen / closed-app
-          // ringing). Real state, three honest labels: "Not enabled · tap to
-          // allow" / "Enabled on this device" / "Blocked in browser settings".
-          SwitchListTile(
-            title: const Text('Call alerts (notifications)'),
-            subtitle: Text(
-              _push.detail.isEmpty || _push.isEnabled
-                  ? _push.label
-                  : '${_push.label} — ${_push.detail}',
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-            value: _push.isEnabled,
-            onChanged: (_pushBusy ||
-                    _push.state == PushAlertsState.unsupported ||
-                    _push.state == PushAlertsState.blocked)
-                ? null
-                : (v) => v ? _enableAlerts() : null,
-          ),
-          // Device-local preference (the prototype persists the theme on the
-          // device, not the school account) — the switch really re-themes.
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: AppThemeStore.mode,
-            builder: (context, mode, _) => SwitchListTile(
-              title: const Text('Theme'),
-              subtitle: Text(mode == ThemeMode.dark
-                  ? 'Dark · Material You'
-                  : 'Light · Material You'),
-              value: mode == ThemeMode.dark,
-              onChanged: (v) => AppThemeStore.setDark(v),
-            ),
-          ),
-          // Auto / Full / Low / Ultra motion tier (same control as student +
-          // driver). Hidden by itself when no PerfScope is mounted.
-          const PerfSettingTile(),
-          SwitchListTile(
-            title: const Text('Biometric unlock'),
-            subtitle: const Text('Face or fingerprint on this device'),
-            value: false,
-            onChanged: (_) => _pref('Biometric unlock'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: const Text('Language'),
-            subtitle: const Text('English (default)'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pref('Language'),
-          ),
-        ]),
-      ),
-      PrSectionLabel('Account'),
-      Card(
-        child: Column(children: [
-          ListTile(
-            leading: const Icon(Icons.school),
-            title: const Text('School information'),
-            // schoolCode is not returned by any parent endpoint → honest '—'.
-            subtitle: Text('$kParEmpty · ${ward.school}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pref('School information'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.shield_outlined),
-            title: const Text('Privacy & security'),
-            subtitle: const Text('Sessions, permissions, data policy'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pref('Privacy & security'),
-          ),
-        ]),
-      ),
-      PrSectionLabel('Security & password'),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Mobile (registered)', style: theme.textTheme.bodyMedium),
-              Text(live.phone, style: theme.textTheme.bodyMedium),
-            ]),
-            const SizedBox(height: 8),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Password', style: theme.textTheme.bodyMedium),
-              Text('••••••••',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.outline)),
-            ]),
-            const SizedBox(height: 12),
-            PrButton('Edit profile',
-                icon: Icons.edit_outlined,
-                outlined: true,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => EditProfileDialog(api: api),
-                )),
-            const SizedBox(height: 8),
-            PrButton('Change password',
-                icon: Icons.lock_reset,
-                outlined: true,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => ChangePasswordDialog(api: api),
-                )),
-          ]),
+      ListTile(
+        leading: Icon(Icons.notifications,
+            color: enablePush ? theme.colorScheme.primary : theme.colorScheme.outline),
+        title: const Text('Push notifications'),
+        subtitle: Text(enablePush ? 'On' : 'Off'),
+        trailing: Switch(
+            value: enablePush,
+            onChanged: (_) => actions.onBlocked(
+                'Push notifications',
+                'Push toggle is not wired server-side yet — GET /notifications '
+                    'is read-only for the parent role.'),
         ),
       ),
-      PrSectionLabel('Session'),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: PrButton('Log out', icon: Icons.logout, error: true,
-              onTap: onSignOut),
-        ),
+      ListTile(
+        leading: const Icon(Icons.info_outline),
+        title: const Text('About EdumID'),
+        subtitle: const Text('Parent app · Prototype-UI port with real API wiring'),
+        onTap: () => showAboutDialog(context: context,
+            applicationName: 'EdumID Parent',
+            applicationVersion: '1.0.0'),
       ),
     ]);
   }

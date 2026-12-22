@@ -497,7 +497,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           onSignOut: _signOut,
           live: _live,
           pushStatus: widget.pushStatus,
-          enablePush: widget.enablePush),
+          enablePush: false),
       _ => ParentHomeScreen(
           wards: _wards,
           selected: _wardIdx,

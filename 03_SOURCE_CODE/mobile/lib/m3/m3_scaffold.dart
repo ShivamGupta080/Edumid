@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'm3_components.dart';
 import 'm3_motion.dart';
+import '../core/motion/edumid_notification_icon.dart';
 
 /// A bottom-nav destination for [AppScaffold].
 class M3Destination {
@@ -157,21 +158,10 @@ class AppScaffold extends StatelessWidget {
         ),
         actions: [
           ...?actions,
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: onNotifications,
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_outlined),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: -4,
-                    child: M3Badge('$unreadCount'),
-                  ),
-              ],
-            ),
+          EdumidNotificationIcon(
+            unreadCount: unreadCount,
+            onTap: onNotifications,
+            size: 24,
           ),
           const SizedBox(width: 4),
         ],
