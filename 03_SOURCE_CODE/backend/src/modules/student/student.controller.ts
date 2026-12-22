@@ -19,6 +19,46 @@ export class StudentController {
     return this.student.profile(req.user, studentId);
   }
 
+  /**
+   * GET /api/student/home — the student app dashboard in ONE read (prototype
+   * `screenStudent()`): identity hero, ID-card status flow, attendance summary,
+   * latest notices, events, achievements count, own-bus card, today's
+   * timetable, school fee-payment block. Real-or-honest-empty per block.
+   */
+  @Get('home')
+  @RequireScope('client')
+  async home(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.home(req.user, studentId);
+  }
+
+  /**
+   * GET /api/student/bus — the Live-tracking screen (prototype `screenBus()`):
+   * route/vehicle/driver, honest status active|stale|no_signal, the last REAL
+   * fix (null unless fresh), route stops when recorded, ETA.
+   */
+  @Get('bus')
+  @RequireScope('client')
+  async bus(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.bus(req.user, studentId);
+  }
+
+  /**
+   * GET /api/student/fees — the school's fee-payment block (UPI id / amount /
+   * QR / pay link) + honest-empty per-student ledger (no fee table exists).
+   */
+  @Get('fees')
+  @RequireScope('client')
+  async fees(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.fees(req.user, studentId);
+  }
+
+  /** GET /api/student/results — marks/results view (honest empty: no exam table). */
+  @Get('results')
+  @RequireScope('client')
+  async results(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.results(req.user, studentId);
+  }
+
   /** GET /api/student/timetable — the caller's OWN class timetable (real rows). */
   @Get('timetable')
   @RequireScope('client')
@@ -71,8 +111,12 @@ export class StudentController {
   /** GET /api/student/attendance — the caller's OWN attendance marks (real rows). */
   @Get('attendance')
   @RequireScope('client')
-  async attendance(@Req() req: any, @Query('student_id') studentId?: string) {
-    return this.student.attendance(req.user, studentId);
+  async attendance(
+    @Req() req: any,
+    @Query('student_id') studentId?: string,
+    @Query('month') month?: string,
+  ) {
+    return this.student.attendance(req.user, studentId, month);
   }
 
   /** GET /api/student/reprints — reprint requests for the caller's OWN ID record. */

@@ -6,6 +6,7 @@ import { clientSettingEnabled } from '../settings/settings.service';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
 import { currentStudentPhoto } from '../photos/student-photo';
+import { computeNextStopEtaSeconds } from '../transport/transport-live.util';
 
 /** P1-4 module switch (owner D3 "c"): the whole student module sits behind this
  *  key, default ON, toggled by the Principal (existing `settings` table, P1-3 helpers). */
@@ -214,8 +215,14 @@ export class StudentService {
     if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const clientId = user.client!;
     const r = await this.pool.query(
+      // `attachments` / `push_enabled` / `voice_call_enabled` arrived with the
+      // push/notice migrations; on a campus whose `notices` table predates them
+      // a plain column reference 500s the whole screen. `to_jsonb(n)` answers
+      // NULL for an absent column, so the same row shape works on both schemas.
       `SELECT n.id, n.title, n.body, n.created_at, n.read_at, n.target_scope,
-              n.attachments, n.push_enabled, n.voice_call_enabled
+              to_jsonb(n) -> 'attachments'          AS attachments,
+              to_jsonb(n) ->> 'push_enabled'        AS push_enabled,
+              to_jsonb(n) ->> 'voice_call_enabled'  AS voice_call_enabled
          FROM notices n
          JOIN students s ON s.id = $2 AND s.client_id = $1 AND s.deleted_at IS NULL
         WHERE n.client_id = $1 AND n.deleted_at IS NULL
@@ -235,8 +242,8 @@ export class StudentService {
       readAt: n.read_at ?? null,
       targetScope: n.target_scope ?? 'full_school',
       attachments: n.attachments ?? [],
-      pushEnabled: n.push_enabled ?? false,
-      voiceCallEnabled: n.voice_call_enabled ?? false,
+      pushEnabled: n.push_enabled === true || n.push_enabled === 'true',
+      voiceCallEnabled: n.voice_call_enabled === true || n.voice_call_enabled === 'true',
     }));
     return {
       data: rows,
@@ -360,7 +367,16 @@ export class StudentService {
    * never another student — resolveStudentId enforces both). An empty result
    * (no marks recorded yet for this student) is honest-empty, never fabricated.
    */
-  async attendance(user: AuthedUser, requestedStudentId?: string) {
+  async attendance(user: AuthedUser, requestedStudentId?: string, month?: string) {
+    // Optional month filter (YYYY-MM) — the prototype's month chips. A
+    // malformed value is a 400 BEFORE any lookup (no DB work, no id probe).
+    const m = (month ?? '').trim();
+    if (m && !/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'month must be YYYY-MM (e.g. 2026-12)',
+      });
+    }
     const studentId = await this.resolveStudentId(user, requestedStudentId);
     if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const r = await this.pool.query(
@@ -368,8 +384,9 @@ export class StudentService {
               marked_at
          FROM attendance
         WHERE student_id = $1 AND client_id = $2 AND deleted_at IS NULL
+          AND ($3::text IS NULL OR to_char(att_date, 'YYYY-MM') = $3)
         ORDER BY att_date DESC, COALESCE(period, -1) ASC`,
-      [studentId, user.client],
+      [studentId, user.client, m || null],
     );
     const rows = r.rows.map((x) => ({
       id: x.id,
@@ -380,11 +397,18 @@ export class StudentService {
       overrideReason: x.override_reason,
       markedAt: x.marked_at,
     }));
+    const summary = await this.attendanceSummary(studentId, user.client!);
     return {
       data: rows,
-      meta: rows.length
-        ? { available: true, count: rows.length }
-        : { available: false, reason: 'no-attendance-rows' },
+      meta: {
+        available: rows.length > 0,
+        count: rows.length,
+        month: m || null,
+        months: summary.months,
+        term: summary.term,
+        leaveSupported: false,
+        reason: rows.length ? undefined : m ? 'no-attendance-rows-for-month' : 'no-attendance-rows',
+      },
     };
   }
 
@@ -425,6 +449,411 @@ export class StudentService {
       meta: rows.length
         ? { available: true, count: rows.length }
         : { available: false, reason: 'no-reprint-rows' },
+    };
+  }
+
+  /**
+   * GET /api/student/home — the student app's ONE dashboard read (prototype
+   * `student_app_hermes.html` → `screenStudent()`): hero identity, ID-card
+   * status flow, attendance summary (term ring + monthly bars), the latest
+   * notices, upcoming events, achievements count, the own-bus card and today's
+   * timetable periods.
+   *
+   * Every block is REAL-or-honest-empty from the same tables the section
+   * endpoints use — no sample data. A block with no backing row returns null /
+   * an empty list with its own `available` flag; the client renders `—`.
+   */
+  async home(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client!;
+
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.status, s.class_id,
+              s.profile, c.name AS class_name, cl.name AS school_name,
+              cl.school_code
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+         LEFT JOIN clients cl ON cl.id = s.client_id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, clientId],
+    );
+    const s = r.rows[0];
+    if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const photo = await currentStudentPhoto(this.pool, clientId, studentId);
+    const attendance = await this.attendanceSummary(studentId, clientId);
+    const idCard = await this.idCardStatus(studentId, clientId, !!photo.id);
+
+    // Notices: the caller's own addressed notices (same query as /student/notices).
+    const noticesRes = await this.notices(user, requestedStudentId);
+    const notices = noticesRes.data.slice(0, 3).map((n: any) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      createdAt: n.createdAt,
+      readAt: n.readAt,
+      targetScope: n.targetScope,
+    }));
+    const unread = noticesRes.data.filter((n: any) => !n.readAt).length;
+
+    const transportRes = await this.transport(user, requestedStudentId);
+    const timetable = await this.todayTimetable(studentId, clientId);
+    const fees = await this.feeConfig(clientId);
+
+    return {
+      data: {
+        student: {
+          id: s.id,
+          fullName: s.full_name,
+          admissionNo: s.admission_no,
+          rollNo: s.roll_no,
+          classId: s.class_id,
+          className: s.class_name,
+          status: s.status,
+          schoolName: s.school_name,
+          schoolCode: s.school_code,
+          hasPhoto: !!photo.id,
+          photoUrl: photo.url,
+        },
+        idCard,
+        attendance,
+        notices: {
+          items: notices,
+          unread,
+          total: noticesRes.data.length,
+        },
+        events: { items: [], available: false, reason: 'no-events-table' },
+        achievements: { count: 0, shared: 0, available: false, reason: 'no-social-cards-table' },
+        transport: transportRes.data ?? null,
+        timetable,
+        fees,
+      },
+      meta: { available: true, generatedAt: new Date().toISOString() },
+    };
+  }
+
+  /**
+   * The student's attendance roll-up: per-month totals (the prototype's month
+   * chips + 4 stat tiles) and the term figure behind the home ring.
+   *
+   * `attendance.status` is CHECK-limited to present|absent|late (migration
+   * 0017) — there is no 'leave' state in the schema, so `leave` is reported as
+   * 0 with `leaveSupported:false` instead of inventing rows.
+   */
+  private async attendanceSummary(studentId: string, clientId: string) {
+    const r = await this.pool.query(
+      `SELECT to_char(att_date, 'YYYY-MM') AS month,
+              COUNT(*) FILTER (WHERE status = 'present') AS present,
+              COUNT(*) FILTER (WHERE status = 'absent')  AS absent,
+              COUNT(*) FILTER (WHERE status = 'late')    AS late,
+              COUNT(DISTINCT att_date)                   AS working_days
+         FROM attendance
+        WHERE student_id = $1 AND client_id = $2 AND deleted_at IS NULL
+        GROUP BY 1
+        ORDER BY 1 DESC`,
+      [studentId, clientId],
+    );
+    const months = r.rows.map((x) => {
+      const present = Number(x.present);
+      const absent = Number(x.absent);
+      const late = Number(x.late);
+      const marks = present + absent + late;
+      return {
+        month: x.month,
+        present,
+        absent,
+        late,
+        leave: 0,
+        workingDays: Number(x.working_days),
+        marks,
+        percent: marks ? Math.round((present / marks) * 100) : null,
+      };
+    });
+    const totals = months.reduce(
+      (a, m) => ({
+        present: a.present + m.present,
+        absent: a.absent + m.absent,
+        late: a.late + m.late,
+        marks: a.marks + m.marks,
+      }),
+      { present: 0, absent: 0, late: 0, marks: 0 },
+    );
+    return {
+      months,
+      term: {
+        present: totals.present,
+        absent: totals.absent,
+        late: totals.late,
+        leave: 0,
+        marks: totals.marks,
+        workingDays: months.reduce((a, m) => a + m.workingDays, 0),
+        percent: totals.marks ? Math.round((totals.present / totals.marks) * 100) : null,
+      },
+      leaveSupported: false,
+      available: months.length > 0,
+      reason: months.length ? undefined : 'no-attendance-rows',
+    };
+  }
+
+  /**
+   * The ID-card status flow shown on the student home + Digital ID screen.
+   * The prototype's five steps are Photo Pending → Proof Pending → Approved →
+   * Printing → Delivered; the CURRENT step is derived from the append-only
+   * `card_events` history (latest stage) and, when no event exists yet, from
+   * whether an approved photo is on file. `pendingReprints` counts the
+   * student's own `reprint_requests` still in `pending`.
+   */
+  private async idCardStatus(studentId: string, clientId: string, hasPhoto: boolean) {
+    const STEPS = ['photo', 'proof', 'approved', 'printing', 'delivered'] as const;
+    const LABELS: Record<string, string> = {
+      photo: 'Photo Pending',
+      proof: 'Proof Pending',
+      approved: 'Approved',
+      printing: 'Printing',
+      delivered: 'Delivered',
+    };
+    const ev = await this.pool.query(
+      `SELECT stage, status, note, created_at
+         FROM card_events
+        WHERE student_id = $1 AND client_id = $2
+        ORDER BY created_at DESC
+        LIMIT 1`,
+      [studentId, clientId],
+    );
+    const latest = ev.rows[0] ?? null;
+    const stage = mapCardStage(latest?.stage ?? null, hasPhoto);
+
+    const rp = await this.pool.query(
+      `SELECT COUNT(*) FILTER (WHERE status = 'pending') AS pending
+         FROM reprint_requests
+        WHERE original_student_id = $1
+          AND EXISTS (SELECT 1 FROM students s
+                       WHERE s.id = reprint_requests.original_student_id
+                         AND s.client_id = $2)`,
+      [studentId, clientId],
+    );
+
+    const idx = STEPS.indexOf(stage as (typeof STEPS)[number]);
+    return {
+      stage,
+      stageLabel: LABELS[stage] ?? '—',
+      status: latest?.status ?? null,
+      hasPhoto,
+      pendingReprints: Number(rp.rows[0]?.pending ?? 0),
+      lastEventAt: latest?.created_at ?? null,
+      steps: STEPS.map((k, i) => ({
+        key: k,
+        label: LABELS[k],
+        state: i < idx ? 'done' : i === idx ? 'current' : 'todo',
+      })),
+      available: !!latest || hasPhoto,
+      reason: !latest && !hasPhoto ? 'no-card-events' : undefined,
+    };
+  }
+
+  /** Today's class periods (class_timetable, 0=Sun..6=Sat per migration 0046). */
+  private async todayTimetable(studentId: string, clientId: string) {
+    const r = await this.pool.query(
+      `SELECT ct.period, ct.start_time, ct.end_time, ct.subject, ct.room,
+              u.full_name AS teacher_name
+         FROM class_timetable ct
+         JOIN students s ON s.class_id = ct.class_id
+         LEFT JOIN users u ON u.id = ct.teacher_id
+        WHERE s.id = $1 AND ct.client_id = $2
+          AND ct.day_of_week = EXTRACT(DOW FROM CURRENT_DATE)::int
+        ORDER BY COALESCE(ct.period, -1)`,
+      [studentId, clientId],
+    );
+    const periods = r.rows.map((x) => ({
+      period: x.period,
+      startTime: x.start_time,
+      endTime: x.end_time,
+      subject: x.subject,
+      room: x.room,
+      teacherName: x.teacher_name,
+    }));
+    return {
+      today: periods,
+      dayOfWeek: new Date().getDay(),
+      available: periods.length > 0,
+      reason: periods.length ? undefined : 'no-timetable-rows',
+    };
+  }
+
+  /** The school's own fee-payment block (UPI id / amount / QR / pay link). */
+  private async feeConfig(clientId: string) {
+    const r = await this.pool.query(
+      `SELECT key, value FROM settings
+        WHERE scope = 'client'
+          AND scope_id IS NOT DISTINCT FROM $1::uuid
+          AND role_key IS NULL
+          AND key IN ('vcard_profile', 'vcard_extras')`,
+      [clientId],
+    );
+    const byKey: Record<string, any> = {};
+    for (const row of r.rows) byKey[row.key] = row.value ?? {};
+    // vcard_profile is canonical; vcard_extras is the legacy mirror.
+    const v = byKey.vcard_profile ?? byKey.vcard_extras ?? {};
+    const upiId = String(v.upiId ?? '').trim();
+    const feeAmount = String(v.feeAmount ?? '').trim();
+    const paymentLink = String(v.paymentLink ?? '').trim();
+    const feeQr = String(v.feeQr ?? '').trim();
+    const configured = !!(upiId || feeAmount || paymentLink || feeQr);
+    let upiLink: string | null = null;
+    if (upiId) {
+      const amt = feeAmount.replace(/[^0-9.]/g, '');
+      upiLink = `upi://pay?pa=${encodeURIComponent(upiId)}&cu=INR${amt ? `&am=${amt}` : ''}`;
+    }
+    return { upiId, feeAmount, paymentLink, feeQr, upiLink, configured };
+  }
+
+  /**
+   * GET /api/student/fees — the student's fee surface.
+   *
+   * The prototype renders a SCHOOL-level fee block (UPI id / amount / QR / pay
+   * link, from the school's configured V-Card extras) — that part is real. A
+   * per-student fee ledger does NOT exist in the schema (`payments` is the
+   * ID-card print-order ledger, never a school fee), so `dues`, `ledger` and
+   * `payments` are honest-empty rather than fabricated amounts.
+   */
+  async fees(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client!;
+    const config = await this.feeConfig(clientId);
+    return {
+      data: {
+        studentId,
+        school: config,
+        dues: null,
+        ledger: [],
+        payments: [],
+      },
+      meta: {
+        available: false,
+        reason: 'no-fee-ledger',
+        paymentConfigAvailable: config.configured,
+      },
+    };
+  }
+
+  /**
+   * GET /api/student/results — marks/results view.
+   *
+   * There is NO exam/marks/results table in the schema (checked against
+   * migrations 0001..0081), so this is honest-empty — the screen renders `—`
+   * and the gap stays a backend task. Never a fabricated grade.
+   */
+  async results(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    return { data: [], meta: { available: false, reason: 'no-exam-results-table' } };
+  }
+
+  /**
+   * GET /api/student/bus — the student app's Live-tracking screen data
+   * (prototype `screenBus()`): route/vehicle/driver, honest trip status
+   * (active|stale|no_signal), the last REAL GPS fix (null unless fresh),
+   * ordered route stops when the school recorded them, and the ETA.
+   *
+   * Deliberately self-contained (no `clients.lat/lng`, no `route_stops` hard
+   * dependency): a campus whose schema predates migration 0081 still answers
+   * honestly with `stops: []` + `etaSeconds: null` instead of a 500.
+   */
+  async bus(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client!;
+    const r = await this.pool.query(
+      `SELECT s.id AS student_id, s.full_name AS student_name,
+              sta.route, sta.driver_id,
+              d.name AS driver_name, d.mobile AS driver_mobile, d.vehicle,
+              l.lat, l.lng, l.speed, l.heading, l.ts,
+              EXTRACT(EPOCH FROM (now() - l.ts)) AS age_seconds,
+              EXISTS (SELECT 1 FROM trips t
+                       WHERE t.driver_id = sta.driver_id
+                         AND t.client_id = s.client_id
+                         AND t.status = 'active') AS trip_active
+         FROM students s
+         LEFT JOIN student_transport_assignments sta
+           ON sta.student_id = s.id AND sta.active = TRUE
+         LEFT JOIN transport_drivers d ON d.id = sta.driver_id
+         LEFT JOIN driver_locations l ON l.driver_id = d.id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, clientId],
+    );
+    const row = r.rows[0];
+    if (!row || !row.route) {
+      return { data: null, meta: { available: false, reason: 'no-assignment' } };
+    }
+    const STALE_SECONDS = 120;
+    const age = row.age_seconds != null ? Number(row.age_seconds) : null;
+    const tripActive = !!row.trip_active;
+    let status: 'active' | 'stale' | 'no_signal' = 'no_signal';
+    if (tripActive && row.ts != null && age !== null && age <= STALE_SECONDS) status = 'active';
+    else if (tripActive && row.ts != null && age !== null) status = 'stale';
+
+    // Route stops are an additive table (migration 0081) — only read when present.
+    let stops: any[] = [];
+    const hasStops = await this.pool.query(`SELECT to_regclass('public.route_stops') AS t`);
+    if (hasStops.rows[0]?.t) {
+      const sr = await this.pool.query(
+        `SELECT name, lat, lng, pickup, drop_time FROM route_stops
+          WHERE client_id = $1 AND route = $2 ORDER BY stop_order`,
+        [clientId, row.route],
+      );
+      stops = sr.rows;
+    }
+    const etaSeconds =
+      status === 'active'
+        ? computeNextStopEtaSeconds(
+            Number(row.lat),
+            Number(row.lng),
+            row.speed != null ? Number(row.speed) : null,
+            stops,
+          )
+        : null;
+
+    return {
+      data: {
+        studentId: row.student_id,
+        studentName: row.student_name,
+        route: row.route,
+        vehicle: row.vehicle ?? null,
+        driverId: row.driver_id ?? null,
+        driverName: row.driver_name ?? null,
+        driverMobile: row.driver_mobile ?? null,
+        status,
+        tripActive,
+        lastFixAt: row.ts ?? null,
+        fix:
+          status === 'active'
+            ? {
+                lat: Number(row.lat),
+                lng: Number(row.lng),
+                speed: row.speed != null ? Number(row.speed) : null,
+                heading: row.heading != null ? Number(row.heading) : null,
+                recordedAt: row.ts ?? null,
+                ageSeconds: age,
+              }
+            : null,
+        stops: stops.map((x) => ({
+          name: x.name,
+          lat: x.lat,
+          lng: x.lng,
+          pickup: x.pickup ?? null,
+          dropTime: x.drop_time ?? null,
+        })),
+        etaSeconds,
+      },
+      meta: {
+        available: true,
+        stopsAvailable: stops.length > 0,
+        reason: stops.length ? undefined : 'no-route-stops',
+      },
     };
   }
 
@@ -661,4 +1090,20 @@ export function canonicalReprintReason(reason: string): string {
     return 'school_data_error';
   }
   return 'other';
+}
+
+/**
+ * Map the append-only `card_events` stage text onto the prototype's five-step
+ * card flow (Photo Pending → Proof Pending → Approved → Printing → Delivered).
+ * With no event at all the step is derived from the photo on file — an
+ * approved photo means the card is at least past "Photo Pending".
+ */
+export function mapCardStage(stage: string | null, hasPhoto: boolean): string {
+  const s = (stage ?? '').toLowerCase();
+  if (s.includes('deliver')) return 'delivered';
+  if (s.includes('print') || s.includes('dispatch')) return 'printing';
+  if (s.includes('approv') || s.includes('proof')) return s.includes('proof') ? 'proof' : 'approved';
+  if (s.includes('photo')) return 'photo';
+  if (s.includes('reprint') || s.includes('sent')) return 'proof';
+  return hasPhoto ? 'proof' : 'photo';
 }
