@@ -1532,8 +1532,10 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
               PrPill(
                   _loading
                       ? 'Checking…'
-                      : (_verified ? 'Confirmed' : 'Not confirmed'),
-                  tone: _verified ? PillTone.ok : PillTone.warn),
+                      : (_err != null
+                          ? 'unknown'
+                          : (_verified ? 'Confirmed' : 'Not confirmed')),
+                  tone: _err != null ? PillTone.neutral : (_verified ? PillTone.ok : PillTone.warn)),
             ]),
             const SizedBox(height: 6),
             Text(
@@ -2265,6 +2267,7 @@ class ParentSocialScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reason = live.socialReason;
     return ParListView(children: [
       Text('Recognition', style: theme.textTheme.titleLarge),
       const SizedBox(height: 8),
@@ -2272,21 +2275,41 @@ class ParentSocialScreen extends StatelessWidget {
           'Share your child’s achievements (C28-safe: name + role + achievement only).',
           style: theme.textTheme.bodyMedium),
       const SizedBox(height: 12),
-      for (final c in parSocialCards(ward))
+      if (reason.isEmpty)
         Card(
-          child: ListTile(
-            leading: Text(c.emoji, style: const TextStyle(fontSize: 32)),
-            title: Text(c.title),
-            subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${c.who} · ${c.sub}'),
-                ]),
-            trailing: IconMotion(
-                kind: IconMotionKind.pop,
-                child: const Icon(Icons.share_outlined)),
-            onTap: () => actions.onNav('social-share'),
-          ),
+          child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.info_outline,
+                            color: theme.colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                              'No social recognition cards are available from the server '
+                              '(GET /parent/social-cards returned no data — honest empty, '
+                              'not prototype mock cards).',
+                              style: theme.textTheme.bodyMedium),
+                        ),
+                      ],
+                    ),
+                  ])),
+        )
+      else
+        Card(
+          child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Social recognition',
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(reason, style: theme.textTheme.bodyMedium),
+                  ])),
         ),
     ]);
   }
@@ -2318,35 +2341,104 @@ class ParentMoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     return ParListView(children: [
-      Text('More', style: theme.textTheme.titleLarge),
-      const SizedBox(height: 8),
-      ListTile(
-        leading: const Icon(Icons.logout),
-        title: const Text('Sign out'),
-        onTap: onSignOut,
+      // ── Prototype screenMore() nav list (:3591-3599) ──
+      Text('Navigation', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 6),
+      ..._navItems(context),
+      const SizedBox(height: 20),
+
+      // ── Preferences ──
+      Text('Preferences', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 6),
+      Card(
+        child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.dark_mode),
+            title: const Text('Theme'),
+            subtitle: Text(cs.brightness == Brightness.dark ? 'Dark' : 'Light'),
+            trailing: Switch(
+                value: cs.brightness == Brightness.dark,
+                onChanged: (_) => actions.onBlocked(
+                    'Theme toggle',
+                    'Theme preference is device-local only — no server endpoint '
+                        'for parent theme persistence yet.')),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Push notifications'),
+            subtitle: Text(enablePush ? 'On' : 'Off'),
+            trailing: Switch(
+                value: enablePush,
+                onChanged: (_) => actions.onBlocked(
+                    'Push notifications',
+                    'Push toggle is not wired server-side yet — GET /notifications '
+                        'is read-only for the parent role.')),
+          ),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: const Text('Language'),
+            subtitle: const Text('English'),
+            onTap: () => actions.onBlocked(
+                'Language change',
+                'Language preference is not wired server-side for the parent '
+                    'role yet.')),
+        ]),
       ),
-      ListTile(
-        leading: Icon(Icons.notifications,
-            color: enablePush ? theme.colorScheme.primary : theme.colorScheme.outline),
-        title: const Text('Push notifications'),
-        subtitle: Text(enablePush ? 'On' : 'Off'),
-        trailing: Switch(
-            value: enablePush,
-            onChanged: (_) => actions.onBlocked(
-                'Push notifications',
-                'Push toggle is not wired server-side yet — GET /notifications '
-                    'is read-only for the parent role.'),
-        ),
-      ),
-      ListTile(
-        leading: const Icon(Icons.info_outline),
-        title: const Text('About EdumID'),
-        subtitle: const Text('Parent app · Prototype-UI port with real API wiring'),
-        onTap: () => showAboutDialog(context: context,
-            applicationName: 'EdumID Parent',
-            applicationVersion: '1.0.0'),
+      const SizedBox(height: 20),
+
+      // ── Account ──
+      Text('Account', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 6),
+      Card(
+        child: Column(children: [
+          ListTile(
+            leading: CircleAvatar(
+                child: Text(ward.name.split(' ').first[0])),
+            title: Text(ward.name),
+            subtitle: Text('Parent / Guardian'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.security),
+            title: const Text('Security'),
+            subtitle: const Text('Change password, recovery'),
+            onTap: () => actions.onBlocked(
+                'Security settings',
+                'Security settings are managed by the school admin — no parent '
+                    'role endpoint exists yet.')),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Sign out'),
+            onTap: onSignOut,
+          ),
+        ]),
       ),
     ]);
+  }
+
+  List<Widget> _navItems(BuildContext context) {
+    final theme = Theme.of(context);
+    final items = <(String, IconData, String)>[
+      ('Home', Icons.home_outlined, 'home'),
+      ('ID Card', Icons.badge_outlined, 'idcard'),
+      ('Proof Verification', Icons.verified_outlined, 'verify'),
+      ('Live Bus', Icons.directions_bus_outlined, 'bus'),
+      ('Corrections', Icons.report_outlined, 'correction'),
+      ('Attendance', Icons.calendar_month, 'attendance'),
+      ('Notices', Icons.campaign_outlined, 'notices'),
+      ('Wards', Icons.group_outlined, 'wards'),
+    ];
+    return items.map((e) {
+      return Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: Icon(e.$2, color: theme.colorScheme.primary),
+          title: Text(e.$1),
+          trailing: const Icon(Icons.chevron_right, size: 18),
+          onTap: () => actions.onNav(e.$3),
+        ),
+      );
+    }).toList();
   }
 }

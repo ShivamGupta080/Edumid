@@ -82,7 +82,6 @@ class _AuroraBackgroundState extends State<AuroraBackground>
     final blobOpacity = (widget.opacity * (mp.tier == PerfTier.low ? 0.5 : 1.0)).clamp(0.0, 1.0);
 
     return Stack(
-      fit: StackFit.expand,
       children: [
         widget.child,
         // Aurora blobs behind content
