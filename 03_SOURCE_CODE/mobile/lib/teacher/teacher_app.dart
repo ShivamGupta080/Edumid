@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/widgets/scroll_progress.dart';
+import '../core/widgets/aurora_background.dart';
 import '../m3/m3_scaffold.dart';
 import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
@@ -253,7 +254,13 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         screenId: _route,
         screenNumber: 'T$_screenNumber',
         title: t.$1,
-        body: ScrollProgressLine(child: _body()),
+        body: ScrollProgressLine(
+          child: AuroraBackground(
+            blobScale: 1.0,
+            opacity: 0.85,
+            child: _body(),
+          ),
+        ),
         destinations: _nav,
         selectedId: _isHome ? _route : null,
         onDestinationSelected: _go,

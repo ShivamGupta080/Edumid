@@ -20,7 +20,6 @@ import '../core/motion/edumid_screen_enter.dart';
 import '../core/motion/edumid_pressable.dart';
 import '../core/motion/edumid_gradient_border.dart';
 import '../core/motion/edumid_motion_theme.dart';
-import '../core/motion/edumid_aurora.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
@@ -566,9 +565,8 @@ class TeacherHomeScreen extends StatelessWidget {
     // (`:1700`), radius 28 (`:1511`). The old tonal `primaryContainer` block was
     // the "generic M3" look the owner rejected.
     const onHero = Colors.white;
-    return AuroraBackground(
-      child: EdumidHeroSurface(
-        child: Row(
+    return EdumidHeroSurface(
+      child: Row(
           children: [
             Container(
               width: 64,
@@ -650,7 +648,6 @@ class TeacherHomeScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 

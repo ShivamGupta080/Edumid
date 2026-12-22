@@ -14,7 +14,6 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/icon_motion.dart';
-import '../core/widgets/aurora_background.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_extras.dart' show pickAndUploadStudentPhoto;
@@ -207,11 +206,8 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final summary = _attSummary();
-    return AuroraBackground(
-      blobScale: 1.0,
-      opacity: 0.85,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Attendance Detail',
             trailing: StatusChip('Today', dot: true)),
@@ -321,7 +317,7 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
           ],
         ),
       ],
-    ));
+    );
   }
 
   Widget _helperTile(BuildContext context, IconData icon, String title,
@@ -436,11 +432,8 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
     if (_loading) {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
-    return AuroraBackground(
-      blobScale: 1.0,
-      opacity: 0.85,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Reprint Requests',
             trailing: StatusChip('${_items.length} total', dot: true)),
@@ -463,7 +456,7 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
           const SizedBox(height: 10),
         ],
       ],
-    ));
+    );
   }
 
   String _studentLabel(Map<String, dynamic> r) {
