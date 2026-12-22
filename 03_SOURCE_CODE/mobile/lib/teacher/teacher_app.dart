@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/widgets/scroll_progress.dart';
+import '../core/widgets/aurora_background.dart';
 import '../m3/m3_scaffold.dart';
 import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
@@ -129,7 +130,10 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
     return homeTabs.contains(_route) || !_screens.contains(_route);
   }
 
-  Widget _body() => switch (_route) {
+  Widget _body() => AuroraBackground(
+        blobScale: 1.0,
+        opacity: 0.85,
+        child: switch (_route) {
         'home' => _HomeHost(
             api: widget.api,
             onOpen: _go,
@@ -193,7 +197,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             api: widget.api,
             onOpen: _go,
             onLive: _onLive),
-      };
+      });
 
   void _onLive(List<dynamic> students, List<dynamic> proofs,
       List<dynamic> classes, int unread) {

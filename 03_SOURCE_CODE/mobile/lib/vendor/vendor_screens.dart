@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/widgets/hermes_cards.dart';
+import '../core/widgets/aurora_background.dart';
 import '../local_db.dart';
 import '../m3/m3_components.dart' as m3;
 import '../principal/principal_widgets.dart';
@@ -691,14 +692,18 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
             final email = user['email']?.toString();
             final vendorName = vendor['name']?.toString();
             final vendorStatus = vendor['status']?.toString();
-            return HermesHero(
-              initials: _heroInitials(fullName),
-              name: fullName ?? _dash,
-              subtitle: email ?? _dash,
-              tag: vendorName ?? _dash,
-              chips: [
-                _HeroChip(icon: Icons.verified_outlined, label: vendorStatus ?? _dash),
-              ],
+            return AuroraBackground(
+              blobScale: 1.0,
+              opacity: 0.85,
+              child: HermesHero(
+                initials: _heroInitials(fullName),
+                name: fullName ?? _dash,
+                subtitle: email ?? _dash,
+                tag: vendorName ?? _dash,
+                chips: [
+                  _HeroChip(icon: Icons.verified_outlined, label: vendorStatus ?? _dash),
+                ],
+              ),
             );
           },
         ),

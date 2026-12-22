@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/icon_motion.dart';
+import '../core/widgets/aurora_background.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_extras.dart' show pickAndUploadStudentPhoto;
@@ -206,10 +207,13 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final summary = _attSummary();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Attendance Detail',
+    return AuroraBackground(
+      blobScale: 1.0,
+      opacity: 0.85,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Attendance Detail',
             trailing: StatusChip('Today', dot: true)),
         Text('Per-class attendance summary for your assigned classes.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
@@ -317,7 +321,7 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
           ],
         ),
       ],
-    );
+    ));
   }
 
   Widget _helperTile(BuildContext context, IconData icon, String title,
@@ -432,10 +436,13 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
     if (_loading) {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Reprint Requests',
+    return AuroraBackground(
+      blobScale: 1.0,
+      opacity: 0.85,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Reprint Requests',
             trailing: StatusChip('${_items.length} total', dot: true)),
         Text('Class-scoped (PRS §15.2): reprint requests for your classes '
             'only. Final decision is the Principal\u2019s (C25).',
@@ -456,7 +463,7 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
           const SizedBox(height: 10),
         ],
       ],
-    );
+    ));
   }
 
   String _studentLabel(Map<String, dynamic> r) {

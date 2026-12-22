@@ -2,6 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/widgets/hermes_cards.dart';
+import '../core/widgets/aurora_background.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
+import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_gradient_border.dart';
+import '../core/motion/edumid_screen_enter.dart';
+import '../core/motion/edumid_pressable.dart';
+import '../core/motion/edumid_motion_theme.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../principal/principal_widgets.dart';
@@ -102,12 +111,16 @@ class DriverHomeScreen extends StatelessWidget {
         _liveNote(live,
             'Live driver row (GET /transport/driver/me) + live trip '
             '(POST /transport/trips/start · /transport/locations).'),
-        HermesHero(
-          name: live ? '${d['name'] ?? ''}' : DriverData.driverFirst,
-          subtitle: live
-              ? 'Driver · ${d['driver_code'] ?? ''} · ${d['route'] ?? ''}'
-              : 'Driver · ${DriverData.driverId} · ${DriverData.schoolCode}',
-          tag: s,
+        AuroraBackground(
+          blobScale: 1.0,
+          opacity: 0.85,
+          child: HermesHero(
+            name: live ? '${d['name'] ?? ''}' : DriverData.driverFirst,
+            subtitle: live
+                ? 'Driver · ${d['driver_code'] ?? ''} · ${d['route'] ?? ''}'
+                : 'Driver · ${DriverData.driverId} · ${DriverData.schoolCode}',
+            tag: s,
+          ),
         ),
         const SizedBox(height: 16),
         // Trip band

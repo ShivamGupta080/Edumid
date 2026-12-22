@@ -14,6 +14,15 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../core/widgets/hermes_cards.dart';
+import '../core/widgets/aurora_background.dart';
+import '../core/widgets/count_up.dart';
+import '../core/widgets/icon_motion.dart';
+import '../core/widgets/press_scale.dart';
+import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_gradient_border.dart';
+import '../core/motion/edumid_screen_enter.dart';
+import '../core/motion/edumid_pressable.dart';
+import '../core/motion/edumid_motion_theme.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -172,15 +181,19 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
     // white-on-glass copy (identical treatment to the teacher/parent heroes).
     // Falls back to the container pair when no HermesExt is mounted (widget
     // tests / previews).
-    return HermesHero(
-      name: _me.fullName,
-      initials: _me.initials,
-      subtitle: '${_me.designation} \u00b7 ${_me.employeeId}',
-      tag: _me.schoolName,
-      chips: [
-        _RolePill(greet),
-        _RolePill(_me.role),
-      ],
+    return AuroraBackground(
+      blobScale: 1.0,
+      opacity: 0.85,
+      child: HermesHero(
+        name: _me.fullName,
+        initials: _me.initials,
+        subtitle: '${_me.designation} \\u00b7 ${_me.employeeId}',
+        tag: _me.schoolName,
+        chips: [
+          _RolePill(greet),
+          _RolePill(_me.role),
+        ],
+      ),
     );
   }
 
@@ -1735,7 +1748,10 @@ class _StaffStaffIdScreenState extends State<StaffStaffIdScreen> {
     final designation = me.designation.isEmpty ? '\u2014' : me.designation;
     final department = me.department.isEmpty ? '\u2014' : me.department;
     final school = me.schoolName.isEmpty ? '\u2014' : me.schoolName;
-    return ListView(
+    return AuroraBackground(
+      blobScale: 0.7,
+      opacity: 0.6,
+      child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionCard(
@@ -1818,7 +1834,7 @@ class _StaffStaffIdScreenState extends State<StaffStaffIdScreen> {
               'not yet columns on the users table, so they honestly show \u2014.'),
         ),
       ],
-    );
+    ));
   }
 }
 

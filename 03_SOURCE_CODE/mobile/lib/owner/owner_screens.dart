@@ -7,6 +7,12 @@ import '../core/widgets/count_up.dart';
 import '../core/widgets/hermes_cards.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
+import '../core/widgets/aurora_background.dart';
+import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_gradient_border.dart';
+import '../core/motion/edumid_screen_enter.dart';
+import '../core/motion/edumid_pressable.dart';
+import '../core/motion/edumid_motion_theme.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
@@ -447,11 +453,15 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        HermesHero(
-          initials: OData.name.split(' ').map((w) => w[0]).take(2).join(),
-          name: OData.name,
-          subtitle: OData.role,
-          tag: 'Academic Year ${OData.academicYear}',
+        AuroraBackground(
+          blobScale: 1.0,
+          opacity: 0.85,
+          child: HermesHero(
+            initials: OData.name.split(' ').map((w) => w[0]).take(2).join(),
+            name: OData.name,
+            subtitle: OData.role,
+            tag: 'Academic Year ${OData.academicYear}',
+          ),
         ),
         if (_error != null)
           Padding(padding: const EdgeInsets.only(top: 14), child: PrError(message: _error!, onRetry: _load)),
