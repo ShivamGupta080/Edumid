@@ -269,7 +269,69 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         moreTitle: 'More',
         unreadCount: _unread,
         onNotifications: () => _go('notifications'),
+        fab: _QuickActionsFab(
+          onOpen: () => _showQuickActions(context),
+        ),
       ),
+    );
+  }
+
+  /// Prototype `T_sheetQuickActions` (`:3724-3728`): 4 frequent tasks for the
+  /// teacher's assigned classes. Each maps to a real route or dialog.
+  void _showQuickActions(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        Widget item(IconData ic, String title, String sub, VoidCallback onTap) {
+          return ListTile(
+            leading: Icon(ic, color: cs.primary),
+            title: Text(title,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(sub,
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            onTap: () {
+              Navigator.pop(ctx);
+              onTap();
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Quick actions',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text('Frequent tasks for your assigned classes',
+                        style: TextStyle(
+                            fontSize: 12, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              item(Icons.person_add_alt_1_outlined, 'Add student',
+                  'Full admission form · form-settings driven',
+                  () => _go('addstudent')),
+              item(Icons.edit_note_outlined, 'Add notice',
+                  'Post a notice to your classes', () => _go('noticenew')),
+              item(Icons.notifications_outlined, 'View notices',
+                  'School & class notice board', () => _go('notifications')),
+              item(Icons.link_outlined, 'Generate direct link',
+                  'Shareable student ID / verification link',
+                  () => _go('students')),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -432,6 +494,33 @@ class _HomeHostState extends State<_HomeHost> {
         students: _students,
         notifs: _notifs,
         timetable: _timetable,
+      ),
+    );
+  }
+}
+
+/// Prototype `.t-quickfab` (`:3997`): a 56px primary FAB that opens the Quick
+/// actions sheet. Same press feel as the Principal lane.
+class _QuickActionsFab extends StatelessWidget {
+  const _QuickActionsFab({required this.onOpen});
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.primary,
+      elevation: 6,
+      shadowColor: Colors.black.withOpacity(0.3),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Icon(Icons.add, size: 26, color: cs.onPrimary),
+        ),
       ),
     );
   }
