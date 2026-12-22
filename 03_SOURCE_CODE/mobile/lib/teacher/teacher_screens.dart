@@ -3142,6 +3142,27 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
             r['dayOfWeek'] == null ||
             int.tryParse('${r['dayOfWeek']}') == dayNo)
         .toList();
+    // "Now" highlight: only when viewing today's day AND current time falls
+    // within a period's start–end window (prototype shows "Now" tag on current period).
+    final now = DateTime.now();
+    final todayName = _schoolDay(now);
+    final nowMinutes = now.hour * 60 + now.minute;
+    int _hmToMinutes(String hm) {
+      final parts = hm.split(':');
+      if (parts.length != 2) return -1;
+      final h = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      if (h == null || m == null) return -1;
+      return h * 60 + m;
+    }
+    bool _isNow(dynamic r) {
+      if (_day != todayName) return false;
+      if (r is! Map) return false;
+      final s = _hmToMinutes('${r['startTime'] ?? r['start'] ?? ''}');
+      final e = _hmToMinutes('${r['endTime'] ?? r['end'] ?? ''}');
+      if (s < 0 || e < 0) return false;
+      return nowMinutes >= s && nowMinutes <= e;
+    }
     final meta = data?['meta'];
     final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
     final emptyReason = reason.isEmpty
@@ -3176,7 +3197,7 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
           SectionCard(
             children: [
               for (var i = 0; i < rows.length; i++)
-                _row(context, rows[i], isNow: false),
+                _row(context, rows[i], isNow: _isNow(rows[i])),
             ],
           ),
       ],
