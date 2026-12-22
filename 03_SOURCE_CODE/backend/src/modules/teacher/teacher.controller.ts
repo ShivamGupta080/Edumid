@@ -25,6 +25,51 @@ export class TeacherController {
     return this.teacher.profile(req.user);
   }
 
+  /** GET /api/teacher/home — dashboard aggregates (prototype A. Dashboard). */
+  @Get('home')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async home(@Req() req: any) {
+    return this.teacher.home(req.user);
+  }
+
+  /** GET /api/teacher/wards — students linked via the caller's assigned classes. */
+  @Get('wards')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async wards(@Req() req: any) {
+    return this.teacher.wards(req.user);
+  }
+
+  /** GET /api/teacher/notices — full-school + own-class notices. */
+  @Get('notices')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async notices(@Req() req: any) {
+    return this.teacher.notices(req.user);
+  }
+
+  /**
+   * POST /api/teacher/attendance — submit a class's attendance.
+   * Body: `{class_id, date|att_date, period?, attendance:{studentId:'P'|'A'|'Lt'}}`
+   * or `{class_id, att_date, marks:[{student_id, status}]}`.
+   */
+  @Post('attendance')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async attendance(@Req() req: any, @Body() body: any) {
+    return this.teacher.markAttendance(req.user, body ?? {});
+  }
+
+  /** POST /api/teacher/marks — 501 until an exam_marks table exists (honest). */
+  @Post('marks')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.edit')
+  async marks(@Req() req: any, @Body() body: any) {
+    return this.teacher.saveMarks(req.user, body ?? {});
+  }
+
   /** GET /api/teacher/classes — the teacher's assigned classes + live counts. */
   @Get('classes')
   @RequireScope('client')

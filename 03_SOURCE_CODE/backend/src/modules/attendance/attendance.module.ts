@@ -10,5 +10,8 @@ import { AttendanceService } from './attendance.service';
 @Module({
   controllers: [AttendanceController],
   providers: [AttendanceService],
+  // Exported so the teacher console can delegate POST /teacher/attendance to
+  // the SAME C16-scoped bulkMark (one write path, one assignment check).
+  exports: [AttendanceService],
 })
 export class AttendanceModule {}

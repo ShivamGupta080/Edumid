@@ -1,8 +1,9 @@
-import { Inject, Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, BadRequestException, NotImplementedException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { NotificationsService } from '../notifications/notifications.service';
+import { AttendanceService, BulkMarkDto } from '../attendance/attendance.service';
 
 /** Profile JSONB keys the teacher data-verification screen scores (BR-045). */
 const VERIFY_FIELDS = ['dob', 'gender', 'address', 'guardian', 'parentMobile', 'bloodGroup'];
@@ -23,6 +24,7 @@ export class TeacherService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly notificationsService: NotificationsService,
+    private readonly attendance: AttendanceService,
   ) {}
 
   /** The caller's assigned, non-deleted class ids (C24 scope primitive). */
@@ -612,6 +614,217 @@ export class TeacherService {
       status: t.status, priority: t.priority, categoryId: t.category_id,
       raisedBy: t.raised_by, createdAt: t.created_at, updatedAt: t.updated_at,
     })) };
+  }
+
+  /**
+   * GET /api/teacher/home — the teacher dashboard (prototype A. Dashboard).
+   * Every tile is a real aggregate over the caller's ASSIGNED classes; a tile
+   * with no backing table (project deadline) is honest null + a reason in
+   * `meta`, never a sample number.
+   *
+   * dayProgress = classes whose attendance is marked today / assigned classes
+   * (the prototype's "3/5 classes · 2 attendance pending" strip).
+   */
+  async home(user: AuthedUser) {
+    const [profile, cls, rep, tt, notif] = await Promise.all([
+      this.profile(user),
+      this.classes(user),
+      this.reports(user),
+      this.timetable(user),
+      this.notifications(user),
+    ]);
+    const classRows = (cls.data ?? []) as any[];
+    const total = classRows.length;
+    const pending = classRows.filter((c) => c.attendance === 'Pending');
+    const done = total - pending.length;
+    // class_timetable.day_of_week is a smallint; this API reads it as ISO
+    // (1 = Monday … 7 = Sunday). An empty table yields 0 today with a reason.
+    const todayDow = new Date().getDay() || 7;
+    const ttRows = (tt.data ?? []) as any[];
+    const todayRows = ttRows.filter((t) => Number(t.dayOfWeek) === todayDow);
+    const notifList = ((notif as any)?.data?.notifications ?? []) as any[];
+    const stats = (rep.data ?? {}) as any;
+    return {
+      data: {
+        teacher: profile.data,
+        dayProgress: {
+          done,
+          total,
+          pct: total ? Math.round((done / total) * 100) : 0,
+          attendancePending: pending.length,
+        },
+        stats: {
+          todayClasses: todayRows.length,
+          assignedStudents: stats.studentsInScope ?? 0,
+          attendancePending: pending.length,
+          unverified: stats.unverified ?? 0,
+          missingPhotos: stats.missingPhotos ?? 0,
+          correctionRequests: stats.correctionsPending ?? 0,
+          proofsPending: stats.proofsPending ?? 0,
+          projectDeadlineDays: null,
+        },
+        classes: classRows,
+        timetableToday: todayRows.map((t) => ({
+          id: t.id,
+          period: t.period,
+          startTime: t.startTime,
+          endTime: t.endTime,
+          subject: t.subject,
+          room: t.room,
+          classId: t.classId,
+          className: t.className,
+        })),
+        notifications: notifList.slice(0, 3),
+      },
+      meta: {
+        available: total > 0,
+        unread: ((notif as any)?.data?.unread ?? 0) as number,
+        timetableAvailable: todayRows.length > 0,
+        timetableReason: ttRows.length === 0 ? 'no-timetable-rows' : todayRows.length === 0 ? 'no-classes-today' : null,
+        deadlineAvailable: false,
+        deadlineReason: 'no-deadline-table',
+      },
+    };
+  }
+
+  /**
+   * GET /api/teacher/wards — the students the teacher is linked to through
+   * their ASSIGNED classes (attendance/marks context). This is the teacher's
+   * mirror of the parent "wards" list: same class-scoped roster as
+   * /teacher/students, exposed under the name the teacher app asks for.
+   */
+  async wards(user: AuthedUser) {
+    const roster = await this.students(user);
+    return {
+      data: roster.data,
+      meta: { available: roster.data.length > 0, source: 'assigned-classes', aliasOf: '/teacher/students' },
+    };
+  }
+
+  /**
+   * GET /api/teacher/notices — school notices the teacher may see: full-school
+   * broadcasts + class-targeted notices of the teacher's OWN classes. A notice
+   * targeted at another class/student is never returned (C24 scope).
+   */
+  async notices(user: AuthedUser) {
+    const classIds = await this.assignedClassIds(user);
+    const r = await this.pool.query(
+      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.read_at,
+              n.target_scope, n.target_ids
+         FROM notices n
+        WHERE n.client_id = $1 AND n.deleted_at IS NULL
+          AND (n.target_scope IS NULL
+               OR n.target_scope = 'full_school'
+               OR (n.target_scope = 'class' AND n.target_ids && $2::text[]))
+        ORDER BY n.created_at DESC`,
+      [user.client, classIds],
+    );
+    return {
+      data: r.rows.map((n: any) => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        createdBy: n.created_by,
+        createdAt: n.created_at,
+        readAt: n.read_at ?? null,
+        targetScope: n.target_scope ?? 'full_school',
+        targetIds: n.target_ids ?? [],
+      })),
+      meta: { available: r.rows.length > 0, scope: 'full-school-and-own-classes' },
+    };
+  }
+
+  /**
+   * POST /api/teacher/attendance — the teacher app's "Submit attendance".
+   *
+   * Accepts the prototype's payload (`{class_id, date, attendance:{studentId:
+   * 'P'|'A'|'Lt'|...}}`) as well as the canonical bulk DTO
+   * (`{class_id, att_date, marks:[{student_id, status}]}`) and delegates to the
+   * ONE audited write path, `AttendanceService.bulkMark`, which re-checks the
+   * caller's assignment server-side (C16) and upserts marked_by = caller.
+   *
+   * Statuses the schema actually stores: present | absent | late (DB check
+   * constraint). The prototype's "Leave" is therefore rejected with a named
+   * code instead of being silently stored as something it is not.
+   */
+  async markAttendance(user: AuthedUser, body: any) {
+    const classId: string | undefined = body?.class_id ?? body?.classId;
+    const attDate: string | undefined = body?.att_date ?? body?.date;
+    const period = body?.period ?? null;
+    if (!classId) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'class_id is required' });
+    }
+    if (!attDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(attDate))) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'date must be YYYY-MM-DD' });
+    }
+
+    // Accept either an explicit marks[] or the prototype's student→status map.
+    let raw: { student_id: any; status: any }[] = [];
+    if (Array.isArray(body?.marks)) {
+      raw = body.marks.map((m: any) => ({ student_id: m?.student_id ?? m?.studentId, status: m?.status }));
+    } else if (body?.attendance && typeof body.attendance === 'object') {
+      raw = Object.entries(body.attendance).map(([studentId, status]) => ({ student_id: studentId, status }));
+    }
+    if (raw.length === 0) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'attendance map (or marks[]) must contain at least one student',
+      });
+    }
+
+    const dto: BulkMarkDto = {
+      class_id: classId,
+      att_date: String(attDate),
+      period: period === null || period === undefined ? null : Number(period),
+      marks: raw.map((m) => ({
+        student_id: String(m.student_id),
+        status: this.normalizeAttendanceStatus(m.status),
+      })),
+    } as BulkMarkDto;
+
+    const res = await this.attendance.bulkMark(user, dto);
+    return { ...res, meta: { source: 'teacher.attendance', statuses: ['present', 'absent', 'late'] } };
+  }
+
+  /** Prototype short codes → the three stored attendance states. */
+  private normalizeAttendanceStatus(value: any): 'present' | 'absent' | 'late' {
+    const v = String(value ?? '').trim().toLowerCase();
+    if (['p', 'present', 'on', '1'].includes(v)) return 'present';
+    if (['a', 'absent', 'off', '0'].includes(v)) return 'absent';
+    if (['lt', 'late'].includes(v)) return 'late';
+    if (['l', 'leave', 'lv'].includes(v)) {
+      // The prototype offers Leave, but attendance.status only stores
+      // present|absent|late (DB check constraint) — never relabel a leave as
+      // late/absent and store it.
+      throw new BadRequestException({
+        code: 'ATTENDANCE_STATUS_UNSUPPORTED',
+        message:
+          "'leave' is not a stored attendance state yet (schema allows present | absent | late). " +
+          'Mark absent, or request a schema change to add leave.',
+      });
+    }
+    throw new BadRequestException({
+      code: 'INVALID_ATTENDANCE_STATUS',
+      message: `Unknown attendance status '${value}'. Stored states: present | absent | late.`,
+    });
+  }
+
+  /**
+   * POST /api/teacher/marks — marks/exam entry.
+   *
+   * HONEST GAP: the schema has NO marks/exam/result table (checked:
+   * information_schema has no table matching mark|grade|exam|result|subject),
+   * and the teacher prototype has no marks screen either. Nothing is written —
+   * the route answers 501 with the reason instead of faking a save. Enabling it
+   * needs an additive `exam_marks` migration (owner approval) first.
+   */
+  async saveMarks(_user: AuthedUser, _body: any) {
+    throw new NotImplementedException({
+      code: 'MARKS_NOT_CONFIGURED',
+      message:
+        'Marks entry has no backing table in the EdumID schema yet; nothing was written. ' +
+        'Add an exam_marks migration (owner approval) to enable this endpoint.',
+    });
   }
 
   /** GET /api/teacher/deadlines — no deadline table yet → honest empty. */
