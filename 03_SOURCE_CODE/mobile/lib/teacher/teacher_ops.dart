@@ -2289,6 +2289,7 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
   final _nameCtrl = TextEditingController();
   final _rollCtrl = TextEditingController();
   final _genderCtrl = TextEditingController();
+  final _dobCtrl = TextEditingController();
   final _guardianCtrl = TextEditingController();
   final _bloodCtrl = TextEditingController();
   List<dynamic> _classes = const [];
@@ -2315,6 +2316,7 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
     _nameCtrl.dispose();
     _rollCtrl.dispose();
     _genderCtrl.dispose();
+    _dobCtrl.dispose();
     _guardianCtrl.dispose();
     _bloodCtrl.dispose();
     super.dispose();
@@ -2388,6 +2390,8 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
         'guardian': _guardianCtrl.text.trim(),
       if (_bloodCtrl.text.trim().isNotEmpty)
         'bloodGroup': _bloodCtrl.text.trim(),
+      if (_dobCtrl.text.trim().isNotEmpty)
+        'dob': _dobCtrl.text.trim(),
       if (_classId != null && _classId!.isNotEmpty) 'classId': _classId,
     };
     try {
@@ -2501,6 +2505,11 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _dobCtrl,
+              decoration: _dec('Date of birth (optional)', 'e.g. 2010-05-21'),
             ),
             const SizedBox(height: 16),
             PrButton(_busy ? 'Adding\u2026' : 'Add student',
