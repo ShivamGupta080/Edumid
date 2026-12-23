@@ -7,6 +7,11 @@ import 'teacher_ops.dart';
 import 'teacher_proof_review.dart';
 import 'teacher_screens.dart';
 import '../my_digital_vcard_screen.dart';
+// T4 (teacher 'students') renders the shared principal ID-card tracker — the
+// prototype's `T_screenStudents()` embeds the same tracker iframe
+// (teacher_app_hermes.html:3004) that the principal app ports as
+// `IdCardTrackerScreen` (principal_extras.dart:320).
+import '../principal/principal_extras.dart' show IdCardTrackerScreen;
 
 /// Material You Teacher app — a faithful port of the EdumID
 /// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
@@ -77,7 +82,6 @@ class _TeacherAppState extends State<TeacherApp> {
   final List<String> _stack = [];
 
   // Live contract-backed collections (best-effort; empty -> honest empty).
-  List<dynamic> _liveStudents = const [];
   List<dynamic> _liveClasses = const [];
   bool _liveFetched = false;
 
@@ -119,10 +123,19 @@ class _TeacherAppState extends State<TeacherApp> {
             live: _liveFetched && _liveClasses.isNotEmpty,
             api: widget.api),
         'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
-        'students' => TeacherStudentsScreen(
-            onOpenStudent: _openStudent,
-            classFilter: _classFilter.isEmpty ? null : _classFilter,
-            liveStudents: _liveFetched ? _liveStudents : null),
+        // T4: the shared ID-card tracker, teacher-scoped. The prototype's
+        // `T_screenStudents()` embeds the tracker iframe with
+        // `?role=teacher&scope=<classes>` (teacher_app_hermes.html:3004);
+        // `teacherEndpoint:true` reads GET /teacher/students (assigned classes
+        // only, server-scoped) — the native port of that same embed.
+        // classFilter is the resolved CLASS ID (the tracker filters rows by
+        // `classId`); `className` is the display name.
+        'students' => IdCardTrackerScreen(
+            api: widget.api,
+            teacherEndpoint: true,
+            classFilter: _classFilterId,
+            className: _classFilter.isEmpty ? null : _classFilter,
+            onOpenStudent: (s) => _openStudent('${s['id']}')),
         'student' => TeacherStudentDetailScreen(
             studentId: _studentId, api: widget.api),
         'attendance' => TeacherAttendanceScreen(
@@ -179,7 +192,6 @@ class _TeacherAppState extends State<TeacherApp> {
       };
 
   void _onLive(List<dynamic> students, List<dynamic> classes) {
-    _liveStudents = students;
     _liveClasses = classes;
     _liveFetched = true;
   }
@@ -187,6 +199,24 @@ class _TeacherAppState extends State<TeacherApp> {
   void _openStudent(String id) {
     _studentId = id;
     _go('student');
+  }
+
+  /// Resolves the current class filter (a class NAME, e.g. 'Class 10-A' — what
+  /// the class tile chips pass via `cls`) to the CLASS ID the tracker filters
+  /// rows by (`IdCardTrackerScreen` matches `m['classId']`, not a name —
+  /// principal_extras.dart:693). A class row from `GET /school/classes` carries
+  /// both `id` and `name`. Returns null when there is no filter or no matching
+  /// class, so the tracker shows the full assigned roster rather than an
+  /// accidentally-empty one.
+  String? get _classFilterId {
+    if (_classFilter.isEmpty) return null;
+    for (final c in _liveClasses) {
+      if (c is Map && '${c['name'] ?? ''}' == _classFilter) {
+        final id = c['id'];
+        if (id != null) return '$id';
+      }
+    }
+    return null;
   }
 
   (String, String) _titleFor(String id) => switch (id) {
