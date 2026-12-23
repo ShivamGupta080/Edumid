@@ -32,8 +32,14 @@ export const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
  */
 export const VENDOR_CODE = /^[A-HJ-NP-Z2-9]{6,8}$/;
 
-/** Application ID, spec §7.1 [Proposed]: VA-YYMM-XXXXXX. */
-export const APPLICATION_ID = /^VA-\d{4}-[A-Z2-7]{6}$/;
+/**
+ * Application ID, spec §7.1 [Proposed]: VA-YYMM-XXXXXX, where XXXXXX is 6
+ * random Crockford Base32 chars. Alphabet matches the backend exactly
+ * (backend/src/modules/auth/spec.constants.ts:70 BASE32 =
+ * '0123456789ABCDEFGHJKMNPQRSTVWXYZ'), i.e. digits 0-9 kept, and the
+ * look-alikes I, L, O, U excluded. As a regex class that is [0-9A-HJKMNP-TV-Z].
+ */
+export const APPLICATION_ID = /^VA-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/;
 
 /** Full name, spec §5.1: letters, spaces, . ' - ; no digits. */
 export const FULL_NAME = /^[A-Za-z .'\-]+$/;
@@ -234,9 +240,17 @@ export const GSTIN_STATE_CODES: Record<string, string> = {
   'Andhra Pradesh': '37',
 };
 
-/** Normalize a typed mobile to the 10-digit Indian form (spec §2.2). */
+/**
+ * Normalize a typed mobile to the 10-digit Indian form (spec §2.2).
+ * Only strips a country code / trunk prefix when the digit count proves one is
+ * there — a bare 10-digit number must never be truncated (e.g. 9123456789 is a
+ * valid number, not "+91 23456789").
+ */
 export function normalizeIndianMobile(raw: string): string {
-  return raw.replace(/\D/g, '').replace(/^(91|0)/, '').slice(-10);
+  const digits = (raw ?? '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  return digits;
 }
 
 /** Mask a verified mobile the way the OTP screen shows it (§6.2). */
