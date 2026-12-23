@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../auth_screens.dart';
 import '../core/widgets/scroll_progress.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
@@ -302,6 +303,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
           }),
         'quote' =>
             QuoteScreen(api: widget.api, quoteId: _quoteNo, onBack: _back),
+        'about' => const AboutScreen(),
         _ => _HomeHost(api: widget.api, onOpen: _go),
       };
 
@@ -352,6 +354,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'checkout' => ('Checkout', 'Place order'),
         'quotes' => ('Quotes', 'Vendor quotes'),
         'quote' => ('Quote', ''),
+        'about' => ('About Us', 'EdumID — one platform for school identity'),
         _ => ('Home', 'Green Valley Public School'),
       };
 
