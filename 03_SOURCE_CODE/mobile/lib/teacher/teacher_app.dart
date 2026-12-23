@@ -9,6 +9,8 @@ import '../push/push_auto.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
 import 'teacher_screens.dart';
+import 'teacher_status_filter.dart';
+import 'teacher_tracker.dart';
 import '../my_digital_vcard_screen.dart';
 
 /// Material You Teacher app — a faithful port of the EdumID
@@ -43,7 +45,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
 
   /// The prototype's SCREENS order (authoritative, sections A–J).
   static const List<String> _screens = [
-    'home', 'classes', 'datahome', 'students', 'student', 'attendance',
+    'home', 'classes', 'datahome', 'students', 'statusfilter', 'tracker', 'student',
+    'attendance',
     'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
     'corrdetail', 'timetable', 'reports', 'support', 'notifications',
     'profile', 'more', 'products', 'product', 'social', 'addstudent',
@@ -81,6 +84,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   String _route = 'home';
   String _studentId = '';
   String _classFilter = '';
+  String _className = '';
   String _requestId = '';
   int _productId = 0;
   int _unread = 0;
@@ -115,7 +119,10 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
 
   /// Navigate with an optional class scope (from a class tile).
   void _goClass(String id, {String? cls}) {
-    if (cls != null && cls.isNotEmpty) _classFilter = cls;
+    if (cls != null && cls.isNotEmpty) {
+      _classFilter = cls;
+      _className = cls; // header shows 'Class 10 · Students'
+    }
     _go(id);
   }
 
@@ -144,7 +151,24 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
-            liveStudents: _liveFetched ? _liveStudents : null),
+            liveStudents: _liveFetched ? _liveStudents : null,
+            onSortFilter: () => _go('statusfilter')),
+        'statusfilter' => TeacherStatusFilterScreen(
+            title: _classFilter.isEmpty ? 'Students' : 'Class $_className · Students',
+            fetch: () => widget.api.teacherStudents(),
+            classFilter: _classFilter.isEmpty ? null : _classFilter,
+            className: _className.isEmpty ? null : _className,
+            onOpenItem: (m) {
+              _studentId = '${m['id']}';
+              _go('student');
+            },
+            onToTracker: () => _go('tracker'),
+            onBack: _back),
+        'tracker' => TeacherTrackerScreen(
+            api: widget.api,
+            classFilter: _classFilter.isEmpty ? null : _classFilter,
+            className: _className.isEmpty ? null : _className,
+            onOpenStudent: _openStudent),
         'student' => TeacherStudentDetailScreen(
             studentId: _studentId, api: widget.api),
         'attendance' => TeacherAttendanceScreen(
@@ -218,6 +242,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'classes' => ('Classes', 'Assigned classes'),
         'datahome' => ('Data', 'Data & documents'),
         'students' => ('Students', 'Assigned roster'),
+        'statusfilter' => ('Students', 'Sort & filter · assigned roster'),
+        'tracker' => ('ID Card Tracker', 'Live roster · your assigned classes'),
         'student' => ('Student record', ''),
         'attendance' => ('Attendance', 'Mark P / A / L'),
         'attdetail' => ('Attendance record', ''),

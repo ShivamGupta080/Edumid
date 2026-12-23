@@ -1081,6 +1081,7 @@ class TeacherStudentsScreen extends StatefulWidget {
     required this.onOpenStudent,
     this.classFilter,
     this.liveStudents,
+    this.onSortFilter,
   });
 
   final void Function(String studentId) onOpenStudent;
@@ -1088,8 +1089,11 @@ class TeacherStudentsScreen extends StatefulWidget {
   /// Optional class-scope filter (from a class tile). Null = all assigned.
   final String? classFilter;
 
-  /// Live students from `/school/students` (null = sample fallback).
+  /// Live students from `/teacher/students` (null = sample fallback).
   final List<dynamic>? liveStudents;
+
+  /// Sort / filter action: navigates to `TeacherStatusFilterScreen`.
+  final VoidCallback? onSortFilter;
 
   @override
   State<TeacherStudentsScreen> createState() => _TeacherStudentsScreenState();
@@ -1196,16 +1200,13 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final f in ['All', 'Verified', 'Pending', 'Incomplete'])
-                    M3Chip(
-                      f,
-                      selected: _filter == f,
-                      onTap: () => setState(() => _filter = f),
-                    ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: widget.onSortFilter,
+                  icon: const Icon(Icons.tune, size: 18),
+                  label: const Text('Sort & filter'),
+                ),
               ),
             ],
           ),
