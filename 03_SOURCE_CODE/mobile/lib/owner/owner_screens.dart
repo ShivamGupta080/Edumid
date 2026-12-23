@@ -1501,6 +1501,7 @@ class OwnerReprintsScreen extends StatefulWidget {
 class _OwnerReprintsScreenState extends State<OwnerReprintsScreen> {
   List<dynamic>? _reprints;
   bool _loading = true;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -1521,9 +1522,130 @@ class _OwnerReprintsScreenState extends State<OwnerReprintsScreen> {
     }
   }
 
+  /// A reprint is awaiting the school sign-off (C1=A stage 1) while it is
+  /// `pending` or on `hold` — the two statuses the backend school-approve and
+  /// cancel paths both accept. Approved / rejected / billed rows are terminal
+  /// for this screen.
+  static bool _awaiting(String status) {
+    final s = status.toLowerCase();
+    return s == 'pending' || s == 'hold' || s == 'with principal';
+  }
+
+  String _idOf(Map<String, dynamic> m) => '${m['id'] ?? m['reprint_id'] ?? ''}';
+
+  /// C1=A stage 1 — the school sign-off. `POST /reprint/:id/school-approve`
+  /// (reprint.school_approve). The platform Owner is super_admin, which the
+  /// service lets bypass the campus grant (reprint.service.ts:592-604), so this
+  /// is a REAL write for the Owner — the prototype's Approve button (C25).
+  Future<void> _approve(Map<String, dynamic> m) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final id = _idOf(m);
+    try {
+      await widget.api.schoolApproveReprint(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reprint approved (school sign-off)')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Approve failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Reject (C6=A cancel). `POST /reprint/:id/cancel` is requester-only EXCEPT
+  /// for super_admin (reprint.service.ts:666) — so the platform Owner CAN
+  /// cancel another requester's pending/hold reprint. A reason is required by
+  /// the DTO (`cancel_reason`), so we collect one first.
+  Future<void> _reject(Map<String, dynamic> m) async {
+    if (_busy) return;
+    final ctrl = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject reprint'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLines: 2,
+          decoration: const InputDecoration(
+              labelText: 'Reason (required)', hintText: 'Why is this reprint rejected?'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final t = ctrl.text.trim();
+              if (t.isNotEmpty) Navigator.pop(ctx, t);
+            },
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    if (reason == null || reason.isEmpty) return;
+    setState(() => _busy = true);
+    final id = _idOf(m);
+    try {
+      await widget.api.cancelReprint(id, reason: reason);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Reprint rejected')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Reject failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// "Approve all" (C25 bulk). Loops the real school sign-off over every
+  /// currently-visible awaiting reprint; a partial failure is reported as
+  /// ok/failed — never a blanket fake success.
+  Future<void> _approveAll() async {
+    if (_busy) return;
+    final targets = (_reprints ?? const [])
+        .whereType<Map>()
+        .map((r) => r.cast<String, dynamic>())
+        .where((m) => _awaiting('${m['status'] ?? ''}'))
+        .toList();
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No reprints awaiting school sign-off.')));
+      return;
+    }
+    setState(() => _busy = true);
+    var ok = 0;
+    var failed = 0;
+    for (final m in targets) {
+      try {
+        await widget.api.schoolApproveReprint(_idOf(m));
+        ok++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(failed == 0
+            ? 'Approved $ok reprint${ok == 1 ? '' : 's'} (school sign-off)'
+            : 'Approved $ok reprint${ok == 1 ? '' : 's'}, $failed failed')));
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _reprints ?? const [];
+    final awaiting = list
+        .whereType<Map>()
+        .where((r) => _awaiting('${r['status'] ?? ''}'))
+        .length;
     return PrAsync(
       loading: _loading,
       error: _error,
@@ -1533,27 +1655,78 @@ class _OwnerReprintsScreenState extends State<OwnerReprintsScreen> {
       emptyTitle: 'No reprint requests',
       emptySub: 'No reprints raised for this school.',
       builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                awaiting > 0
+                    ? '$awaiting awaiting your final approval (C25)'
+                    : 'No reprints awaiting your approval',
+                style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600),
+              ),
+            ),
+            PrPill(awaiting > 0 ? 'With you' : 'Clear'),
+          ]),
+        ),
+        if (awaiting > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: PrButton('Approve all',
+                icon: Icons.done_all, onTap: _busy ? null : _approveAll),
+          ),
         ...items.map((r) {
           final m = r is Map ? r.cast<String, dynamic>() : <String, dynamic>{};
           final status = '${m['status'] ?? 'Pending'}';
+          final showActions = _awaiting(status);
           return Card(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: ListTile(
-              title: Text('${m['id'] ?? m['reprint_id'] ?? 'Reprint'}',
-                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
-              subtitle: Text('${m['reason'] ?? ''} · ${m['status'] ?? ''}',
-                  style: TextStyle(fontSize: M3Type.listSub)),
-              trailing: PrPill(status),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text('${m['id'] ?? m['reprint_id'] ?? 'Reprint'}',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+                    ),
+                    PrPill(status),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${m['student_name'] ?? m['student'] ?? ''} · '
+                    '${m['reason'] ?? ''} · ${m['quantity'] ?? ''} card',
+                    style: TextStyle(fontSize: M3Type.listSub),
+                  ),
+                  if (showActions) ...[
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: PrButton('Reject',
+                            outlined: true, onTap: _busy ? null : () => _reject(m)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: PrButton('Approve',
+                            icon: Icons.check, onTap: _busy ? null : () => _approve(m)),
+                      ),
+                    ]),
+                  ],
+                ],
+              ),
             ),
           );
         }),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: PrBanner(icon: Icons.lock_outline, child: Text(
-              'Final reprint approval requires reprint.approve on the caller\u2019s '
-              'campus. The platform Owner observes the requests; approval is the '
-              'campus Principal\u2019s authority (C25).'))),
+          child: PrBanner(icon: Icons.info_outline, child: Text(
+              'C25: Student \u2192 Teacher \u2192 school final approval. Printing '
+              'starts only after approval and production release. Approve uses '
+              'POST /reprint/:id/school-approve; Reject uses POST /reprint/:id/cancel.')),
+        ),
       ]),
     );
   }
