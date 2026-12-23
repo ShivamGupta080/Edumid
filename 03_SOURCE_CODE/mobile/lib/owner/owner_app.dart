@@ -206,7 +206,7 @@ class _OwnerAppState extends State<OwnerApp> {
         'datahome' => OwnerHomeDataGate(api: widget.api, onOpenStudent: _openStudent),
         'data' => OwnerStudentsScreen(api: widget.api, onOpenStudent: _openStudent),
         'student' => OwnerStudentDetailScreen(
-            student: _student, onBack: _back, onBlocked: _blocked),
+            student: _student, api: widget.api, onBack: _back, onBlocked: _blocked),
         'classes' => OwnerClassesScreen(
             api: widget.api, onBlocked: _blocked, onAddClass: () => _go('addclass')),
         'addclass' => OwnerAddClassScreen(

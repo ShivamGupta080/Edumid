@@ -205,16 +205,18 @@ class _SnapGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < tiles.length; i += 3) {
-      final slice = tiles.sublist(i, (i + 3).clamp(0, tiles.length));
+      final slice = <Widget>[...tiles.sublist(i, (i + 3).clamp(0, tiles.length))];
       while (slice.length < 3) {
-        slice.add(_SnapTile(icon: Icons.circle_outlined, value: '', label: '', onTap: () {}));
+        // Grid alignment filler: NOT a tappable tile. An empty _SnapTile would
+        // render a tappable circle affordance that does nothing (dead control).
+        slice.add(const SizedBox.shrink());
       }
       rows.add(Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
-          for (final t in slice) ...[
-            Expanded(child: t),
-            const SizedBox(width: 10),
+          for (var j = 0; j < slice.length; j++) ...[
+            Expanded(child: slice[j]),
+            if (j < slice.length - 1) const SizedBox(width: 10),
           ],
         ]),
       ));
@@ -619,15 +621,53 @@ class _OwnerStudentsScreenState extends State<OwnerStudentsScreen> {
   }
 }
 
-class OwnerStudentDetailScreen extends StatelessWidget {
-  const OwnerStudentDetailScreen({super.key, required this.student, required this.onBack,
-      required this.onBlocked});
+class OwnerStudentDetailScreen extends StatefulWidget {
+  const OwnerStudentDetailScreen({super.key, required this.student, required this.api,
+      required this.onBack, required this.onBlocked});
   final Map<String, dynamic> student;
+  final Api api;
   final VoidCallback onBack;
   final void Function(String, String) onBlocked;
 
   @override
+  State<OwnerStudentDetailScreen> createState() => _OwnerStudentDetailScreenState();
+}
+
+class _OwnerStudentDetailScreenState extends State<OwnerStudentDetailScreen> {
+  bool _busy = false;
+
+  /// OW4 — Send to print (card). The prototype shows "Send Print" on the card
+  /// journey (`owner_decoded.html:5070-5072`, `PR_cardActions`, stage 3). The
+  /// platform Owner is super_admin, which `SEND_FOR_PRINTING_ROLES` +
+  /// the guard let through, so `POST /school/students/:id/send-print` is a REAL
+  /// write here. Result is reported from the server response — never faked.
+  Future<void> _sendPrint() async {
+    if (_busy) return;
+    final id = '${widget.student['id'] ?? ''}';
+    if (id.isEmpty) {
+      widget.onBlocked('Send to print',
+          'This row carries no student id, so the send-print endpoint cannot be '
+          'called. Reload the students list and try again.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.api.sendForPrinting(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sent to print (school sign-off recorded)')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Send to print failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final student = widget.student;
     final cls = '${student['className'] ?? student['cls'] ?? '—'}';
     final rows = <MapEntry<String, String>>[
       MapEntry('Full name', '${student['fullName'] ?? student['name'] ?? '—'}'),
@@ -642,16 +682,19 @@ class OwnerStudentDetailScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        _Head('Student', actionLabel: 'Back', onAction: onBack, top: 4),
+        _Head('Student', actionLabel: 'Back', onAction: widget.onBack, top: 4),
         PrKvTable(rows: rows),
         const SizedBox(height: 14),
+        PrButton('Send to print', icon: Icons.print_outlined,
+            onTap: _busy ? null : _sendPrint),
+        const SizedBox(height: 10),
         PrButton('Edit student', icon: Icons.edit_outlined, onTap: () =>
-            onBlocked('Edit student', 'PATCH /school/students/:id exists and the Owner '
+            widget.onBlocked('Edit student', 'PATCH /school/students/:id exists and the Owner '
                 'passes the guard, but this port surfaces the record read-only; editing '
                 'from the Owner device is not wired yet.')),
         const SizedBox(height: 10),
         PrButton('Soft-delete student', icon: Icons.delete_outline, error: true, onTap: () =>
-            onBlocked('Soft-delete student', 'Student soft-delete requires '
+            widget.onBlocked('Soft-delete student', 'Student soft-delete requires '
                 'student.soft_delete (C6). The platform Owner is NOT campus-scoped, '
                 'and DELETE-by-student is restricted to the campus Principal. '
                 'super_admin is not expected to soft-delete an individual student.')),
