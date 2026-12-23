@@ -3443,24 +3443,25 @@ class TeacherNotificationsScreen extends StatelessWidget {
                     color: cs.onSurfaceVariant, size: 22),
               ),
               const SizedBox(width: 12),
-              Expanded(
+              Flexible(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Suggested colleague',
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Suggested colleague',
                         style: TextStyle(
                             fontSize: M3Type.listSub,
                             fontWeight: FontWeight.w600,
                             color: cs.onSurfaceVariant)),
-                    Text('Backend ask: colleague-suggestion read endpoint '
-                        'not yet exposed for teacher scope.',
-                        style: TextStyle(
-                            fontSize: M3Type.small,
-                            color: cs.onSurfaceVariant)),
-                  ],
-                ),
+                  Text('Backend ask: colleague-suggestion read endpoint '
+                      'not yet exposed for teacher scope.',
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          color: cs.onSurfaceVariant)),
+                ],
               ),
-              PrButton('Connect', icon: Icons.person_add, expanded: false,
+              ),
+              PrButton('Connect', icon: Icons.person_add, block: false,
                   onTap: null),
             ],
           ),
