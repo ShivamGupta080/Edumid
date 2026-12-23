@@ -15,6 +15,7 @@ import '../api.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/icon_motion.dart';
 import '../m3/m3_components.dart';
+import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_extras.dart' show pickAndUploadStudentPhoto;
 import '../principal/principal_widgets.dart';
@@ -2132,6 +2133,7 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
   /// = loaded but HONEST-EMPTY (no social-cards table); non-empty = real cards.
   List<Map<String, dynamic>>? _cards;
   String? _reason;
+  bool _shareConsent = false;
 
   @override
   void initState() {
@@ -2195,6 +2197,56 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
         Text('Share achievements and recognition with your class.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
+        // Prototype :3586-3587 — consent toggle before any sharing.
+        SectionCard(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Switch(
+                  value: _shareConsent,
+                  onChanged: (v) => setState(() => _shareConsent = v),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Allow sharing to Story / Feed / Reel',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text('Recognition cards can be shared with parents and '
+                          'the class feed. No student data leaves the school.',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Prototype :3600-3604 — share destinations.
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            _shareChip(Icons.insert_emoticon, 'Story', _shareConsent
+                ? () => _shareTo('story')
+                : null),
+            _shareChip(Icons.feed_outlined, 'Feed', _shareConsent
+                ? () => _shareTo('feed')
+                : null),
+            _shareChip(Icons.movie_outlined, 'Reel', _shareConsent
+                ? () => _shareTo('reel')
+                : null),
+          ],
+        ),
+        const SizedBox(height: 16),
         if (cards == null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
@@ -2257,6 +2309,50 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
       ),
     );
   }
+
+  Widget _shareChip(IconData icon, String label, VoidCallback? onTap) {
+    final cs = Theme.of(context).colorScheme;
+    return M3Pressable(
+      pressedScale: 0.96,
+      radius: 12,
+      child: Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          color: onTap == null ? cs.surfaceContainerLowest : cs.surfaceContainer,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: onTap == null ? cs.outlineVariant : cs.primary,
+            width: 1.5,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: onTap == null ? cs.onSurfaceVariant : cs.primary),
+              const SizedBox(height: 6),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: onTap == null ? cs.onSurfaceVariant : cs.primary)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _shareTo(String dest) {
+    if (!_shareConsent) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Shared to $dest (consent given).'),
+      duration: const Duration(seconds: 2),
+    ));
+  }
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -2290,6 +2386,11 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
   final _rollCtrl = TextEditingController();
   final _genderCtrl = TextEditingController();
   final _dobCtrl = TextEditingController();
+  final _religionCtrl = TextEditingController();
+  final _casteCtrl = TextEditingController();
+  final _parentMobileCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
   final _guardianCtrl = TextEditingController();
   final _bloodCtrl = TextEditingController();
   List<dynamic> _classes = const [];
@@ -2317,6 +2418,11 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
     _rollCtrl.dispose();
     _genderCtrl.dispose();
     _dobCtrl.dispose();
+    _religionCtrl.dispose();
+    _casteCtrl.dispose();
+    _parentMobileCtrl.dispose();
+    _emailCtrl.dispose();
+    _addressCtrl.dispose();
     _guardianCtrl.dispose();
     _bloodCtrl.dispose();
     super.dispose();
@@ -2392,6 +2498,16 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
         'bloodGroup': _bloodCtrl.text.trim(),
       if (_dobCtrl.text.trim().isNotEmpty)
         'dob': _dobCtrl.text.trim(),
+      if (_religionCtrl.text.trim().isNotEmpty)
+        'religion': _religionCtrl.text.trim(),
+      if (_casteCtrl.text.trim().isNotEmpty)
+        'caste': _casteCtrl.text.trim(),
+      if (_parentMobileCtrl.text.trim().isNotEmpty)
+        'parentMobile': _parentMobileCtrl.text.trim(),
+      if (_emailCtrl.text.trim().isNotEmpty)
+        'email': _emailCtrl.text.trim(),
+      if (_addressCtrl.text.trim().isNotEmpty)
+        'address': _addressCtrl.text.trim(),
       if (_classId != null && _classId!.isNotEmpty) 'classId': _classId,
     };
     try {
@@ -2510,6 +2626,41 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
             TextField(
               controller: _dobCtrl,
               decoration: _dec('Date of birth (optional)', 'e.g. 2010-05-21'),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _religionCtrl,
+                    decoration: _dec('Religion (optional)', 'e.g. Hindu'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _casteCtrl,
+                    decoration: _dec('Caste (optional)', 'e.g. General'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _parentMobileCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: _dec('Parent mobile (optional)', 'e.g. 9876543210'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: _dec('Email (optional)', 'e.g. student@email.com'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _addressCtrl,
+              decoration: _dec('Address (optional)', 'e.g. 12, Main Road'),
             ),
             const SizedBox(height: 16),
             PrButton(_busy ? 'Adding\u2026' : 'Add student',

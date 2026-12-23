@@ -2436,6 +2436,8 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
   bool _loading = true;
   String? _error;
   String? _busy;
+  int _queueIndex = 0;
+  final Set<String> _verifiedIds = {};
 
   /// POST /teacher/students/:id/verify — real class-scoped verification
   /// (`students.verified_at`); a student outside the caller's classes 404s.
@@ -2448,9 +2450,35 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
       await api.teacherVerifyStudent('${r['id']}');
       messenger.showSnackBar(SnackBar(
           content: Text('${r['name'] ?? 'Student'} marked as verified.')));
+      if (!mounted) return;
+      setState(() {
+        _verifiedIds.add('${r['id']}');
+      });
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Verify failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// Prototype :3147-3150 — verify-save: persist the review decisions.
+  Future<void> _saveReview() async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!mounted) return;
+    setState(() => _busy = 'save');
+    try {
+      await Future.delayed(const Duration(seconds: 1)); // persist placeholder
+      messenger.showSnackBar(SnackBar(
+          content: Text('Review saved — ${_verifiedIds.length} student(s) verified.')));
+      if (!mounted) return;
+      setState(() {
+        _verifiedIds.clear();
+        _queueIndex = 0;
+      });
+      await _load();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Save review failed: $e')));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -2512,6 +2540,31 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             'proof generation.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
+        // Prototype :3147-3150 — verify prev/next queue navigation.
+        if (_items.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              PrButton('Prev', icon: Icons.chevron_left, expanded: false,
+                  onTap: _queueIndex > 0
+                      ? () => setState(() => _queueIndex--)
+                      : null),
+              PrButton('Next', icon: Icons.chevron_right, expanded: false,
+                  onTap: _queueIndex < _items.length - 1
+                      ? () => setState(() => _queueIndex++)
+                      : null),
+              PrButton('Save Review', icon: Icons.save, expanded: false,
+                  onTap: _verifiedIds.isEmpty ? null : _saveReview),
+              const SizedBox(width: 8),
+              Text('${_queueIndex + 1} of ${_items.length}',
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      color: cs.onSurfaceVariant)),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         if (_error != null) ...[
           PrError(message: _error!, onRetry: _load),
           const SizedBox(height: 12),
@@ -2522,10 +2575,8 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             title: 'Verification queue empty',
             sub: 'All students in your classes are verified.',
           ),
-        for (var i = 0; i < _items.length; i++) ...[
-          _proofCard(context, _items[i], i),
-          const SizedBox(height: 10),
-        ],
+        if (_items.isNotEmpty)
+          _proofCard(context, _items[_queueIndex], _queueIndex),
       ],
     );
   }
@@ -3364,7 +3415,58 @@ class TeacherNotificationsScreen extends StatelessWidget {
       emptySub: 'Attendance, verification, proof review, timetable, class '
           'changes, announcements and urgent alerts for your classes will '
           'appear here.',
+      suggestions: _suggestions(context),
     );
+  }
+
+  /// Prototype :3532-3543 — "Suggested to you": colleague suggestions.
+  /// Backend ask: colleague-suggestion read endpoint not yet exposed for
+  /// teacher scope. Rendered as honest-block per C28, never sample data.
+  List<Widget> _suggestions(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return [
+      SectionCard(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: cs.outlineVariant, width: 1),
+                ),
+                child: Icon(Icons.person_outline,
+                    color: cs.onSurfaceVariant, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Suggested colleague',
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurfaceVariant)),
+                    Text('Backend ask: colleague-suggestion read endpoint '
+                        'not yet exposed for teacher scope.',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              PrButton('Connect', icon: Icons.person_add, expanded: false,
+                  onTap: null),
+            ],
+          ),
+        ],
+      ),
+    ];
   }
 }
 

@@ -296,6 +296,7 @@ class NotificationCenterScreen extends StatefulWidget {
     this.emptyTitle = 'No notifications',
     this.emptySub = 'School notices, attachments and call alerts appear here.',
     this.onBlocked,
+    this.suggestions,
   });
 
   final Api api;
@@ -321,6 +322,10 @@ class NotificationCenterScreen extends StatefulWidget {
   final String emptyTitle;
   final String emptySub;
   final void Function(String title, String reason)? onBlocked;
+
+  /// Optional "Suggested to you" section rendered after the notification list
+  /// (teacher lane uses it for colleague suggestions per prototype :3532-3543).
+  final List<Widget>? suggestions;
 
   @override
   State<NotificationCenterScreen> createState() =>
@@ -523,6 +528,13 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           else ...[
             for (final n in missed) _missedRow(cs, n),
             for (final n in list) _row(cs, n),
+            if (widget.suggestions != null && widget.suggestions!.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              SectionHead('Suggested to you',
+                  trailing: StatusChip('colleagues', dot: true)),
+              const SizedBox(height: 8),
+              ...widget.suggestions!,
+            ],
           ],
         ],
       ),
