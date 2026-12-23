@@ -282,6 +282,8 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'Student name'), 'Meera Nair');
     await tester.enterText(
+        find.widgetWithText(TextField, 'Date of birth (required)'), '2010-05-21');
+    await tester.enterText(
         find.widgetWithText(TextField, 'Guardian (optional)'), 'Rajan Nair');
 
     await tester.tap(find.text('Add student'));
