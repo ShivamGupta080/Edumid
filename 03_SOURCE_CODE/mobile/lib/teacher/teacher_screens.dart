@@ -2462,23 +2462,19 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
     }
   }
 
-  /// Prototype :3147-3150 — verify-save: persist the review decisions.
+  /// Prototype :3147-3150 — verify-save: HONEST BLOCK — each verify/correction
+  /// is persisted individually via the real POST /teacher/students/:id/verify
+  /// endpoint (see _verify). There is no separate batch-save endpoint, so this
+  /// button tells the teacher that reviews are already saved one-by-one.
   Future<void> _saveReview() async {
     final messenger = ScaffoldMessenger.of(context);
     if (!mounted) return;
     setState(() => _busy = 'save');
     try {
-      await Future.delayed(const Duration(seconds: 1)); // persist placeholder
-      messenger.showSnackBar(SnackBar(
-          content: Text('Review saved — ${_verifiedIds.length} student(s) verified.')));
+      await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
-      setState(() {
-        _verifiedIds.clear();
-        _queueIndex = 0;
-      });
-      await _load();
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Save review failed: $e')));
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Each verify/correction is saved individually — no separate save needed.')));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

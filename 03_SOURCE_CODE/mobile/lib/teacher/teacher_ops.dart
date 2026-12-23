@@ -2347,11 +2347,18 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
   }
 
   void _shareTo(String dest) {
-    if (!_shareConsent) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Shared to $dest (consent given).'),
-      duration: const Duration(seconds: 2),
-    ));
+    if (!_shareConsent) {
+      showBlockedDialog(
+          context, 'Share to $dest',
+          'You must turn on "Allow social sharing" before sharing.');
+      return;
+    }
+    // HONEST BLOCK — no social-share endpoint exists yet (backend ask).
+    // We do not fake a "shared" success snackbar.
+    showBlockedDialog(
+        context, 'Share to $dest',
+        'Sharing to $dest is not connected yet — backend ask: social share '
+        'endpoint not exposed for teacher scope.');
   }
 }
 
@@ -2474,9 +2481,10 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
     }
     final admission = _admissionCtrl.text.trim();
     final fullName = _nameCtrl.text.trim();
-    if (admission.isEmpty || fullName.isEmpty) {
+    final dob = _dobCtrl.text.trim();
+    if (admission.isEmpty || fullName.isEmpty || dob.isEmpty) {
       setState(() => _error =
-          'Admission number and student name are both required.');
+          'Admission number, student name and date of birth are all required.');
       return;
     }
     if (_busy) return;
@@ -2496,8 +2504,7 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
         'guardian': _guardianCtrl.text.trim(),
       if (_bloodCtrl.text.trim().isNotEmpty)
         'bloodGroup': _bloodCtrl.text.trim(),
-      if (_dobCtrl.text.trim().isNotEmpty)
-        'dob': _dobCtrl.text.trim(),
+      'dob': dob,
       if (_religionCtrl.text.trim().isNotEmpty)
         'religion': _religionCtrl.text.trim(),
       if (_casteCtrl.text.trim().isNotEmpty)
@@ -2625,7 +2632,7 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _dobCtrl,
-              decoration: _dec('Date of birth (optional)', 'e.g. 2010-05-21'),
+              decoration: _dec('Date of birth (required)', 'e.g. 2010-05-21'),
             ),
             const SizedBox(height: 12),
             Row(
