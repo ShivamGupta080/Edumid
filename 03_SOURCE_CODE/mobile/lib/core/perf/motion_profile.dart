@@ -25,7 +25,7 @@ class MotionProfile {
 
   /// Low is the MID-RANGE tier: it must still visibly animate (icon loops, a
   /// short count-up, a light stagger, a soft glow). Only Ultra is zero motion.
-  bool get off => reduce || tier == PerfTier.ultra;            // zero motion
+  bool get off => !enabled || reduce || tier == PerfTier.ultra; // zero motion: no PerfScope (tests/static), reduce-motion, or Ultra tier
   bool get iconLoops => enabled && !off;                        // Full + Low keep icon animations
   bool get scrollBar => !off;
   bool get countUp => !reduce && tier != PerfTier.ultra;        // short count-up on Low
