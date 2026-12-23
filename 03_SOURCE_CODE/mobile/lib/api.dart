@@ -2328,6 +2328,31 @@ class Api {
   /// GET /teacher/tickets — complaints for the teacher's school.
   Future<List<dynamic>> teacherTickets() => _teacherList('/teacher/tickets');
 
+  /// POST /teacher/proofs/:id/flag — record a proof defect (audited).
+  /// Body: {reason (required, <=60), note? (<=1000)}. Returns the updated proof row.
+  Future<Map<String, dynamic>> flagTeacherProof(
+          String id, {required String reason, String? note}) =>
+      _schoolPost('/teacher/proofs/$id/flag',
+          {'reason': reason, if (note != null) 'note': note});
+
+  /// POST /teacher/proofs/:id/correction — raise a Type-2 data correction from
+  /// proof review (audited). Body: {field (required), old_value?, new_value
+  /// (required), evidence_ref?, student_id?}.
+  Future<Map<String, dynamic>> submitTeacherCorrection(
+          String id, {
+          required String field,
+          String? oldValue,
+          required String newValue,
+          String? evidenceRef,
+          String? studentId}) =>
+      _schoolPost('/teacher/proofs/$id/correction', {
+        'field': field,
+        if (oldValue != null) 'old_value': oldValue,
+        'new_value': newValue,
+        if (evidenceRef != null) 'evidence_ref': evidenceRef,
+        if (studentId != null) 'student_id': studentId,
+      });
+
   /// POST /complaints — raise a support ticket (C37) for the teacher's own
   /// school. Body matches CreateComplaintDto: {subject (required, <=200),
   /// detail?}. The backend sets status='open', raised_by = the caller and

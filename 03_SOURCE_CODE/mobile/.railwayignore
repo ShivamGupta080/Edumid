@@ -1,0 +1,23 @@
+# Deploy-only ignore (Railway CLI reads this at the upload root = mobile/)
+# Exclude heavy build caches + tooling; keep build/web (pre-built Flutter web) + source.
+.dart_tool/
+build/app/
+build/test_cache/
+build/unit_test_assets/
+build/native_assets/
+build/flutter_plugin_android_lifecycle/
+build/image_picker_android/
+build/path_provider_android/
+build/share_plus/
+build/sqflite_android/
+build/windows/
+build/android/
+build/ios/
+build/linux/
+build/macos/
+build/appbundle/
+build/runner/
+.idea/
+.vscode/
+.pub-cache/
+*.log
