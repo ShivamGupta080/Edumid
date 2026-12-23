@@ -853,6 +853,13 @@ class _OwnerAttendanceScreenState extends State<OwnerAttendanceScreen> {
   Map<String, dynamic>? _summary;
   bool _loading = true;
   String? _error;
+  int _tab = 0;
+
+  // OW5 — Corrections tab (prototype `owner_decoded.html:5176-5201`).
+  List<dynamic>? _corr;
+  bool _corrLoading = false;
+  String? _corrError;
+  String? _corrBusyId;
 
   @override
   void initState() {
@@ -872,33 +879,197 @@ class _OwnerAttendanceScreenState extends State<OwnerAttendanceScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _loadCorr() async {
+    setState(() { _corrLoading = true; _corrError = null; });
+    try {
+      final rows = await widget.api.schoolCorrections();
+      if (!mounted) return;
+      setState(() { _corr = rows; _corrLoading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _corrError = 'GET /corrections failed: $e'; _corrLoading = false; });
+    }
+  }
+
+  void _selectTab(int i) {
+    setState(() => _tab = i);
+    if (i == 1 && _corr == null && !_corrLoading) _loadCorr();
+  }
+
+  Future<void> _authorize(Map<String, dynamic> row) async {
+    final id = '${row['id'] ?? ''}';
+    if (id.isEmpty) return;
+    setState(() => _corrBusyId = id);
+    try {
+      await widget.api.signOffCorrection(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correction signed off (server recorded it)')));
+      await _loadCorr();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Authorize failed: $e')));
+    } finally {
+      if (mounted) setState(() => _corrBusyId = null);
+    }
+  }
+
+  Future<void> _reject(Map<String, dynamic> row) async {
+    final id = '${row['id'] ?? ''}';
+    if (id.isEmpty) return;
+    final reason = await _askReason();
+    if (reason == null || reason.trim().isEmpty) return;
+    setState(() => _corrBusyId = id);
+    try {
+      await widget.api.rejectCorrection(id, reason.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Correction rejected')));
+      await _loadCorr();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Reject failed: $e')));
+    } finally {
+      if (mounted) setState(() => _corrBusyId = null);
+    }
+  }
+
+  Future<String?> _askReason() {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject correction'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Reason (sent to the school)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Reject')),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs() => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          for (final e in const [(0, 'Attendance'), (1, 'Corrections'), (2, 'Audit log')])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(e.$2),
+                selected: _tab == e.$1,
+                onSelected: (_) => _selectTab(e.$1),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _attendanceBody() {
     final s = _summary;
     final classes = (s?['classes'] as List?) ?? const [];
     if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_error != null) PrError(message: _error!, onRetry: _load),
+      if (s != null && classes.isEmpty)
+        const PrEmpty(icon: Icons.calendar_month_outlined, title: 'No attendance today', sub: 'No class has submitted attendance yet (or the account holds no campus scope).'),
+      ...classes.map((c) {
+        final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
+        final total = (m['total'] ?? 0) as num;
+        final present = (m['present'] ?? 0) as num;
+        final pct = total == 0 ? 0 : (present / total * 100).round();
+        return _ListRow(icon: Icons.calendar_month_outlined,
+            title: '${m['class_name'] ?? m['classId'] ?? 'Class'}',
+            sub: '$present / $total present · $pct%',
+            onTap: () => widget.onOpen('attdetail'));
+      }),
+      const SizedBox(height: 14),
+      PrBanner(icon: Icons.info_outline, child: Text(
+          'The Owner views school-wide attendance (C34). Overrides require '
+          'attendance.override on a campus the account is scoped to; the '
+          'platform Owner monitor is read-only.')),
+    ]);
+  }
+
+  /// Corrections — the prototype's Attendance → Corrections tab. Reads the live
+  /// `GET /corrections` ledger; the two buttons are the real `POST
+  /// /corrections/:id/sign-off` (Authorize override) and `POST
+  /// /corrections/:id/reject`. The Owner is super_admin, which
+  /// `isSignOffApprover` (`corrections.service.ts:82-87`) admits.
+  Widget _correctionsBody() {
+    if (_corrLoading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    if (_corrError != null) return PrError(message: _corrError!, onRetry: _loadCorr);
+    final rows = _corr ?? const [];
+    final pending = rows.where((r) => r is Map && '${r['status']}' == 'pending').length;
+    if (rows.isEmpty) {
+      return const PrEmpty(icon: Icons.history, title: 'No correction requests',
+          sub: 'GET /corrections returned no rows for this account.');
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text('$pending pending · GET /corrections · ${rows.length} rows',
+            style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      ),
+      ...rows.take(60).map((r) {
+        final m = r is Map ? r.cast<String, dynamic>() : <String, dynamic>{};
+        final id = '${m['id'] ?? ''}';
+        final status = '${m['status'] ?? '—'}';
+        final isPending = status == 'pending';
+        final busy = _corrBusyId == id;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.black12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('${m['student_name'] ?? m['studentName'] ?? 'Student'}',
+                  style: const TextStyle(fontWeight: FontWeight.w600))),
+              Text(status, style: const TextStyle(fontSize: 12)),
+            ]),
+            if ('${m['field'] ?? ''}'.isNotEmpty)
+              Text('${m['field']} · ${m['old_value'] ?? '—'} → ${m['new_value'] ?? '—'}',
+                  style: const TextStyle(fontSize: 12)),
+            if (isPending) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                PrButton('Reject', onTap: busy ? null : () => _reject(m)),
+                PrButton('Authorize override', onTap: busy ? null : () => _authorize(m)),
+              ]),
+            ],
+          ]),
+        );
+      }),
+    ]);
+  }
+
+  Widget _auditBody() => const PrEmpty(
+        icon: Icons.receipt_long_outlined,
+        title: 'Audit log',
+        sub: 'The prototype shows an Audit log tab, but no school-scoped audit-log '
+            'route exists in the backend for a platform Owner. Backend ask: '
+            'GET /school/audit-log (campus + date range).',
+      );
+
+  @override
+  Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         _Head('Attendance', actionLabel: 'Alerts', onAction: () => widget.onOpen('attalerts'), top: 4),
-        if (_error != null) PrError(message: _error!, onRetry: _load),
-        if (s != null && classes.isEmpty)
-          const PrEmpty(icon: Icons.calendar_month_outlined, title: 'No attendance today', sub: 'No class has submitted attendance yet (or the account holds no campus scope).'),
-        ...classes.map((c) {
-          final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
-          final total = (m['total'] ?? 0) as num;
-          final present = (m['present'] ?? 0) as num;
-          final pct = total == 0 ? 0 : (present / total * 100).round();
-          return _ListRow(icon: Icons.calendar_month_outlined,
-              title: '${m['class_name'] ?? m['classId'] ?? 'Class'}',
-              sub: '$present / $total present · $pct%',
-              onTap: () => widget.onOpen('attdetail'));
-        }),
-        const SizedBox(height: 14),
-        PrBanner(icon: Icons.info_outline, child: Text(
-            'The Owner views school-wide attendance (C34). Overrides require '
-            'attendance.override on a campus the account is scoped to; the '
-            'platform Owner monitor is read-only.')),
+        _tabs(),
+        if (_tab == 0) _attendanceBody(),
+        if (_tab == 1) _correctionsBody(),
+        if (_tab == 2) _auditBody(),
       ],
     );
   }

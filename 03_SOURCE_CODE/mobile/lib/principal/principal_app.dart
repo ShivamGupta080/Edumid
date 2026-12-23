@@ -551,19 +551,20 @@ class _HomeHostState extends State<_HomeHost> {
       st = const [];
       err = err ?? 'Could not reach the school server. Check your connection and retry.';
     }
+    final fails = <String>[];
     final lists = await Future.wait<List<dynamic>>([
-      _safeList(widget.api.schoolClasses),
-      _safeList(widget.api.schoolTeachers),
-      _safeList(widget.api.schoolStaff),
-      _safeList(widget.api.clientOrders),
-      _safeList(widget.api.clientShipments),
-      _safeList(widget.api.reprintRequests),
-      _safeList(widget.api.schoolComplaints),
-      _safeList(widget.api.transportDrivers),
-      _safeList(widget.api.schoolAttendanceTrend),
-      _safeList(widget.api.schoolNotices),
+      _safeList(widget.api.schoolClasses, fails),
+      _safeList(widget.api.schoolTeachers, fails),
+      _safeList(widget.api.schoolStaff, fails),
+      _safeList(widget.api.clientOrders, fails),
+      _safeList(widget.api.clientShipments, fails),
+      _safeList(widget.api.reprintRequests, fails),
+      _safeList(widget.api.schoolComplaints, fails),
+      _safeList(widget.api.transportDrivers, fails),
+      _safeList(widget.api.schoolAttendanceTrend, fails),
+      _safeList(widget.api.schoolNotices, fails),
     ]);
-    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}), fails);
     if (!mounted) return;
     setState(() {
       _overview = ov;
@@ -580,23 +581,28 @@ class _HomeHostState extends State<_HomeHost> {
       _notices = lists[9];
       _attSummary = att;
       _loading = false;
-      _error = err;
+      _error = err ??
+          (fails.isEmpty
+              ? null
+              : '${fails.length} data source(s) could not be loaded. First error: ${fails.first}');
     });
   }
 
-  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f, List<String> fails) async {
     try {
       return await f();
-    } catch (_) {
+    } catch (e) {
+      fails.add('$e');
       return const [];
     }
   }
 
   Future<Map<String, dynamic>> _safeMap(
-      Future<Map<String, dynamic>> Function() f) async {
+      Future<Map<String, dynamic>> Function() f, List<String> fails) async {
     try {
       return await f();
-    } catch (_) {
+    } catch (e) {
+      fails.add('$e');
       return const {};
     }
   }
