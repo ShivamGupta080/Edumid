@@ -1,0 +1,52 @@
+# Railway upload exclusions — keep the git-root upload under Cloudflare's ~100MB limit.
+# .railwayignore is ALWAYS honored even with `--no-gitignore` (that flag only disables
+# .gitignore, which we need so gitignored-but-required files like migrations_chain/ upload).
+# MUST KEEP: 03_SOURCE_CODE/backend (src + migrations_chain + package files)
+#            03_SOURCE_CODE/mobile/build/web (flutter-web static root)
+node_modules/
+dist/
+.dart_tool/
+.pub-cache/
+.pub/
+.packages
+.git/
+.env
+.env.*
+*.log
+coverage/
+.angular/
+.cache/
+tmp/
+.idea/
+.vscode/
+*.iml
+# git worktrees — one FULL checkout per task under .worktrees/ (multi-GB).
+# 2026-12-18: omitting this made `railway up` upload 4.27 GB -> Cloudflare 413.
+.worktrees/
+# Flutter build artifacts — only build/web is served (flutter-web static root)
+build/app/
+build/test_cache/
+build/unit_test_assets/
+build/native_assets/
+build/flutter_plugin_android_lifecycle/
+build/image_picker_android/
+build/path_provider_android/
+build/share_plus/
+build/sqflite_android/
+build/windows/
+build/android/
+build/ios/
+build/linux/
+build/macos/
+build/appbundle/
+build/runner/
+# heap dumps / language caches / venvs / node build caches
+*.hprof
+.venv/
+__pycache__/
+.next/
+.nuxt/
+.gradle/
+android/.gradle/
+# design dir neither service needs
+02_DESIGN/

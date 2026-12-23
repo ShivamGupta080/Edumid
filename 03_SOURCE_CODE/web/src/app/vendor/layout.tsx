@@ -81,6 +81,12 @@ export default function VendorLayout({ children }: { children: React.ReactNode }
     document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
   }
 
+  // /vendor (root) now hosts the Sub Vendor console v2 shell, which brings its own
+  // sidebar + top bar. Rendering it inside this Main Vendor chrome would stack two
+  // shells, so that one route renders bare; every other /vendor/* page keeps the
+  // chrome exactly as before.
+  if (pathname === '/vendor') return <>{children}</>;
+
   return (
     <div className={`app${navOpen ? ' nav-open' : ''}`}>
       <aside className="sidebar">

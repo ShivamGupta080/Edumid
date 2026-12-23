@@ -46,10 +46,7 @@ async function request<T>(
 }
 
 export const api = {
-  /** §5.4: `vendor_code` (optional) routes the application to that Main Vendor;
-   *  absent → the Default Vendor queue. The signup form collects it, so it must
-   *  travel with the payload (backend VendorSignUpDto.vendor_code). */
-  signUpVendor: (body: { name: string; email: string; phone: string; password: string; vendor_code?: string }) =>
+  signUpVendor: (body: { name: string; email: string; phone: string; password: string }) =>
     request<{
       userId: string;
       status: string;
@@ -93,34 +90,32 @@ export const api = {
    * httpOnly cookie). Authorization is always re-checked server-side.
    */
   /**
-   * Login (spec §4.1/§4.2, §D-021). The backend resolves the role/context; we
-   * only display it. `identifier` is the Mobile/User-ID/email field from §4.1 —
-   * the backend's §4.2 lookup resolves it (mobile → phone, else user_id, else
-   * email), and that identifier path is the ONLY one that enforces the §D-021
-   * authenticators: `schoolCode` (campus), `admissionNo` (student) and
-   * `vendorCode` (vendor scope). The legacy email-only path ignores them, so we
-   * always send `identifier` and add each authenticator only when present.
+   * Login (spec §4). The backend resolves the role/context; we only display
+   * it. `identifier` is the Mobile/User-ID/email field from §4.1 — TODAY the
+   * contract only accepts `email`, so a plain email identifier maps straight
+   * through. Mobile/User-ID login needs the backend identifier lookup (§4.2)
+   * which is not built yet; until then non-email identifiers are rejected
+   * client-side with a clear message rather than silently mis-sent.
+   * `schoolCode` narrows the lookup server-side (§4.1) — sent only when present.
+   * `vendorCode` is the §D-021 vendor authenticator for vendor-admin /
+   * vendor-staff accounts (main vendor or sub-vendor) — sent only when present;
+   * the backend answers 403 VENDOR_CODE_MISMATCH / NOT_A_VENDOR on a bad code.
    */
   login: (body: {
     email?: string;
     identifier?: string;
     password: string;
     schoolCode?: string;
-    admissionNo?: string;
     vendorCode?: string;
     persistentLogin?: boolean;
   }) =>
     request<LoginResponse>('/auth/login', {
       method: 'POST',
       json: {
-        // Backend LoginDto: { email?, identifier?, password, persistentLogin?,
-        //                     schoolCode?, admissionNo?, vendorCode? }
-        identifier: body.identifier ?? body.email,
+        // Backend DTO: { email|identifier, password, schoolCode?, vendorCode?, persistentLogin? }
+        email: body.email ?? body.identifier,
         password: body.password,
-        // §D-021 authenticators — campus/student/vendor scope, sent only when present.
-        ...(body.schoolCode?.trim() ? { schoolCode: body.schoolCode.trim().toUpperCase() } : {}),
-        ...(body.admissionNo?.trim() ? { admissionNo: body.admissionNo.trim() } : {}),
-        ...(body.vendorCode?.trim() ? { vendorCode: body.vendorCode.trim().toUpperCase() } : {}),
+        ...(body.vendorCode ? { vendorCode: body.vendorCode } : {}),
         ...(body.persistentLogin ? { persistentLogin: true } : {}),
       },
     }),
@@ -407,6 +402,62 @@ export const vendorApi = {
  * Honest rule (AGENTS.md): never fabricate a number; a flagged screen renders
  * an empty state + a note naming the missing endpoint, never mock data.
  * ========================================================================== */
+/**
+ * One row of `GET /clients/:clientId/templates` — the shape
+ * `TemplatesService.shapeTemplateRow` returns (backend/src/modules/photos/
+ * templates.service.ts:130). `orientation` / `fields_count` are read out of the
+ * latest `design_json` and are `null` when the tenant never stored them — the
+ * screen renders `—`, never a sample value.
+ */
+export interface SvTemplateRow {
+  id: string;
+  name: string;
+  product_kind: string | null;
+  latest_version: number | null;
+  /** 'v3' or 'v3 draft' — null when the template has no version at all. */
+  latest_label: string | null;
+  approved_versions: number[];
+  /** 'v1, v2, v3' — null when nothing is approved yet. */
+  approved_label: string | null;
+  status: 'approved' | 'draft' | 'empty';
+  orientation: string | null;
+  fields_count: number | null;
+  used_by: { project_id: string; project_name: string | null; client_name: string | null; version: number }[];
+  used_by_count: number;
+  /**
+   * Screen 11 parity fields the prototype shows and the list endpoint does NOT
+   * send yet (`templates.service.ts:102-112` selects name, versions, design_json,
+   * used_by only). They stay optional so the UI can render them the moment the
+   * backend adds them; until then the screen prints `—`, never a made-up name.
+   *   · author      — the prototype's draft chip "Draft v3 · Pooja"
+   *   · assigned_by — who assigned the layout to the school (drawer)
+   *   · created_at  — the template's created date (drawer)
+   */
+  author?: string | null;
+  assigned_by?: string | null;
+  created_at?: string | null;
+}
+
+/**
+ * One row of `GET /vendor/proofs` (vendor.controller.ts:136 · C53 joins
+ * project → client). Screen 12 renders exactly these columns and `—` for
+ * anything the endpoint does not send (`watermarked_pdf_url` is `null` until a
+ * PDF is attached). The prototype's extra cells (class checks, the school
+ * reviewer's name, a change note) have no column anywhere, so they render `—`.
+ */
+export interface SvProofRow {
+  id: string;
+  project_id: string | null;
+  project_name: string | null;
+  client_name: string | null;
+  version: number;
+  /** draft | review | approved | changes_requested (proofs.status). */
+  status: string | null;
+  watermarked_pdf_url: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 export const subVendorApi = {
   /** GET /clients — the sub-vendor's OWN clients (never the parent's). */
   listClients: (token: string) =>
@@ -470,17 +521,55 @@ export const subVendorApi = {
 
   /**
    * GET /clients/:clientId/templates — templates of ONE client with their latest
-   * version (photos/templates.controller.ts, @RequireScope('vendor') + campus ABAC).
+   * version, approved versions, used-by and status (photos/templates.controller.ts
+   * :41 · templates.service.ts list :104, @RequireScope('vendor') + campus ABAC).
    */
   clientTemplates: (token: string, clientId: string) =>
-    request<{
-      data: {
-        id: string;
-        name: string;
-        product_kind: string | null;
-        latest_version: number | string | null;
-      }[];
-    }>(`/clients/${clientId}/templates`, { headers: auth(token) }),
+    request<{ data: SvTemplateRow[] }>(`/clients/${clientId}/templates`, { headers: auth(token) }),
+
+  /**
+   * POST /clients/:clientId/templates — "Assign template" on screen 11.
+   *   · `{ template_id }` → the school gets its OWN copy of a library template at
+   *     v1 draft (templates.service.ts assignExistingTemplate :52)
+   *   · `{ name, design_json }` → a brand-new layout authored for this school
+   *     (createTemplate :33, both @RequireScope('vendor') + campus ABAC)
+   */
+  assignTemplate: (
+    token: string,
+    clientId: string,
+    body: { template_id?: string; name?: string; product_kind?: string; design_json?: Record<string, unknown> },
+  ) =>
+    request<{ data: { template_id: string; name: string; version: number; assigned_from?: string } }>(
+      `/clients/${clientId}/templates`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  /**
+   * PATCH /clients/:clientId/templates/:templateId — rename / product kind, or a
+   * design edit that opens a NEW draft version (BR-073; approved versions stay
+   * frozen — templates.service.ts updateTemplate :175).
+   */
+  updateTemplate: (
+    token: string,
+    clientId: string,
+    templateId: string,
+    body: { name?: string; product_kind?: string; design_json?: Record<string, unknown> },
+  ) =>
+    request<{ data: { template_id: string; name: string; product_kind: string; version: number | null } }>(
+      `/clients/${clientId}/templates/${encodeURIComponent(templateId)}`,
+      { method: 'PATCH', headers: auth(token), json: body },
+    ),
+
+  /**
+   * DELETE /clients/:clientId/templates/:templateId — remove a template from a
+   * school. Answers 409 `TEMPLATE_IN_USE` while a project design instance uses it
+   * (templates.service.ts deleteTemplate :221).
+   */
+  deleteTemplate: (token: string, clientId: string, templateId: string) =>
+    request<{ data: { template_id: string; deleted: boolean } }>(
+      `/clients/${clientId}/templates/${encodeURIComponent(templateId)}`,
+      { method: 'DELETE', headers: auth(token) },
+    ),
 
   /** GET /vendor/profile — the sub-vendor's own vendor identity. */
   profile: (token: string) =>
@@ -529,20 +618,41 @@ export const subVendorApi = {
 
   /** GET /vendor/proofs — proofs via project → client (C53). */
   proofs: (token: string) =>
-    request<{
-      data: {
-        id: string;
-        project_id: string | null;
-        project_name: string | null;
-        client_name: string | null;
-        version: number;
-        status: string | null;
-        watermarked_pdf_url: string | null;
-        created_at: string | null;
-        updated_at: string | null;
-      }[];
-      meta?: { reason?: string };
-    }>('/vendor/proofs', { headers: auth(token) }),
+    request<{ data: SvProofRow[]; meta?: { reason?: string } }>('/vendor/proofs', {
+      headers: auth(token),
+    }),
+
+  /**
+   * POST /projects/:projectId/proofs — a new proof for a project
+   * (templates.controller.ts:83 → templates.service.ts:279 `createProof`,
+   * inserts `proofs(project_id, version, status='draft', watermarked_pdf_url)`;
+   * 201). 404 `PROJECT_NOT_FOUND` when the project is not the caller's.
+   */
+  createProof: (
+    token: string,
+    projectId: string,
+    body: { version?: number; watermarked_pdf_url?: string },
+  ) =>
+    request<{ data: { id: string; status: string } }>(
+      `/projects/${encodeURIComponent(projectId)}/proofs`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  /**
+   * POST /proofs/:proofId/review — record a decision, append-only
+   * (templates.controller.ts:91 → templates.service.ts:292 `reviewProof`:
+   * inserts `proof_reviews` and moves `proofs.status`). 404 `PROOF_NOT_FOUND`;
+   * 400 `BAD_DECISION` when `decision` is not approved | changes_requested.
+   */
+  reviewProof: (
+    token: string,
+    proofId: string,
+    body: { decision: 'approved' | 'changes_requested'; remarks?: string; tags?: Record<string, unknown> },
+  ) =>
+    request<{ data: { proof_id: string; status: string } }>(
+      `/proofs/${encodeURIComponent(proofId)}/review`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
 
   /** GET /vendor/dispatches — shipments + dispatch readiness (C53). */
   dispatches: (token: string) =>
@@ -584,6 +694,163 @@ export const subVendorApi = {
       };
       meta?: { reason?: string };
     }>('/vendor/overview', { headers: auth(token) }),
+
+  /**
+   * POST /clients/:clientId/photos/:photoId/approve — the record's photo status
+   * moves to 2 (Approved) and the attached photo asset's review_status follows.
+   * (data-hub.controller.ts:71, DataHubService.setPhotoStatus :178).
+   */
+  approvePhoto: (token: string, clientId: string, photoId: string) =>
+    request<{ data?: { photo_status?: number } }>(
+      `/clients/${clientId}/photos/${encodeURIComponent(photoId)}/approve`,
+      { method: 'POST', headers: auth(token) },
+    ),
+
+  /**
+   * POST /clients/:clientId/photos/:photoId/reject — photo status 3 (Rejected).
+   * Same route family as approve (data-hub.controller.ts:79).
+   */
+  rejectPhoto: (token: string, clientId: string, photoId: string) =>
+    request<{ data?: { photo_status?: number } }>(
+      `/clients/${clientId}/photos/${encodeURIComponent(photoId)}/reject`,
+      { method: 'POST', headers: auth(token) },
+    ),
+
+  /**
+   * PATCH /clients/:clientId/photos/:photoId/review — the ASSET-level decision
+   * (screen 10 / prototype nav 11 "Approve → Apply" loop). Sets
+   * photo_assets.review_status = decision and, when a record is already attached
+   * to the asset, follows through with students.photo_status 2|3|1.
+   * Works for a MATCHED **and** an UNMATCHED photo — nothing needs a student
+   * record, so this is the button an unmatched tile uses.
+   * (photos.controller.ts:34 `@Patch(':photoId/review')`, `@RequireScope('vendor')`
+   *  → photos.service.ts:137 setReview; vendor scope re-checked in getScoped.)
+   * decision: 'approved' | 'rejected' | 'pending'
+   */
+  reviewPhoto: (
+    token: string,
+    clientId: string,
+    photoId: string,
+    decision: 'approved' | 'rejected' | 'pending',
+  ) =>
+    request<{ data?: { id?: string; review_status?: string; records_updated?: number } }>(
+      `/clients/${clientId}/photos/${encodeURIComponent(photoId)}/review`,
+      { method: 'PATCH', headers: auth(token), json: { decision } },
+    ),
+
+  /**
+   * PATCH /clients/:clientId/photos/:photoId/correct — crop / replace.
+   * Bumps the asset version, keeps the original untouched (C33) and forces the
+   * result back to review_status='pending' (photos.service.ts correct :162+).
+   * kind: 'crop' | 'replace' | 'manual'
+   */
+  correctPhoto: (
+    token: string,
+    clientId: string,
+    photoId: string,
+    body: { data_base64: string; mime: string; kind: 'crop' | 'replace' | 'manual' },
+  ) =>
+    request<{ data?: { id?: string; version?: number; processed_url?: string; review_status?: string } }>(
+      `/clients/${clientId}/photos/${encodeURIComponent(photoId)}/correct`,
+      { method: 'PATCH', headers: auth(token), json: body },
+    ),
+};
+
+/* ============================================================================
+ * Vendor-side FORM SETTINGS (sub-vendor console screen 10 "Form settings").
+ *
+ * Routes verified in the NestJS controller, NOT in the prototype's api.js:
+ *   backend/src/modules/clients/form-settings.controller.ts:88-110
+ *     GET    /clients/:clientId/form-settings
+ *     PATCH  /clients/:clientId/form-settings              body { fields: [...] }
+ *     DELETE /clients/:clientId/form-settings/custom/:fieldId
+ *     POST   /clients/:clientId/form-settings/reset
+ *   All four are @RequireScope('vendor'); the service re-checks tenancy on the
+ *   token's verified `vendor` claim (owner OR servicing, BR-004/C53) and refuses
+ *   a school-side caller with 403 before any query (form-settings.service.ts:231).
+ *
+ * STORAGE IS REAL: every write is an upsert into `form_settings`
+ * (`settings.fields.student`, UNIQUE(client_id)) — form-settings.service.ts:280.
+ * The GET returns `source: 'prototype-defaults'` when the school has no saved
+ * row yet; that default field set IS the prototype's 11 rows (not sample data).
+ * ========================================================================== */
+
+export type FormFieldType = 'text' | 'number' | 'date' | 'dropdown' | 'photo';
+
+/** One row of the form-settings document (form-settings.service.ts:40). */
+export interface FormSettingField {
+  key: string;
+  label: string;
+  type: FormFieldType;
+  show: boolean;
+  required: boolean;
+  /** Server-owned: a locked prototype row cannot be unlocked from the console. */
+  locked: boolean;
+  teacherEditable: boolean;
+  /** Server-owned: a key that is not a prototype row is custom by definition. */
+  custom: boolean;
+  /** Server-owned: Aadhaar — never exposed to teachers/staff. */
+  sensitive: boolean;
+  hint: string | null;
+  options: string[];
+  order: number;
+}
+
+/**
+ * What the console may send back. `locked` / `custom` / `sensitive` are
+ * deliberately absent: the global ValidationPipe is
+ * `forbidNonWhitelisted`, so posting them is a 400 (controller DTO, :8-15).
+ */
+export interface FormSettingInput {
+  key: string;
+  label?: string;
+  type?: FormFieldType;
+  show?: boolean;
+  required?: boolean;
+  teacherEditable?: boolean;
+  options?: string[];
+  order?: number;
+}
+
+export interface FormSettingsDoc {
+  clientId: string;
+  clientName: string | null;
+  schoolCode: string | null;
+  /** 'stored' = saved for this school; 'prototype-defaults' = nothing saved yet. */
+  source: 'stored' | 'prototype-defaults';
+  updatedAt: string | null;
+  fields: FormSettingField[];
+  counts: { total: number; shown: number; required: number; custom: number };
+}
+
+export const formSettingsApi = {
+  /** GET /clients/:clientId/form-settings — the effective field document. */
+  get: (token: string, clientId: string) =>
+    request<{ data: FormSettingsDoc; meta?: { storage?: string; reason?: string } }>(
+      `/clients/${clientId}/form-settings`,
+      { headers: auth(token) },
+    ),
+
+  /** PATCH /clients/:clientId/form-settings — the prototype's "Save changes". */
+  save: (token: string, clientId: string, fields: FormSettingInput[]) =>
+    request<{ data: FormSettingsDoc; meta?: { persisted?: boolean } }>(
+      `/clients/${clientId}/form-settings`,
+      { method: 'PATCH', headers: auth(token), json: { fields } },
+    ),
+
+  /** DELETE /clients/:clientId/form-settings/custom/:fieldId — remove ONE custom field. */
+  removeCustom: (token: string, clientId: string, fieldId: string) =>
+    request<{ data: FormSettingsDoc & { removed?: { key: string; label: string } } }>(
+      `/clients/${clientId}/form-settings/custom/${encodeURIComponent(fieldId)}`,
+      { method: 'DELETE', headers: auth(token) },
+    ),
+
+  /** POST /clients/:clientId/form-settings/reset — the prototype's "Reset to defaults". */
+  reset: (token: string, clientId: string) =>
+    request<{ data: FormSettingsDoc; meta?: { persisted?: boolean; reason?: string } }>(
+      `/clients/${clientId}/form-settings/reset`,
+      { method: 'POST', headers: auth(token) },
+    ),
 };
 
 /* ============================================================================
@@ -823,6 +1090,10 @@ export interface LoginResponse {
   mfaChallenge?: string;
   /** When the account must enrol MFA before it can sign in. */
   mfaRequired?: boolean;
+  /** §D-021 vendor authenticator: 'main_vendor' | 'sub_vendor' | null. */
+  vendorKind?: string | null;
+  /** The vendor code bound to this account (vendors.vendor_code), if any. */
+  vendorCode?: string | null;
   /** Spec §18 envelope: { ok, code, message, data, requestId }. */
   ok?: boolean;
   code?: string;
@@ -838,6 +1109,8 @@ export interface LoginResponse {
     mfaChallenge?: string;
     mfaRequired?: boolean;
     status?: string;
+    vendorKind?: string | null;
+    vendorCode?: string | null;
   };
 }
 
@@ -852,6 +1125,10 @@ export interface LoginResult {
   mfaChallenge?: string;
   mfaRequired: boolean;
   status?: string;
+  /** 'main_vendor' | 'sub_vendor' | null — routes the vendor to its console. */
+  vendorKind?: string | null;
+  /** The vendor code bound to this account, when the account is vendor-scoped. */
+  vendorCode?: string | null;
 }
 
 /** Collapse the flat / envelope login shapes into one consistent result. */
@@ -868,6 +1145,8 @@ export function normalizeLogin(res: LoginResponse): LoginResult {
     mfaChallenge: res.mfaChallenge ?? d.mfaChallenge,
     mfaRequired: res.mfaRequired ?? d.mfaRequired ?? false,
     status: d.status,
+    vendorKind: res.vendorKind ?? d.vendorKind ?? null,
+    vendorCode: res.vendorCode ?? d.vendorCode ?? null,
   };
 }
 
@@ -1062,6 +1341,87 @@ export const reprintApi = {
       headers: auth(token),
       json: body,
     }),
+  /**
+   * C9=B dedicated evidence upload — multipart `file` + `kind` to the SAME route
+   * (reprint.controller `POST /reprint/evidence`, FileInterceptor('file')).
+   * Returns an opaque `evidence_ref` that is sent as a plain string in the
+   * create body. `request()` cannot be used here: it forces
+   * `Content-Type: application/json`, which breaks multipart.
+   */
+  uploadEvidence: async (token: string, file: File, kind: 'reprint' | 'correction' = 'reprint') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('kind', kind);
+    const res = await fetch(`${API_BASE}/reprint/evidence`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+      credentials: 'include',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = data as ApiError;
+      throw Object.assign(new Error(e.message || 'Evidence upload failed'), {
+        code: e.code,
+        status: res.status,
+      });
+    }
+    return data as { data: { evidence_ref: string; kind: string; size: number; mime: string } };
+  },
+};
+
+/* ============================================================================
+ * Teacher console reads — modules/teacher/teacher.controller.ts.
+ * Client-scoped (ScopeGuard) + permission-gated: /teacher/students needs
+ * `student.view` (the teacher role holds it). Live-probed against the demo
+ * teacher: /teacher/students .. 200 (roster of the teacher's own classes).
+ * ========================================================================== */
+export const teacherApi = {
+  /** GET /teacher/students — roster in the teacher's assigned classes. */
+  students: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/teacher/students', {
+      headers: auth(token),
+    }),
+  /**
+   * GET /teacher/reprint-queue — the reprint ledger for THIS teacher's own
+   * classes (user_classes scope; a principal gets the school-wide list from the
+   * same route). Read-only: there is no teacher approve/reject route.
+   * Fields are the service's camelCase projection; `printRoute` does not exist
+   * in this contract, so the console renders it as an honest em dash.
+   */
+  reprintQueue: (token: string) =>
+    request<{ data: TeacherReprintRow[] }>('/teacher/reprint-queue', {
+      headers: auth(token),
+    }),
+};
+
+export type TeacherReprintRow = {
+  id: string;
+  orderId: string | null;
+  projectId: string | null;
+  originalStudentId: string | null;
+  reason: string | null;
+  quantity: number | null;
+  status: string | null;
+  requesterId: string | null;
+  createdAt: string | null;
+  studentName: string | null;
+  studentAdmissionNo: string | null;
+  classId: string | null;
+  className: string | null;
+  /** numeric string from `reprint_requests.total_charge`, e.g. '250.00'. */
+  charge: string | null;
+  billable: boolean | null;
+  chargeResponsibility:
+    | 'school'
+    | 'edumid'
+    | 'vendor'
+    | 'subvendor'
+    | 'logistics'
+    | 'held'
+    | null;
+  /** `reprint_requests.routing_target` — the C38 print route for this reprint. */
+  printRoute: 'vendor_self_print' | 'admin_print' | null;
 };
 
 /* ============================================================================
