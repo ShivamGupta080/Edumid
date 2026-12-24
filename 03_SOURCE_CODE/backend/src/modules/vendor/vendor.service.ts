@@ -432,6 +432,96 @@ export class VendorService {
   }
 
   /**
+   * GET /vendor/quotes/:quoteId — ONE quote document (Screen 14 Quote builder:
+   * From / Bill to / Issued / line items / totals). ADDITIVE read; `quotes()`
+   * above and `POST /projects/:projectId/quotes` are untouched.
+   *
+   * Header = `quotes` + project + client with the SAME C53 scoping as
+   * `quotes()`. Line items = `quote_items` (rows are written by orders.service
+   * but were never read before this route).
+   *
+   * Honesty: the prototype shows CGST/SGST, a per-line discount, From/Bill-to
+   * GSTIN, "valid until" and payment terms — none of those columns exist in the
+   * schema (quotes: no tax/valid_until/payment-terms; quote_items: no discount;
+   * clients/vendors: no gstin). They are NOT fabricated here: they stay null and
+   * the reason is reported in `meta` so the UI renders `—`.
+   *
+   * No row / another vendor's quote → `{ data: null, meta: { reason:
+   * 'QUOTE_NOT_FOUND' } }` (200 shape, mirrors the existing honesty style).
+   */
+  async quoteDetail(user: AuthedUser, quoteId: string) {
+    this.assertVendorSide(user); // D-93: before the id guard, so 403 outranks 404
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(quoteId ?? ''))) {
+      // D-60: `quotes.id` is a uuid column — a garbage path id would raise pg
+      // 22P02 → 500. Refuse it before any query (404, same code as not-found).
+      throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
+    }
+    const headRes = await this.pool.query(
+      `SELECT q.id, q.project_id, p.name AS project_name, c.name AS client_name,
+              q.version, q.status, q.total_amount, q.currency, q.accepted_at,
+              q.created_at, q.updated_at
+         FROM quotes q
+         JOIN projects p ON p.id = q.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE q.id = $1
+          AND p.deleted_at IS NULL
+          AND (c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)`,
+      [quoteId, user.vendor],
+    );
+    const row = headRes.rows[0];
+    if (!row) return { data: null, meta: { reason: 'QUOTE_NOT_FOUND' } };
+
+    const itemsRes = await this.pool.query(
+      `SELECT id, description, qty, unit_price, created_at
+         FROM quote_items
+        WHERE quote_id = $1
+        ORDER BY created_at`,
+      [quoteId],
+    );
+    const items = itemsRes.rows.map((r) => {
+      const qty = r.qty != null ? Number(r.qty) : 0;
+      const unitPrice = r.unit_price != null ? Number(r.unit_price) : null;
+      return {
+        id: r.id,
+        description: r.description ?? null,
+        qty,
+        unit_price: unitPrice,
+        // amount is COMPUTED from the stored line (no stored amount column).
+        amount: Number((qty * (unitPrice ?? 0)).toFixed(2)),
+      };
+    });
+    const subtotal = Number(items.reduce((s, i) => s + i.amount, 0).toFixed(2));
+
+    return {
+      data: {
+        id: row.id,
+        project_id: row.project_id ?? null,
+        project_name: row.project_name ?? null,
+        client_name: row.client_name ?? null,
+        version: Number(row.version) || 1,
+        status: row.status ?? null,
+        total_amount: row.total_amount != null ? Number(row.total_amount) : null,
+        currency: row.currency ?? 'INR',
+        accepted_at: row.accepted_at ?? null,
+        created_at: row.created_at ?? null,
+        updated_at: row.updated_at ?? null,
+        items,
+      },
+      meta: {
+        itemsSource: 'quote_items',
+        subtotal,
+        taxRatePct: null,
+        taxReason: 'no tax column on quotes — CGST/SGST not stored',
+        discountReason: 'no discount column on quote_items — per-line discount not stored',
+        gstinReason: 'no GSTIN column on clients/vendors — From/Bill-to GSTIN not stored',
+        validUntilReason: 'no valid_until column on quotes',
+        advanceReason: 'no payment-terms column on quotes',
+      },
+    };
+  }
+
+  /**
    * GET /vendor/proofs — the vendor's proofs (proof → project → client, C53).
    * Real columns: id, version, status, watermarked_pdf_url.
    */

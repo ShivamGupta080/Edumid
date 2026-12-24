@@ -132,6 +132,20 @@ export class VendorController {
     return this.vendor.quotes(req.user);
   }
 
+  /**
+   * GET /vendor/quotes/:quoteId — ONE quote document (Screen 14 Quote builder:
+   * header + line items). ADDITIVE read: the `quotes` list route above is
+   * untouched. Line items come from `quote_items` (written by orders.service,
+   * previously never read). Fields the schema does not store (CGST/SGST, per-line
+   * discount, GSTIN, valid_until, payment terms/advance) are not fabricated —
+   * they stay null and the reason rides in `meta`.
+   */
+  @Get('quotes/:quoteId')
+  @RequireScope('vendor')
+  async quoteDetail(@Req() req: any, @Param('quoteId') quoteId: string) {
+    return this.vendor.quoteDetail(req.user, quoteId);
+  }
+
   /** GET /vendor/proofs — the vendor's proofs (project → client, C53). */
   @Get('proofs')
   @RequireScope('vendor')
