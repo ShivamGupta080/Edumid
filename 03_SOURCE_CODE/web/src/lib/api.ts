@@ -627,9 +627,42 @@ export const subVendorApi = {
         released_at: string | null;
         created_at: string | null;
         job_count: number;
+        version: number | null;
+        quote_id: string | null;
       }[];
       meta?: { reason?: string };
     }>('/vendor/print-jobs', { headers: auth(token) }),
+
+  /** GET /vendor/production-jobs — JOB-level rows of the vendor's production
+   *  floor (screen 17 Production floor: queued → released → printing → QC →
+   *  completed). Same vendor scope as print-jobs (owner OR servicing, C53).
+   *  `cards_done` / `qc_approved` are returned as null — the schema has no
+   *  source for them (vendor.service.ts:434,438). */
+  productionJobs: (token: string) =>
+    request<{
+      data: {
+        job_id: string;
+        print_order_id: string | null;
+        order_no: string | null;
+        status: string | null;
+        project_id: string | null;
+        project_name: string | null;
+        client_id: string | null;
+        client_name: string | null;
+        released_at: string | null;
+        started_at: string | null;
+        qc_approved: boolean | null;
+        operator_id: string | null;
+        operator_name: string | null;
+        cards_total: number | null;
+        cards_done: number | null;
+        qc_failures: number | null;
+        quote_id: string | null;
+        reprint_id: string | null;
+        created_at: string | null;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/production-jobs', { headers: auth(token) }),
 
   /** GET /vendor/my-orders — public-catalog orders placed THROUGH this vendor. */
   myOrders: (token: string) =>

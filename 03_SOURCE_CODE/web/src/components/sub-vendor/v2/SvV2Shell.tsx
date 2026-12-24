@@ -16,6 +16,10 @@ import SvV2Screen10 from './SvV2Screen10';
 import SvV2Screen11 from './SvV2Screen11';
 import SvV2Screen12 from './SvV2Screen12';
 import SvV2Screen13 from './SvV2Screen13';
+import SvV2Screen14 from './SvV2Screen14';
+import SvV2Screen15 from './SvV2Screen15';
+import SvV2Screen16 from './SvV2Screen16';
+import SvV2Screen17 from './SvV2Screen17';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1550,6 +1554,35 @@ function ScreenBody({
      GET /tasks/overdue, PATCH /tasks/:id (status change). Route id is the
      prototype's own `tasks` (:2513). */
   if (route === 'tasks') return <SvV2Screen13 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 14 (gap map) — Quote builder: the prototype's `p-quotes` route
+     (:2514, alias `quotes` → `p-quotes` at :2539), rendered through
+     SV_PROTO['Vendor-Quote']. GET /vendor/quotes (list) + GET /vendor/quotes/:id
+     (single quote — contract agreed, route not on the server yet) +
+     GET /vendor/projects + POST /projects/:projectId/quotes (draft create). */
+  if (route === 'p-quotes' || route === 'quotes') return <SvV2Screen14 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 15 (gap map) — Print order wizard: the prototype's own `printorder`
+     route (sv2Routes.ts:52, alias `p-order-wizard` → `printorder`), rendered
+     through SV_PROTO['Vendor-PrintOrder'] (the wizard's Review step).
+     GET /vendor/quotes + /vendor/quotes/:id + /vendor/print-jobs +
+     /vendor/proofs + /clients/:id/students/roster-counts + /clients/:id/templates,
+     writes = POST /projects/:projectId/print-orders + POST /print-orders/:orderId/release. */
+  if (route === 'printorder' || route === 'p-order-wizard')
+    return <SvV2Screen15 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 16 (gap map) — Print orders: the prototype's `p-orders` route
+     (sv2Routes.ts:53, alias `orders` → `p-orders` :93), rendered through
+     SV_PROTO['Vendor-Orders']. One real read: GET /vendor/print-jobs
+     (api.ts:610). Tab counts come from the returned rows; no write fires here. */
+  if (route === 'p-orders' || route === 'orders') return <SvV2Screen16 onNav={onNav} />;
+
+  /* Screen 17 (gap map) — Production floor: the prototype's `p-production` route
+     (sv2Routes.ts:54, alias `production` → `p-production` :94), rendered through
+     SV_PROTO['Vendor-Production']. One real read: GET /vendor/production-jobs
+     (api.ts productionJobs · vendor.controller.ts:127 · vendor.service.ts:381).
+     Columns = the backend's production_jobs.status vocabulary; GETs only. */
+  if (route === 'p-production' || route === 'production') return <SvV2Screen17 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;

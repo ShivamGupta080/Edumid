@@ -128,6 +128,10 @@ export const SV2_REDIRECTS: Record<string, string> = {
   'my-school': 'clients',
   /* hidden stub → screen 26 (prototype :6574) */
   'ao-jobs': 'ao-staff',
+  /* screen 15 alias — the task's own name for the Print order wizard; the
+     prototype's real route id is `printorder` (:52), so this resolves there
+     instead of opening a 42nd route. */
+  'p-order-wizard': 'printorder',
 };
 
 /**

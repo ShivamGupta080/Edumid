@@ -59,9 +59,9 @@ import { getToken } from '@/lib/session';
  * HONEST GAPS (`—` + the reason in `title`, never a sample value):
  *   · Cards   — `print_orders` has no quantity column and the response sends
  *               none (backend ask: add cards/qty to GET /vendor/print-jobs).
- *   · Version — the `print_orders.version` COLUMN exists
- *               (orders.service.ts:125 inserts 1) but GET /vendor/print-jobs
- *               does not select it, so it cannot be shown (backend ask).
+ *   · Version — `print_orders.version` column exists (orders.service.ts:125)
+ *               and GET /vendor/print-jobs now selects it (vendor.service.ts:318),
+ *               so it renders as `v1`, `v2` etc. (prototype format).
  *   · Payment — no payment/invoice column; `released_at` is the production
  *               release timestamp, NOT payment, so it is never rendered as one.
  *   · Change requests — no versioning/change-request endpoint exists (grep: no
@@ -453,7 +453,7 @@ export default function SvV2Screen16({ onNav }: { onNav: (id: string) => void })
                         style={{ color: 'var(--on-surface-variant)' }}
                         title={r.version != null ? `print order version ${String(r.version)} (selected from print_orders by GET /vendor/print-jobs)` : 'print_orders has a version column but this order row has none yet'}
                       >
-                        {dash(r.version != null ? String(r.version) : null)}
+                        {dash(r.version != null ? 'v' + String(r.version) : null)}
                       </td>
                       <td>
                         <span className={chip.cls}>{chip.label}</span>
@@ -553,10 +553,10 @@ export default function SvV2Screen16({ onNav }: { onNav: (id: string) => void })
       </section>
 
       <div className="hint" style={{ marginTop: 12 }}>
-        Real read: GET /vendor/print-jobs (api.ts:610 · vendor.controller.ts:115 · vendor.service.ts:314). Tab counts are
+        Real read: GET /vendor/print-jobs (api.ts:615 · vendor.controller.ts:115 · vendor.service.ts:314). Tab counts are
         computed from the returned rows — clicking a tab filters in the browser, it sends no request. No write is fired
-        from this screen. Cards, Version, Payment and Change requests have no column or route yet, so they render — and
-        never a made-up value.
+        from this screen. Cards and Payment have no column or route yet, so they render — and never a made-up value.
+        Version renders `v1`, `v2`... from `print_orders.version`.
       </div>
     </div>
   );
