@@ -368,7 +368,94 @@ describe('VendorService (vendor-scoped GET reads)', () => {
     });
   });
 
-  // ── 6. D-93 authority gate (all four school-wide reads) ──────────────────
+  // ── 6. GET /vendor/production-jobs (screen 17 Production floor) ──────────
+  describe('productionJobs', () => {
+    const PRODUCTION_JOBS_SQL = () => (sql: string) =>
+      sql.includes('FROM production_jobs pj') &&
+      sql.includes('owner_vendor_id = $1') &&
+      sql.includes('servicing_vendor_id = $1');
+
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.productionJobs(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('returns real production_jobs rows scoped to owner OR servicing vendor, honest nulls', async () => {
+      const pool = mockPool([
+        (sql) =>
+          PRODUCTION_JOBS_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    job_id: 'job-1', print_order_id: 'po-1', status: 'in_progress',
+                    released_at: '2026-11-22', created_at: '2026-11-21', reprint_id: null,
+                    order_no: 'PO100678', quote_id: 'q-1',
+                    project_id: 'proj-1', project_name: 'Spring 2027 ID Cards',
+                    client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School',
+                    operator_id: 'user-op', operator_name: 'Ravi Kumar',
+                    started_at: '2026-11-22T09:12:00Z', qc_failures: 24, cards_total: 2040,
+                  },
+                  {
+                    job_id: 'job-2', print_order_id: 'po-2', status: 'released',
+                    released_at: null, created_at: '2026-11-20', reprint_id: null,
+                    order_no: 'PO100679', quote_id: null,
+                    project_id: null, project_name: null,
+                    client_id: null, client_name: null,
+                    operator_id: null, operator_name: null,
+                    started_at: null, qc_failures: 0, cards_total: null,
+                  },
+                ],
+              }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.productionJobs(vendorUser);
+
+      // Tenancy: filtered by the caller's verified vendor claim, same as printJobs().
+      expect(pool.calls[0].params).toEqual(['vendor-1']);
+      expect(pool.calls[0].sql).toMatch(/owner_vendor_id = \$1/);
+      expect(pool.calls[0].sql).toMatch(/servicing_vendor_id = \$1/);
+      expect(pool.calls[0].sql).toMatch(/p\.deleted_at IS NULL/);
+
+      // Derived-from-real-table fields are read, not invented.
+      expect(pool.calls[0].sql).toMatch(/production_stage_events/);
+      expect(pool.calls[0].sql).toMatch(/qc_records/);
+      expect(pool.calls[0].sql).toMatch(/quote_items/);
+
+      expect(res.data[0]).toEqual({
+        job_id: 'job-1', print_order_id: 'po-1', order_no: 'PO100678', status: 'in_progress',
+        project_id: 'proj-1', project_name: 'Spring 2027 ID Cards',
+        client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School',
+        released_at: '2026-11-22', started_at: '2026-11-22T09:12:00Z',
+        qc_approved: null, operator_id: 'user-op', operator_name: 'Ravi Kumar',
+        cards_total: 2040, cards_done: null, qc_failures: 24,
+        quote_id: 'q-1', reprint_id: null, created_at: '2026-11-21',
+      });
+      // Honesty: no column anywhere for these two.
+      expect(res.data[0].cards_done).toBeNull();
+      expect(res.data[0].qc_approved).toBeNull();
+      expect(res.meta.reason).toMatch(/cards_done/);
+      expect(res.meta.reason).toMatch(/qc_approved/);
+      // A missing LEFT JOIN row stays null, never a zero-filled guess.
+      expect(res.data[1].operator_id).toBeNull();
+      expect(res.data[1].started_at).toBeNull();
+      expect(res.data[1].cards_total).toBeNull();
+    });
+
+    it('returns {data:null, reason:no_production_jobs} when the vendor has no jobs', async () => {
+      const pool = mockPool([() => ({ rows: [] })]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.productionJobs(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_production_jobs');
+    });
+  });
+
+  // ── 7. D-93 authority gate (all five school-wide reads) ──────────────────
   describe('assertVendorSide (D-93)', () => {
     const D021_STUDENT = {
       sub: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -383,6 +470,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       () => svc.studentCollectionWorkflow(user, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
       () => svc.socialCards(user),
       () => svc.printJobs(user),
+      () => svc.productionJobs(user),
     ];
 
     it('refuses a D-021-shaped student token on every school-wide read BEFORE any query', async () => {

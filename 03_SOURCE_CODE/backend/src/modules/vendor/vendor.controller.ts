@@ -118,6 +118,18 @@ export class VendorController {
     return this.vendor.printJobs(req.user);
   }
 
+  /**
+   * GET /vendor/production-jobs — JOB-level rows of the vendor's production
+   * floor (vendor prototype screen 17: queued for print → printing → QC →
+   * finishing → ready for dispatch). Additive READ, no migration, no write.
+   * Same vendor scope + gate as printJobs() (owner OR servicing, C53/D-93).
+   */
+  @Get('production-jobs')
+  @RequireScope('vendor')
+  async productionJobs(@Req() req: any) {
+    return this.vendor.productionJobs(req.user);
+  }
+
   /** GET /vendor/projects — the vendor's projects (owner OR servicing, C53). */
   @Get('projects')
   @RequireScope('vendor')

@@ -357,6 +357,109 @@ export class VendorService {
     };
   }
 
+  /**
+   * GET /vendor/production-jobs — JOB-level read of the vendor's production
+   * floor (vendor prototype screen 17 "Production floor": queued for print →
+   * printing → QC → finishing → ready for dispatch, one row per production job).
+   *
+   * COLUMNS THAT REALLY EXIST on `production_jobs` (migration
+   * 0004_orders_production.sql:47-54 + 0037_reprint_release.sql:18): id,
+   * print_order_id, status, released_at, created_at, updated_at, reprint_id.
+   * There is NO started_at, NO operator, NO qc_approved, NO cards_total and NO
+   * cards_done on the job row — so those are either derived from a real
+   * neighbouring table (named below) or returned as explicit null:
+   *   - operator_id / operator_name ← the LATEST production_stage_events row of
+   *     that job carrying a non-null operator_id (0004:60) + users.full_name.
+   *   - started_at ← the EARLIEST stage event of that job with status='started'.
+   *   - qc_failures ← SUM(qc_records.failed_qty) for that job (0004:67-75); 0
+   *     when the job has no QC record, never a guessed number.
+   *   - cards_total ← quote_items.qty of the order's quote ONLY when that quote
+   *     has exactly ONE line item; a mixed-product quote is ambiguous, so null.
+   *   - cards_done / qc_approved → null (no source anywhere in the schema).
+   * Never another tenant's jobs: same client scoping as printJobs() (C53).
+   */
+  async productionJobs(user: AuthedUser) {
+    this.assertVendorSide(user); // D-93: vendor-side only, same gate as printJobs()
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT pj.id AS job_id, pj.print_order_id, pj.status, pj.released_at,
+              pj.created_at, pj.reprint_id,
+              po.order_no, po.quote_id,
+              p.id AS project_id, p.name AS project_name,
+              c.id AS client_id, c.name AS client_name,
+              se.operator_id, se.operator_name, se.started_at,
+              qc.qc_failures, qi.cards_total
+       FROM production_jobs pj
+       JOIN print_orders po ON po.id = pj.print_order_id
+       JOIN projects p ON p.id = po.project_id
+       JOIN clients c ON c.id = p.client_id
+       LEFT JOIN LATERAL (
+         SELECT e.operator_id, u.full_name AS operator_name,
+                (SELECT MIN(e2.created_at) FROM production_stage_events e2
+                  WHERE e2.job_id = pj.id AND e2.status = 'started') AS started_at
+         FROM production_stage_events e
+         LEFT JOIN users u ON u.id = e.operator_id
+         WHERE e.job_id = pj.id AND e.operator_id IS NOT NULL
+         ORDER BY e.created_at DESC
+         LIMIT 1
+       ) se ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT COALESCE(SUM(qr.failed_qty), 0)::int AS qc_failures
+         FROM qc_records qr
+         WHERE qr.job_id = pj.id
+       ) qc ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT CASE WHEN COUNT(*) = 1 THEN MAX(qit.qty)::int ELSE NULL END AS cards_total
+         FROM quote_items qit
+         WHERE qit.quote_id = po.quote_id
+       ) qi ON TRUE
+       WHERE p.deleted_at IS NULL
+         AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+       ORDER BY pj.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_production_jobs' } };
+    return {
+      data: res.rows.map((r) => ({
+        job_id: r.job_id,
+        print_order_id: r.print_order_id ?? null,
+        order_no: r.order_no ?? null,
+        status: r.status ?? null,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        released_at: r.released_at ?? null,
+        started_at: r.started_at ?? null,
+        qc_approved: null, // no qc_approved column on production_jobs
+        operator_id: r.operator_id ?? null,
+        operator_name: r.operator_name ?? null,
+        cards_total: r.cards_total ?? null,
+        cards_done: null, // no cards_done column anywhere in the schema
+        qc_failures: r.qc_failures ?? null,
+        // real columns the prototype row does not print, kept for the stage
+        // grouping (reprint_id marks a reprint job, created_at orders the queue)
+        quote_id: r.quote_id ?? null,
+        reprint_id: r.reprint_id ?? null,
+        created_at: r.created_at ?? null,
+      })),
+      meta: {
+        reason:
+          'Real: job identity, status, released_at, print order no, project/client from ' +
+          'production_jobs + print_orders, scoped to your vendor (owner OR servicing). ' +
+          'Derived from real rows: operator_id/operator_name = the latest ' +
+          'production_stage_events row of the job with an operator (production_jobs has no ' +
+          'operator column); started_at = that job\'s earliest stage event with ' +
+          'status=started; qc_failures = SUM(qc_records.failed_qty), 0 when no QC record; ' +
+          'cards_total = the quote\'s single quote_items.qty (null when the quote has 0 or ' +
+          'more than 1 line item — a mixed-product total would be misleading). ' +
+          'No source in the schema, so returned as null, not invented: cards_done ' +
+          '(no per-job completed-count column), qc_approved (no qc_approved column — QC ' +
+          'state only exists as qc_records failures + stage events).',
+      },
+    };
+  }
+
   /** Returns true iff the client is owned or serviced by the caller's vendor. */
   private async assertClientAccess(user: AuthedUser, clientId: string) {
     const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;
