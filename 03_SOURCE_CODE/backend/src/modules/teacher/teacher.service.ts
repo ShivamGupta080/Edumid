@@ -431,6 +431,166 @@ export class TeacherService {
     };
   }
 
+  /**
+   * POST /api/teacher/proofs/:id/flag — record a proof defect (audited).
+   * Body: `{reason (required, <=60), note? (<=1000)}`. Records the defect in
+   * the append-only `proof_reviews` audit trail and flips the proof to
+   * `changes_requested`. Class-scoped via scopedProof (foreign proof -> 404).
+   */
+  async flagProof(
+    user: AuthedUser,
+    proofId: string,
+    dto: { reason?: string; note?: string },
+  ) {
+    const reason = String(dto?.reason ?? '').trim();
+    if (!reason) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'reason is required',
+      });
+    }
+    if (reason.length > 60) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'reason must be 60 characters or fewer',
+      });
+    }
+    const note = dto?.note ?? null;
+    if (note != null && String(note).length > 1000) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'note must be 1000 characters or fewer',
+      });
+    }
+
+    const p = await this.scopedProof(user, proofId);
+
+    // Append-only, audited record of the defect (proof_reviews is the audit trail).
+    await this.pool.query(
+      `INSERT INTO proof_reviews (proof_id, reviewer_id, decision, tags, remarks)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [p.id, user.sub, 'changes_requested', JSON.stringify({ flag: true, reason }), note],
+    );
+
+    // Flagging a defect means the proof needs changes.
+    const upd = await this.pool.query(
+      `UPDATE proofs
+        SET status = 'changes_requested', updated_at = now()
+       WHERE id = $1
+       RETURNING id, project_id, version, status, updated_at`,
+      [p.id],
+    );
+    return { data: { ...upd.rows[0], proofId: p.id, flagged: true } };
+  }
+
+  /**
+   * POST /api/teacher/proofs/:id/correction — raise a Type-2 data correction (audited).
+   * Body: `{field (required), old_value?, new_value (required), evidence_ref?, student_id?}`.
+   * Creates a `correction_requests` row (status `pending`) scoped to the proof's
+   * project + one of the caller's assigned classes (C24), audited in
+   * `correction_audit`.
+   */
+  async submitTeacherCorrection(
+    user: AuthedUser,
+    proofId: string,
+    dto: {
+      field?: string;
+      old_value?: string;
+      new_value?: string;
+      evidence_ref?: string;
+      student_id?: string;
+    },
+  ) {
+    const field = String(dto?.field ?? '').trim();
+    if (!field) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'field is required',
+      });
+    }
+    const newValue = dto?.new_value ?? null;
+    if (newValue == null || String(newValue).trim() === '') {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'new_value is required',
+      });
+    }
+    const studentId = dto?.student_id ?? null;
+    if (!studentId) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'student_id is required',
+      });
+    }
+
+    const p = await this.scopedProof(user, proofId);
+
+    // The corrected student must be in one of the caller's assigned classes
+    // within this proof's project, same school (C24 scope).
+    const s = await this.pool.query(
+      `SELECT s.id, s.class_id, s.full_name
+         FROM students s
+         JOIN classes c ON c.id = s.class_id
+         JOIN user_classes uc ON uc.class_id = c.id
+        WHERE s.id = $1
+          AND c.project_id = $2
+          AND uc.user_id = $3
+          AND s.client_id = $4
+          AND s.deleted_at IS NULL
+          AND c.deleted_at IS NULL
+        LIMIT 1`,
+      [studentId, p.project_id, user.sub, user.client],
+    );
+    if (s.rows.length === 0) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
+
+    // ON-RECORD old value re-read server-side where the field maps to a known column.
+    const oldValue =
+      field === 'full_name' || field === 'name'
+        ? (s.rows[0].full_name ?? null)
+        : (dto?.old_value ?? null);
+
+    const cr = await this.pool.query(
+      `INSERT INTO correction_requests
+         (student_id, class_id, project_id, client_id, field, old_value,
+          new_value, evidence_ref, raised_by, raised_by_role, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'teacher','pending')
+       RETURNING id, student_id, class_id, project_id, client_id, field,
+                 old_value, new_value, evidence_ref, raised_by, raised_by_role,
+                 status, created_at`,
+      [
+        studentId,
+        s.rows[0].class_id,
+        p.project_id,
+        user.client,
+        field,
+        oldValue,
+        newValue,
+        dto?.evidence_ref ?? null,
+        user.sub,
+      ],
+    );
+
+    // Audited: append-only correction audit trail.
+    await this.pool.query(
+      `INSERT INTO correction_audit (correction_id, action, actor_id, from_status, to_status, detail)
+       VALUES ($1,'create',$2,NULL,'pending',$3)`,
+      [
+        cr.rows[0].id,
+        user.sub,
+        JSON.stringify({
+          field,
+          old_value: oldValue,
+          new_value: newValue,
+          raised_by_role: 'teacher',
+        }),
+      ],
+    );
+
+    return { data: cr.rows[0] };
+  }
+
   /** GET /api/teacher/reprint-queue — class-scoped reprint requests (C25). */
   async reprintQueue(user: AuthedUser) {
     const r = await this.pool.query(

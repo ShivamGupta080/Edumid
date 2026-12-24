@@ -43,14 +43,20 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   @override
   Api get pushApi => widget.api;
 
-  /// The prototype's SCREENS order (authoritative, sections A–J).
+  /// The prototype's SCREENS order (authoritative, sections A–J), keyed by
+  /// prototype screen number: `T` + 1-based position in this list
+  /// (home→T1, students→T4, attendance→T6, ... cards→T24). Never 0-based Sp.
   static const List<String> _screens = [
-    'home', 'classes', 'datahome', 'students', 'statusfilter', 'tracker', 'student',
-    'attendance',
+    'home', 'classes', 'datahome', 'students', 'student', 'attendance',
     'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
     'corrdetail', 'timetable', 'reports', 'support', 'notifications',
     'profile', 'more', 'products', 'product', 'social', 'addstudent',
-    'smssend', 'qrscan', 'noticenew', 'myvcard',
+    'cards',
+    // Teacher-only lanes not in the prototype's T_SCREENS — appended after
+    // the 24 prototype screens (T1..T24) so they never shift the prototype
+    // screen numbers; the prototype order (home..addstudent, cards last) is
+    // authoritative. 'cards' is T24 (index 23), not T17 (index 16).
+    'statusfilter', 'tracker', 'smssend', 'qrscan', 'noticenew', 'myvcard',
   ];
 
   /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
@@ -62,10 +68,11 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
-  /// Bottom-nav "More" sheet: the prototype's T_MORE (11) in exact order and
-  /// label. `Add student` is NOT in T_MORE (the prototype exposes it via its
-  /// Quick-actions sheet) — it moved to the home quick-row instead, so the
-  /// action stays reachable.
+  /// Bottom-nav "More" sheet: the prototype's T_MORE in exact order and
+  /// label (`cards` sits between `support` and `notifications`, :2286), with
+  /// the teacher-only `myvcard` lane appended after `profile`. `Add student`
+  /// is NOT in T_MORE (the prototype exposes it via its Quick-actions sheet)
+  /// — it moved to the home quick-row instead, so the action stays reachable.
   static const List<M3Destination> _moreSheet = [
     M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
     M3Destination('social', 'Social & Recognition', Icons.share_outlined),
@@ -76,6 +83,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
     M3Destination('timetable', 'Timetable', Icons.calendar_today_outlined),
     M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
     M3Destination('support', 'Support', Icons.support_agent_outlined),
+    M3Destination('cards', 'Receive cards', Icons.credit_card_outlined),
     M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
     M3Destination('profile', 'Profile', Icons.person_outline),
     M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
@@ -107,7 +115,42 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   List<dynamic> _liveClasses = const [];
   bool _liveFetched = false;
 
-  int get _screenNumber => _screens.indexOf(_route) + 1;
+  /// Screen cache keyed by prototype screen position ([_screenNumber]), i.e.
+  /// index i ↔ screen T(i+1) (T1..T24 for the prototype screens). Re-navigating
+  /// to a screen reuses the cached instance, preserving scroll position and
+  /// transient state instead of tearing the subtree down.
+  final Map<int, Widget> _screenCache = <int, Widget>{};
+
+  /// Navigation parameter captured when each cached screen was built, so a
+  /// detail screen (student / reprint / correction / product) or a
+  /// class-scoped list is rebuilt when its parameter changes between
+  /// re-navigations.
+  final Map<int, String> _screenParam = <int, String>{};
+
+  /// The navigation parameter that distinguishes one visit of [_route] from
+  /// another: the student id for the student detail, the request id for the
+  /// reprint/correction detail, the product id for the product detail, and the
+  /// class filter for class-scoped lists. Empty for parameter-free screens.
+  String _routeParam() {
+    if (_route == 'student') return _studentId;
+    if (_route == 'reprintdetail' || _route == 'corrdetail') return _requestId;
+    if (_route == 'product') return '$_productId';
+    if (_route == 'classes' ||
+        _route == 'students' ||
+        _route == 'attendance' ||
+        _route == 'statusfilter' ||
+        _route == 'tracker' ||
+        _route == 'datahome') {
+      return _classFilter;
+    }
+    return '';
+  }
+
+  /// Prototype screen number: `T` + 1-based position in [_screens]
+  /// (home→T1, students→T4, attendance→T6, cards→T24). Returns -1 when
+  /// [_route] is not in [_screens] (teacher-only lanes are in [_screens], so
+  /// they also resolve to a T-number); never 0-based Sp.
+  int get _screenNumber => _screens.indexOf(_route);
 
   void _go(String id) {
     if (id == _route) return;
@@ -137,7 +180,16 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
     return homeTabs.contains(_route) || !_screens.contains(_route);
   }
 
-  Widget _body() => switch (_route) {
+  Widget _body() {
+    final idx = _screenNumber;
+    final param = _routeParam();
+    // Reuse a previously built screen by its prototype screen-number index so
+    // re-navigation preserves scroll/state instead of rebuilding from scratch.
+    if (idx >= 0) {
+      final cached = _screenCache[idx];
+      if (cached != null && _screenParam[idx] == param) return cached;
+    }
+    final screen = switch (_route) {
         'home' => _HomeHost(
             api: widget.api,
             onOpen: _go,
@@ -179,8 +231,10 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             onOpenStudent: _openStudent, api: widget.api),
         'proof' => TeacherProofScreen(
             onOpenStudent: _openStudent,
+            students: _liveStudents,
             proofs: _liveProofs,
-            live: _liveFetched && _liveProofs.isNotEmpty),
+            live: _liveFetched && _liveProofs.isNotEmpty,
+            api: widget.api),
         'reprint' => TeacherReprintScreen(
             onOpenDetail: (id) {
               _requestId = id;
@@ -200,6 +254,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'timetable' => TeacherTimetableScreen(api: widget.api),
         'reports' => TeacherReportsScreen(api: widget.api),
         'support' => TeacherSupportScreen(api: widget.api),
+        'cards' => const TeacherCardsScreen(),
         'notifications' => TeacherNotificationsScreen(
             api: widget.api, initialNoticeId: _pendingNoticeId),
         'profile' => TeacherProfileScreen(api: widget.api),
@@ -219,6 +274,12 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             onOpen: _go,
             onLive: _onLive),
       };
+    if (idx >= 0) {
+      _screenCache[idx] = screen;
+      _screenParam[idx] = param;
+    }
+    return screen;
+  }
 
   void _onLive(List<dynamic> students, List<dynamic> proofs,
       List<dynamic> classes, int unread) {
@@ -256,6 +317,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'timetable' => ('Timetable', 'My week'),
         'reports' => ('Reports', 'Class completeness'),
         'support' => ('Support', 'Help desk'),
+        'cards' => ('Receive cards', 'Card delivery status'),
         'notifications' => ('Notifications', ''),
         'profile' => ('My profile', ''),
         'products' => ('Products', 'EdumID catalogue'),
@@ -278,7 +340,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
       },
       child: AppScaffold(
         screenId: _route,
-        screenNumber: 'T$_screenNumber',
+        screenNumber: _screenNumber >= 0 ? 'T${_screenNumber + 1}' : '',
         title: t.$1,
         body: ScrollProgressLine(
           child: AuroraBackground(

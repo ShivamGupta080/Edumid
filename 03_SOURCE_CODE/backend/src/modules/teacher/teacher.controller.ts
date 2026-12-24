@@ -152,6 +152,24 @@ export class TeacherController {
     return this.teacher.reviewProof(req.user, id, body ?? {});
   }
 
+  /** POST /api/teacher/proofs/:id/flag — record a proof defect (audited). */
+  @Post('proofs/:id/flag')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('proof.review')
+  async flagProof(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.flagProof(req.user, id, body ?? {});
+  }
+
+  /** POST /api/teacher/proofs/:id/correction — raise a Type-2 data correction (audited). */
+  @Post('proofs/:id/correction')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.edit')
+  async submitTeacherCorrection(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.submitTeacherCorrection(req.user, id, body ?? {});
+  }
+
   /** GET /api/teacher/reprint-queue — class-scoped reprint requests (C25). */
   @Get('reprint-queue')
   @RequireScope('client')

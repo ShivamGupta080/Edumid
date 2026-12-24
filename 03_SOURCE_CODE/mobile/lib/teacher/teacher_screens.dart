@@ -31,6 +31,7 @@ import '../principal/principal_widgets.dart';
 import '../school/notification_center.dart';
 import 'teacher_data.dart';
 import 'teacher_push.dart';
+import 'teacher_proof_review.dart';
 
 /// Printed-ID-card ink for the CR80 preview (Phase 1 card art). This is the
 /// physical card's own navy — a SEMANTIC colour like the WhatsApp green, not a
@@ -2825,18 +2826,84 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
     return '${d.year}-${two(d.month)}-${two(d.day)}';
   }
 
-  /// Request Correction → POST /corrections (real) with a student from the
-  /// teacher's own classes; the backend keeps the class scope.
-  /// Request Correction → the shared sheet, which posts the real
-  /// `POST /corrections` for a student inside the teacher's own classes.
-  Future<void> _requestCorrection() async {
+  /// Flag issue → POST /teacher/proofs/:id/flag (audited). A teacher may flag
+  /// any proof inside an assigned class; the backend records the defect and
+  /// moves the proof to changes-requested.
+  Future<void> _flag(Map<String, dynamic> m) async {
     final api = widget.api;
-    if (api == null) return;
-    await teacherCorrectionSheet(context, api, [
-      for (final s in widget.students)
-        if (s is Map && '${s['id'] ?? ''}'.isNotEmpty)
-          s.cast<String, dynamic>(),
-    ]);
+    final id = '${m['id'] ?? ''}';
+    if (api == null || id.isEmpty || _busy != null) return;
+    final res = await showDialog<dynamic>(
+      context: context,
+      builder: (_) => const FlagProofDialog(),
+    );
+    if (res == null || !mounted) return;
+    setState(() => _busy = id);
+    try {
+      await api.flagTeacherProof(
+        id,
+        reason: '${res.reason ?? ''}',
+        note: (res.note is String && res.note.isNotEmpty) ? res.note : null,
+      );
+      if (!mounted) return;
+      setState(() => _busy = null);
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Proof flagged — changes requested.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not flag the proof: $e')));
+    }
+  }
+
+  /// Submit correction → POST /teacher/proofs/:id/correction (audited, C36).
+  /// The correction is per-student; the student picker lists the teacher's
+  /// own assigned-class students ([widget.students]). Final sign-off stays
+  /// with the Principal.
+  Future<void> _correct(Map<String, dynamic> m) async {
+    final api = widget.api;
+    final id = '${m['id'] ?? ''}';
+    if (api == null || id.isEmpty || _busy != null) return;
+    final students = widget.students.whereType<Map<String, dynamic>>().toList();
+    if (students.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'No students in your assigned classes yet — nothing to correct.')));
+      return;
+    }
+    final res = await showDialog<dynamic>(
+      context: context,
+      builder: (_) => CorrectionDialog(students: students),
+    );
+    if (res == null || !mounted) return;
+    setState(() => _busy = id);
+    try {
+      await api.submitTeacherCorrection(
+        id,
+        field: '${res.field ?? ''}',
+        oldValue: res.oldValue == null || res.oldValue == '—'
+            ? null
+            : '${res.oldValue}',
+        newValue: '${res.newValue ?? ''}',
+        evidenceRef: '${res.evidenceRef ?? ''}',
+        studentId: '${res.studentId ?? ''}',
+      );
+      if (!mounted) return;
+      setState(() => _busy = null);
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Correction raised — pending Principal sign-off (C36).')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not raise the correction: $e')));
+    }
   }
 
   @override
@@ -2968,9 +3035,12 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
             PrButton('Reject',
                 icon: Icons.close, outlined: true, expanded: false,
                 onTap: _busy == null ? () => _review(m, 'reject') : null),
+            PrActionChip('Flag issue',
+                icon: Icons.flag_outlined,
+                onTap: _busy == null ? () => _flag(m) : null),
             PrActionChip('Request Correction',
                 icon: Icons.priority_high_outlined,
-                onTap: () => _requestCorrection()),
+                onTap: _busy == null ? () => _correct(m) : null),
           ],
         ),
       ],
@@ -3113,6 +3183,46 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Cards — Receive cards / Card status
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Prototype `cardsScreen()` (`teacher_app_hermes.html:5507`): "Receive cards"
+/// for a teacher ("Card status" for a vendor). Lists ID cards sent to print
+/// with a "Mark received" action once a card reaches the delivered stage.
+/// There is no card-delivery endpoint in the teacher contract, so the screen
+/// renders the prototype structure with an honest empty state — no sample
+/// cards are ever shown.
+class TeacherCardsScreen extends StatelessWidget {
+  const TeacherCardsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Receive cards'),
+        Text('Card delivery status for your assigned students. Cards appear here '
+            'once the vendor sends them to print; mark each one received when '
+            'it is handed over.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            PrEmpty(
+              icon: Icons.credit_card_outlined,
+              title: 'No cards sent to print yet',
+              sub: 'Received cards appear here once delivered.',
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
