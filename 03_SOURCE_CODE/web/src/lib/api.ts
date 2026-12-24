@@ -458,6 +458,68 @@ export interface SvProofRow {
   updated_at: string | null;
 }
 
+/**
+ * One row of `GET /tasks` (tasks.controller.ts:42 → tasks.service.ts:199 list,
+ * projection at :320). Vendor scope sees the INTERNAL tasks assigned to their
+ * vendor org (`assigned_to_vendor_id = user.vendor`), C51 — never another
+ * tenant's row. `overdue` is derived server-side (deadline < now() AND
+ * status <> 'done'). The response carries NO school name and NO assignee name
+ * (only `client_id` / `assigned_to_user_id` ids), so screen 13 resolves the
+ * school through `GET /clients` and prints `—` for the assignee — never an
+ * invented name.
+ */
+export interface Task {
+  id: string;
+  client_id?: string | null;
+  project_id?: string | null;
+  order_id?: string | null;
+  title: string;
+  detail?: string | null;
+  /** todo | in_progress | done | blocked (TASK_STATUSES, tasks.dto.ts:17). */
+  status: 'todo' | 'in_progress' | 'done' | 'blocked';
+  /** Critical | High | Medium | Low (TASK_PRIORITIES, tasks.dto.ts:20). */
+  priority: 'Critical' | 'High' | 'Medium' | 'Low';
+  deadline?: string | null;
+  client_visible?: boolean;
+  /** INTERNAL (C51) — null for a school scope, present for a vendor scope. */
+  notes?: string | null;
+  assigned_to_vendor_id?: string | null;
+  assigned_to_user_id?: string | null;
+  created_by?: string | null;
+  is_blocker?: boolean;
+  overdue?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** Body of `POST /tasks` (CreateTaskDto, tasks.dto.ts:30). A vendor token has
+ *  no `client` claim, so `client_id` is REQUIRED for this console's scope
+ *  (tasks.service.ts:137) and must belong to the caller's own vendor. */
+export interface CreateTaskBody {
+  client_id: string;
+  title: string;
+  project_id?: string;
+  detail?: string;
+  status?: Task['status'];
+  priority?: Task['priority'];
+  deadline?: string;
+  client_visible?: boolean;
+  notes?: string;
+  is_blocker?: boolean;
+}
+
+/** Body of `PATCH /tasks/:id` (UpdateTaskDto, tasks.dto.ts:51). */
+export interface UpdateTaskBody {
+  title?: string;
+  detail?: string;
+  status?: Task['status'];
+  priority?: Task['priority'];
+  deadline?: string;
+  client_visible?: boolean;
+  notes?: string;
+  is_blocker?: boolean;
+}
+
 export const subVendorApi = {
   /** GET /clients — the sub-vendor's OWN clients (never the parent's). */
   listClients: (token: string) =>
@@ -620,6 +682,46 @@ export const subVendorApi = {
   proofs: (token: string) =>
     request<{ data: SvProofRow[]; meta?: { reason?: string } }>('/vendor/proofs', {
       headers: auth(token),
+    }),
+
+  /**
+   * GET /tasks — C51-filtered task list (tasks.controller.ts:42 ·
+   * tasks.service.ts:199). Vendor scope = the INTERNAL tasks assigned to the
+   * caller's vendor org (`assigned_to_vendor_id = $1`); the route carries no
+   * scope decorator on purpose (mixed-actor route, controller docblock :9-20).
+   * Answers 200 `{ data: [] }` when the vendor has none.
+   */
+  tasks: (token: string) =>
+    request<{ data: Task[] }>('/tasks', { headers: auth(token) }),
+
+  /**
+   * GET /tasks/overdue — same C51 scope, `deadline < now() AND status <> 'done'`,
+   * ordered by soonest deadline (tasks.controller.ts:48 · tasks.service.ts:217).
+   */
+  tasksOverdue: (token: string) =>
+    request<{ data: Task[] }>('/tasks/overdue', { headers: auth(token) }),
+
+  /**
+   * POST /tasks — create a task / milestone (tasks.controller.ts:35, 201).
+   * A vendor token carries no `client` claim, so `client_id` is required and is
+   * validated against `owner_vendor_id / servicing_vendor_id = user.vendor`
+   * (tasks.service.ts:152) — a foreign client answers 404 CLIENT_NOT_FOUND.
+   * 400 VALIDATION on a status/priority outside the approved sets.
+   */
+  createTask: (token: string, body: CreateTaskBody) =>
+    request<{ data: Task }>('/tasks', { method: 'POST', headers: auth(token), json: body }),
+
+  /**
+   * PATCH /tasks/:id — status / deadline / priority / client_visible / notes
+   * (tasks.controller.ts:60 · tasks.service.ts:256). Allowed for the assigned
+   * vendor, the creator or a Super Admin (C51): otherwise 403
+   * TASK_UPDATE_NOT_PERMITTED. 404 TASK_NOT_FOUND for a foreign / unknown id.
+   */
+  updateTask: (token: string, id: string, body: UpdateTaskBody) =>
+    request<{ data: Task }>(`/tasks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: auth(token),
+      json: body,
     }),
 
   /**

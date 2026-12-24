@@ -15,6 +15,7 @@ import SvV2Screen09 from './SvV2Screen09';
 import SvV2Screen10 from './SvV2Screen10';
 import SvV2Screen11 from './SvV2Screen11';
 import SvV2Screen12 from './SvV2Screen12';
+import SvV2Screen13 from './SvV2Screen13';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1544,6 +1545,11 @@ function ScreenBody({
      POST /proofs/:proofId/review (404 PROOF_NOT_FOUND / 400 BAD_DECISION);
      project picker = GET /vendor/projects. */
   if (route === 'proofs') return <SvV2Screen12 onSheet={onSheet} />;
+
+  /* Screen 13 (gap map) — Tasks: GET /tasks (vendor scope, internal tasks) +
+     GET /tasks/overdue, PATCH /tasks/:id (status change). Route id is the
+     prototype's own `tasks` (:2513). */
+  if (route === 'tasks') return <SvV2Screen13 onNav={onNav} onSheet={onSheet} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
