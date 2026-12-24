@@ -48,6 +48,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { VendorModule } from './modules/vendor/vendor.module';
 import { PrincipalModule } from './modules/principal/principal.module';
 import { PushModule } from './modules/push/push.module';
+import { FormsModule } from './modules/forms/forms.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -144,6 +145,7 @@ const sessionConfig = () => ({
         VendorModule,
         PrincipalModule,
         PushModule,
+        FormsModule,
       ],
   controllers: [AppController],
 })

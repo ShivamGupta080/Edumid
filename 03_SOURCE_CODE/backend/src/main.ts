@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import * as express from 'express';
+import * as path from 'path';
 import { AppModule } from './app.module';
 
 export async function createApp() {
@@ -26,6 +27,20 @@ export async function createApp() {
   // broad CORS is safe here.
   app.enableCors();
   app.setGlobalPrefix(process.env.API_PREFIX || 'api/v1');
+  // Static photo previews (screen 10). photo_assets.original_url / processed_url
+  // store a RELATIVE path ('uploads/<uuid>.png') written by
+  // PhotosService.saveUpload, and the studio renders it as
+  // `<API origin>/api/v1/uploads/<file>` (SvV2Screen10.photoUrl) — so the same
+  // read-only directory is mounted at BOTH /uploads and /<prefix>/uploads.
+  // Without this mount every preview tile is a broken image (the screen 10
+  // PARTIAL). Directory listing is off; dotfiles are refused.
+  // (Ported verbatim from D:/EDUMID main.ts; main_all's own setGlobalPrefix
+  //  line above is untouched, so the prefix is read once more here.)
+  const prefix = process.env.API_PREFIX || 'api/v1';
+  const uploadsDir = path.resolve(process.cwd(), 'uploads');
+  const uploadsStatic = express.static(uploadsDir, { index: false, dotfiles: 'deny', maxAge: '7d' });
+  app.use(`/${prefix}/uploads`, uploadsStatic);
+  app.use('/uploads', uploadsStatic);
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
   );
