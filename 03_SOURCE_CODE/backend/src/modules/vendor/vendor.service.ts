@@ -315,7 +315,7 @@ export class VendorService {
     this.assertVendorSide(user); // D-93: the school's print-order ledger is vendor-side only
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
     const res = await this.pool.query(
-      `SELECT po.id AS order_id, po.order_no, po.status,
+      `SELECT po.id AS order_id, po.order_no, po.quote_id, po.version, po.status,
               po.confirmed_at, po.released_at, po.created_at,
               p.id AS project_id, p.name AS project_name, p.product_kind,
               c.id AS client_id, c.name AS client_name,
@@ -334,6 +334,8 @@ export class VendorService {
       data: res.rows.map((r) => ({
         order_id: r.order_id,
         order_no: r.order_no ?? null,
+        quote_id: r.quote_id ?? null,
+        version: r.version ?? null,
         status: r.status ?? null,
         project_id: r.project_id ?? null,
         project_name: r.project_name ?? null,

@@ -323,30 +323,35 @@ export const vendorApi = {
     ),
 
   // orders/orders.controller.ts — POST /projects/:projectId/quotes
+  // backend answers {data:{quote_id,status:'draft'}} (orders.service.ts:79) — the
+  // whole envelope, `request()` does not unwrap it.
   createQuote: (token: string, projectId: string, body: Record<string, unknown>) =>
-    request<{ id?: string; status?: string }>(`/projects/${projectId}/quotes`, {
+    request<{ data?: { quote_id?: string; status?: string } }>(`/projects/${projectId}/quotes`, {
       method: 'POST',
       headers: auth(token),
       json: body,
     }),
 
   // orders/orders.controller.ts — POST /projects/:projectId/print-orders
+  // backend answers {data:{id,order_no,status:'confirmed'}} (orders.service.ts:128).
   createPrintOrder: (token: string, projectId: string, body: Record<string, unknown>) =>
-    request<{ id?: string; status?: string; orderId?: string }>(
+    request<{ data?: { id?: string; order_no?: string; status?: string } }>(
       `/projects/${projectId}/print-orders`,
       { method: 'POST', headers: auth(token), json: body },
     ),
 
   // orders/orders.controller.ts — POST /print-orders/:orderId/release
+  // backend answers {data:{print_order_id,job_id,status:'released'}} (orders.service.ts:151).
   releasePrintOrder: (token: string, orderId: string) =>
-    request<{ status?: string }>(`/print-orders/${orderId}/release`, {
+    request<{ data?: { print_order_id?: string; job_id?: string; status?: string } }>(`/print-orders/${orderId}/release`, {
       method: 'POST',
       headers: auth(token),
     }),
 
   // orders/orders.controller.ts — POST /production-jobs/:jobId/{start-printing,qc}
+  // backend answers {data:{job_id,status:'in_progress'}} (orders.service.ts:166).
   startPrinting: (token: string, jobId: string) =>
-    request<{ status?: string }>(`/production-jobs/${jobId}/start-printing`, {
+    request<{ data?: { job_id?: string; status?: string } }>(`/production-jobs/${jobId}/start-printing`, {
       method: 'POST',
       headers: auth(token),
     }),
@@ -520,6 +525,58 @@ export interface UpdateTaskBody {
   is_blocker?: boolean;
 }
 
+/**
+ * One line of `GET /vendor/quotes/:quoteId` — a `quote_items` row
+ * (orders.service.ts createQuote :73-77 inserts quote_id/description/qty/
+ * unit_price; `amount` is the server's own stored total for the line).
+ */
+export interface SvQuoteItem {
+  id: string;
+  description: string | null;
+  qty: number | null;
+  unit_price: number | null;
+  amount: number | null;
+}
+
+/**
+ * `data` of `GET /vendor/quotes/:quoteId` — the list-row fields plus the line
+ * items. The prototype's document also prints GSTIN, valid-until, advance,
+ * per-line discount and a tax rate; NONE of those exist as columns, so the
+ * server sends them as `null` and screen 14 prints `—` with the matching
+ * `meta.*Reason`.
+ */
+export interface SvQuoteDetail {
+  id: string;
+  project_id: string | null;
+  project_name?: string | null;
+  client_name?: string | null;
+  version?: number | null;
+  status?: string | null;
+  total_amount?: number | null;
+  currency?: string | null;
+  accepted_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  items?: SvQuoteItem[];
+}
+
+/**
+ * `meta` of `GET /vendor/quotes/:quoteId` — the honest-gap reasons. A missing
+ * key means "the server did not say"; screen 14 still prints `—`, never a
+ * number. `QUOTE_NOT_FOUND` (with `data: null`) is the unknown-id answer.
+ */
+export interface SvQuoteDetailMeta {
+  itemsSource?: string;
+  subtotal?: number | null;
+  taxRatePct?: number | null;
+  taxReason?: string;
+  discountReason?: string;
+  gstinReason?: string;
+  validUntilReason?: string;
+  advanceReason?: string;
+  reason?: string;
+}
+
 export const subVendorApi = {
   /** GET /clients — the sub-vendor's OWN clients (never the parent's). */
   listClients: (token: string) =>
@@ -677,6 +734,32 @@ export const subVendorApi = {
       }[];
       meta?: { reason?: string };
     }>('/vendor/quotes', { headers: auth(token) }),
+
+  /**
+   * GET /vendor/quotes/:quoteId — ONE quote with its line items, for the quote
+   * document on screen 14 (Quote builder). Contract agreed with the backend
+   * lane: `{ data: {…quote fields…, items, updated_at}, meta: {itemsSource,
+   * subtotal, taxRatePct, taxReason, discountReason, gstinReason,
+   * validUntilReason, advanceReason} }`; an unknown id answers
+   * `{ data: null, meta: { reason: 'QUOTE_NOT_FOUND' } }`.
+   * Verified live on the local backend (200 + quote_items + meta reasons).
+   */
+  quoteDetail: (token: string, quoteId: string) =>
+    request<{ data: SvQuoteDetail | null; meta?: SvQuoteDetailMeta }>(
+      `/vendor/quotes/${encodeURIComponent(quoteId)}`,
+      { headers: auth(token) },
+    ),
+
+  /**
+   * POST /quotes/:quoteId/accept — draft|sent → accepted, prices locked
+   * (orders.controller.ts:17 · orders.service.ts:83, 404 QUOTE_NOT_FOUND,
+   * 400 BAD_STATE on any other status).
+   */
+  acceptQuote: (token: string, quoteId: string) =>
+    request<{ data: { quote_id: string; status: string } }>(
+      `/quotes/${encodeURIComponent(quoteId)}/accept`,
+      { method: 'POST', headers: auth(token) },
+    ),
 
   /** GET /vendor/proofs — proofs via project → client (C53). */
   proofs: (token: string) =>

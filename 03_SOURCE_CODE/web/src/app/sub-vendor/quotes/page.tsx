@@ -142,7 +142,7 @@ export default function SVQuotesPage() {
         total_amount: amount,
         items: [{ description: fDesc, qty: Number(fQty) || 1, unit_price: Number(fRate) || 0 }],
       });
-      setMsg({ tone: 'info', text: `Quote created (${res.status ?? 'draft'}). Send + acceptance stay with the school.` });
+      setMsg({ tone: 'info', text: `Quote created (${res.data?.status ?? 'draft'}). Send + acceptance stay with the school.` });
       setModal(false);
       setFAmount('');
       await load();
@@ -160,7 +160,7 @@ export default function SVQuotesPage() {
     setBusy(true);
     try {
       const res = await vendorApi.createPrintOrder(token, q.project_id, { quote_id: q.id });
-      setMsg({ tone: 'info', text: `Print order ${res.orderId ?? res.id ?? ''} created from quote ${q.id} (status ${res.status ?? 'confirmed'}).` });
+      setMsg({ tone: 'info', text: `Print order ${res.data?.order_no ?? res.data?.id ?? ''} created from quote ${q.id} (status ${res.data?.status ?? 'confirmed'}).` });
       setConverting(null);
       await load();
     } catch (e) {

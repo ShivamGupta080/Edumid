@@ -318,13 +318,13 @@ describe('VendorService (vendor-scoped GET reads)', () => {
             ? {
                 rows: [
                   {
-                    order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+                    order_id: 'po-1', order_no: 'PO100001', quote_id: 'q-1', version: 1, status: 'printing',
                     confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
                     project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
                     client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School', job_count: 3,
                   },
                   {
-                    order_id: 'po-2', order_no: 'PO100002', status: 'completed',
+                    order_id: 'po-2', order_no: 'PO100002', quote_id: null, version: 2, status: 'completed',
                     confirmed_at: null, released_at: null, created_at: '2026-11-19',
                     project_id: null, project_name: null, product_kind: null,
                     client_id: null, client_name: null, job_count: 0,
@@ -341,13 +341,20 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       expect(pool.calls[0].sql).toMatch(/owner_vendor_id = \$1/);
       expect(pool.calls[0].sql).toMatch(/servicing_vendor_id = \$1/);
 
+      // D8: quote_id + version are real print_orders columns and must be selected
+      // (screen 15 matches an order by quote_id, screen 16 renders Version).
+      expect(pool.calls[0].sql).toMatch(/po\.quote_id/);
+      expect(pool.calls[0].sql).toMatch(/po\.version/);
+
       // Real rows come through verbatim; absent per-student identity is null.
       expect(res.data[0]).toEqual({
-        order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+        order_id: 'po-1', order_no: 'PO100001', quote_id: 'q-1', version: 1, status: 'printing',
         confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
         project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
         client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School', job_count: 3,
       });
+      expect(res.data[1].quote_id).toBeNull();
+      expect(res.data[1].version).toBe(2);
       expect(res.data[1].job_count).toBe(0);
       expect(res.meta.reason).toMatch(/not a column/i);
     });
