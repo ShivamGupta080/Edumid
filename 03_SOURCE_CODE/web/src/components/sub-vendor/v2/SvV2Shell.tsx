@@ -35,6 +35,7 @@ import SvV2Screen31 from './SvV2Screen31';
 import SvV2Screen32 from './SvV2Screen32';
 import SvV2Screen30 from './SvV2Screen30';
 import SvV2Screen33 from './SvV2Screen33';
+import SvV2Screen34 from './SvV2Screen34';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1734,6 +1735,16 @@ function ScreenBody({
    * api.ts:2142) is declared but its success path is NOT executed —
    * “Request withdrawal” stays honest-disabled. GETs only. */
   if (route === 'settlements') return <SvV2Screen33 onNav={onNav} />;
+
+  /* Screen 34 (live number via sv2Num) — Earnings and commission: route `commission`
+   * (sv2Routes.ts:73, Finance group). Real reads: GET /commission/rules
+   * (api.ts:2174), GET /commission/report (api.ts:2178),
+   * GET /commission/sales-persons (api.ts:2182) — caller-scoped, this vendor only.
+   * Writes POST /commission/rules, POST /commission/sales-persons,
+   * POST /commission/orders/:orderId/attribution and
+   * POST /commission/orders/:orderId/compute exist in api.ts but are NOT executed
+   * here — the write buttons stay disabled and explain the gap on click. GETs only. */
+  if (route === 'commission') return <SvV2Screen34 onNav={onNav} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
