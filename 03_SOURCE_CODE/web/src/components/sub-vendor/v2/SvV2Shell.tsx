@@ -31,6 +31,8 @@ import SvV2Screen26 from './SvV2Screen26';
 import SvV2Screen27 from './SvV2Screen27';
 import SvV2Screen28 from './SvV2Screen28';
 import SvV2Screen29 from './SvV2Screen29';
+import SvV2Screen31 from './SvV2Screen31';
+import SvV2Screen30 from './SvV2Screen30';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1627,6 +1629,14 @@ function ScreenBody({
   if (route === 'publicorders') return <SvV2Screen21 onNav={onNav} />;
 
   /* Screen 22 (live number via sv2Num) — My Orders: the prototype's `my-orders`
+
+
+
+
+
+
+
+
    * route (sv2Routes.ts:59, Commercial group). One real read:
    * GET /vendor/my-orders (subVendorApi.myOrders, api.ts:668 · vendor.controller.ts:myOrders).
    * Table: Order / Customer / Order date / Payment status / Status; the Status
@@ -1726,7 +1736,27 @@ function ScreenBody({
    */
   if (route === 'wallet') return <SvV2Screen29 onNav={onNav} />;
 
-  /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`
+  /* Screen 31 (live number via sv2Num) — Reprint Rates: route `rates`
+   * (sv2Routes.ts:70, Finance group). GET /reprint/rates
+   * (svFinanceApi.reprintRates, api.ts:2115) — the Sub Vendor inherits the
+   * parent Main Vendor's active rates, read-only (C57): platform rates plus
+   * the Main Vendor's approved rates. POST /reprint/rates exists but a Sub
+   * Vendor is blocked from it, and this screen never calls it — GETs only.
+   * Edit buttons stay disabled → the shell turns them into a "Request: Edit"
+   * sheet to the Main Vendor (SvV2Shell.tsx:578-587). Row click → no
+   * rate-detail route, honest inline note.
+   */
+  if (route === 'rates') return <SvV2Screen31 onNav={onNav} />;
+
+  /* Screen 30 (gap map) — V-card Fee / Payment: the prototype's `vcard-fee`
+   * route (sv2Routes.ts:69, Finance group). Client-scoped school routes
+   * GET/PUT /school/vcard-profile + GET /school/vcard-designs; a Sub Vendor
+   * token answers 403 SCOPE, so the screen renders an honest locked gap
+   * instead of sample data. api.ts is NOT touched — it has no vcard methods
+   * and this task must not add any (client-scoped, not vendor-scoped). */
+  if (route === 'vcard-fee') return <SvV2Screen30 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`*
    * route (sv2Routes.ts:63; `ao-jobs` redirects to it at :130). One real read:
    * GET /school/staff (schoolApi.staff, api.ts:1155 · staff.controller.ts) —
    * client-scoped, the caller's own account only. Role / school / a staff-detail
