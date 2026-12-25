@@ -36,6 +36,7 @@ import SvV2Screen32 from './SvV2Screen32';
 import SvV2Screen30 from './SvV2Screen30';
 import SvV2Screen33 from './SvV2Screen33';
 import SvV2Screen34 from './SvV2Screen34';
+import SvV2Screen35 from './SvV2Screen35';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1745,6 +1746,16 @@ function ScreenBody({
    * POST /commission/orders/:orderId/compute exist in api.ts but are NOT executed
    * here — the write buttons stay disabled and explain the gap on click. GETs only. */
   if (route === 'commission') return <SvV2Screen34 onNav={onNav} />;
+
+  /* Screen 35 (live number via sv2Num) — Financial documents: route `fin-docs`
+   * (sv2Routes.ts:74, Finance group). GET /finance/docs
+   * (svFinanceApi.docs, api.ts:2186-2187) — C81 documents in scope, caller
+   * scoped; GET /finance/docs/:id (svFinanceApi.doc, api.ts:2190-2193) feeds
+   * the row-click detail drawer with the document's C81 event history. GETs
+   * only — no write is fired from this screen. Row click → shell drawer
+   * (SvV2Shell.tsx :1208-1306); no document-detail route exists in sv2Routes,
+   * so nothing is invented. */
+  if (route === 'fin-docs') return <SvV2Screen35 onNav={onNav} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
