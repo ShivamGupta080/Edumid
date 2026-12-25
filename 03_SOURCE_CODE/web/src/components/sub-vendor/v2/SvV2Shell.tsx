@@ -24,6 +24,7 @@ import SvV2Screen18 from './SvV2Screen18';
 import SvV2Screen19 from './SvV2Screen19';
 import SvV2Screen20 from './SvV2Screen20';
 import SvV2Screen21 from './SvV2Screen21';
+import SvV2Screen22 from './SvV2Screen22';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1619,6 +1620,16 @@ function ScreenBody({
    * no write route, so they stay honest disabled. Row click opens the shell
    * drawer (window.SV_openDrill) with an honest note; no detail route yet. */
   if (route === 'publicorders') return <SvV2Screen21 onNav={onNav} />;
+
+  /* Screen 22 (live number via sv2Num) — My Orders: the prototype's `my-orders`
+   * route (sv2Routes.ts:59, Commercial group). One real read:
+   * GET /vendor/my-orders (subVendorApi.myOrders, api.ts:668 · vendor.controller.ts:myOrders).
+   * Table: Order / Customer / Order date / Payment status / Status; the Status
+   * column is a 3-step stepper (Placed → Payment → Fulfilled) lit from
+   * payment_status because the endpoint returns no order-status column.
+   * "Create order" has no route → honest disabled. Row click → shell drill with
+   * an honest note; no order-detail route exists yet. */
+  if (route === 'my-orders') return <SvV2Screen22 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
