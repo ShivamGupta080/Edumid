@@ -37,6 +37,7 @@ import SvV2Screen30 from './SvV2Screen30';
 import SvV2Screen33 from './SvV2Screen33';
 import SvV2Screen34 from './SvV2Screen34';
 import SvV2Screen35 from './SvV2Screen35';
+import SvV2Screen36 from './SvV2Screen36';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1756,6 +1757,16 @@ function ScreenBody({
    * (SvV2Shell.tsx :1208-1306); no document-detail route exists in sv2Routes,
    * so nothing is invented. */
   if (route === 'fin-docs') return <SvV2Screen35 onNav={onNav} />;
+
+  /* Screen 36 (live number via sv2Num) — Reports and commission: route `p-reports`
+   * (sv2Routes.ts:75, Finance group). Real reads: GET /vendor/overview (scope
+   * counts), GET /reprint/report (C38 reprint liability), GET /finance/profit
+   * (revenue / direct / operating / commission / net) — caller-scoped, this
+   * vendor only; GETs only, no write exists for this screen. Collections and
+   * settlement render — with the reason named; Export stays disabled because no
+   * export route exists; row click names the missing report-detail route.
+   */
+  if (route === 'p-reports') return <SvV2Screen36 onNav={onNav} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
