@@ -21,6 +21,7 @@ import SvV2Screen15 from './SvV2Screen15';
 import SvV2Screen16 from './SvV2Screen16';
 import SvV2Screen17 from './SvV2Screen17';
 import SvV2Screen18 from './SvV2Screen18';
+import SvV2Screen19 from './SvV2Screen19';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1592,6 +1593,14 @@ function ScreenBody({
    * completion — wired behind a confirm, success path NOT executed
    * (data-safety rule). Route id is the prototype's own `operator`. */
   if (route === 'operator') return <SvV2Screen18 onNav={onNav} />;
+
+  /* Screen 19 — Dispatch and delivery: the prototype's `dispatch` route
+   * (sv2Routes.ts:56, Commercial group). GET /vendor/dispatches (real read);
+   * POST /orders/:orderId/ready-for-dispatch + POST /orders/:orderId/dispatch
+   * are wired by reference only — their success paths are NOT executed
+   * (data-safety rule). No dispatch-detail route exists yet, so row click
+   * opens the shell drawer. */
+  if (route === 'dispatch') return <SvV2Screen19 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
