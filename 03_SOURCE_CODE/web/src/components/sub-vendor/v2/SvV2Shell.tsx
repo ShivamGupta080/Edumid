@@ -34,6 +34,7 @@ import SvV2Screen29 from './SvV2Screen29';
 import SvV2Screen31 from './SvV2Screen31';
 import SvV2Screen32 from './SvV2Screen32';
 import SvV2Screen30 from './SvV2Screen30';
+import SvV2Screen33 from './SvV2Screen33';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1725,6 +1726,14 @@ function ScreenBody({
    * (svFinanceApi.requestWithdrawal) is declared but its success path is NOT
    * executed — “Request withdrawal” stays honest-disabled. GETs only. */
   if (route === 'finance') return <SvV2Screen28 onNav={onNav} />;
+
+  /* Screen 33 (live number via sv2Num) — Settlements: route `settlements`
+   * (sv2Routes.ts:72, Finance group). GET /finance/settlement/ledger and
+   * GET /finance/settlement/withdrawals — real reads, caller-scoped (C77).
+   * POST /finance/settlement/withdrawal (svFinanceApi.requestWithdrawal,
+   * api.ts:2142) is declared but its success path is NOT executed —
+   * “Request withdrawal” stays honest-disabled. GETs only. */
+  if (route === 'settlements') return <SvV2Screen33 onNav={onNav} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
