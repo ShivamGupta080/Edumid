@@ -180,29 +180,29 @@ export class FormSettingsService {
     const p = (student.profile ?? {}) as Record<string, any>;
     const cf = (student.custom_fields ?? {}) as Record<string, any>;
     const cls = student.class_name
-      ?? ((p.cls ?? [p.className, p.section].filter(Boolean).join('-')) || null);
+      ?? ((p.cls ?? [p.className ?? p.class, p.section].filter(Boolean).join(' · ')) || null);
     const values: Record<string, unknown> = {
       admno: student.admission_no ?? null,
       name: student.full_name ?? null,
       rollNo: student.roll_no ?? null,
       cls: cls || null,
-      pphone: p.parentMobile ?? p.fatherWhatsapp ?? p.motherMobile ?? null,
+      pphone: p.parentMobile ?? p.phone ?? p.mobile ?? p.fatherWhatsapp ?? p.fatherPhone ?? p.guardianPhone ?? p.motherMobile ?? null,
       gender: p.gender ?? null,
       dob: p.dob ?? null,
-      blood: p.bloodGroup ?? null,
+      blood: p.bloodGroup ?? p.blood_group ?? p.blood ?? null,
       religion: p.religion ?? null,
       caste: p.caste ?? null,
       subcaste: p.subcaste ?? null,
-      father: p.fatherName ?? p.guardian ?? null,
-      father_wa: p.fatherWhatsapp ?? p.guardianPhone ?? null,
-      mother: p.motherName ?? null,
+      father: p.fatherName ?? p.father ?? p.guardian ?? null,
+      father_wa: p.fatherWhatsapp ?? p.fatherPhone ?? p.guardianPhone ?? null,
+      mother: p.motherName ?? p.mother ?? null,
       mother_mobile: p.motherMobile ?? null,
       mother_wa: p.motherWhatsapp ?? null,
       email: p.email ?? null,
       address: p.address ?? null,
       photo: photoUrl ?? p.photo ?? null,
       aadhaar: p.aadhaar ?? null,
-      session: p.session ?? null,
+      session: p.session ?? p.academicSession ?? p.academicYear ?? p.academic_year ?? null,
       rfid: p.rfid ?? null,
       board: p.boarding ?? null,
       transport: p.transport ?? null,

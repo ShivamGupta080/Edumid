@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
@@ -1014,12 +1015,32 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
 
   Future<void> _shareCard(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final api = widget.api;
     final text = [
       ward.name,
       ward.className,
       if (ward.admission != kParEmpty) 'Adm ${ward.admission}',
       if (ward.school != kParEmpty) ward.school,
     ].join(' · ');
+    // Share the REAL card PDF (same file as Download) — the prototype shares
+    // the ID card, not a text blurb. Falls back to text where the platform
+    // share sheet cannot take files.
+    if (api != null) {
+      final studentId = widget.liveWardId.isNotEmpty ? widget.liveWardId : ward.id;
+      if (studentId.isNotEmpty) {
+        try {
+          final bytes = await api.studentIdCardPdfFor(studentId);
+          await Share.shareXFiles([
+            XFile.fromData(Uint8List.fromList(bytes),
+                name: 'id-card-${ward.admission == kParEmpty ? ward.id : ward.admission}.pdf',
+                mimeType: 'application/pdf'),
+          ], text: '$text — EdumID ID card');
+          return;
+        } catch (_) {
+          // fall through to a text share
+        }
+      }
+    }
     try {
       await Share.share('$text — EdumID ID card');
     } catch (e) {
@@ -1270,19 +1291,34 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _cf(context, 'Student Name',
-                      _f(['name', 'full_name']), onBand),
+                      ward.name.isNotEmpty ? ward.name : _f(['name', 'full_name']), onBand),
                   _cf(context, 'Class & Section',
-                      _f(['cls', 'class', 'class_name']), onBand),
+                      ward.className.isNotEmpty ? ward.className : _f(['cls', 'class', 'class_name']), onBand),
                   _cf(context, 'Roll Number',
-                      _f(['rollNo', 'roll_no']), onBand),
+                      ward.roll.isNotEmpty ? ward.roll : _f(['rollNo', 'roll_no']), onBand),
                   Row(children: [
                     Expanded(
                         child: _cf(context, 'Admission No.',
-                            _f(['admno', 'admission_no']), onBand)),
+                            ward.admission.isNotEmpty ? ward.admission : _f(['admno', 'admission_no']), onBand)),
                     Expanded(
                         child: _cf(context, 'Blood Group',
-                            _f(['blood', 'blood_group']), onBand)),
+                            ward.blood.isNotEmpty ? ward.blood : _f(['blood', 'blood_group']), onBand)),
                   ]),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Expanded(
+                        child: _cf(context, 'Father Name',
+                            ward.father.isEmpty ? kParEmpty : ward.father, onBand)),
+                    Expanded(
+                        child: _cf(context, 'Mother Name',
+                            ward.mother.isEmpty ? kParEmpty : ward.mother, onBand)),
+                  ]),
+                  const SizedBox(height: 6),
+                  _cf(context, 'Parent Mobile',
+                      ward.phone.isEmpty ? kParEmpty : ward.phone, onBand),
+                  const SizedBox(height: 4),
+                  _cf(context, 'Address',
+                      ward.address.isEmpty ? kParEmpty : ward.address, onBand),
                 ],
               ),
             ),
@@ -1331,18 +1367,18 @@ class _ParentIdCardScreenState extends State<ParentIdCardScreen> {
           Row(children: [
             Expanded(
                 child: _cf(context, 'Date of Birth',
-                    _f(['dob', 'date_of_birth']), onBand)),
+                    ward.dob.isNotEmpty ? ward.dob : _f(['dob', 'date_of_birth']), onBand)),
             Expanded(
                 child: _cf(context, 'Blood Group',
-                    _f(['blood', 'blood_group']), onBand)),
+                    ward.blood.isNotEmpty ? ward.blood : _f(['blood', 'blood_group']), onBand)),
           ]),
           Row(children: [
             Expanded(
                 child: _cf(context, 'Academic Year',
-                    _f(['session', 'academic_year']), onBand)),
+                    ward.session.isNotEmpty ? ward.session : _f(['session', 'academic_year']), onBand)),
             Expanded(
                 child: _cf(context, 'Valid Till',
-                    _f(['valid_till', 'validTill']), onBand)),
+                    ward.validTill.isNotEmpty ? ward.validTill : _f(['valid_till', 'validTill']), onBand)),
           ]),
           const SizedBox(height: 10),
           Text('This card is the property of ${ward.school}.',
@@ -1406,6 +1442,8 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
   bool _loading = true;
   String? _err;
   bool _busy = false;
+  List<Map<String, dynamic>> _proofs = const [];
+  bool _proofsLoading = true;
 
   ParWard get ward => widget.ward;
   ParLiveController get live => widget.live;
@@ -1423,6 +1461,100 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
   void initState() {
     super.initState();
     _loadVerification();
+    _loadProofs();
+  }
+
+  /// GET /parent/proofs — the school's proof versions for this ward (real rows:
+  /// version, status, created-at). Empty is honest: nothing uploaded yet.
+  Future<void> _loadProofs() async {
+    if (ward.id.isEmpty) {
+      setState(() => _proofsLoading = false);
+      return;
+    }
+    try {
+      final rows = await widget.api.parentProofs();
+      final mine = <Map<String, dynamic>>[];
+      for (final r in rows) {
+        if (r is! Map) continue;
+        final m = Map<String, dynamic>.from(r);
+        if ('${m['studentId'] ?? ''}' == ward.id) mine.add(m);
+      }
+      if (!mounted) return;
+      setState(() {
+        _proofs = mine;
+        _proofsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _proofsLoading = false);
+    }
+  }
+
+  /// "View proof" — the ward's current proof record (latest version).
+  void _viewProof() => _proofSheet(history: false);
+
+  /// "Previous proof" — every proof version the school has issued for this ward.
+  void _previousProof() => _proofSheet(history: true);
+
+  void _proofSheet({required bool history}) {
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final list = history ? _proofs : _proofs.take(1).toList();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(history ? 'Proof history' : 'Proof for ${ward.name}',
+                  style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                  history
+                      ? 'Every proof version issued by the school for this ward.'
+                      : 'The latest proof record issued by the school for this '
+                          'ward.',
+                  style: theme.textTheme.bodySmall),
+              const SizedBox(height: 12),
+              if (_proofsLoading)
+                const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(child: CircularProgressIndicator()))
+              else if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                      'The school has not uploaded a proof for ${ward.name} yet '
+                      '(GET /api/parent/proofs returned no row for this ward).',
+                      style: theme.textTheme.bodyMedium),
+                )
+              else
+                for (final p in list)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(
+                        'Proof ${p['version'] == null ? '\u2014' : 'v${p['version']}'}'),
+                    subtitle: Text(
+                        '${parTxt(p['status'])} \u00b7 issued ${parDate(p['createdAt'])}'),
+                    trailing: const Icon(Icons.verified_outlined, size: 18),
+                  ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Close')),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _loadVerification() async {
@@ -1435,7 +1567,12 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
       return;
     }
     try {
-      final v = await widget.api.parentVerification(ward.id);
+      final raw = await widget.api.parentVerification(ward.id);
+      // _sectionMap returns the whole `{data:{...}}` envelope — unwrap it, else
+      // `verified` never reads true and the card says "Not confirmed" forever.
+      final v = (raw['data'] is Map)
+          ? Map<String, dynamic>.from(raw['data'] as Map)
+          : raw;
       if (!mounted) return;
       setState(() {
         _verif = v;
@@ -1463,7 +1600,10 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
     }
     setState(() => _busy = true);
     try {
-      final v = await widget.api.parentVerify(ward.id);
+      final rawV = await widget.api.parentVerify(ward.id);
+      final v = (rawV['data'] is Map)
+          ? Map<String, dynamic>.from(rawV['data'] as Map)
+          : rawV;
       await _loadVerification();
       if (!mounted) return;
       final at = parDate(v['verifiedAt'] ?? _verif?['verifiedAt']);
@@ -1479,16 +1619,6 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  void _block(String what) {
-    actions.onBlocked(
-        what,
-        'Proof approval (POST /api/school/proofs/:id/sign-off) is a '
-            'Principal-only, client-scoped route guarded by the `proof.approve` '
-            'permission — not the parent role. The parent\'s own confirmation '
-            'is recorded separately via POST /api/parent/verify ("Approve '
-            'details"), which does not approve the school\'s proof.');
   }
 
   @override
@@ -1564,6 +1694,9 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
             MapEntry('Date of Birth', ward.dob),
             MapEntry('Gender', ward.gender),
             MapEntry('Blood Group', ward.blood),
+            MapEntry('School', ward.school),
+            MapEntry('Address', ward.address),
+            MapEntry('Parent Mobile', ward.phone),
           ]),
         ),
       ),
@@ -1573,9 +1706,11 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
           _guard(context, 'Parent / Guardian (you)', live.fullName,
               live.fullName == kParEmpty ? '?' : live.fullName.substring(0, 1),
               live.phone, live.email, kParEmpty),
-          _guard(context, 'Mother / Guardian 2', kParEmpty, '?',
-              kParEmpty, kParEmpty, kParEmpty),
-          _guard(context, 'Other Guardian', kParEmpty, '?',
+          _guard(context, 'Father', ward.father.isEmpty ? kParEmpty : ward.father,
+              ward.father.isEmpty ? '?' : ward.father.substring(0, 1),
+              ward.phone, kParEmpty, kParEmpty),
+          _guard(context, 'Mother', ward.mother.isEmpty ? kParEmpty : ward.mother,
+              ward.mother.isEmpty ? '?' : ward.mother.substring(0, 1),
               kParEmpty, kParEmpty, kParEmpty),
         ]),
       ),
@@ -1611,7 +1746,7 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
       Row(children: [
         Expanded(
             child: PrButton('View proof',
-                icon: Icons.visibility, onTap: () => _block('View proof'))),
+                icon: Icons.visibility, onTap: _viewProof)),
         const SizedBox(width: 10),
         Expanded(
             child: PrButton(
@@ -1633,7 +1768,7 @@ class _ParentVerifyScreenState extends State<ParentVerifyScreen> {
             child: PrButton('Previous proof',
                 icon: Icons.chevron_right,
                 outlined: true,
-                onTap: () => _block('Previous proof'))),
+                onTap: _previousProof)),
       ]),
       const SizedBox(height: 16),
       Card(

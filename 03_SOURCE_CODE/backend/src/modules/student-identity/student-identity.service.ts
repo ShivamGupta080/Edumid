@@ -175,6 +175,12 @@ export class StudentIdentityService {
     const payload = row
       ? await this.forms.buildStudentCardPayload(user.client!, row, 'students', row.class_id ?? null)
       : { fields: [] as Array<{ key: string; label: string; value: unknown }> };
+    // Payload values (the live student data) win over the card-design text —
+    // a design field with no data holds a literal '-' which must not print.
+    const payloadByKey: Record<string, string> = Object.fromEntries(
+      payload.fields.map((f) => [f.key, f.value === null || f.value === undefined ? '' : String(f.value)]),
+    );
+    const designClass = byKey['class'] && byKey['class'] !== '-' ? byKey['class'] : '';
 
     // Photo: embedded only when it resolves to a JPEG we can carry in the PDF;
     // otherwise the page shows the honest PHOTO / MISSING box (never a blank).
@@ -184,7 +190,7 @@ export class StudentIdentityService {
       institution,
       name: bundle.student.full_name,
       admissionNo: bundle.student.admission_no ?? '',
-      classLabel: byKey['class'] ?? (row?.class_name as string | undefined) ?? '',
+      classLabel: payloadByKey['cls'] || (row?.class_name as string | undefined) || designClass,
       validTill: byKey['valid_till']
         ?? String((row?.custom_fields as Record<string, unknown> | undefined)?.valid_till ?? ''),
       designName: bundle.template?.name ?? null,
