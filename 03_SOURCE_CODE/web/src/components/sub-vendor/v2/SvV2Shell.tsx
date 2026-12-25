@@ -41,6 +41,7 @@ import SvV2Screen36 from './SvV2Screen36';
 import SvV2Screen37 from './SvV2Screen37';
 import SvV2Screen38 from './SvV2Screen38';
 import SvV2Screen39 from './SvV2Screen39';
+import SvV2Screen40 from './SvV2Screen40';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1798,7 +1799,17 @@ function ScreenBody({
    */
   if (route === 'profile') return <SvV2Screen39 onNav={onNav} />;
 
-  /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
+  /* Screen 40 (live number via sv2Num) — Vendor settings: route `p-settings`
+   * (sv2Routes.ts:85, Account group), rendered through SV_PROTO['Vendor-Settings']
+   * (:5519, SV_PROTO_ROUTE "Vendor-Settings" → "p-settings" :2538). One real read:
+   * GET /clients/:clientId/form-settings (formSettingsApi.get, api.ts:1046 ·
+   * vendor.controller.ts:88-110). Writes PATCH/DELETE/POST exist in api.ts but
+   * their success paths are NOT executed here — "Save settings" stays
+   * honest-disabled (data-safety rule). No settings detail route exists, so row
+   * click names the gap inline. */
+  if (route === 'p-settings') return <SvV2Screen40 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`*
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
    * picked client's wallet + per-client ledger come from GET
    * /finance/wallet/:clientId (svFinanceApi.wallet, api.ts:2123) — C76.
