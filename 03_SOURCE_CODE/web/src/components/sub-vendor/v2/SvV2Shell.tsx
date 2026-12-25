@@ -22,6 +22,7 @@ import SvV2Screen16 from './SvV2Screen16';
 import SvV2Screen17 from './SvV2Screen17';
 import SvV2Screen18 from './SvV2Screen18';
 import SvV2Screen19 from './SvV2Screen19';
+import SvV2Screen20 from './SvV2Screen20';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1601,6 +1602,14 @@ function ScreenBody({
    * (data-safety rule). No dispatch-detail route exists yet, so row click
    * opens the shell drawer. */
   if (route === 'dispatch') return <SvV2Screen19 onNav={onNav} />;
+
+  /* Screen 21 (live number via sv2Num) — Reprint requests: the prototype's
+   * `reprints` route (sv2Routes.ts:57, Commercial group). One real read:
+   * GET /reprint (reprintApi.listReprints, api.ts:1500 · reprint.controller.ts:122 ·
+   * reprint.service.ts:1102). Writes (POST /reprint, /reprint/:id/school-approve,
+   * /reprint/:id/resolve, GET /reprint/rates) are declared in api.ts but NOT
+   * executed from this screen (data-safety rule). */
+  if (route === 'reprints') return <SvV2Screen20 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
