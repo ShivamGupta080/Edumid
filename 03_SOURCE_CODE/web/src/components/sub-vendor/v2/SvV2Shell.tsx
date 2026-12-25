@@ -26,6 +26,8 @@ import SvV2Screen20 from './SvV2Screen20';
 import SvV2Screen21 from './SvV2Screen21';
 import SvV2Screen22 from './SvV2Screen22';
 import SvV2Screen23 from './SvV2Screen23';
+import SvV2Screen24 from './SvV2Screen24';
+import SvV2Screen26 from './SvV2Screen26';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1634,6 +1636,14 @@ function ScreenBody({
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
 
+  /* Screen 24/25 — Supplies Shop: route id `ao-shop` (sv2Routes.ts:61,
+     Commercial group). Products from GET /public/catalog; My supply orders from
+     GET /clients/:clientId/invoices (subVendorApi.listInvoices, api.ts:305),
+     gated on a client id in scope. Adds and wallet payment are honest-disabled
+     — no cart route and no executed write. Task names the file SvV2Screen24.tsx;
+     the route id, not the number, is the contract. */
+  if (route === 'ao-shop') return <SvV2Screen24 onNav={onNav} />;
+
   if (route === 'ao-notif') {
     return (
       <>
@@ -1715,6 +1725,16 @@ function ScreenBody({
       </>
     );
   }
+
+  /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`
+   * route (sv2Routes.ts:63; `ao-jobs` redirects to it at :130). One real read:
+   * GET /school/staff (schoolApi.staff, api.ts:1155 · staff.controller.ts) —
+   * client-scoped, the caller's own account only. Role / school / a staff-detail
+   * page have no column or route yet, so they render — with the reason in title;
+   * staff toggle/remove, jobs, send-out and POST /api/staff/gate-scan are writes
+   * with no executed path here (data-safety rule, gap map row 26).
+   */
+  if (route === 'ao-staff') return <SvV2Screen26 onNav={onNav} />;
 
   return (
     <>
