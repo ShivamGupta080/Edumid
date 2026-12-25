@@ -1457,12 +1457,27 @@ export const staffApi = {
 
 /* ============================================================================
  * Operations (operator, C45) — modules/ops/ops.controller.ts.
- * The operator's REAL surface is ONE endpoint: POST /ops/stages/:assignmentId/
- * progress (assigned-operator only, validated in OpsService.recordStageProgress).
- * There is NO GET that lists an operator's assigned stages — so the console
- * honest-blocks the "my assignments" list (no endpoint) and wires only progress.
+ * GET /ops/jobs — the assigned operator's own finishing-stage jobs (vendor
+ * scope: owner_vendor_id / servicing_vendor_id; a non-operator caller is 403).
+ * POST /ops/stages/:assignmentId/progress — assigned-operator only write
+ * (validated in OpsService.recordStageProgress); SvV2Screen18 wires it behind
+ * a confirmation and does NOT fire the success path (data-safety rule).
  * ========================================================================== */
 export const opsApi = {
+  operatorJobs: (token: string) =>
+    request<{
+      data: {
+        assignmentId: string;
+        orderNo: string | null;
+        stage: string;
+        designName: string;
+        qty: number;
+        status: string | null;
+        deadline: string | null;
+        progress: number;
+      }[] | null;
+      meta: { reason?: string };
+    }>('/ops/jobs', { headers: auth(token) }),
   recordStageProgress: (
     token: string,
     assignmentId: string,

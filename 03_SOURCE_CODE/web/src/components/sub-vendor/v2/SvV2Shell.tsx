@@ -20,6 +20,7 @@ import SvV2Screen14 from './SvV2Screen14';
 import SvV2Screen15 from './SvV2Screen15';
 import SvV2Screen16 from './SvV2Screen16';
 import SvV2Screen17 from './SvV2Screen17';
+import SvV2Screen18 from './SvV2Screen18';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1583,6 +1584,14 @@ function ScreenBody({
      (api.ts productionJobs · vendor.controller.ts:127 · vendor.service.ts:381).
      Columns = the backend's production_jobs.status vocabulary; GETs only. */
   if (route === 'p-production' || route === 'production') return <SvV2Screen17 onNav={onNav} />;
+
+  /* Screen 18 (gap map) — Operator stage: the prototype's `operator` route
+   * (sv2Routes.ts:55, Commercial group). GET /ops/jobs (assigned operator,
+   * vendor-scoped) shows the current finishing stage + next jobs;
+   * POST /ops/stages/:assignmentId/progress records qty/wastage/remarks and
+   * completion — wired behind a confirm, success path NOT executed
+   * (data-safety rule). Route id is the prototype's own `operator`. */
+  if (route === 'operator') return <SvV2Screen18 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
