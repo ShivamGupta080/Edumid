@@ -32,6 +32,7 @@ import SvV2Screen27 from './SvV2Screen27';
 import SvV2Screen28 from './SvV2Screen28';
 import SvV2Screen29 from './SvV2Screen29';
 import SvV2Screen31 from './SvV2Screen31';
+import SvV2Screen32 from './SvV2Screen32';
 import SvV2Screen30 from './SvV2Screen30';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1747,6 +1748,18 @@ function ScreenBody({
    * rate-detail route, honest inline note.
    */
   if (route === 'rates') return <SvV2Screen31 onNav={onNav} />;
+
+  /* Screen 32 (live number via sv2Num) — Expenses: the prototype's `p-expenses`
+   * route (sv2Routes.ts:71, Finance group), rendered through the embedded
+   * SV_PROTO['Vendor-Expenses'] document. GET /finance/expenses
+   * (svFinanceApi.expenses, api.ts:2150) — caller-scoped, only this vendor +
+   * Super Admin (C83); real read, rows render category / amount / date / receipt.
+   * POST /finance/expenses (svFinanceApi.createExpense, api.ts:2157) is declared
+   * but its success path is NOT executed here — “Add expense” → Save states the
+   * gap and sends nothing (data-safety rule). Receipt attach has no endpoint →
+   * Missing chip, never a fake file. Row click → shell drawer.
+   */
+  if (route === 'p-expenses') return <SvV2Screen32 onNav={onNav} onSheet={onSheet} />;
 
   /* Screen 30 (gap map) — V-card Fee / Payment: the prototype's `vcard-fee`
    * route (sv2Routes.ts:69, Finance group). Client-scoped school routes
