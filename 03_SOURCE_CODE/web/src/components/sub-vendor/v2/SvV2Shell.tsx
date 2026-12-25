@@ -39,6 +39,7 @@ import SvV2Screen34 from './SvV2Screen34';
 import SvV2Screen35 from './SvV2Screen35';
 import SvV2Screen36 from './SvV2Screen36';
 import SvV2Screen37 from './SvV2Screen37';
+import SvV2Screen38 from './SvV2Screen38';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1777,6 +1778,15 @@ function ScreenBody({
    * GET /school/complaints/:id, so row click opens the shell drawer from the list row
    * only and names the gap honestly. */
   if (route === 'complaints') return <SvV2Screen37 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 38 (live number via sv2Num) — Design Studio: route `designstudio`
+   * (sv2Routes.ts:81, Tools group). Real reads: GET /api/designs +
+   * GET /api/change-requests + GET /api/batches (svFinanceApi, api.ts:2202-2211).
+   * All three answer 403 for vendor_admin (no design.* permission seed), so the
+   * screen renders the server's own 403 note per table — honest-disabled/gap,
+   * never sample data. "Create design" / "Create batch" are writes whose success
+   * path is not executed here. Row click names the missing design-detail route. */
+  if (route === 'designstudio') return <SvV2Screen38 onNav={onNav} onSheet={onSheet} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
