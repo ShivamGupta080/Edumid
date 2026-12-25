@@ -38,6 +38,7 @@ import SvV2Screen33 from './SvV2Screen33';
 import SvV2Screen34 from './SvV2Screen34';
 import SvV2Screen35 from './SvV2Screen35';
 import SvV2Screen36 from './SvV2Screen36';
+import SvV2Screen37 from './SvV2Screen37';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1767,6 +1768,15 @@ function ScreenBody({
    * export route exists; row click names the missing report-detail route.
    */
   if (route === 'p-reports') return <SvV2Screen36 onNav={onNav} />;
+
+  /* Screen 37 (live number via sv2Num) — Complaints: the prototype's `complaints`
+   * route (sv2Routes.ts:78, Support group), rendered through SV_PROTO["Vendor-Complaints"]
+   * (SV_PROTO_ROUTE :2538). Real reads: GET /school/complaints (schoolApi.complaints,
+   * api.ts:1176) and GET /vendor/tickets (svFinanceApi.tickets, api.ts:2196). GETs only —
+   * no write route exists for this screen. There is no client method for
+   * GET /school/complaints/:id, so row click opens the shell drawer from the list row
+   * only and names the gap honestly. */
+  if (route === 'complaints') return <SvV2Screen37 onNav={onNav} onSheet={onSheet} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
