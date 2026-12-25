@@ -29,6 +29,7 @@ import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen24 from './SvV2Screen24';
 import SvV2Screen26 from './SvV2Screen26';
 import SvV2Screen27 from './SvV2Screen27';
+import SvV2Screen28 from './SvV2Screen28';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1703,6 +1704,15 @@ function ScreenBody({
   }
 
   if (route === 'ao-credits') return <SvV2Screen27 onNav={onNav} />;
+
+  /* Screen 28 (gap map) — Finance: the prototype's `finance` route
+   * (sv2Routes.ts:67, Finance group), rendered through SV_PROTO['Vendor-Finance'].
+   * GET /finance/wallet/:clientId (client picked via GET /clients),
+   * GET /finance/settlement/ledger and GET /finance/settlement/withdrawals —
+   * real reads, caller-scoped. POST /finance/settlement/withdrawal
+   * (svFinanceApi.requestWithdrawal) is declared but its success path is NOT
+   * executed — “Request withdrawal” stays honest-disabled. GETs only. */
+  if (route === 'finance') return <SvV2Screen28 onNav={onNav} />;
 
   /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`
    * route (sv2Routes.ts:63; `ao-jobs` redirects to it at :130). One real read:
