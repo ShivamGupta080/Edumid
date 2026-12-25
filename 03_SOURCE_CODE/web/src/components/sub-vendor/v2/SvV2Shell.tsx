@@ -28,6 +28,7 @@ import SvV2Screen22 from './SvV2Screen22';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen24 from './SvV2Screen24';
 import SvV2Screen26 from './SvV2Screen26';
+import SvV2Screen27 from './SvV2Screen27';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1701,30 +1702,7 @@ function ScreenBody({
     );
   }
 
-  if (route === 'ao-credits') {
-    return (
-      <>
-        <div className="page-head">
-          <div>
-            <h1>Credits and plans</h1>
-            <p>1 credit = 500 cards. Orders printed by EdumID cost no credits.</p>
-          </div>
-        </div>
-        <section className="card sv2-body">
-          <h2>Balance</h2>
-          <div className="sv2-balance">—</div>
-          <p>No credits module exists in the backend yet (no credit route in any controller), so the balance, packs and plans cannot be read. Shown as “—” instead of a made-up number.</p>
-          <p className="sv2-note">
-            Backend task (parity map M1 + W1): credits balance, usage ledger, packs, plans, and supply-order payment that
-            grants a credit at ₹10,000.
-          </p>
-          <button className="btn btn-tonal" data-a11="1" onClick={() => onSheet('Request credits module', '')}>
-            Send a request to EdumID
-          </button>
-        </section>
-      </>
-    );
-  }
+  if (route === 'ao-credits') return <SvV2Screen27 onNav={onNav} />;
 
   /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`
    * route (sv2Routes.ts:63; `ao-jobs` redirects to it at :130). One real read:
