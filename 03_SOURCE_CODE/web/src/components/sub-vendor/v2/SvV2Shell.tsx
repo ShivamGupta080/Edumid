@@ -40,6 +40,7 @@ import SvV2Screen35 from './SvV2Screen35';
 import SvV2Screen36 from './SvV2Screen36';
 import SvV2Screen37 from './SvV2Screen37';
 import SvV2Screen38 from './SvV2Screen38';
+import SvV2Screen39 from './SvV2Screen39';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1787,6 +1788,15 @@ function ScreenBody({
    * never sample data. "Create design" / "Create batch" are writes whose success
    * path is not executed here. Row click names the missing design-detail route. */
   if (route === 'designstudio') return <SvV2Screen38 onNav={onNav} onSheet={onSheet} />;
+
+  /* Screen 39 (live number via sv2Num) — My Profile: route `profile`
+   * (sv2Routes.ts:84, Account group). Rendered from the nearest account/identity
+   * doc the prototype has (`Vendor-Settings` — there is no `Vendor-Profile`
+   * key in SV_PROTO). GET /vendor/profile (vendorApi.profile, api.ts:727) ·
+   * identity card + documents table · honest-disabled "Request update" (no
+   * write route for this screen). GETs only.
+   */
+  if (route === 'profile') return <SvV2Screen39 onNav={onNav} />;
 
   /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
    * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
