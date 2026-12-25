@@ -23,6 +23,7 @@ import SvV2Screen17 from './SvV2Screen17';
 import SvV2Screen18 from './SvV2Screen18';
 import SvV2Screen19 from './SvV2Screen19';
 import SvV2Screen20 from './SvV2Screen20';
+import SvV2Screen21 from './SvV2Screen21';
 import SvV2Screen23 from './SvV2Screen23';
 import SvV2Screen41 from './SvV2Screen41';
 
@@ -1610,6 +1611,14 @@ function ScreenBody({
    * /reprint/:id/resolve, GET /reprint/rates) are declared in api.ts but NOT
    * executed from this screen (data-safety rule). */
   if (route === 'reprints') return <SvV2Screen20 onNav={onNav} />;
+
+  /* Screen 21 (live number via sv2Num) — Public orders (Retail): the prototype's
+   * `publicorders` route (sv2Routes.ts:58, Commercial group). One real read:
+   * GET /vendor/my-orders (subVendorApi.myOrders, api.ts:668 ·
+   * vendor.controller.ts:myOrders). GETs only — approve / refund / decline have
+   * no write route, so they stay honest disabled. Row click opens the shell
+   * drawer (window.SV_openDrill) with an honest note; no detail route yet. */
+  if (route === 'publicorders') return <SvV2Screen21 onNav={onNav} />;
 
   /* Screen 23 — Product Rates: GET /public/catalog (no vendor rate write). */
   if (route === 'ao-rates') return <SvV2Screen23 onSheet={onSheet} />;
