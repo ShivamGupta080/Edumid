@@ -30,6 +30,7 @@ import SvV2Screen24 from './SvV2Screen24';
 import SvV2Screen26 from './SvV2Screen26';
 import SvV2Screen27 from './SvV2Screen27';
 import SvV2Screen28 from './SvV2Screen28';
+import SvV2Screen29 from './SvV2Screen29';
 import SvV2Screen41 from './SvV2Screen41';
 
 /**
@@ -1713,6 +1714,17 @@ function ScreenBody({
    * (svFinanceApi.requestWithdrawal) is declared but its success path is NOT
    * executed — “Request withdrawal” stays honest-disabled. GETs only. */
   if (route === 'finance') return <SvV2Screen28 onNav={onNav} />;
+
+  /* Screen 29 (live number via sv2Num) — Wallet & Payments: route `wallet`
+   * (sv2Routes.ts:68, Finance group). GET /clients resolves :clientId; the
+   * picked client's wallet + per-client ledger come from GET
+   * /finance/wallet/:clientId (svFinanceApi.wallet, api.ts:2123) — C76.
+   * GETs only: “Request withdrawal” stays honest-disabled because POST
+   * /finance/settlement/withdrawal (svFinanceApi.requestWithdrawal, api.ts:2143)
+   * is declared but NOT executed here. Row click → no ledger-detail route,
+   * honest inline note.
+   */
+  if (route === 'wallet') return <SvV2Screen29 onNav={onNav} />;
 
   /* Screen 26 (live number via sv2Num) — Staff and jobs: the prototype's `ao-staff`
    * route (sv2Routes.ts:63; `ao-jobs` redirects to it at :130). One real read:
