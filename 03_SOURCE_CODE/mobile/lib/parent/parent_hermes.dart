@@ -227,7 +227,7 @@ class ParGlassCard extends StatelessWidget {
         gradient: fill,
         borderRadius: r,
         border: mp.flatSurfaces ? Border.all(color: cs.outlineVariant) : null,
-        boxShadow: mp.off ? null : (ext?.glow ?? const []),
+        boxShadow: mp.off ? null : [BoxShadow(color: const Color(0x1A3250B4), blurRadius: 30, offset: Offset(0, 10))],
       ),
       child: child,
     );
@@ -235,7 +235,7 @@ class ParGlassCard extends StatelessWidget {
       surface = ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: surface,
         ),
       );

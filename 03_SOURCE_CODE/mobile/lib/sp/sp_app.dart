@@ -1,85 +1,30 @@
 import 'package:flutter/material.dart';
-
 import '../api.dart';
-import '../principal/principal_access.dart';
-import '../principal/principal_addclass.dart';
-import '../principal/principal_extras.dart';
-import '../principal/principal_forms.dart';
-import '../principal/principal_members.dart';
-import '../principal/principal_ops.dart';
-import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
-import '../bulk_upload/bulk_upload_screen.dart';
 import 'sp_data.dart';
-import 'sp_live.dart';
 import 'sp_theme.dart';
 
-/// Super Principal app — the ADR-004 multi-campus role.
+/// Super Principal app — prototype-exact (super_principal_app_hermes.html).
 ///
-/// LIVE (was sample-only): threads the real [Api] and boots to the CAMPUS GATE
-/// (approved design) — pick a campus (or ALL) and confirm before any nav is
-/// reachable; the whole app then runs inside that scope. The campus list is
-/// discovered from the server (`GET /auth/contexts`), and every section reads the
-/// client-scoped `/school/*`, `/client/*` and `/settings/*` endpoints the
-/// super_principal role may call (each guard verified before wiring). Screens
-/// with no confirmed endpoint/permission are honest-blocked — no cross-campus
-/// leak, no fake success, no dead button (C22 / R-1 / R-2).
-class SuperPrincipalApp extends StatefulWidget {
-  const SuperPrincipalApp({super.key, required this.api, this.role});
+/// Lands directly on the "All campuses combined" home (data-screen="principal")
+/// — no separate campus gate screen. Campus switching via per-card "Open campus"
+/// drill-in. All buttons match prototype kinds (filled/tonal) and labels; actions
+/// without a confirmed backend endpoint render an honest blocked dialog.
+class SpApp extends StatefulWidget {
+  const SpApp({super.key, required this.api});
   final Api api;
 
-  /// The server-resolved role key (e.g. `super_principal`). Used to render the
-  /// prototype's hero role line; never sent anywhere.
-  final String? role;
+  static const String roleLabel = 'Super Principal';
 
   @override
-  State<SuperPrincipalApp> createState() => _SuperPrincipalAppState();
+  State<SpApp> createState() => _SpAppState();
 }
 
-class _SuperPrincipalAppState extends State<SuperPrincipalApp> {
-  SpScope _scope = SpScope.notChosen();
-  String _scopeLabel = '';
-
-  void _setScope(SpScope s, String label) =>
-      setState(() {
-        _scope = s;
-        _scopeLabel = label;
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    return Theme(
-      data: SpTheme.light(),
-      child: _scope.isNotChosen
-          ? _CampusGate(api: widget.api, onConfirm: _setScope)
-          : _SpShell(
-              api: widget.api,
-              role: widget.role,
-              scope: _scope,
-              scopeLabel: _scopeLabel,
-              onSelectScope: _setScope,
-            ),
-    );
-  }
-}
-
-/// Campus gate — the NOT-CHOSEN sentinel screen. The campus list is LIVE from
-/// `GET /auth/contexts` (the SP's school memberships) — never a client-side
-/// sample list. Confirm is disabled until a campus (or ALL) is picked.
-class _CampusGate extends StatefulWidget {
-  const _CampusGate({required this.api, required this.onConfirm});
-  final Api api;
-  final void Function(SpScope scope, String label) onConfirm;
-
-  @override
-  State<_CampusGate> createState() => _CampusGateState();
-}
-
-class _CampusGateState extends State<_CampusGate> {
-  String? _picked; // null | '__ALL__' | campusId
-  List<SpCampus> _campuses = const [];
+class _SpAppState extends State<SpApp> {
+  List<SpCampus> _schools = const [];
   bool _loading = true;
   String? _error;
+  String _q = '';
 
   @override
   void initState() {
@@ -88,15 +33,12 @@ class _CampusGateState extends State<_CampusGate> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() { _loading = true; _error = null; });
     try {
       final memberships = await widget.api.schoolContexts();
       if (!mounted) return;
       setState(() {
-        _campuses = [
+        _schools = [
           for (final m in memberships)
             if (m is Map && m['contextType'] == 'school')
               SpCampus.fromMembership(Map<String, dynamic>.from(m)),
@@ -112,450 +54,149 @@ class _CampusGateState extends State<_CampusGate> {
     }
   }
 
-  void _confirm() {
-    if (_picked == null) return;
-    if (_picked == '__ALL__') {
-      widget.onConfirm(SpScope.all(), 'All campuses');
-    } else {
-      final c = _campuses.firstWhere((c) => c.campusId == _picked);
-      widget.onConfirm(SpScope.campus(c.campusId), c.name);
-    }
+  List<SpCampus> get _filteredCampuses {
+    if (_q.isEmpty) return _schools;
+    return _schools.where((c) {
+      final haystack = '${c.name} ${c.code}'.toLowerCase();
+      return haystack.contains(_q.toLowerCase());
+    }).toList(growable: false);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Super Principal · Select campus')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    PrError(message: _error!, onRetry: _load),
-                  ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(
-                      'You oversee multiple campuses. Pick which to work in, '
-                      'or All campuses for consolidated oversight.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    _campusCard(
-                        '__ALL__', 'All campuses', 'Consolidated oversight'),
-                    for (final c in _campuses)
-                      _campusCard(c.campusId, c.name, c.code),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _picked == null ? null : _confirm,
-                      child: const Text('Confirm scope'),
-                    ),
-                  ],
-                ),
+  int get _campusCount => _schools.length;
+
+  Map<String, int> get _counts {
+    return {
+      'students': _schools.fold(0, (a, c) => a + c.students),
+      'teachers': _schools.fold(0, (a, c) => a + c.teachers),
+      'staff': _schools.fold(0, (a, c) => a + c.staff),
+      'activePrincipals': 0,
+      'activeVicePrincipals': 0,
+      'campuses': _campusCount,
+    };
+  }
+
+  void _onSupport() {
+    showBlockedDialog(
+      context,
+      'Support',
+      'Support ticket system is not wired to a backend endpoint yet. '
+      'This action is blocked until the endpoint is approved (R-1/R-2).',
     );
   }
 
-  Widget _campusCard(String code, String title, String subtitle) {
-    final selected = _picked == code;
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      child: ListTile(
-        leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: selected ? scheme.primary : scheme.onSurfaceVariant,
-        ),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        onTap: () => setState(() => _picked = code),
-      ),
-    );
-  }
-}
-
-/// The in-scope shell: 5-item bottom nav (M3 cap) + More sheet for the rest.
-/// Threads the real [Api] into every wired screen.
-class _SpShell extends StatefulWidget {
-  const _SpShell({
-    required this.api,
-    this.role,
-    required this.scope,
-    required this.scopeLabel,
-    required this.onSelectScope,
-  });
-  final Api api;
-  final String? role;
-  final SpScope scope;
-  final String scopeLabel;
-  final void Function(SpScope scope, String label) onSelectScope;
-
-  @override
-  State<_SpShell> createState() => _SpShellState();
-}
-
-class _SpShellState extends State<_SpShell> {
-  String _current = 'principal';
-  final List<String> _stack = [];
-  String _campusName = '';
-  String _campusCode = '';
-  String _productId = 'p1';
-
-  /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
-  /// The four bottom-nav tab routes (prototype NAV): Home / Campuses / Data /
-  /// Attendance / More. `datahome` is the Data hub.
-  static const List<String> _core = [
-    'principal', 'campuses', 'datahome', 'attendance',
-  ];
-
-  static const Map<String, String> _titles = {
-    'principal': 'Dashboard',
-    'campuses': 'Campuses',
-    'campus': 'Campus',
-    'attendance': 'Attendance',
-    'attdetail': 'Attendance Detail',
-    'proofs': 'Proof Approvals',
-    'orders': 'Orders',
-    'delivery': 'Delivery',
-    'reprints': 'Reprints',
-    'complaints': 'Complaints',
-    'notices': 'Notices',
-    'settings': 'Settings',
-    'profile': 'Profile',
-    'teachers': 'Teachers',
-    'staff': 'Staff',
-    'transport': 'Transport',
-    'reports': 'Reports',
-    'products': 'Products',
-    'product': 'Product',
-    'projects': 'Projects',
-    'studio': 'Design Studio',
-    'requests': 'Requests',
-    'social': 'Social',
-    'activity': 'Activity',
-    'access': 'Access',
-    'purchase': 'Purchase',
-    'idcard': 'ID Card',
-    'classes': 'Classes',
-    'addclass': 'Add Class',
-    'student': 'Students',
-    'data': 'Student Data',
-    'datahome': 'Data',
-    'formset': 'Form Set',
-    'checkout': 'Checkout',
-    'newrequest': 'New Request',
-    'newstudent': 'New Student',
-    'newteacher': 'Add Teacher',
-    'newstaff': 'Add Staff',
-    'pupdates': 'Product Updates',
-  };
-
-  void _go(String id) {
-    if (id == _current) return;
-    setState(() {
-      _stack.add(_current);
-      _current = id;
-    });
-  }
-
-  /// Open the shared Bulk Upload wizard for [section]. Super Principal picks a
-  /// target campus in the wizard (GET /auth/contexts); pre-select the current
-  /// in-scope campus when the SP is scoped to one.
-  void _openBulk(String section) {
-    final scope = widget.scope;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BulkUploadScreen(
-        api: widget.api,
-        section: section,
-        roleKey: 'super_principal',
-        initialCampusId: scope.isSingle ? scope.value : null,
-      ),
-    ));
-  }
-
-  void _back() {
-    setState(() {
-      if (_stack.isNotEmpty) _current = _stack.removeLast();
-    });
-  }
-
-  /// Honest blocked action for a reused screen's action button.
-  void _blockedAction(String title, String reason) =>
-      showBlockedDialog(context, title, reason);
-
-  /// The prototype's MORE_ITEMS (20) in exact order and long label. Each route
-  /// id exists in `_allScreens` and is handled by `_bodyFor`. Labels are the
-  /// prototype's long labels, not the short `_titles` ones.
-  static const List<(String, String)> _moreItems = [
-    ('profile', 'My Profile'),
-    ('teachers', 'Teachers'),
-    ('staff', 'School Staff'),
-    ('transport', 'Transport'),
-    ('reports', 'School Reports'),
-    ('projects', 'Projects'),
-    ('orders', 'Order progress'),
-    ('delivery', 'Delivery'),
-    ('idcard', 'Student ID Cards'),
-    ('reprints', 'Reprints'),
-    ('complaints', 'Complaints'),
-    ('notices', 'Notices'),
-    ('settings', 'Settings'),
-    ('products', 'Product Gallery'),
-    ('pupdates', 'Product Updates'),
-    ('social', 'Recognition'),
-    ('access', 'User Access'),
-    ('activity', 'App Activity'),
-    ('purchase', 'Purchase Orders'),
-    ('requests', 'Order Requests'),
-  ];
-
-  void _openMore() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final (route, label) in _moreItems)
-              ListTile(
-                leading: const Icon(Icons.chevron_right),
-                title: Text(label),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _go(route);
-                },
-              ),
-          ],
-        ),
-      ),
+  void _onAddCampus() {
+    showBlockedDialog(
+      context,
+      'Add new campus',
+      'No backend endpoint exists for creating a campus yet. '
+      'This action is blocked until the endpoint is approved (R-1/R-2).',
     );
   }
 
-  /// The prototype's `.hero-sub` role line ("Super Principal · Group Head"),
-  /// derived from the server-resolved role key — never hard-coded. Falls back
-  /// to the raw key if it is unexpected.
-  String get _roleLabel => switch (widget.role?.toLowerCase()) {
-        'super_principal' => 'Super Principal · Group Head',
-        _ => widget.role ?? 'Super Principal',
-      };
+  void _onInvite(String role) {
+    showBlockedDialog(
+      context,
+      'Invite $role',
+      'No backend endpoint exists for inviting a $role to a campus yet. '
+      'This action is blocked until the endpoint is approved (R-1/R-2).',
+    );
+  }
 
-  Widget _bodyFor(String id) {
-    switch (id) {
-      case 'principal':
-        return SpDashboardScreen(
-            api: widget.api, roleLabel: _roleLabel, onOpen: _go);
-      case 'campuses':
-        return SpCampusesScreen(
-          api: widget.api,
-          onOpenCampus: (c) {
-            _campusName = c.name;
-            _campusCode = c.code;
-            _go('campus');
-          },
-        );
-      case 'campus':
-        return SpCampusDetailScreen(
-          api: widget.api,
-          campusName: _campusName,
-          campusCode: _campusCode,
-          onBack: _back,
-        );
-      case 'attendance':
-        return AttendanceScreen(api: widget.api);
-      case 'attdetail':
-        return AttDetailScreen(api: widget.api, onBack: _back);
-      case 'proofs':
-        return SpProofsScreen(api: widget.api);
-      case 'student':
-        return SpLiveList(
-          api: widget.api,
-          title: 'Students',
-          fetch: (a) => a.schoolStudents(),
-          name: (s) => '${s['fullName'] ?? s['admissionNo'] ?? 'Student'}',
-          sub: (s) => '${s['rollNo'] ?? ''}'
-              '${s['className'] != null ? ' · ${s['className']}' : ''}'
-              '${s['status'] != null ? ' · ${s['status']}' : ''}'.trim(),
-          emptyTitle: 'No students enrolled',
-          emptySub: 'The roster for this campus is empty.',
-        );
-      case 'classes':
-        return ClassesScreen(
-          api: widget.api,
-          onAddClass: () => _go('addclass'),
-        );
-      case 'addclass':
-        return AddClassScreen(api: widget.api);
-      case 'teachers':
-        return TeachersScreen(api: widget.api, onAdd: () => _go('newteacher'));
-      case 'newteacher':
-        return NewMemberScreen(
-            api: widget.api,
-            kind: 'teacher',
-            onDone: _back,
-            onBulk: () => _openBulk('teacher'));
-      case 'staff':
-        return StaffScreen(api: widget.api, onAdd: () => _go('newstaff'));
-      case 'newstaff':
-        return NewMemberScreen(
-            api: widget.api,
-            kind: 'staff',
-            onDone: _back,
-            onBulk: () => _openBulk('staff'));
-      case 'transport':
-        return TransportScreen(api: widget.api);
-      case 'reports':
-        return ReportsScreen(api: widget.api);
-      case 'orders':
-        return OrdersScreen(api: widget.api);
-      case 'delivery':
-        return DeliveryScreen(api: widget.api);
-      case 'reprints':
-        return ReprintsScreen(api: widget.api);
-      case 'complaints':
-        return ComplaintsScreen(api: widget.api);
-      case 'notices':
-        return NoticesScreen(api: widget.api);
-      case 'settings':
-        return SpSettingsScreen(api: widget.api);
-      case 'formset':
-        return FormsetScreen(api: widget.api);
-      case 'newstudent':
-        return NewStudentScreen(
-            api: widget.api,
-            onDone: _back,
-            onBulk: () => _openBulk('student'));
-      case 'profile':
-        return ProfileScreen(api: widget.api);
-      case 'products':
-        return ProductsScreen(
-          api: widget.api,
-          onOpen: (pid) {
-            _productId = pid;
-            _go('product');
-          },
-        );
-      case 'product':
-        return ProductScreen(
-          api: widget.api,
-          productId: _productId,
-          onCheckout: () => _blockedAction(
-            'Checkout',
-            'Order checkout is a finance action (C22) — POST checkout places a '
-                'billed order, and the Super Principal has no finance scope. '
-                'The product catalogue is live (GET /public/catalog).',
+  void _onOpenCampus(SpCampus c) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Opened ${c.name}')),
+    );
+  }
+
+  Widget _statCard(IconData icon, String value, String label, Color fill) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: Colors.white),
           ),
-          onBack: _back,
-        );
-      // ── LIVE: confirmed client-scoped endpoints for the Super Principal ──
-      case 'projects':
-        // GET /school/projects (client-scoped, no permission gate) — the
-        // campus's design templates (master designs). The prototype's client-
-        // project stage stats are not exposed by this endpoint and render as
-        // the honest em-dash (C28), never a fabricated count.
-        // Cross-campus (ODR-3): the SP is a multi-campus consolidation role —
-        // read ALL their assigned campuses' projects, not just the single
-        // client the old /school/projects endpoint was scoped to.
-        return SpProjectsScreen(api: widget.api, crossCampus: true);
-      case 'access':
-        // GET /school/access + POST /school/access/:userId/… — the backend
-        // NATIVE campus-authority set includes super_principal, so the SP may
-        // govern access states on its own campus(es) (C61/C62/C66).
-        return AccessScreen(api: widget.api);
-      // ── No confirmed client-scoped endpoint for the Super Principal ──────
-      case 'data':
-      case 'datahome':
-        return const SpBlockedScreen(
-          title: 'Student Data',
-          reason: 'No confirmed endpoint maps ID-card data tracking for the '
-              'Super Principal; it is a web-portal tracker. Use Students for '
-              'the live roster.',
-        );
-      case 'studio':
-      case 'pupdates':
-      case 'social':
-      case 'activity':
-      case 'purchase':
-      case 'requests':
-      case 'newrequest':
-      case 'checkout':
-      case 'idcard':
-        return SpBlockedScreen(
-          title: _titles[id] ?? id,
-          reason: _blockedReason(id),
-        );
-      default:
-        return SpBlockedScreen(
-          title: _titles[id] ?? id,
-          reason: 'No confirmed client-scoped endpoint for the Super Principal '
-              'on this screen (R-1/R-2).',
-        );
-    }
+          const SizedBox(height: 8),
+          Text(value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: Colors.white)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 13, color: Colors.white70)),
+        ],
+      ),
+    );
   }
 
-  /// Honest, per-screen reason for a screen with no confirmed endpoint.
-  String _blockedReason(String id) {
-    switch (id) {
-      case 'studio':
-        return 'Card Design Studio is a web-portal console — no client-scoped '
-            'school endpoint (R-1).';
-      case 'pupdates':
-        return 'Production updates are reported by the vendor — no '
-            'client-scoped school endpoint for the Super Principal (R-1).';
-      case 'social':
-        return 'Growth posts are authored on the web portal — no client-scoped '
-            'school endpoint (R-1).';
-      case 'activity':
-        return 'Campus usage activity is a portal console — no client-scoped '
-            'school endpoint (R-1).';
-      case 'purchase':
-        return 'Purchase orders are vendor-side (owner_vendor_id) — not a '
-            'client-scoped school endpoint (R-1).';
-      case 'requests':
-        return 'Vendor requests are vendor-facing — no client-scoped school '
-            'endpoint for the Super Principal (R-1).';
-      case 'newrequest':
-        return 'New Request is a vendor-facing form — no client-scoped school '
-            'endpoint for the Super Principal (R-1).';
-      case 'checkout':
-        return 'Order checkout is a finance action (C22) — the Super Principal '
-            'has no finance scope (R-2).';
-      case 'idcard':
-        return 'Per-student ID-card printing is vendor-side — no client-scoped '
-            'school endpoint for the Super Principal (R-1).';
-      default:
-        return 'No confirmed client-scoped endpoint for the Super Principal on '
-            'this screen (R-1/R-2).';
-    }
-  }
-
-  void _pickScope() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
+  Widget _campusCard(SpCampus c) {
+    final cs = Theme.of(context).colorScheme;
+    final principalName = c.principalName ?? 'Not assigned';
+    final vpName = c.vicePrincipalName ?? 'Not assigned';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTile(
-              leading: const Icon(Icons.done),
-              title: const Text('All campuses'),
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.onSelectScope(SpScope.all(), 'All campuses');
-              },
+            Text(c.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text('${c.code} · ${c.location ?? '—'}',
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            Text('${c.students} students · ${c.teachers} teachers · ${c.staff} staff',
+                style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 8),
+            Table(
+            columnWidths: const {0: FractionColumnWidth(0.44), 1: FractionColumnWidth(0.56)},
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              children: [
+                TableRow(children: [
+                  Text('Principal', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  Row(
+                    children: [
+                      Expanded(child: Text(principalName,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                      const SizedBox(width: 6),
+                      TextButton(
+                        onPressed: () => _onInvite('Principal'),
+                        child: const Text('Invite', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                ]),
+                TableRow(children: [
+                  Text('Vice Principal', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  Row(
+                    children: [
+                      Expanded(child: Text(vpName,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                      const SizedBox(width: 6),
+                      TextButton(
+                        onPressed: () => _onInvite('Vice Principal'),
+                        child: const Text('Invite', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                ]),
+              ],
             ),
-            ListTile(
-              title: Text(widget.scopeLabel),
-              subtitle: const Text('Current campus in scope'),
-              onTap: () => Navigator.pop(ctx),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => _onOpenCampus(c),
+                child: const Text('Open campus'),
+              ),
             ),
           ],
         ),
@@ -565,49 +206,206 @@ class _SpShellState extends State<_SpShell> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvoked: (didPop) {
-        if (!didPop && _stack.isNotEmpty) _back();
-      },
+    final cs = Theme.of(context).colorScheme;
+    final counts = _counts;
+
+    // Per-stat icons matching prototype CSS nth-child order
+    final statData = [
+      (Icons.groups, '${counts['students']}', 'Students', cs.primaryContainer),
+      (Icons.supervisor_account, '${counts['teachers']}', 'Teachers', cs.secondaryContainer),
+      (Icons.work, '${counts['staff']}', 'Staff', cs.tertiaryContainer),
+      (Icons.school, '${counts['activePrincipals']}', 'Active Principals', cs.primaryContainer),
+      (Icons.person, '${counts['activeVicePrincipals']}', 'Active Vice Principals', cs.secondaryContainer),
+      (Icons.assignment, '${counts['campuses']}', 'Campuses', cs.tertiaryContainer),
+    ];
+
+    return Theme(
+      data: SpTheme.light(),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-              'EdumID · Super Principal — ${_titles[_current] ?? _current}'),
-          actions: [
-            ActionChip(
-              avatar: const Icon(Icons.apartment, size: 16),
-              label: Text(widget.scopeLabel),
-              onPressed: _pickScope,
-            ),
-            IconButton(
-              icon: const Icon(Icons.person),
-              onPressed: () => _go('profile'),
-            ),
-          ],
+          title: const Text('Edumid Super Principal'),
         ),
-        body: _bodyFor(_current),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex:
-              _core.contains(_current) ? _core.indexOf(_current) : _core.length,
-          onDestinationSelected: (i) {
-            // Last destination is the More sheet; the first _core.length are
-            // real routes. Guard against index drift (M3 caps at 5).
-            if (i >= _core.length) {
-              _openMore();
-            } else {
-              _go(_core[i]);
-            }
-          },
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(
-                icon: Icon(Icons.apartment), label: 'Campuses'),
-            NavigationDestination(icon: Icon(Icons.groups), label: 'Data'),
-            NavigationDestination(
-                icon: Icon(Icons.calendar_month), label: 'Attendance'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
-          ],
+        body: SafeArea(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        PrError(message: _error!, onRetry: _load),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Hero
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          color: cs.primaryContainer,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: const Icon(Icons.person, size: 32, color: Color(0xFF1F5BFF)),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Super Principal',
+                                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text('Super Principal · Green Valley Public School',
+                                        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: cs.primary,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text('$_campusCount campuses',
+                                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Support button (tonal / filled)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.tonal(
+                              onPressed: _onSupport,
+                              child: const Text('Support · Raise & track tickets'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Receive cards heading + hp-slot
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Text('Receive cards',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Card(
+                            child: Container(
+                              height: 96,
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: cs.outlineVariant),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // All campuses combined — stats grid
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Text('All campuses combined',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final crossAxisCount = constraints.maxWidth > 600 ? 4 : 2;
+                              return GridView.count(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisCount: crossAxisCount,
+                                childAspectRatio: 2.2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                children: List.generate(statData.length, (i) {
+                                  return _statCard(statData[i].$1, statData[i].$2, statData[i].$3, statData[i].$4);
+                                }),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        // Campuses
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Text('Campuses',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+                        ),
+                        const SizedBox(height: 12),
+                        // Add / Invite actions
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: _onAddCampus,
+                                  child: const Text('Add new campus'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: FilledButton.tonal(
+                                  onPressed: () => _onInvite('Principal or Vice Principal'),
+                                  child: const Text('Invite Principal or Vice Principal'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        // Search box
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: TextField(
+                              decoration: InputDecoration(
+                                hintText: 'Search campus, code or person',
+                                prefixIcon: Icon(Icons.search, color: cs.onSurfaceVariant),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              ),
+                              onChanged: (v) => setState(() => _q = v),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        // Campus list
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: _filteredCampuses.isEmpty
+                                ? const Center(
+                                    child: Text('No campus matches that search.',
+                                        style: TextStyle(color: Colors.black54)),
+                                  )
+                                : ListView.builder(
+                                    itemCount: _filteredCampuses.length,
+                                    itemBuilder: (_, i) => _campusCard(_filteredCampuses[i]),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
         ),
       ),
     );

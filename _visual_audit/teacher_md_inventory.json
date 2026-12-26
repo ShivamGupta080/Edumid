@@ -1482,9 +1482,9 @@
    }
   ],
   "pageAnims": 15,
-  "itemAnims": 62,
-  "totalAnims": 77,
-  "uniqueAnims": 33,
+  "itemAnims": 69,
+  "totalAnims": 84,
+  "uniqueAnims": 34,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -1507,6 +1507,7 @@
    "hmxSweep",
    "hmxWave",
    "hmSpring",
+   "WAAPI hop",
    "hmBob",
    "hmIcPulse",
    "hmRing",
@@ -1669,6 +1670,15 @@
       "ease": "ease-in-out"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.stat-card.tap (×2)",
+      "dur": "600ms",
+      "delay": "700ms, 1.06s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmBob",
       "what": "bobs up and down",
       "where": "div.st-ic (×2)",
@@ -1749,6 +1759,15 @@
       "where": "svg.ic (×3)",
       "dur": "900ms",
       "delay": "240ms, 400ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.stat-card.tap (×3)",
+      "dur": "600ms",
+      "delay": "790ms, 880ms, 970ms",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -1837,6 +1856,15 @@
       "ease": "ease-in-out"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "button.quick-card",
+      "dur": "600ms",
+      "delay": "1.15s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmBob",
       "what": "bobs up and down",
       "where": "span.qc-ic",
@@ -1912,6 +1940,15 @@
       "ease": "ease-in-out"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "button.quick-card",
+      "dur": "600ms",
+      "delay": "1.24s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmxCard",
       "what": "one-time attention bounce",
       "where": "button.quick-card",
@@ -1983,6 +2020,15 @@
       "where": "svg.ic",
       "dur": "900ms",
       "delay": "400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "button.quick-card",
+      "dur": "600ms",
+      "delay": "1.33s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -2081,6 +2127,15 @@
       "delay": "60ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "1.42s",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -2111,6 +2166,15 @@
       "delay": "60ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "1.42s",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -5156,9 +5220,9 @@
    }
   ],
   "pageAnims": 15,
-  "itemAnims": 16,
-  "totalAnims": 31,
-  "uniqueAnims": 19,
+  "itemAnims": 17,
+  "totalAnims": 32,
+  "uniqueAnims": 20,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -5173,6 +5237,7 @@
    "hmSweep3",
    "hmTravel",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow2",
    "hmShine",
    "hmPop2",
@@ -5246,6 +5311,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -5704,9 +5778,9 @@
    }
   ],
   "pageAnims": 20,
-  "itemAnims": 20,
-  "totalAnims": 40,
-  "uniqueAnims": 22,
+  "itemAnims": 21,
+  "totalAnims": 41,
+  "uniqueAnims": 23,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -5724,6 +5798,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmxStory",
    "hmFlow2",
    "hmShine",
@@ -5839,6 +5914,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      },
      {
       "name": "hmxStory",
@@ -6300,9 +6384,9 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 12,
-  "totalAnims": 25,
-  "uniqueAnims": 17,
+  "itemAnims": 15,
+  "totalAnims": 28,
+  "uniqueAnims": 18,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -6318,6 +6402,7 @@
    "hmSweep3",
    "hmSpring",
    "hmxChip",
+   "WAAPI hop",
    "hmxGrow",
    "hmShine",
    "hmxFab"
@@ -6367,6 +6452,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -6427,6 +6521,15 @@
       "delay": "120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "790ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -6448,6 +6551,15 @@
       "delay": "180ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "880ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -6705,9 +6817,9 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 14,
-  "totalAnims": 27,
-  "uniqueAnims": 16,
+  "itemAnims": 17,
+  "totalAnims": 30,
+  "uniqueAnims": 17,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -6722,6 +6834,7 @@
    "hmSweep3",
    "hmTravel",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -6771,6 +6884,15 @@
       "delay": "120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined.v-head",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -6792,6 +6914,15 @@
       "delay": "180ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined",
+      "dur": "600ms",
+      "delay": "790ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -6863,6 +6994,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "880ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -7578,9 +7718,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 19,
-  "totalAnims": 33,
-  "uniqueAnims": 17,
+  "itemAnims": 22,
+  "totalAnims": 36,
+  "uniqueAnims": 18,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -7596,6 +7736,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -7640,6 +7781,15 @@
       "where": "svg.ic.sm (×2)",
       "dur": "900ms",
       "delay": "160ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.req-card (×2)",
+      "dur": "600ms",
+      "delay": "700ms, 880ms",
       "rep": "1×",
       "ease": "ease-in-out"
      }
@@ -7740,6 +7890,15 @@
       "delay": "560ms",
       "rep": "1×",
       "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.req-card",
+      "dur": "600ms",
+      "delay": "790ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -7786,6 +7945,15 @@
       "where": "svg.ic.sm",
       "dur": "900ms",
       "delay": "400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.req-card",
+      "dur": "600ms",
+      "delay": "970ms",
       "rep": "1×",
       "ease": "ease-in-out"
      }
@@ -8060,9 +8228,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 15,
-  "totalAnims": 29,
-  "uniqueAnims": 19,
+  "itemAnims": 18,
+  "totalAnims": 32,
+  "uniqueAnims": 20,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -8078,6 +8246,7 @@
    "hmSweep3",
    "hmSpring",
    "hmxChip",
+   "WAAPI hop",
    "hmBob",
    "hmRing",
    "hmFlow2",
@@ -8129,6 +8298,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -8150,6 +8328,15 @@
       "delay": "60ms, 120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined (×2)",
+      "dur": "600ms",
+      "delay": "790ms, 880ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -8178,6 +8365,15 @@
       "where": "svg.ic (×3)",
       "dur": "900ms",
       "delay": "400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item (×3)",
+      "dur": "600ms",
+      "delay": "970ms, 1.06s, 1.15s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -8561,9 +8757,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 14,
-  "totalAnims": 28,
-  "uniqueAnims": 16,
+  "itemAnims": 16,
+  "totalAnims": 30,
+  "uniqueAnims": 17,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -8579,6 +8775,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmShine",
    "hmxFab"
   ],
@@ -8622,6 +8819,15 @@
       "where": "svg.ic.sm (×2)",
       "dur": "900ms",
       "delay": "160ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.req-card (×2)",
+      "dur": "600ms",
+      "delay": "700ms, 790ms",
       "rep": "1×",
       "ease": "ease-in-out"
      }
@@ -8712,6 +8918,15 @@
       "where": "svg.ic.sm",
       "dur": "900ms",
       "delay": "400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.req-card",
+      "dur": "600ms",
+      "delay": "880ms",
       "rep": "1×",
       "ease": "ease-in-out"
      }
@@ -9003,9 +9218,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 15,
-  "totalAnims": 29,
-  "uniqueAnims": 19,
+  "itemAnims": 18,
+  "totalAnims": 32,
+  "uniqueAnims": 20,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -9021,6 +9236,7 @@
    "hmSweep3",
    "hmSpring",
    "hmxChip",
+   "WAAPI hop",
    "hmBob",
    "hmRing",
    "hmFlow2",
@@ -9072,6 +9288,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -9093,6 +9318,15 @@
       "delay": "60ms, 120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined (×2)",
+      "dur": "600ms",
+      "delay": "790ms, 880ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -9121,6 +9355,15 @@
       "where": "svg.ic (×3)",
       "dur": "900ms",
       "delay": "240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item (×3)",
+      "dur": "600ms",
+      "delay": "970ms, 1.06s, 1.15s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -9495,9 +9738,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 7,
-  "totalAnims": 21,
-  "uniqueAnims": 16,
+  "itemAnims": 8,
+  "totalAnims": 22,
+  "uniqueAnims": 17,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -9513,6 +9756,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmShine",
    "hmxFab"
   ],
@@ -9573,6 +9817,15 @@
       "delay": "120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -9816,9 +10069,9 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 10,
-  "totalAnims": 22,
-  "uniqueAnims": 16,
+  "itemAnims": 12,
+  "totalAnims": 24,
+  "uniqueAnims": 17,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -9833,6 +10086,7 @@
    "hmTravel",
    "hmxChip",
    "hmSpring",
+   "WAAPI hop",
    "hmxGrow",
    "hmShine",
    "hmxFab"
@@ -9891,6 +10145,15 @@
       "delay": "240ms, 320ms, 400ms, 480ms",
       "rep": "1×",
       "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat (×4)",
+      "dur": "600ms",
+      "delay": "700ms, 790ms, 880ms, 970ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -9921,6 +10184,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined (×2)",
+      "dur": "600ms",
+      "delay": "1.06s, 1.15s",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -10196,9 +10468,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 12,
-  "totalAnims": 26,
-  "uniqueAnims": 17,
+  "itemAnims": 14,
+  "totalAnims": 28,
+  "uniqueAnims": 18,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -10214,6 +10486,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -10242,6 +10515,15 @@
       "delay": "120ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -10342,6 +10624,15 @@
       "delay": "180ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined",
+      "dur": "600ms",
+      "delay": "790ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -10611,9 +10902,9 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 7,
-  "totalAnims": 16,
-  "uniqueAnims": 12,
+  "itemAnims": 9,
+  "totalAnims": 18,
+  "uniqueAnims": 13,
   "uniq": [
    "hmScreen",
    "hmTop",
@@ -10625,6 +10916,7 @@
    "hmSweep3",
    "hmxChip",
    "hmSpring",
+   "WAAPI hop",
    "hmShine",
    "hmxFab"
   ],
@@ -10708,6 +11000,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -10729,6 +11030,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item",
+      "dur": "600ms",
+      "delay": "790ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -10918,6 +11228,15 @@
     "ease": "ease-in-out"
    },
    {
+    "name": "WAAPI hop",
+    "what": "card hops up 7px and brightens (JavaScript)",
+    "where": "div.card.outlined (×5)",
+    "dur": "600ms",
+    "delay": "700ms, 790ms, 880ms, 970ms, 1.06s",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmBar",
     "what": "accent bar animates",
     "where": "header.appbar",
@@ -10963,14 +11282,15 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 9,
+  "pageAnims": 10,
   "itemAnims": 6,
-  "totalAnims": 15,
-  "uniqueAnims": 11,
+  "totalAnims": 16,
+  "uniqueAnims": 12,
   "uniq": [
    "hmScreen",
    "hmTop",
    "hmxOnce",
+   "WAAPI hop",
    "hmBar",
    "hmDrift",
    "hmGrid",
@@ -11502,9 +11822,9 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 29,
-  "totalAnims": 38,
-  "uniqueAnims": 14,
+  "itemAnims": 34,
+  "totalAnims": 43,
+  "uniqueAnims": 15,
   "uniq": [
    "hmScreen",
    "hmTop",
@@ -11516,6 +11836,7 @@
    "hmSweep3",
    "hmRise",
    "hmSpring",
+   "WAAPI hop",
    "hmTravel",
    "hmFlow2",
    "hmShine",
@@ -11573,6 +11894,15 @@
       "where": "svg.ic.sm",
       "dur": "900ms",
       "delay": "480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -11667,6 +11997,15 @@
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat (×3)",
+      "dur": "600ms",
+      "delay": "790ms, 880ms, 970ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmTravel",
       "what": "highlight travels",
       "where": "div.screen-head::after (×3)",
@@ -11737,6 +12076,15 @@
       "ease": "ease-in-out"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "1.06s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmTravel",
       "what": "highlight travels",
       "where": "div.screen-head::after",
@@ -11785,6 +12133,15 @@
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "1.15s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmTravel",
       "what": "highlight travels",
       "where": "div.screen-head::after",
@@ -11820,6 +12177,15 @@
       "where": "svg.ic",
       "dur": "900ms",
       "delay": "480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "1.24s",
       "rep": "1×",
       "ease": "ease-in-out"
      }
@@ -12120,9 +12486,9 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 49,
-  "totalAnims": 58,
-  "uniqueAnims": 30,
+  "itemAnims": 56,
+  "totalAnims": 65,
+  "uniqueAnims": 31,
   "uniq": [
    "hmScreen",
    "hmTop",
@@ -12141,6 +12507,7 @@
    "hmxSweep",
    "hmxWave",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow",
    "hmxFlow",
    "hmBob",
@@ -12265,6 +12632,15 @@
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmFlow",
       "what": "gradient flows sideways",
       "where": "div.divider",
@@ -12309,6 +12685,15 @@
       "where": "svg.ic (×12)",
       "dur": "900ms",
       "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item (×6)",
+      "dur": "600ms",
+      "delay": "790ms, 1.24s, 1.42s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -12359,6 +12744,15 @@
       "delay": "60ms, 240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item (×2)",
+      "dur": "600ms",
+      "delay": "880ms, 1.42s",
+      "rep": "1×",
+      "ease": "ease-in-out"
      },
      {
       "name": "hmBob",
@@ -12414,6 +12808,15 @@
       "where": "svg.ic (×4)",
       "dur": "900ms",
       "delay": "160ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item (×2)",
+      "dur": "600ms",
+      "delay": "970ms, 1.06s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -12475,6 +12878,15 @@
       "ease": "ease-in-out"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item",
+      "dur": "600ms",
+      "delay": "1.15s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmBob",
       "what": "bobs up and down",
       "where": "span.li-lead",
@@ -12532,6 +12944,15 @@
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
      },
      {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item",
+      "dur": "600ms",
+      "delay": "1.33s",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmBob",
       "what": "bobs up and down",
       "where": "span.li-lead",
@@ -12585,6 +13006,15 @@
       "where": "svg.ic",
       "dur": "900ms",
       "delay": "480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.list-item",
+      "dur": "600ms",
+      "delay": "1.42s",
       "rep": "1×",
       "ease": "ease-in-out"
      },
@@ -13305,9 +13735,9 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 11,
-  "totalAnims": 23,
-  "uniqueAnims": 13,
+  "itemAnims": 12,
+  "totalAnims": 24,
+  "uniqueAnims": 14,
   "uniq": [
    "hmScreen",
    "hmTop",
@@ -13319,6 +13749,7 @@
    "hmLogoFloat",
    "hmSweep3",
    "hmSpring",
+   "WAAPI hop",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -13368,6 +13799,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined.pa-form",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -13713,9 +14153,9 @@
    }
   ],
   "pageAnims": 15,
-  "itemAnims": 9,
-  "totalAnims": 24,
-  "uniqueAnims": 17,
+  "itemAnims": 10,
+  "totalAnims": 25,
+  "uniqueAnims": 18,
   "uniq": [
    "exprRise",
    "hmRise",
@@ -13732,6 +14172,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "WAAPI hop",
    "hmShine",
    "hmxFab"
   ],
@@ -13782,6 +14223,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.flat",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -14064,9 +14514,9 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 5,
-  "totalAnims": 17,
-  "uniqueAnims": 14,
+  "itemAnims": 6,
+  "totalAnims": 18,
+  "uniqueAnims": 15,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -14080,6 +14530,7 @@
    "hmSweep3",
    "hmTravel",
    "hmSpring",
+   "WAAPI hop",
    "hmShine",
    "hmxFab"
   ],
@@ -14098,6 +14549,15 @@
       "delay": "60ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "WAAPI hop",
+      "what": "card hops up 7px and brightens (JavaScript)",
+      "where": "div.card.outlined.hp-cards",
+      "dur": "600ms",
+      "delay": "700ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",

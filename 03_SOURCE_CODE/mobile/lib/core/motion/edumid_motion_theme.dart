@@ -24,10 +24,15 @@ class EdumidMotion {
   static const Duration emphasis = Duration(milliseconds: 520);
   /// List stagger between consecutive children.
   static const Duration stagger = Duration(milliseconds: 45);
+  /// Prototype stagger step: `calc(var(--i)*50ms)` — used by the new
+  /// Edumid* cards on the student dashboard.
+  static const Duration exprStagger = Duration(milliseconds: 50);
 
   static const Curve easeStandard = Curves.easeInOut;   // cubic-bezier(.2,.8,.2,1)
   static const Curve easeEmphasized = Curves.decelerate; // cubic-bezier(.2,0,0,1)
   static const Curve easeSpring = Curves.elasticIn;      // spring/overshoot
+  /// Expressive spring from the prototype: `cubic-bezier(.32,1.7,.6,1)`.
+  static const Curve exprSpring = Cubic(0.32, 1.7, 0.6, 1);
   static const Curve easeDecelerate = Curves.decelerate;
 
   /// Radius constants.

@@ -1,0 +1,380 @@
+﻿Screen number,Common code,User role,Screen id,Screen name,Type,Users sharing
+AC1,,accountant,home,Home,Own,1
+AC2,C13,accountant,datahome,Data home,Common,6
+AC3,C62,accountant,tasks,Tasks,Common,2
+AC4,C20,accountant,students,Students,Common,4
+AC5,C12,accountant,student,Student,Common,7
+AC6,C33,accountant,invoices,Invoices,Common,3
+AC7,C32,accountant,invoice,Invoice,Common,3
+AC8,,accountant,payments,Payments,Own,1
+AC9,,accountant,settlement,Settlements,Own,1
+AC10,,accountant,expenses,Expenses,Own,1
+AC11,,accountant,periods,Financial periods,Own,1
+AC12,,accountant,reconcile,Reconcile,Own,1
+AC13,,accountant,profit,Profit & Loss,Own,1
+AC14,C59,accountant,routes,Routes,Common,2
+AC15,C46,accountant,route,Route,Common,3
+AC16,C57,accountant,manifest,Bus Manifest,Common,2
+AC17,C55,accountant,gate,Gate Scanner,Common,2
+AC18,C18,accountant,corrections,Corrections,Common,4
+AC19,C16,accountant,notices,Notices,Common,5
+AC20,C60,accountant,schedule,Schedule,Common,2
+AC21,C61,accountant,staffid,Staff ID,Common,2
+AC22,C10,accountant,notifications,Notifications,Common,7
+AC23,C05,accountant,profile,Profile,Common,12
+AC24,C09,accountant,more,More,Common,8
+AC25,C54,accountant,gallery,Product Gallery,Common,2
+AC26,C58,accountant,products,Product Updates,Common,2
+AC27,C14,accountant,product,Product,Common,6
+AC28,C07,accountant,social,Social & Recognition,Common,10
+AC29,C01,accountant,support,Support,Common,14
+,C03,accountant,login,Login,Common,12
+,C04,accountant,otp,OTP,Common,12
+,C02,accountant,forgot,Forgot password,Common,12
+,C11,accountant,signup,Sign up,Common,7
+,C06,accountant,resetpass,Reset password,Common,12
+,C08,accountant,cards,Receive cards,Common,9
+DS1,,designer,home,Designer,Own,1
+DS2,,designer,queue,Work Queue,Own,1
+DS3,,designer,project,Project,Own,1
+DS4,,designer,templates,Templates,Own,1
+DS5,,designer,template,Template,Own,1
+DS6,,designer,proofs,Proofs,Own,1
+DS7,,designer,proof,Proof,Own,1
+DS8,C18,designer,corrections,Corrections,Common,4
+DS9,,designer,correction,Correction,Own,1
+DS10,,designer,export,Export & Handoff,Own,1
+DS11,,designer,validation,Validation,Own,1
+DS12,C52,designer,activity,Activity,Common,2
+DS13,,designer,ticket,Help / Ticket,Own,1
+DS14,C05,designer,profile,Profile,Common,12
+DS15,C09,designer,more,More,Common,8
+DS16,C01,designer,support,Support,Common,14
+DS17,C25,designer,cards,Card status,Common,3
+,C03,designer,login,Login,Common,12
+,C02,designer,forgot,Forgot password,Common,12
+,C04,designer,otp,OTP,Common,12
+,C06,designer,resetpass,Reset password,Common,12
+D1,,driver,home,Home,Own,1
+D2,C46,driver,route,Route,Common,3
+D3,,driver,trip,Trip,Own,1
+D4,C20,driver,students,Students,Common,4
+D5,,driver,incident,Report Incident,Own,1
+D6,,driver,vehicle,Vehicle,Own,1
+D7,C10,driver,notifications,Notifications,Common,7
+D8,C05,driver,profile,Profile,Common,12
+D9,C09,driver,more,More,Common,8
+D10,C07,driver,social,Recognition,Common,10
+D11,C01,driver,support,Support,Common,14
+,C03,driver,login,Login,Common,12
+,C02,driver,forgot,Forgot password,Common,12
+,C04,driver,otp,OTP,Common,12
+,C06,driver,resetpass,Reset password,Common,12
+,C08,driver,cards,Receive cards,Common,9
+OP1,,operator,today,Home,Own,1
+OP2,,operator,tasks,My Tasks,Own,1
+OP3,,operator,job,Task,Own,1
+OP4,,operator,exec,Execution,Own,1
+OP5,,operator,issues,Issues,Own,1
+OP6,C52,operator,activity,Activity,Common,2
+OP7,C05,operator,profile,My Profile,Common,12
+OP8,C01,operator,support,Support,Common,14
+OP9,C25,operator,cards,Card status,Common,3
+,C03,operator,login,Login,Common,12
+,C02,operator,forgot,Forgot password,Common,12
+,C04,operator,otp,OTP,Common,12
+,C06,operator,resetpass,Reset password,Common,12
+P1,,parent,home,Home,Own,1
+P2,C56,parent,idcard,Student ID Card,Common,2
+P3,,parent,verify,Proof Verification,Own,1
+P4,C53,parent,bus,Live Bus Tracking,Common,2
+P5,C10,parent,notifications,Notifications,Common,7
+P6,,parent,correction,Correction Request,Own,1
+P7,,parent,attendance,Ward Attendance,Own,1
+P8,,parent,notices,Ward Notices,Own,1
+P9,,parent,wards,My Wards,Own,1
+P10,,parent,ward-dash,Ward Dashboard,Own,1
+P11,C09,parent,more,More,Common,8
+P12,C07,parent,social,Social & Recognition,Common,10
+P13,C03,parent,login,Login,Common,12
+P14,C04,parent,otp,OTP,Common,12
+P15,C05,parent,profile,Profile,Common,12
+P16,C01,parent,support,Support,Common,14
+,C02,parent,forgot,Forgot password,Common,12
+,C06,parent,resetpass,Reset password,Common,12
+,C08,parent,cards,Receive cards,Common,9
+PR1,,principal,principal,Home,Own,1
+PR2,C39,principal,projects,Projects,Common,3
+PR3,C49,principal,studio,Design & Proof Studio,Common,3
+PR4,C13,principal,datahome,Data home,Common,6
+PR5,C29,principal,data,School Data,Common,3
+PR6,C27,principal,classes,Classes,Common,3
+PR7,C23,principal,addclass,Addclass,Common,3
+PR8,C12,principal,student,Student,Common,7
+PR9,C15,principal,attendance,Attendance,Common,5
+PR10,C24,principal,attalerts,Attendance Alerts,Common,3
+PR11,C17,principal,attdetail,Attendance Record,Common,4
+PR12,C40,principal,proofs,Correction request pending,Common,3
+PR13,C38,principal,orders,Order Progress,Common,3
+PR14,C30,principal,delivery,Delivery,Common,3
+PR15,C44,principal,reprints,Reprints,Common,3
+PR16,C28,principal,complaints,Complaints,Common,3
+PR17,C16,principal,notices,Notices,Common,5
+PR18,C47,principal,settings,Settings,Common,3
+PR19,C31,principal,formset,Form Settings,Common,3
+PR20,C05,principal,profile,Profile,Common,12
+PR21,C50,principal,teachers,Teachers,Common,3
+PR22,C48,principal,staff,School Staff,Common,3
+PR23,C51,principal,transport,Transport,Common,3
+PR24,C43,principal,reports,School Reports,Common,3
+PR25,C19,principal,products,Product Gallery,Common,4
+PR26,C14,principal,product,Product,Common,6
+PR27,C41,principal,pupdates,Product Updates,Common,3
+PR28,C07,principal,social,Social & Recognition,Common,10
+PR29,C21,principal,access,User Access,Common,3
+PR30,C22,principal,activity,App Activity,Common,3
+PR31,C42,principal,purchase,Purchase Orders,Common,3
+PR32,C33,principal,invoices,Invoices,Common,3
+PR33,C32,principal,invoice,Invoice,Common,3
+PR34,C45,principal,requests,Order Requests,Common,3
+PR35,C34,principal,newrequest,New Order Request,Common,3
+PR36,C36,principal,newstudent,New Student,Common,3
+PR37,C37,principal,newteacher,New Teacher,Common,3
+PR38,C35,principal,newstaff,New Staff,Common,3
+PR39,C26,principal,checkout,Checkout,Common,3
+PR40,,principal,quotes,Quotes,Own,1
+PR41,,principal,quote,Quote,Own,1
+PR42,C01,principal,support,Support,Common,14
+PR43,C08,principal,cards,Receive cards,Common,9
+,C03,principal,login,Login,Common,12
+,C02,principal,forgot,Forgot password,Common,12
+,C11,principal,signup,Sign up,Common,7
+,,principal,signup-pending,Signup Pending,Own,1
+,,principal,credentials,Credentials,Own,1
+,,principal,about,About,Own,1
+,C04,principal,otp,OTP,Common,12
+,C06,principal,resetpass,Reset password,Common,12
+SC1,,school_coordinator,principal,Home,Own,1
+SC2,C39,school_coordinator,projects,Projects,Common,3
+SC3,C49,school_coordinator,studio,Design & Proof Studio,Common,3
+SC4,C13,school_coordinator,datahome,Data home,Common,6
+SC5,C29,school_coordinator,data,School Data,Common,3
+SC6,C27,school_coordinator,classes,Classes,Common,3
+SC7,C23,school_coordinator,addclass,Addclass,Common,3
+SC8,C12,school_coordinator,student,Student,Common,7
+SC9,C15,school_coordinator,attendance,Attendance,Common,5
+SC10,C24,school_coordinator,attalerts,Attendance Alerts,Common,3
+SC11,C17,school_coordinator,attdetail,Attendance Record,Common,4
+SC12,C40,school_coordinator,proofs,Correction request pending,Common,3
+SC13,C38,school_coordinator,orders,Order Progress,Common,3
+SC14,C30,school_coordinator,delivery,Delivery,Common,3
+SC15,C44,school_coordinator,reprints,Reprints,Common,3
+SC16,C28,school_coordinator,complaints,Complaints,Common,3
+SC17,C16,school_coordinator,notices,Notices,Common,5
+SC18,C47,school_coordinator,settings,Settings,Common,3
+SC19,C31,school_coordinator,formset,Form Settings,Common,3
+SC20,C05,school_coordinator,profile,Profile,Common,12
+SC21,C50,school_coordinator,teachers,Teachers,Common,3
+SC22,C48,school_coordinator,staff,School Staff,Common,3
+SC23,C51,school_coordinator,transport,Transport,Common,3
+SC24,C43,school_coordinator,reports,School Reports,Common,3
+SC25,C19,school_coordinator,products,Product Gallery,Common,4
+SC26,C14,school_coordinator,product,Product,Common,6
+SC27,C41,school_coordinator,pupdates,Product Updates,Common,3
+SC28,C07,school_coordinator,social,Social & Recognition,Common,10
+SC29,C21,school_coordinator,access,User Access,Common,3
+SC30,C22,school_coordinator,activity,App Activity,Common,3
+SC31,C42,school_coordinator,purchase,Purchase Orders,Common,3
+SC32,C45,school_coordinator,requests,Order Requests,Common,3
+SC33,C34,school_coordinator,newrequest,New Order Request,Common,3
+SC34,C36,school_coordinator,newstudent,New Student,Common,3
+SC35,C37,school_coordinator,newteacher,New Teacher,Common,3
+SC36,C35,school_coordinator,newstaff,New Staff,Common,3
+SC37,C26,school_coordinator,checkout,Checkout,Common,3
+SC38,,school_coordinator,idcard,Student ID Cards,Own,1
+SC39,C01,school_coordinator,support,Support,Common,14
+SC40,C08,school_coordinator,cards,Receive cards,Common,9
+,C03,school_coordinator,login,Login,Common,12
+,C04,school_coordinator,otp,OTP,Common,12
+,C02,school_coordinator,forgot,Forgot password,Common,12
+,C11,school_coordinator,signup,Sign up,Common,7
+,C06,school_coordinator,resetpass,Reset password,Common,12
+SO1,,school_owner,home,Home,Own,1
+,C01,school_owner,support,Support,Common,14
+ST1,,staff,home,Home,Own,1
+ST2,C13,staff,datahome,Data home,Common,6
+ST3,C62,staff,tasks,Tasks,Common,2
+ST4,C20,staff,students,Students,Common,4
+ST5,C12,staff,student,Student,Common,7
+ST6,C33,staff,invoices,Invoices,Common,3
+ST7,C32,staff,invoice,Invoice,Common,3
+ST8,C59,staff,routes,Routes,Common,2
+ST9,C46,staff,route,Route,Common,3
+ST10,C57,staff,manifest,Bus Manifest,Common,2
+ST11,C55,staff,gate,Gate Scanner,Common,2
+ST12,C18,staff,corrections,Corrections,Common,4
+ST13,C16,staff,notices,Notices,Common,5
+ST14,C60,staff,schedule,Schedule,Common,2
+ST15,C61,staff,staffid,Staff ID,Common,2
+ST16,C10,staff,notifications,Notifications,Common,7
+ST17,C05,staff,profile,Profile,Common,12
+ST18,C09,staff,more,More,Common,8
+ST19,C54,staff,gallery,Product Gallery,Common,2
+ST20,C58,staff,products,Product Updates,Common,2
+ST21,C14,staff,product,Product,Common,6
+ST22,C07,staff,social,Social & Recognition,Common,10
+ST23,C01,staff,support,Support,Common,14
+ST24,C08,staff,cards,Receive cards,Common,9
+,C03,staff,login,Login,Common,12
+,C04,staff,otp,OTP,Common,12
+,C02,staff,forgot,Forgot password,Common,12
+,C11,staff,signup,Sign up,Common,7
+,C06,staff,resetpass,Reset password,Common,12
+S1,C12,student,student,Home,Common,7
+S2,C56,student,idcard,Digital ID,Common,2
+S3,,student,qrverify,QR Verify,Own,1
+S4,,student,vcard,vCard,Own,1
+S5,,student,reprint,Reprint,Own,1
+S6,C09,student,more,More,Common,8
+S7,C15,student,attendance,Attendance,Common,5
+S8,C10,student,notices,Notifications,Common,7
+S9,C63,student,timetable,Timetable,Common,2
+S10,C05,student,profile,Profile,Common,12
+S11,,student,documents,Documents,Own,1
+S12,C53,student,bus,Live Bus Tracking,Common,2
+S13,C07,student,social,Social,Common,10
+S14,C01,student,support,Support,Common,14
+,C03,student,login,Login,Common,12
+,C04,student,otp,OTP,Common,12
+,C02,student,forgot,Forgot password,Common,12
+,C11,student,signup,Sign up,Common,7
+,C06,student,resetpass,Reset password,Common,12
+,C08,student,cards,Receive cards,Common,9
+SPR1,,super_principal,home,Home,Own,1
+,C01,super_principal,support,Support,Common,14
+T1,,teacher,home,Home,Own,1
+T2,,teacher,classes,My Classes,Own,1
+T3,C13,teacher,datahome,Data home,Common,6
+T4,C20,teacher,students,Students,Common,4
+T5,C12,teacher,student,Student,Common,7
+T6,C15,teacher,attendance,Attendance,Common,5
+T7,C17,teacher,attdetail,Attendance Record,Common,4
+T8,,teacher,verify,Verify Students,Own,1
+T9,,teacher,proof,Proof Review,Own,1
+T10,,teacher,reprint,Reprint Requests,Own,1
+T11,C18,teacher,corrections,Corrections,Common,4
+T12,,teacher,reprintdetail,Reprint Request,Own,1
+T13,,teacher,corrdetail,Correction,Own,1
+T14,C63,teacher,timetable,Timetable,Common,2
+T15,,teacher,reports,Reports,Own,1
+T16,C01,teacher,support,Support,Common,14
+T17,C10,teacher,notifications,Notifications,Common,7
+T18,C05,teacher,profile,Profile,Common,12
+T19,C09,teacher,more,More,Common,8
+T20,C19,teacher,products,Product Gallery,Common,4
+T21,C14,teacher,product,Product,Common,6
+T22,C07,teacher,social,Social & Recognition,Common,10
+T23,,teacher,addstudent,Add Student,Own,1
+T24,C08,teacher,cards,Receive cards,Common,9
+,C03,teacher,login,Login,Common,12
+,C04,teacher,otp,OTP,Common,12
+,C02,teacher,forgot,Forgot password,Common,12
+,C11,teacher,signup,Sign up,Common,7
+,C06,teacher,resetpass,Reset password,Common,12
+V1,,vendor_fe,home,Home,Own,1
+V2,C05,vendor_fe,profile,Profile,Common,12
+V3,,vendor_fe,schools,Assigned schools,Own,1
+V4,,vendor_fe,school,School,Own,1
+V5,,vendor_fe,students,Student collection,Own,1
+V6,,vendor_fe,collect,Collect,Own,1
+V7,,vendor_fe,capture,Photo capture,Own,1
+V8,,vendor_fe,complete,Collection complete,Own,1
+V9,C10,vendor_fe,notifications,Notifications,Common,7
+V10,C09,vendor_fe,more,More,Common,8
+V11,C07,vendor_fe,social,Social & Recognition,Common,10
+V12,,vendor_fe,printjobs,Print & dispatch,Own,1
+V13,,vendor_fe,printjob,Print job,Own,1
+V14,C01,vendor_fe,support,Support,Common,14
+V15,C25,vendor_fe,cards,Card status,Common,3
+,C03,vendor_fe,login,Login,Common,12
+,C04,vendor_fe,otp,OTP,Common,12
+,C02,vendor_fe,forgot,Forgot password,Common,12
+,C06,vendor_fe,resetpass,Reset password,Common,12
+VP1,,vice_principal,principal,Home,Own,1
+VP2,C39,vice_principal,projects,Projects,Common,3
+VP3,C49,vice_principal,studio,Design & Proof Studio,Common,3
+VP4,C13,vice_principal,datahome,Data home,Common,6
+VP5,C29,vice_principal,data,School Data,Common,3
+VP6,C27,vice_principal,classes,Classes,Common,3
+VP7,C23,vice_principal,addclass,Addclass,Common,3
+VP8,C12,vice_principal,student,Student,Common,7
+VP9,C15,vice_principal,attendance,Attendance,Common,5
+VP10,C24,vice_principal,attalerts,Attendance Alerts,Common,3
+VP11,C17,vice_principal,attdetail,Attendance Record,Common,4
+VP12,C40,vice_principal,proofs,Correction request pending,Common,3
+VP13,C38,vice_principal,orders,Order Progress,Common,3
+VP14,C30,vice_principal,delivery,Delivery,Common,3
+VP15,C44,vice_principal,reprints,Reprints,Common,3
+VP16,C28,vice_principal,complaints,Complaints,Common,3
+VP17,C16,vice_principal,notices,Notices,Common,5
+VP18,C47,vice_principal,settings,Settings,Common,3
+VP19,C31,vice_principal,formset,Form Settings,Common,3
+VP20,C05,vice_principal,profile,Profile,Common,12
+VP21,C50,vice_principal,teachers,Teachers,Common,3
+VP22,C48,vice_principal,staff,School Staff,Common,3
+VP23,C51,vice_principal,transport,Transport,Common,3
+VP24,C43,vice_principal,reports,School Reports,Common,3
+VP25,C19,vice_principal,products,Product Gallery,Common,4
+VP26,C14,vice_principal,product,Product,Common,6
+VP27,C41,vice_principal,pupdates,Product Updates,Common,3
+VP28,C07,vice_principal,social,Social & Recognition,Common,10
+VP29,C21,vice_principal,access,User Access,Common,3
+VP30,C22,vice_principal,activity,App Activity,Common,3
+VP31,C42,vice_principal,purchase,Purchase Orders,Common,3
+VP32,C45,vice_principal,requests,Order Requests,Common,3
+VP33,C34,vice_principal,newrequest,New Order Request,Common,3
+VP34,C36,vice_principal,newstudent,New Student,Common,3
+VP35,C37,vice_principal,newteacher,New Teacher,Common,3
+VP36,C35,vice_principal,newstaff,New Staff,Common,3
+VP37,C26,vice_principal,checkout,Checkout,Common,3
+VP38,C01,vice_principal,support,Support,Common,14
+VP39,C08,vice_principal,cards,Receive cards,Common,9
+,,vice_principal,idroster,ID cards,Own,1
+,,vice_principal,iddata,Student,Own,1
+,C03,vice_principal,login,Login,Common,12
+,C04,vice_principal,otp,OTP,Common,12
+,C02,vice_principal,forgot,Forgot password,Common,12
+,C11,vice_principal,signup,Sign up,Common,7
+,C06,vice_principal,resetpass,Reset password,Common,12
+PR5.1,C29.1,principal,tracker,Data tracker - Student list,Common (inside Data tracker),4
+SC5.1,C29.1,school_coordinator,tracker,Data tracker - Student list,Common (inside Data tracker),4
+VP5.1,C29.1,vice_principal,tracker,Data tracker - Student list,Common (inside Data tracker),4
+T4.1,C29.1,teacher,tracker,Data tracker - Student list,Common (inside Data tracker),4
+PR5.2,C29.2,principal,tracker,Data tracker - Student detail,Common (inside Data tracker),4
+SC5.2,C29.2,school_coordinator,tracker,Data tracker - Student detail,Common (inside Data tracker),4
+VP5.2,C29.2,vice_principal,tracker,Data tracker - Student detail,Common (inside Data tracker),4
+T4.2,C29.2,teacher,tracker,Data tracker - Student detail,Common (inside Data tracker),4
+PR5.3,C29.3,principal,tracker,Data tracker - Edit student,Common (inside Data tracker),4
+SC5.3,C29.3,school_coordinator,tracker,Data tracker - Edit student,Common (inside Data tracker),4
+VP5.3,C29.3,vice_principal,tracker,Data tracker - Edit student,Common (inside Data tracker),4
+T4.3,C29.3,teacher,tracker,Data tracker - Edit student,Common (inside Data tracker),4
+PR5.4,C29.4,principal,tracker,Data tracker - Sort & Filter,Common (inside Data tracker),4
+SC5.4,C29.4,school_coordinator,tracker,Data tracker - Sort & Filter,Common (inside Data tracker),4
+VP5.4,C29.4,vice_principal,tracker,Data tracker - Sort & Filter,Common (inside Data tracker),4
+T4.4,C29.4,teacher,tracker,Data tracker - Sort & Filter,Common (inside Data tracker),4
+PR5.5,C29.5,principal,tracker,Data tracker - Photo,Common (inside Data tracker),4
+SC5.5,C29.5,school_coordinator,tracker,Data tracker - Photo,Common (inside Data tracker),4
+VP5.5,C29.5,vice_principal,tracker,Data tracker - Photo,Common (inside Data tracker),4
+T4.5,C29.5,teacher,tracker,Data tracker - Photo,Common (inside Data tracker),4
+PR5.6,C29.6,principal,tracker,Data tracker - Menu,Common (inside Data tracker),4
+SC5.6,C29.6,school_coordinator,tracker,Data tracker - Menu,Common (inside Data tracker),4
+VP5.6,C29.6,vice_principal,tracker,Data tracker - Menu,Common (inside Data tracker),4
+T4.6,C29.6,teacher,tracker,Data tracker - Menu,Common (inside Data tracker),4
+PR5.7,C29.7,principal,tracker,Data tracker - Share,Common (inside Data tracker),4
+SC5.7,C29.7,school_coordinator,tracker,Data tracker - Share,Common (inside Data tracker),4
+VP5.7,C29.7,vice_principal,tracker,Data tracker - Share,Common (inside Data tracker),4
+T4.7,C29.7,teacher,tracker,Data tracker - Share,Common (inside Data tracker),4
+PR5.8,C29.8,principal,tracker,Data tracker - Dialog,Common (inside Data tracker),4
+SC5.8,C29.8,school_coordinator,tracker,Data tracker - Dialog,Common (inside Data tracker),4
+VP5.8,C29.8,vice_principal,tracker,Data tracker - Dialog,Common (inside Data tracker),4
+T4.8,C29.8,teacher,tracker,Data tracker - Dialog,Common (inside Data tracker),4

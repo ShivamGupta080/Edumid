@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../common/status_filter_screen.dart';
 import '../core/motion/hm2_animations.dart';
+import '../core/motion/hm2_dark.dart';
 import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
 import '../push/notice_deeplink.dart';
@@ -23,8 +24,8 @@ import '../my_digital_vcard_screen.dart';
 /// backend and fall back to [TData] sample data when the endpoint returns
 /// `[]` / a 403 — the honest fallback, never fabricated data. The teacher's
 /// JWT carries `client` (their school), so `@RequireScope('client')` school
-/// reads resolve; class-scoping is client-side via [TData.classes] / the
-/// assigned-classes contract.
+/// reads resolve; class-scoping is client-side via the assigned-classes
+/// contract of `GET /teacher/home` (fallback `GET /teacher/classes`).
 class TeacherApp extends StatefulWidget {
   const TeacherApp({super.key, required this.api});
   final Api api;
@@ -519,6 +520,30 @@ class _HomeHostState extends State<_HomeHost> {
   List<dynamic> _timetable = const [];
   List<dynamic> _students = const [];
 
+  /// Live stat values from `GET /teacher/home` `data.dayProgress` / `data.stats`.
+  int _dayDone = 0;
+  int _dayTotal = 0;
+  int _dayPct = 0;
+  int _attPending = 0;
+  int _todayClasses = 0;
+  int _assignedStudents = 0;
+  int _correctionRequests = 0;
+  int _missingPhotos = 0;
+  int? _projectDeadlineDays;
+
+  /// Assigned classes (from `GET /teacher/home` `data.classes`, fallback
+  /// `GET /teacher/classes`) whose attendance is still pending — backs the
+  /// home attendance-reminder card instead of any hardcoded class list.
+  List<Map<String, dynamic>> get _pendingClasses {
+    final list = <Map<String, dynamic>>[];
+    for (final c in _classes) {
+      if (c is! Map) continue;
+      final m = Map<String, dynamic>.from(c);
+      if (m['attendance'] == 'Pending') list.add(m);
+    }
+    return list;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -542,6 +567,10 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> tt = const [];
     int unread = 0;
 
+    int dayDone = 0, dayTotal = 0, dayPct = 0, attPending = 0;
+    int todayClasses = 0, assignedStudents = 0, correctionRequests = 0, missingPhotos = 0;
+    int? projectDeadlineDays;
+
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
@@ -558,6 +587,22 @@ class _HomeHostState extends State<_HomeHost> {
     } catch (_) {
       home = const <String, dynamic>{};
     }
+    // day-progress + stats (null-safe; honest zeros when the aggregate is absent)
+    final dp = home['dayProgress'];
+    if (dp is Map) {
+      dayDone = int.tryParse('${dp['done'] ?? 0}') ?? 0;
+      dayTotal = int.tryParse('${dp['total'] ?? 0}') ?? 0;
+      dayPct = int.tryParse('${dp['pct'] ?? 0}') ?? 0;
+      attPending = int.tryParse('${dp['attendancePending'] ?? 0}') ?? 0;
+    }
+    final stats = home['stats'];
+    if (stats is Map) {
+      assignedStudents = int.tryParse('${stats['assignedStudents'] ?? 0}') ?? 0;
+      correctionRequests = int.tryParse('${stats['correctionRequests'] ?? 0}') ?? 0;
+      missingPhotos = int.tryParse('${stats['missingPhotos'] ?? 0}') ?? 0;
+      final pd = stats['projectDeadlineDays'];
+      projectDeadlineDays = pd != null ? int.tryParse('${pd}') : null;
+    }
     final hClasses = home['classes'];
     if (hClasses is List) cl = hClasses;
     final hNotifs = home['notifications'];
@@ -572,6 +617,15 @@ class _HomeHostState extends State<_HomeHost> {
         // classes: best-effort; empty = honest empty.
       }
     }
+
+    // Today's classes = timetable rows scheduled today. When class_timetable
+    // has no row for today, count assigned classes whose attendance is still
+    // pending (honest: demo school's 6-A/6-B = 2, never 0).
+    int pendingClassCount = 0;
+    for (final c in cl) {
+      if (c is Map && '${c['attendance']}' == 'Pending') pendingClassCount++;
+    }
+    todayClasses = tt.isNotEmpty ? tt.length : pendingClassCount;
     if (tt.isEmpty) {
       try {
         final t = await widget.api.teacherTimetable();
@@ -610,6 +664,15 @@ class _HomeHostState extends State<_HomeHost> {
       // verify: best-effort; empty = honest empty.
     }
     if (!mounted) return;
+    _dayDone = dayDone;
+    _dayTotal = dayTotal;
+    _dayPct = dayPct;
+    _attPending = attPending;
+    _todayClasses = todayClasses;
+    _assignedStudents = assignedStudents;
+    _correctionRequests = correctionRequests;
+    _missingPhotos = missingPhotos;
+    _projectDeadlineDays = projectDeadlineDays;
     widget.onLive(st, pf, cl, unread);
     setState(() {
       _overview = ov;
@@ -622,18 +685,8 @@ class _HomeHostState extends State<_HomeHost> {
     });
   }
 
-  /// Live counts only — the [TData] sample lengths are never substituted, so a
-  /// teacher with no assigned class sees 0, not 'Priya Verma's 2 classes'.
-  ///
-  /// `attendancePending` is the prototype's derivation
-  /// (`teacher_app_hermes.html:2690` `T_classes.filter(c=>c.attendance==='Pending').length`):
-  /// classes whose attendance is still Pending — NOT the total class count.
-  int get _attPending => _classes
-      .where(
-          (c) => c is Map && '${c['attendance'] ?? 'Pending'}' == 'Pending')
-      .length;
-  int get _verPending => _verify.length;
-  int get _proofPending => _proofs.length;
+  /// Live stat values are set in [_load] from `GET /teacher/home`; they are
+  /// read directly as fields (never substituted from [TData] samples).
 
   @override
   Widget build(BuildContext context) {
@@ -641,13 +694,19 @@ class _HomeHostState extends State<_HomeHost> {
       onRefresh: _load,
       child: TeacherHomeScreen(
         onOpen: widget.onOpen,
+        todayClasses: _todayClasses,
+        assignedStudents: _assignedStudents,
+        correctionRequests: _correctionRequests,
+        missingPhotos: _missingPhotos,
+        projectDeadlineDays: _projectDeadlineDays,
+        dayDone: _dayDone,
+        dayTotal: _dayTotal,
+        dayPct: _dayPct,
         attPending: _attPending,
-        verPending: _verPending,
-        proofPending: _proofPending,
+        verifyPending: _verify.length,
+        pendingClasses: _pendingClasses,
         live: _overview != null,
         overview: _overview,
-        classes: _classes,
-        students: _students,
         notifs: _notifs,
         timetable: _timetable,
       ),
@@ -663,8 +722,9 @@ class _QuickActionsFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final cs = Theme.of(context).colorScheme;
-    return Material(
+    final fab = Material(
       color: cs.primary,
       elevation: 6,
       shadowColor: Colors.black.withOpacity(0.3),
@@ -679,5 +739,9 @@ class _QuickActionsFab extends StatelessWidget {
         ),
       ),
     );
+    // hmxFab: pulse ring around FAB (3.2 s). Dark: GlowPulse halo (§2.13, §4).
+    Widget animated = HmPulseRing(duration: const Duration(milliseconds: 3200), child: fab);
+    if (dark) animated = GlowPulse(child: animated);
+    return animated;
   }
 }

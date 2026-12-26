@@ -35,22 +35,8 @@ class TData {
   static const String employmentStatus = 'Active';
   static const bool isClassTeacher = true;
   static const String session = '2026\u201327';
-  static const List<String> classes = ['10A', '10B'];
   static const List<String> subjects = ['Mathematics', 'Statistics'];
 
-  // ---- assigned classes with per-class workflow status (C) ----
-  static const List<Map<String, dynamic>> assignedClasses = [
-    {
-      'cls': '10A', 'sec': 'A', 'total': 7, 'attendance': 'Pending',
-      'photos': 'Complete', 'verification': 'Pending', 'proof': 'Pending',
-      'classTeacher': 'Priya Verma', 'subjectTeacher': 'Maths \u00b7 Statistics',
-    },
-    {
-      'cls': '10B', 'sec': 'B', 'total': 3, 'attendance': 'Completed',
-      'photos': 'Pending', 'verification': 'Complete', 'proof': 'Approved',
-      'classTeacher': 'Priya Verma', 'subjectTeacher': 'Maths',
-    },
-  ];
 
   // ---- students (roster · detail · attendance) ----
   static final List<Map<String, dynamic>> students = [
@@ -117,9 +103,6 @@ class TData {
     return students.first;
   }
 
-  /// Students in the teacher's assigned classes (scope: C24 · BR-046).
-  static List<Map<String, dynamic>> get inScope =>
-      students.where((s) => classes.contains(s['cls'])).toList();
 
   // ---- data verification queue (G) ----
   static const List<Map<String, dynamic>> verifyQueue = [

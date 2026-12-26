@@ -21,10 +21,22 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 import '../api.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../core/motion/edumid_hud.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import 'student_parity.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 class StudentAttendanceScreen extends StatefulWidget {
   const StudentAttendanceScreen({

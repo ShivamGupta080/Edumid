@@ -14,10 +14,13 @@ import '../push/push_auto.dart';
 import 'student_attendance_screen.dart';
 import 'student_documents_screen.dart';
 import 'student_home_screen.dart';
+import 'student_idcard_screen.dart';
 import 'student_live_screens.dart';
 import 'student_more_screen.dart';
 import 'student_notices_screen.dart';
-import 'student_screens.dart';
+import 'student_screens.dart' hide StudentSocialScreen;
+import 'student_support_screen.dart';
+import 'student_social_screen.dart';
 import 'student_timetable_screen.dart';
 import '../my_digital_vcard_screen.dart';
 
@@ -55,7 +58,7 @@ class StudentApp extends StatefulWidget {
   /// The prototype's SCREENS order (authoritative) — drives the `S#` badge.
   static const List<String> screens = [
     'student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance',
-    'notices', 'timetable', 'profile', 'documents', 'bus', 'social',
+    'notices', 'timetable', 'profile', 'documents', 'bus', 'social', 'support',
   ];
 
   @override
@@ -234,7 +237,7 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
             onBlocked: _blocked,
             onNav: _go,
           ),
-        'idcard' => StudentIdCardLiveScreen(
+        'idcard' => StudentIdCardScreen(
             api: widget.api,
             onBlocked: _blocked,
             schoolName: _schoolName,
@@ -273,6 +276,8 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
         'bus' => StudentBusScreen(api: widget.api, schoolName: _schoolName),
         'social' => StudentSocialScreen(
             api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
+        'support' => StudentSupportScreen(
+            api: widget.api, schoolName: _schoolName, onBlocked: _blocked),
         _ => StudentHomeScreen(
             api: widget.api,
             schoolName: _schoolName,
@@ -297,6 +302,7 @@ class _StudentAppState extends State<StudentApp> with AutoPushRegistration {
         'documents' => ('Documents', 'Permission-controlled'),
         'bus' => ('Live Bus Tracking', '\u2014'),
         'social' => ('Social', 'Recognition & sharing'),
+        'support' => ('Support', 'Tickets & help'),
         _ => ('EdumID', _schoolName),
       };
 

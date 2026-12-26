@@ -11,6 +11,7 @@ import '../core/perf/perf_governor.dart';
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/press_scale.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
@@ -29,6 +30,7 @@ import '../core/motion/edumid_motion_theme.dart';
 import '../core/motion/edumid_screen_enter.dart';
 import '../core/motion/edumid_pressable.dart';
 import '../core/motion/edumid_glass_card.dart';
+import '../core/motion/edumid_hud.dart';
 import '../core/motion/edumid_gradient_border.dart';
 import '../core/motion/edumid_skeleton.dart';
 import '../core/motion/edumid_live_dot.dart';
@@ -800,14 +802,62 @@ class ParentHomeScreen extends StatelessWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 1.18,
               children: [
-                ParentQuickAction(actions: actions, nav: 'idcard', icon: Icons.badge_outlined, label: 'Student ID Card', sub: 'Front & back · QR', i: 0),
-                ParentQuickAction(actions: actions, nav: 'verify', icon: Icons.verified_outlined, label: 'Proof Verification', sub: 'Review & confirm', i: 1),
-                ParentQuickAction(actions: actions, nav: 'bus', icon: Icons.directions_bus_outlined, label: 'Live Bus Tracking', sub: 'ETA & route', i: 2),
-                ParentQuickAction(actions: actions, nav: 'correction', icon: Icons.report_outlined, label: 'Correction Request', sub: 'Report wrong data', i: 3),
-                ParentQuickAction(actions: actions, nav: 'attendance', icon: Icons.calendar_month, label: 'Ward Attendance', sub: 'This term summary', i: 4),
-                ParentQuickAction(actions: actions, nav: 'notices', icon: Icons.campaign_outlined, label: 'Ward Notices', sub: 'School alerts', i: 5),
-                ParentQuickAction(actions: actions, nav: 'wards', icon: Icons.group_outlined, label: 'My Wards', sub: 'Select & switch', i: 6),
-                ParentQuickAction(actions: actions, nav: 'social', icon: Icons.share_outlined, label: 'Recognition', sub: 'Share achievements', i: 7),
+                EdumidQuickCard(
+                  icon: Icons.badge_outlined,
+                  title: 'Student ID Card',
+                  sub: 'Front & back · QR',
+                  onTap: () => actions.onNav('idcard'),
+                  staggerIndex: 0,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.verified_outlined,
+                  title: 'Proof Verification',
+                  sub: 'Review & confirm',
+                  onTap: () => actions.onNav('verify'),
+                  staggerIndex: 1,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.directions_bus_outlined,
+                  title: 'Live Bus Tracking',
+                  sub: 'ETA & route',
+                  onTap: () => actions.onNav('bus'),
+                  staggerIndex: 2,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.report_outlined,
+                  title: 'Correction Request',
+                  sub: 'Report wrong data',
+                  onTap: () => actions.onNav('correction'),
+                  staggerIndex: 3,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.calendar_month,
+                  title: 'Ward Attendance',
+                  sub: 'This term summary',
+                  onTap: () => actions.onNav('attendance'),
+                  staggerIndex: 4,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.campaign_outlined,
+                  title: 'Ward Notices',
+                  sub: 'School alerts',
+                  onTap: () => actions.onNav('notices'),
+                  staggerIndex: 5,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.group_outlined,
+                  title: 'My Wards',
+                  sub: 'Select & switch',
+                  onTap: () => actions.onNav('wards'),
+                  staggerIndex: 6,
+                ),
+                EdumidQuickCard(
+                  icon: Icons.share_outlined,
+                  title: 'Recognition',
+                  sub: 'Share achievements',
+                  onTap: () => actions.onNav('social'),
+                  staggerIndex: 7,
+                ),
               ],
             ),
           ),
@@ -2350,38 +2400,44 @@ class ParentWardDashScreen extends StatelessWidget {
       Row(
         children: [
           Expanded(
-              child: _dashStat('Attendance', '${w.attTrend.isEmpty ? '—' : w.attTrend.last.pct}%')),
+              child: EdumidKpiTile(
+                value: w.attTrend.isEmpty ? '—' : '${w.attTrend.last.pct}%',
+                label: 'Attendance',
+              ),
+          ),
           Expanded(
-              child: _dashStat('Proof Status', w.proof.status)),
+              child: EdumidKpiTile(
+                value: w.proof.status,
+                label: 'Proof Status',
+              ),
+          ),
         ],
       ),
       const SizedBox(height: 16),
-      Card(
-        child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Recent Activity',
-                      style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  for (final a in w.activity.take(5))
-                    ListTile(
-                      leading: Icon(Icons.circle, size: 10, color: theme.colorScheme.primary),
-                      title: Text(a.title),
-                      subtitle: Text(a.time),
+      EdumidHudCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Recent Activity',
+                  style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final a in w.activity.take(5))
+                EdumidListItem(
+                  leading: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      shape: BoxShape.circle,
                     ),
-                ])),
-      ),
+                  ),
+                  title: a.title,
+                  sub: a.time,
+                ),
+            ])),
     ]);
   }
-
-  Widget _dashStat(String label, String value) => Column(
-        children: [
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-        ],
-      );
 }
 
 /* ------------------------------------------------------------------ */
@@ -2451,8 +2507,347 @@ class ParentSocialScreen extends StatelessWidget {
 }
 
 /* ------------------------------------------------------------------ */
-/* Screen: More                                                       */
+/* Screen: Support                                                    */
 /* ------------------------------------------------------------------ */
+
+/// Support screen — wired to the REAL parent tickets endpoints:
+///   GET  /parent/tickets  -> {data:[{id,subject,detail,status,priority,createdAt,...}]}
+///   POST /parent/tickets  -> 201 {id,subject,status,createdAt,...}
+///                               body {subject (req,max 200), detail?(max 2000),
+///                               priority?(low|normal|high)}
+///
+/// Renders real rows (subject, status chip, priority, created date); an empty
+/// list is an honest "No tickets yet." A load failure surfaces
+/// 'could not load tickets: <error>' — never silent, never faked.
+/// Filing a ticket calls fileParentTicket(); on success the list reloads and a
+/// snackbar shows the real returned id; on 400 the server message is shown.
+class ParentSupportScreen extends StatefulWidget {
+  const ParentSupportScreen({
+    super.key,
+    required this.api,
+    required this.actions,
+    required this.live,
+    this.ward,
+    this.onBlocked,
+  });
+
+  final Api api;
+  final ParentActions actions;
+  final ParLiveController live;
+  final ParWard? ward;
+  final void Function(String title, String reason)? onBlocked;
+
+  @override
+  State<ParentSupportScreen> createState() => _ParentSupportScreenState();
+}
+
+class _ParentSupportScreenState extends State<ParentSupportScreen> {
+  final List<Map<String, dynamic>> _tickets = [];
+  final TextEditingController _subjectCtrl = TextEditingController();
+  final TextEditingController _detailCtrl = TextEditingController();
+  String _priority = 'normal';
+  String? _error;
+  bool _loading = true;
+  bool _raising = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _subjectCtrl.dispose();
+    _detailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.getParentTickets();
+      if (!mounted) return;
+      setState(() {
+        _tickets
+          ..clear()
+          ..addAll(
+            rows
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList(),
+          );
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'could not load tickets: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  Color _statusColor(String status) {
+    final cs = Theme.of(context).colorScheme;
+    switch (status.toLowerCase()) {
+      case 'open':
+        return cs.secondaryContainer;
+      case 'closed':
+      case 'resolved':
+        return cs.primaryContainer;
+      default:
+        return cs.surfaceContainerHigh;
+    }
+  }
+
+  Color _statusFg(String status) {
+    final cs = Theme.of(context).colorScheme;
+    switch (status.toLowerCase()) {
+      case 'open':
+        return cs.onSecondaryContainer;
+      case 'closed':
+      case 'resolved':
+        return cs.onPrimaryContainer;
+      default:
+        return cs.onSurfaceVariant;
+    }
+  }
+
+  Widget _ticketRow(Map<String, dynamic> t, ColorScheme cs) {
+    final subject = parTxt(t['subject']);
+    final status = parTxt(t['status']) != kParEmpty
+        ? parTxt(t['status'])
+        : 'open';
+    final priority = parTxt(t['priority']) != kParEmpty
+        ? parTxt(t['priority'])
+        : 'normal';
+    final created = parDay(t['createdAt']);
+    return EdumidListItem(
+      leading: Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(
+          color: _statusColor(status),
+          shape: BoxShape.circle,
+        ),
+      ),
+      title: subject,
+      sub: '$priority · $created',
+      trailing: EdumidPill(
+        text: status[0].toUpperCase() + status.substring(1),
+        bg: _statusColor(status),
+        fg: _statusFg(status),
+      ),
+    );
+  }
+
+  Future<void> _file() async {
+    final subject = _subjectCtrl.text.trim();
+    if (subject.isEmpty) {
+      setState(() => _error = 'Subject is required.');
+      return;
+    }
+    setState(() {
+      _raising = true;
+      _error = null;
+    });
+    try {
+      final created = await widget.api.fileParentTicket(
+        subject: subject,
+        detail: _detailCtrl.text.trim().isEmpty
+            ? null
+            : _detailCtrl.text.trim(),
+        priority: _priority,
+      );
+      if (!mounted) return;
+      final id = created is Map ? created['id'] : '?';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ticket created: $id')),
+      );
+      _subjectCtrl.clear();
+      _detailCtrl.clear();
+      setState(() => _priority = 'normal');
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      // 400 and other failures surface the real server message — never a fake
+      // success.
+      setState(() {
+        _raising = false;
+        _error = 'could not file ticket: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return ParListView(children: [
+      Row(children: [
+        Expanded(child: Text('Support', style: theme.textTheme.titleLarge)),
+        EdumidPill(text: '${_tickets.length} ticket(s)'),
+      ]),
+      const SizedBox(height: 10),
+      Text('Raise a ticket for a student, class or system issue. You see your '
+          'own tickets.',
+          style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+      const SizedBox(height: 14),
+
+      // Load error — honest, never silent.
+      if (_error != null) ...[
+        Card(
+          color: cs.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 40),
+                const SizedBox(height: 8),
+                Text('Could not load tickets', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(_error!,
+                    style: TextStyle(fontSize: 12, color: cs.onErrorContainer)),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _load, child: const Text('Retry')),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+      ] else if (_loading) ...[
+        const Center(child: CircularProgressIndicator()),
+        const SizedBox(height: 14),
+      ],
+
+      // File-ticket form — prototype layout; submit calls the real POST.
+      EdumidHudCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('File a new ticket',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87)),
+            const SizedBox(height: 10),
+            Text('Subject *',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _subjectCtrl,
+              enabled: !_raising,
+              decoration: const InputDecoration(
+                hintText: 'What is this about?',
+                border: OutlineInputBorder(),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+            const SizedBox(height: 12),
+            Text('Details',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _detailCtrl,
+              maxLines: 4,
+              enabled: !_raising,
+              decoration: const InputDecoration(
+                hintText: 'Describe the issue',
+                border: OutlineInputBorder(),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Priority',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              value: _priority,
+              isExpanded: true,
+              items: const [
+                DropdownMenuItem(value: 'low', child: Text('Low')),
+                DropdownMenuItem(value: 'normal', child: Text('Normal')),
+                DropdownMenuItem(value: 'high', child: Text('High')),
+              ],
+              onChanged: _raising
+                  ? null
+                  : (v) => setState(() => _priority = v ?? 'normal'),
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!,
+                  style: TextStyle(fontSize: 11, color: cs.error)),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: _raising ? null : _file,
+                  child: _raising
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Raise ticket'),
+                ),
+              ),
+            ]),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+
+      // My tickets — real rows; honest 'No tickets yet.' when empty.
+      EdumidHudCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Text('My tickets',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87)),
+              const Spacer(),
+              EdumidPill(text: '${_tickets.length} total'),
+            ]),
+            const SizedBox(height: 10),
+            if (_tickets.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text('No tickets yet.',
+                      style: TextStyle(fontSize: 13, color: Colors.black54)),
+                ),
+              )
+            else
+              ..._tickets.map((t) => _ticketRow(t, cs)),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      Row(children: [
+        const EdumidLiveDot(size: 7),
+        const SizedBox(width: 6),
+        Text('Campus · ${widget.live.schoolName}',
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+      ]),
+    ]);
+  }
+}
 
 class ParentMoreScreen extends StatelessWidget {
   const ParentMoreScreen({
@@ -2563,6 +2958,8 @@ class ParentMoreScreen extends StatelessWidget {
       ('Attendance', Icons.calendar_month, 'attendance'),
       ('Notices', Icons.campaign_outlined, 'notices'),
       ('Wards', Icons.group_outlined, 'wards'),
+      ('Support', Icons.support_outlined, 'support'),
+      ('Recognition', Icons.share_outlined, 'social'),
     ];
     return items.map((e) {
       return Card(

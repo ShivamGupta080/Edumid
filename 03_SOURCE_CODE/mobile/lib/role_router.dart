@@ -91,7 +91,7 @@ class RoleRouter {
       case 'super_principal':
         // Thread the server-resolved role so the dashboard hero can render the
         // prototype's role line (`.hero-sub`: "Super Principal · Group Head").
-        return SuperPrincipalApp(api: api, role: role);
+        return SpApp(api: api);
       case 'staff':
         return StaffApp(api: api);
       case 'school_accountant':

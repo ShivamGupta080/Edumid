@@ -6,12 +6,14 @@ import {
   UpdateStudentDto,
   CreateUserDto,
   CreateClassDto,
+  CreateCampusDto,
   CreateNoticeDto,
   UpdateComplaintDto,
   AssignStudentsDto,
   SetTeacherClassesDto,
   UploadStudentPhotoDto,
   UpdateSchoolSettingsDto,
+  InviteDto,
   SetProfileLockDto,
   CreateParentLinkDto,
   SaveParentLinkDto,
@@ -301,6 +303,29 @@ export class SchoolDataController {
   @RequireScope('client')
   async schoolSettings(@Req() req: any) {
     return this.schoolData.schoolSettings(req.user as AuthedUser);
+  }
+
+  /** SP6 — GET /school/campuses: the campuses the authenticated user may access. */
+  @Get('campuses')
+  @RequireScope('client')
+  async campuses(@Req() req: any) {
+    return this.schoolData.userCampuses(req.user as AuthedUser);
+  }
+
+  /** SP8 — POST /school/campuses: add a new campus (Super Principal / Owner). */
+  @Post('campuses')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createCampus(@Req() req: any, @Body() dto: CreateCampusDto) {
+    return this.schoolData.createCampus(req.user as AuthedUser, dto);
+  }
+
+  /** SP9 — POST /school/invite: invite a Principal / Vice Principal to a campus. */
+  @Post('invite')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async inviteCampusUser(@Req() req: any, @Body() dto: InviteDto) {
+    return this.schoolData.inviteCampusUser(req.user as AuthedUser, dto);
   }
 
   /** PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE channel. */

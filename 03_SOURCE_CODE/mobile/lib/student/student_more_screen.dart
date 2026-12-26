@@ -16,12 +16,30 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 import '../app_theme_store.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../core/motion/edumid_hud.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../core/widgets/icon_motion.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../features/settings/perf_setting_tile.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import 'student_parity.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 class StudentMoreScreen extends StatelessWidget {
   const StudentMoreScreen({

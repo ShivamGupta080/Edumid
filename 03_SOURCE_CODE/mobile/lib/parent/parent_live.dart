@@ -581,15 +581,35 @@ ParWard liveParWard(
   final roll = c.wardRoll(raw);
 
   // Real child detail (GET /parent/wards/:id/profile) — DOB, gender, blood
-  // group, guardians, address, valid-till. Absent → honest `—` (C28).
-  final prof = c.wardProfileFor(id);
-  final dob = prof == null ? kParEmpty : parTxt(prof['dob']);
-  final gender = prof == null ? kParEmpty : parTxt(prof['gender']);
-  final blood = prof == null ? kParEmpty : parTxt(prof['bloodGroup']);
-  final father = prof == null ? kParEmpty : parTxt(prof['father']);
-  final mother = prof == null ? kParEmpty : parTxt(prof['mother']);
-  final address = prof == null ? kParEmpty : parTxt(prof['address']);
-  final validTill = prof == null ? kParEmpty : parTxt(prof['validTill']);
+    // group, guardians, address, valid-till, class, section, school, phone.
+    // Absent → honest `—` (C28).
+    final prof = c.wardProfileFor(id);
+    final profNested = prof != null && prof['profile'] is Map
+        ? Map<String, dynamic>.from(prof['profile'] as Map)
+        : const <String, dynamic>{};
+    String pick(List<String> keys) {
+      for (final k in keys) {
+        final v = prof?[k] ?? profNested[k];
+        if (v != null) {
+          final s = '$v'.trim();
+          if (s.isNotEmpty && s != 'null') return s;
+        }
+      }
+      return kParEmpty;
+    }
+
+    final dob = pick(['dob', 'dateOfBirth', 'date_of_birth']);
+    final gender = pick(['gender', 'sex']);
+    final blood = pick(['bloodGroup', 'blood_group', 'blood']);
+    final father = pick(['father', 'fatherName', 'father_name']);
+    final mother = pick(['mother', 'motherName', 'mother_name']);
+    final address = pick(['address', 'homeAddress']);
+    final validTill = pick(['validTill', 'valid_till']);
+    final wardClass = pick(['className', 'class_name', 'class']);
+    final wardSection = pick(['section', 'sectionName']);
+    final wardPhone = pick(['phone', 'mobile', 'fatherPhone', 'guardianPhone']);
+    final wardSchool = pick(['school', 'schoolName']);
+    final wardSession = pick(['session', 'academicYear', 'academic_year']);
 
   // Real id-card status + proof record for this ward.
   //
@@ -675,8 +695,8 @@ ParWard liveParWard(
   return ParWard(
     id: id.isEmpty ? kParEmpty : id,
     name: name,
-    className: className,
-    section: kParEmpty,
+    className: wardClass != kParEmpty ? '$wardClass · $wardSection' : className,
+    section: wardSection,
     roll: roll,
     admission: admission,
     blood: blood,
@@ -684,10 +704,11 @@ ParWard liveParWard(
     dob: dob,
     father: father,
     mother: mother,
+    phone: wardPhone,
     gender: gender,
-    school: kParEmpty,
+    school: wardSchool != kParEmpty ? wardSchool : kParEmpty,
     schoolCode: kParEmpty,
-    session: kParEmpty,
+    session: wardSession,
     address: address,
     idStatus: idStatus,
     proof: ParProof(

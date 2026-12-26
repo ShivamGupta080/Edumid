@@ -1,0 +1,883 @@
+{
+ "per_role": {
+  "student": {
+   "student": "C12",
+   "idcard": "C56",
+   "more": "C09",
+   "attendance": "C15",
+   "notices": "C10",
+   "timetable": "C63",
+   "profile": "C05",
+   "bus": "C53",
+   "social": "C07",
+   "support": "C01",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06",
+   "cards": "C08"
+  },
+  "parent": {
+   "idcard": "C56",
+   "bus": "C53",
+   "notifications": "C10",
+   "more": "C09",
+   "social": "C07",
+   "login": "C03",
+   "otp": "C04",
+   "profile": "C05",
+   "support": "C01",
+   "forgot": "C02",
+   "resetpass": "C06",
+   "cards": "C08"
+  },
+  "teacher": {
+   "datahome": "C13",
+   "students": "C20",
+   "student": "C12",
+   "attendance": "C15",
+   "attdetail": "C17",
+   "corrections": "C18",
+   "timetable": "C63",
+   "support": "C01",
+   "notifications": "C10",
+   "profile": "C05",
+   "more": "C09",
+   "products": "C19",
+   "product": "C14",
+   "social": "C07",
+   "cards": "C08",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06"
+  },
+  "principal": {
+   "projects": "C39",
+   "studio": "C49",
+   "datahome": "C13",
+   "data": "C29",
+   "classes": "C27",
+   "addclass": "C23",
+   "student": "C12",
+   "attendance": "C15",
+   "attalerts": "C24",
+   "attdetail": "C17",
+   "proofs": "C40",
+   "orders": "C38",
+   "delivery": "C30",
+   "reprints": "C44",
+   "complaints": "C28",
+   "notices": "C16",
+   "settings": "C47",
+   "formset": "C31",
+   "profile": "C05",
+   "teachers": "C50",
+   "staff": "C48",
+   "transport": "C51",
+   "reports": "C43",
+   "products": "C19",
+   "product": "C14",
+   "pupdates": "C41",
+   "social": "C07",
+   "access": "C21",
+   "activity": "C22",
+   "purchase": "C42",
+   "invoices": "C33",
+   "invoice": "C32",
+   "requests": "C45",
+   "newrequest": "C34",
+   "newstudent": "C36",
+   "newteacher": "C37",
+   "newstaff": "C35",
+   "checkout": "C26",
+   "support": "C01",
+   "cards": "C08",
+   "login": "C03",
+   "forgot": "C02",
+   "signup": "C11",
+   "otp": "C04",
+   "resetpass": "C06"
+  },
+  "staff": {
+   "datahome": "C13",
+   "tasks": "C62",
+   "students": "C20",
+   "student": "C12",
+   "invoices": "C33",
+   "invoice": "C32",
+   "routes": "C59",
+   "route": "C46",
+   "manifest": "C57",
+   "gate": "C55",
+   "corrections": "C18",
+   "notices": "C16",
+   "schedule": "C60",
+   "staffid": "C61",
+   "notifications": "C10",
+   "profile": "C05",
+   "more": "C09",
+   "gallery": "C54",
+   "products": "C58",
+   "product": "C14",
+   "social": "C07",
+   "support": "C01",
+   "cards": "C08",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06"
+  },
+  "vice_principal": {
+   "projects": "C39",
+   "studio": "C49",
+   "datahome": "C13",
+   "data": "C29",
+   "classes": "C27",
+   "addclass": "C23",
+   "student": "C12",
+   "attendance": "C15",
+   "attalerts": "C24",
+   "attdetail": "C17",
+   "proofs": "C40",
+   "orders": "C38",
+   "delivery": "C30",
+   "reprints": "C44",
+   "complaints": "C28",
+   "notices": "C16",
+   "settings": "C47",
+   "formset": "C31",
+   "profile": "C05",
+   "teachers": "C50",
+   "staff": "C48",
+   "transport": "C51",
+   "reports": "C43",
+   "products": "C19",
+   "product": "C14",
+   "pupdates": "C41",
+   "social": "C07",
+   "access": "C21",
+   "activity": "C22",
+   "purchase": "C42",
+   "requests": "C45",
+   "newrequest": "C34",
+   "newstudent": "C36",
+   "newteacher": "C37",
+   "newstaff": "C35",
+   "checkout": "C26",
+   "support": "C01",
+   "cards": "C08",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06"
+  },
+  "school_coordinator": {
+   "projects": "C39",
+   "studio": "C49",
+   "datahome": "C13",
+   "data": "C29",
+   "classes": "C27",
+   "addclass": "C23",
+   "student": "C12",
+   "attendance": "C15",
+   "attalerts": "C24",
+   "attdetail": "C17",
+   "proofs": "C40",
+   "orders": "C38",
+   "delivery": "C30",
+   "reprints": "C44",
+   "complaints": "C28",
+   "notices": "C16",
+   "settings": "C47",
+   "formset": "C31",
+   "profile": "C05",
+   "teachers": "C50",
+   "staff": "C48",
+   "transport": "C51",
+   "reports": "C43",
+   "products": "C19",
+   "product": "C14",
+   "pupdates": "C41",
+   "social": "C07",
+   "access": "C21",
+   "activity": "C22",
+   "purchase": "C42",
+   "requests": "C45",
+   "newrequest": "C34",
+   "newstudent": "C36",
+   "newteacher": "C37",
+   "newstaff": "C35",
+   "checkout": "C26",
+   "support": "C01",
+   "cards": "C08",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06"
+  },
+  "school_owner": {},
+  "super_principal": {},
+  "accountant": {
+   "datahome": "C13",
+   "tasks": "C62",
+   "students": "C20",
+   "student": "C12",
+   "invoices": "C33",
+   "invoice": "C32",
+   "routes": "C59",
+   "route": "C46",
+   "manifest": "C57",
+   "gate": "C55",
+   "corrections": "C18",
+   "notices": "C16",
+   "schedule": "C60",
+   "staffid": "C61",
+   "notifications": "C10",
+   "profile": "C05",
+   "more": "C09",
+   "gallery": "C54",
+   "products": "C58",
+   "product": "C14",
+   "social": "C07",
+   "support": "C01",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "signup": "C11",
+   "resetpass": "C06",
+   "cards": "C08"
+  },
+  "designer": {
+   "corrections": "C18",
+   "activity": "C52",
+   "profile": "C05",
+   "more": "C09",
+   "support": "C01",
+   "cards": "C25",
+   "login": "C03",
+   "forgot": "C02",
+   "otp": "C04",
+   "resetpass": "C06"
+  },
+  "driver": {
+   "route": "C46",
+   "students": "C20",
+   "notifications": "C10",
+   "profile": "C05",
+   "more": "C09",
+   "social": "C07",
+   "support": "C01",
+   "login": "C03",
+   "forgot": "C02",
+   "otp": "C04",
+   "resetpass": "C06",
+   "cards": "C08"
+  },
+  "operator": {},
+  "vendor_fe": {
+   "profile": "C05",
+   "notifications": "C10",
+   "more": "C09",
+   "social": "C07",
+   "support": "C01",
+   "cards": "C25",
+   "login": "C03",
+   "otp": "C04",
+   "forgot": "C02",
+   "resetpass": "C06"
+  }
+ },
+ "c_to_roles": {
+  "C01": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C02": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C03": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C04": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C05": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C06": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C07": [
+   "accountant",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe",
+   "vice_principal"
+  ],
+  "C08": [
+   "accountant",
+   "driver",
+   "parent",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vice_principal"
+  ],
+  "C09": [
+   "accountant",
+   "designer",
+   "driver",
+   "parent",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe"
+  ],
+  "C10": [
+   "accountant",
+   "driver",
+   "parent",
+   "staff",
+   "student",
+   "teacher",
+   "vendor_fe"
+  ],
+  "C11": [
+   "accountant",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vice_principal"
+  ],
+  "C12": [
+   "accountant",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "student",
+   "teacher",
+   "vice_principal"
+  ],
+  "C13": [
+   "accountant",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "teacher",
+   "vice_principal"
+  ],
+  "C14": [
+   "accountant",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "teacher",
+   "vice_principal"
+  ],
+  "C15": [
+   "principal",
+   "school_coordinator",
+   "student",
+   "teacher",
+   "vice_principal"
+  ],
+  "C16": [
+   "accountant",
+   "principal",
+   "school_coordinator",
+   "staff",
+   "vice_principal"
+  ],
+  "C17": [
+   "principal",
+   "school_coordinator",
+   "teacher",
+   "vice_principal"
+  ],
+  "C18": [
+   "accountant",
+   "designer",
+   "staff",
+   "teacher"
+  ],
+  "C19": [
+   "principal",
+   "school_coordinator",
+   "teacher",
+   "vice_principal"
+  ],
+  "C20": [
+   "accountant",
+   "driver",
+   "staff",
+   "teacher"
+  ],
+  "C21": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C22": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C23": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C24": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C25": [
+   "designer",
+   "vendor_fe"
+  ],
+  "C26": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C27": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C28": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C29": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C30": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C31": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C32": [
+   "accountant",
+   "principal",
+   "staff"
+  ],
+  "C33": [
+   "accountant",
+   "principal",
+   "staff"
+  ],
+  "C34": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C35": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C36": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C37": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C38": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C39": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C40": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C41": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C42": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C43": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C44": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C45": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C46": [
+   "accountant",
+   "driver",
+   "staff"
+  ],
+  "C47": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C48": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C49": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C50": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C51": [
+   "principal",
+   "school_coordinator",
+   "vice_principal"
+  ],
+  "C52": [
+   "designer"
+  ],
+  "C53": [
+   "parent",
+   "student"
+  ],
+  "C54": [
+   "accountant",
+   "staff"
+  ],
+  "C55": [
+   "accountant",
+   "staff"
+  ],
+  "C56": [
+   "parent",
+   "student"
+  ],
+  "C57": [
+   "accountant",
+   "staff"
+  ],
+  "C58": [
+   "accountant",
+   "staff"
+  ],
+  "C59": [
+   "accountant",
+   "staff"
+  ],
+  "C60": [
+   "accountant",
+   "staff"
+  ],
+  "C61": [
+   "accountant",
+   "staff"
+  ],
+  "C62": [
+   "accountant",
+   "staff"
+  ],
+  "C63": [
+   "student",
+   "teacher"
+  ]
+ },
+ "c_to_screen_ids": {
+  "C01": [
+   "support"
+  ],
+  "C02": [
+   "forgot"
+  ],
+  "C03": [
+   "login"
+  ],
+  "C04": [
+   "otp"
+  ],
+  "C05": [
+   "profile"
+  ],
+  "C06": [
+   "resetpass"
+  ],
+  "C07": [
+   "social"
+  ],
+  "C08": [
+   "cards"
+  ],
+  "C09": [
+   "more"
+  ],
+  "C10": [
+   "notices",
+   "notifications"
+  ],
+  "C11": [
+   "signup"
+  ],
+  "C12": [
+   "student"
+  ],
+  "C13": [
+   "datahome"
+  ],
+  "C14": [
+   "product"
+  ],
+  "C15": [
+   "attendance"
+  ],
+  "C16": [
+   "notices"
+  ],
+  "C17": [
+   "attdetail"
+  ],
+  "C18": [
+   "corrections"
+  ],
+  "C19": [
+   "products"
+  ],
+  "C20": [
+   "students"
+  ],
+  "C21": [
+   "access"
+  ],
+  "C22": [
+   "activity"
+  ],
+  "C23": [
+   "addclass"
+  ],
+  "C24": [
+   "attalerts"
+  ],
+  "C25": [
+   "cards"
+  ],
+  "C26": [
+   "checkout"
+  ],
+  "C27": [
+   "classes"
+  ],
+  "C28": [
+   "complaints"
+  ],
+  "C29": [
+   "data"
+  ],
+  "C30": [
+   "delivery"
+  ],
+  "C31": [
+   "formset"
+  ],
+  "C32": [
+   "invoice"
+  ],
+  "C33": [
+   "invoices"
+  ],
+  "C34": [
+   "newrequest"
+  ],
+  "C35": [
+   "newstaff"
+  ],
+  "C36": [
+   "newstudent"
+  ],
+  "C37": [
+   "newteacher"
+  ],
+  "C38": [
+   "orders"
+  ],
+  "C39": [
+   "projects"
+  ],
+  "C40": [
+   "proofs"
+  ],
+  "C41": [
+   "pupdates"
+  ],
+  "C42": [
+   "purchase"
+  ],
+  "C43": [
+   "reports"
+  ],
+  "C44": [
+   "reprints"
+  ],
+  "C45": [
+   "requests"
+  ],
+  "C46": [
+   "route"
+  ],
+  "C47": [
+   "settings"
+  ],
+  "C48": [
+   "staff"
+  ],
+  "C49": [
+   "studio"
+  ],
+  "C50": [
+   "teachers"
+  ],
+  "C51": [
+   "transport"
+  ],
+  "C52": [
+   "activity"
+  ],
+  "C53": [
+   "bus"
+  ],
+  "C54": [
+   "gallery"
+  ],
+  "C55": [
+   "gate"
+  ],
+  "C56": [
+   "idcard"
+  ],
+  "C57": [
+   "manifest"
+  ],
+  "C58": [
+   "products"
+  ],
+  "C59": [
+   "routes"
+  ],
+  "C60": [
+   "schedule"
+  ],
+  "C61": [
+   "staffid"
+  ],
+  "C62": [
+   "tasks"
+  ],
+  "C63": [
+   "timetable"
+  ]
+ }
+}

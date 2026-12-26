@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 import '../api.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../m3/m3_scaffold.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../school/notification_center.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import 'student_push.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 /// NOTIFICATION CENTER for the student app (owner ruling 2026-12-20 —
 /// OkCredit-style list + full-screen viewer).

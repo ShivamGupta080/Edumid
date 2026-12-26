@@ -91,7 +91,7 @@ class M3Theme {
 class M3Type {
   M3Type._();
 
-  static const double heroName = 28;
+  static const double heroName = 31;
   static const double heroSub = 16;
   static const double kpiNumber = 28;
   static const double kpiLabel = 14;

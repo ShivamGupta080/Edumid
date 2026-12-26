@@ -284,22 +284,40 @@ class EdumidIconChip extends StatelessWidget {
     required this.child,
     this.size = 40,
     this.radius = 12,
+    this.gradient,
+    this.boxShadow,
   });
 
   final Widget child;
   final double size;
   final double radius;
+  /// Custom gradient for the chip fill. When not provided, uses the prototype's
+  /// `--hm-grad-soft` (cyan → violet at alpha .16).
+  final Gradient? gradient;
+  /// Custom box-shadow for the chip. When not provided, uses the prototype's
+  /// inset + outer glow effect.
+  final List<BoxShadow>? boxShadow;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final chipGradient = gradient ?? const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0x294DE3FF), Color(0x29A78BFA)], // --hm-grad-soft: rgba(77,227,255,.16), rgba(167,139,250,.16)
+    );
+    final chipBoxShadow = boxShadow ?? [
+      BoxShadow(color: Color(0x304DE3FF), offset: Offset(0, 0), blurRadius: 18),
+      BoxShadow(color: Color(0x304DE3FF), offset: Offset(0, 0), spreadRadius: -1.0),
+    ];
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: EdumidHud.softGradient(dark),
+        gradient: chipGradient,
         borderRadius: BorderRadius.circular(radius),
+        boxShadow: chipBoxShadow,
       ),
       child: IconTheme.merge(
         data: IconThemeData(color: EdumidHud.softIcon(dark), size: size * .55),

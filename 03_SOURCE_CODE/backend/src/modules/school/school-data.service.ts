@@ -3687,16 +3687,42 @@ export class SchoolDataService {
   }
 
   /**
+   * GET /school/campuses (SP6) — the campuses the authenticated user may access.
+   * Role-gated to the settings audience (Principal / Super Principal / Owner +
+   * platform admin) and denies BEFORE any data query (assertRoleIn first).
+   *   - super_admin / admin (platform) → every live campus.
+   *   - super_principal → its OWN user_campuses (empty → empty-not-leak).
+   *   - school_admin → its single token campus.
+   * Response: array of { id, name, code }.
+   */
+  async userCampuses(user: AuthedUser) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_SETTINGS_ROLES,
+      'NOT_AUTHORISED',
+      'Only the Principal, Super Principal or Owner may list campuses (SP6)',
+    );
+    const campuses = await this.resolveReadCampuses(user);
+    if (campuses.length === 0) return { data: [] };
+    const r = await this.pool.query(
+      `SELECT id, name, school_code FROM clients
+        WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL
+        ORDER BY name`,
+      [campuses],
+    );
+    return {
+      data: r.rows.map((x) => ({ id: x.id, name: x.name, code: x.school_code })),
+    };
+  }
+
+  /**
    * PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE channel.
    * body: { group: 'parents'|'students', setting: 'photo_upload'|'correction',
    * enabled: boolean }.
+   * SP7: optional `campusId` lets a Super Principal / Owner target a campus they
+   * manage; school_admin stays locked to its own token campus.
    */
   async updateSchoolSettings(user: AuthedUser, dto: UpdateSchoolSettingsDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
-    if (!this.isSuperAdmin(user) && user.role !== 'school_admin' && user.role !== 'super_principal') {
-      throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'Only the Principal may change these school settings' });
-    }
     if (!['parents', 'students'].includes(dto.group ?? '') || !['photo_upload', 'correction'].includes(dto.setting ?? '')
         || typeof dto.enabled !== 'boolean') {
       throw new BadRequestException({
@@ -3705,14 +3731,149 @@ export class SchoolDataService {
       });
     }
     const key = `${dto.group}.${dto.setting}`;
-    await upsertClientSetting(this.pool, clientId, key, { enabled: dto.enabled }, user.sub);
+
+    // SP7: optional `campusId` override — only the Super Principal or Owner may
+    // target a (possibly different) campus they manage. school_admin stays
+    // locked to its own token campus. Deny before any write query.
+    let targetId: string;
+    if (dto.campusId) {
+      if (!this.isSuperAdmin(user) && user.role !== 'super_principal') {
+        throw new ForbiddenException({
+          code: 'NOT_PERMITTED',
+          message: 'Only the Super Principal or Owner may update another campus\'s settings',
+        });
+      }
+      targetId = await this.resolveWriteCampus(user, dto.campusId);
+    } else {
+      const resolved = await this.resolveClient(user);
+      if (!resolved) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+      targetId = resolved;
+      if (!this.isSuperAdmin(user) && user.role !== 'school_admin' && user.role !== 'super_principal') {
+        throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'Only the Principal may change these school settings' });
+      }
+    }
+
+    await upsertClientSetting(this.pool, targetId, key, { enabled: dto.enabled }, user.sub);
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [user.sub, 'settings.school_updated', `client:${clientId}`, String(clientId),
-       JSON.stringify({ key, enabled: dto.enabled })],
+      [user.sub, 'settings.school_updated', `client:${targetId}`, String(targetId),
+       JSON.stringify({ key, enabled: dto.enabled, campusId: targetId })],
     );
     return { data: { key, value: { enabled: dto.enabled } } };
+  }
+
+  /**
+   * POST /school/campuses — add a new campus (Super Principal / Owner).
+   * owner_vendor_id is resolved from the caller's verified `vendor` claim
+   * (school-side callers) or the default vendor (platform callers) — never
+   * body-supplied; tenant isolation is preserved (C59/C-1).
+   */
+  async createCampus(user: AuthedUser, dto: CreateCampusDto) {
+    this.assertRoleIn(
+      user,
+      ['super_admin', 'admin', 'super_principal'],
+      'NOT_AUTHORISED',
+      'Only the Owner or Super Principal may add a campus',
+    );
+    if (!dto.name || !dto.schoolCode || typeof dto.name !== 'string' || typeof dto.schoolCode !== 'string') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'name and schoolCode are required' });
+    }
+    const name = dto.name.trim();
+    const code = dto.schoolCode.trim().toUpperCase(); // MR-7/C22: normalized
+    if (!name || !code) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'name and schoolCode are required' });
+    }
+    const existing = await this.pool.query(
+      `SELECT id FROM clients WHERE school_code = $1 AND deleted_at IS NULL LIMIT 1`,
+      [code],
+    );
+    if (existing.rows.length) {
+      throw new ConflictException({ code: 'CAMPUS_EXISTS', message: 'A campus with this school code already exists' });
+    }
+    let vendorId = user.vendor ?? null;
+    if (!vendorId) {
+      // Platform caller (super_admin / admin) without a vendor claim: attach
+      // the campus to the default vendor so the NOT NULL column is satisfied.
+      const d = await this.pool.query(`SELECT id FROM vendors WHERE is_default = TRUE AND deleted_at IS NULL LIMIT 1`);
+      vendorId = d.rows[0]?.id ?? null;
+    }
+    if (!vendorId) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'No vendor scope to create a campus under' });
+    }
+    try {
+      const r = await this.pool.query(
+        `INSERT INTO clients (name, school_code, owner_vendor_id, created_by)
+         VALUES ($1,$2,$3,$4)
+         RETURNING id, name, school_code, owner_vendor_id`,
+        [name, code, vendorId, user.sub],
+      );
+      await this.pool.query(
+        `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+         VALUES ($1,$2,$3,$4,$5::jsonb)`,
+        [user.sub, 'school.campus_created', `client:${r.rows[0].id}`, String(vendorId),
+         JSON.stringify({ name, schoolCode: code })],
+      );
+      return { data: { id: r.rows[0].id, name: r.rows[0].name, schoolCode: r.rows[0].school_code } };
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new ConflictException({ code: 'CAMPUS_EXISTS', message: 'A campus with this school code already exists' });
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * POST /school/invite — invite a Principal (school_admin) or Vice Principal
+   * to a campus. The invitee is created `pending` (D-021 signup completes the
+   * account on first login) and assigned to the target campus via
+   * user_campuses. Campus scope follows resolveWriteCampus (SP/Owner may
+   * target a managed campus; Principal is locked to its own).
+   */
+  async inviteCampusUser(user: AuthedUser, dto: InviteDto) {
+    this.assertAdminManage(user);
+    if (dto.role !== 'school_admin' && dto.role !== 'vice_principal') {
+      throw new BadRequestException({ code: 'VALIDATION', message: "role must be 'school_admin' or 'vice_principal'" });
+    }
+    if (!dto.email && !dto.phone) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'email or phone is required' });
+    }
+    if (dto.email !== undefined && dto.email !== null && typeof dto.email !== 'string') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'email must be a string' });
+    }
+    if (dto.phone !== undefined && dto.phone !== null && typeof dto.phone !== 'string') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'phone must be a string' });
+    }
+    if (dto.fullName !== undefined && dto.fullName !== null && typeof dto.fullName !== 'string') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'fullName must be a string' });
+    }
+    const campusId = await this.resolveWriteCampus(user, dto.campusId);
+    if (dto.email) {
+      const e = await this.pool.query(`SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL LIMIT 1`, [dto.email]);
+      if (e.rows.length) throw new ConflictException({ code: 'ACCOUNT_EXISTS', message: 'An account with this email already exists' });
+    }
+    if (dto.phone) {
+      const p = await this.pool.query(`SELECT id FROM users WHERE phone = $1 AND deleted_at IS NULL LIMIT 1`, [dto.phone]);
+      if (p.rows.length) throw new ConflictException({ code: 'ACCOUNT_EXISTS', message: 'An account with this phone already exists' });
+    }
+    const role = await this.pool.query(`SELECT id FROM roles WHERE key = $1`, [dto.role]);
+    if (!role.rows[0]) throw new NotFoundException({ code: 'ROLE_NOT_FOUND', message: `No role '${dto.role}'` });
+    const r = await this.pool.query(
+      `INSERT INTO users (client_id, email, phone, full_name, status, created_by)
+       VALUES ($1,$2,$3,$4,'pending',$5)
+       RETURNING id, email, phone, full_name, status, client_id`,
+      [campusId, dto.email ?? null, dto.phone ?? null, dto.fullName ?? null, user.sub],
+    );
+    const u = r.rows[0];
+    await this.pool.query(`INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [u.id, role.rows[0].id]);
+    await this.pool.query(`INSERT INTO user_campuses (user_id, client_id, assigned_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [u.id, campusId, user.sub]);
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1,$2,$3,$4,$5::jsonb)`,
+      [user.sub, 'school_user.invite', `user:${u.id}`, String(campusId),
+       JSON.stringify({ role: dto.role, email: dto.email ?? null, phone: dto.phone ?? null, campusId })],
+    );
+    return { data: { id: u.id, role: dto.role, campusId, status: u.status, email: u.email, phone: u.phone } };
   }
 
   /** Build a `profile` jsonb fragment from the student DTO (C28-safe fields only). */
@@ -3950,11 +4111,38 @@ export interface UploadStudentPhotoDto {
  * parent/student channel. group ∈ {parents, students}; setting ∈
  * {photo_upload, correction}; enabled boolean. Stored as a client-scoped
  * `settings` row keyed `<group>.<setting>`.
+ *
+ * SP7 — Super Principal / Owner may pass an optional `campusId` to toggle the
+ * channel on a campus they manage (school_admin stays locked to its own token
+ * campus). Audit records the target campusId.
  */
 export interface UpdateSchoolSettingsDto {
   group?: 'parents' | 'students';
   setting?: 'photo_upload' | 'correction';
   enabled?: boolean;
+  /** SP7: target campus for a Super Principal / Owner cross-campus write. */
+  campusId?: string;
+}
+
+/** POST /school/campuses — add a new campus (Super Principal / Owner). */
+export interface CreateCampusDto {
+  name?: string;
+  schoolCode?: string;
+}
+
+/**
+ * POST /school/invite — invite a Principal (school_admin) or Vice Principal
+ * to a campus. At least one of email/phone is required; the account is
+ * created `pending` and the invitee completes D-021 signup on first login.
+ * `campusId` lets a Super Principal / Owner target a managed campus;
+ * omitted → the caller's own campus.
+ */
+export interface InviteDto {
+  role?: 'school_admin' | 'vice_principal';
+  email?: string | null;
+  phone?: string | null;
+  fullName?: string | null;
+  campusId?: string;
 }
 
 /** BW3 item 2 — PATCH /school/students/:id/lock ("Prevent further edits once verified"). */

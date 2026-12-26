@@ -1,16 +1,19 @@
-// ID card front/back face switch with 3D flip.
+// ID card front/back face switch with slide transition.
 // Equivalent of .edumidfx-card-face / .edumidfx-card-switch.
 //
-// The prototype flips the whole `.idcard` on its Y axis when the side changes
-// (`student_app_hermes.html:2689` → `.idcard.show-back`), so the outgoing face
-// turns away and the incoming face turns in.
-import 'dart:math' as math;
-
+// The prototype flips faces by sliding left/right with opacity
+// (`student_app_hermes.html:2689` → `.idcard.show-back`):
+//   .ic-face { transition:opacity .3s ease, transform .3s ease; }
+//   .ic-face.back { transform:translateX(8px); }
+//   .show-back .ic-face.front { opacity:0; transform:translateX(-8px); }
+//   .show-back .ic-face.back { opacity:1; transform:translateX(0); }
 import 'package:flutter/material.dart';
 import '../perf/motion_profile.dart';
 import 'edumid_motion_theme.dart';
 
-/// Switch between front and back card faces with a 3D flip animation.
+/// Switch between front and back card faces with a slide transition.
+/// Outgoing face slides left and fades out; incoming face slides right from
+//  an 8px offset and fades in — matching the prototype exactly.
 class EdumidCardSwitch extends StatelessWidget {
   const EdumidCardSwitch({
     super.key,
@@ -28,28 +31,28 @@ class EdumidCardSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mp = MotionProfile.of(context);
-    // AnimatedSwitcher only animates when the child's key changes — the two
-    // card faces are the same widget TYPE, so without an explicit key the
-    // switch never ran and the face just popped.
-    final face = KeyedSubtree(
-      key: ValueKey<bool>(showFront),
-      child: showFront ? front : back,
-    );
-    if (mp.off) return face;
+    if (mp.off) return showFront ? front : back;
+
+    final offset = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.12, 0));
+    final incoming = Tween<Offset>(begin: const Offset(0.12, 0), end: Offset.zero);
+
     return AnimatedSwitcher(
       duration: duration,
       transitionBuilder: (child, animation) {
-        final turn =
-            Tween<double>(begin: math.pi / 2, end: 0).animate(animation);
+        final isShowingFront = child == front;
+        final slide = isShowingFront ? offset : incoming;
+        final fade = Tween<double>(begin: 0.0, end: 1.0).animate(animation);
         return AnimatedBuilder(
-          animation: turn,
-          builder: (_, inner) => Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0015)
-              ..rotateY(turn.value),
-            child: inner,
-          ),
+          animation: animation,
+          builder: (_, inner) {
+            return Opacity(
+              opacity: fade.value,
+              child: Transform.translate(
+                offset: slide.evaluate(animation),
+                child: inner,
+              ),
+            );
+          },
           child: child,
         );
       },
@@ -57,7 +60,10 @@ class EdumidCardSwitch extends StatelessWidget {
         alignment: Alignment.center,
         children: [...previous, if (current != null) current],
       ),
-      child: face,
+      child: KeyedSubtree(
+        key: ValueKey<bool>(showFront),
+        child: showFront ? front : back,
+      ),
     );
   }
 }

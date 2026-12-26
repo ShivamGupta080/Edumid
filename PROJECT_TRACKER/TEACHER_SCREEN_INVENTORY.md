@@ -66,40 +66,42 @@ New source of truth for animation detail: the owner's **37 browser-sampled docs*
 
 | T | screen | items | page anims | per-item anims | total | unique keys | looping | one-time ends |
 |---|---|---|---|---|---|---|---|---|
-| T1 | 01_global | 9 | 26 | 11 | 37 | 17 | — | — |
-| A1 | login | 7 | 3 | 3 | 6 | 6 | 4 | 1.46s |
-| A2 | forgot | 4 | 3 | 2 | 5 | 5 | 4 | 1.46s |
-| A3 | signup | 6 | 3 | 2 | 5 | 5 | 4 | 1.46s |
-| A4 | otp | 8 | 3 | 2 | 5 | 5 | 4 | 1.22s |
-| A5 | resetpass | 5 | 3 | 3 | 6 | 6 | 4 | 1.46s |
-| T2 | home | 20 | 12 | 42 | 54 | 28 | 74 | 2.9s |
-| T3 | classes | 17 | 14 | 17 | 31 | 20 | 16 | 1.46s |
-| T4 | classdetail | 16 | 8 | 8 | 16 | 13 | 9 | 1.46s |
-| T5 | datahome | 9 | 8 | 8 | 16 | 13 | 9 | 1.46s |
-| T6 | students | 6 | 8 | 8 | 16 | 13 | 10 | 1.46s |
-| T7 | student | 7 | 12 | 9 | 21 | 17 | 10 | 1.5s |
-| T8 | attendance | 13 | 13 | 18 | 31 | 18 | 12 | 1.46s |
-| T9 | attendance-scan | 14 | 15 | 14 | 29 | 19 | 14 | 1.46s |
-| T10 | attendance-manual | 54 | 13 | 17 | 30 | 17 | 33 | 1.46s |
-| T11 | attdetail | 12 | 13 | 9 | 22 | 17 | 7 | 1.5s |
-| T12 | verify | 28 | 13 | 11 | 24 | 16 | 11 | 1.48s |
-| T13 | proof | 14 | 13 | 5 | 18 | 15 | 9 | 1.5s |
-| T14 | reprint | 14 | 14 | 11 | 25 | 16 | 14 | 1.57s |
-| T15 | reprintdetail | 15 | 14 | 9 | 23 | 17 | 15 | 1.75s |
-| T16 | corrections | 13 | 14 | 7 | 21 | 16 | 10 | 1.48s |
-| T17 | corrdetail | 15 | 14 | 9 | 23 | 17 | 14 | 1.75s |
-| T18 | timetable | 12 | 14 | 5 | 19 | 16 | 10 | 1.46s |
-| T19 | reports | 13 | 12 | 5 | 17 | 14 | 9 | 1.75s |
-| T20 | support | 11 | 14 | 8 | 22 | 17 | 12 | 1.46s |
-| T21 | notifications | 17 | 9 | 6 | 15 | 12 | 7 | 1.46s |
-| T22 | profile | 9 | 9 | 5 | 14 | 11 | 8 | 1.66s |
-| T23 | editprofile | 16 | 9 | 5 | 14 | 10 | 7 | 1.46s |
-| T24 | addstudent | 55 | 9 | 22 | 31 | 14 | 16 | 1.84s |
-| T25 | more | 21 | 9 | 31 | 40 | 27 | 65 | 2.02s |
-| T26 | products | 16 | 13 | 6 | 19 | 15 | 10 | 1.46s |
-| T27 | product | 13 | 10 | 9 | 19 | 12 | 10 | 1.46s |
-| T28 | social | 17 | 10 | 5 | 15 | 13 | 12 | 1.46s |
-| T29 | cards | 8 | 12 | 4 | 16 | 14 | 9 | 1.46s |
+| 01_global | 01_global | 9 | 28 | 12 | 40 | 19 | — | — |
+| A1 | login | 7 | 5 | 3 | 8 | 6 | 4 | 1.46s |
+| A2 | forgot | 4 | 5 | 2 | 7 | 6 | 4 | 1.46s |
+| A3 | signup | 6 | 5 | 2 | 7 | 6 | 4 | 1.46s |
+| A4 | otp | 8 | 4 | 2 | 6 | 6 | 4 | 1.22s |
+| A5 | resetpass | 5 | 5 | 3 | 8 | 6 | 4 | 1.46s |
+| T1 | home | 20 | 15 | 69 | 84 | 34 | 74 | 2.9s |
+| T2 | classes | 17 | 14 | 19 | 33 | 20 | 16 | 1.46s |
+| T3 | classdetail | 16 | 9 | 11 | 20 | 13 | 9 | 1.46s |
+| T4 | datahome | 9 | 9 | 10 | 19 | 13 | 9 | 1.46s |
+| T5 | students | 6 | 8 | 10 | 18 | 14 | 10 | 1.46s |
+| T6 | student | 7 | 12 | 11 | 23 | 18 | 10 | 1.5s |
+| T7 | attendance | 13 | 13 | 19 | 32 | 18 | 12 | 1.46s |
+| T7 scan | attendance-scan | 14 | 15 | 17 | 32 | 20 | 14 | 1.46s |
+| T7 manual | attendance-manual | 54 | 20 | 21 | 41 | 23 | 33 | 1.46s |
+| T8 | attdetail | 12 | 13 | 15 | 28 | 18 | 7 | 1.5s |
+| T9 | verify | 28 | 13 | 17 | 30 | 17 | 11 | 1.48s |
+| T10 | proof | 14 | 13 | 8 | 21 | 16 | 9 | 1.5s |
+| T11 | reprint | 14 | 14 | 22 | 36 | 18 | 14 | 1.57s |
+| T13 | reprintdetail | 15 | 14 | 18 | 32 | 20 | 15 | 1.75s |
+| T12 | corrections | 13 | 14 | 16 | 30 | 17 | 10 | 1.48s |
+| T14 | corrdetail | 15 | 14 | 18 | 32 | 20 | 14 | 1.75s |
+| T15 | timetable | 12 | 14 | 8 | 22 | 17 | 10 | 1.46s |
+| T16 | reports | 13 | 12 | 12 | 24 | 17 | 9 | 1.75s |
+| T17 | support | 11 | 14 | 14 | 28 | 18 | 12 | 1.46s |
+| T18 | notifications | 17 | 9 | 9 | 18 | 13 | 7 | 1.46s |
+| T19 | profile | 9 | 10 | 6 | 16 | 12 | 8 | 1.66s |
+| T26 | editprofile | 16 | 9 | 6 | 15 | 10 | 7 | 1.46s |
+| T24 | addstudent | 55 | 9 | 34 | 43 | 15 | 16 | 1.84s |
+| T20 | more | 21 | 9 | 56 | 65 | 31 | 65 | 2.02s |
+| T21 | products | 16 | 14 | 10 | 24 | 15 | 10 | 1.46s |
+| T22 | product | 13 | 12 | 12 | 24 | 14 | 10 | 1.46s |
+| T23 | social | 17 | 15 | 10 | 25 | 18 | 12 | 1.46s |
+| T25 | cards | 8 | 12 | 6 | 18 | 15 | 9 | 1.46s |
+
+_T numbers follow the prototype dispatcher order (T1 home … T26 editprofile). `attendance-scan` / `attendance-manual` are states of T7, not separate screens; `global`/`keyframes` are app-wide docs. Counts include JavaScript-driven rows labelled `WAAPI hop`._
 
 **New in this round (not in the earlier audit):**
 - `22_attendance-scan` (14 items) and `23_attendance-manual` (54 items) — Attendance has **two documented modes**; treat them as states of T7, not new T-screens.

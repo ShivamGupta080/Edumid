@@ -15,10 +15,22 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 import '../api.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import '../core/motion/edumid_hud.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 import 'student_parity.dart';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
+import '../hm_effects.dart';
 
 class StudentTimetableScreen extends StatefulWidget {
   const StudentTimetableScreen({
@@ -115,7 +127,11 @@ class _StudentTimetableScreenState extends State<StudentTimetableScreen> {
 
     final rows = _rows;
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    final className = sOr(_profile?['className']);
+    // className: API top-level className is NULL when class_id is NULL,
+    // so fall back to profile JSONB 'class' field (from CSV upload).
+    final className = sOr(_profile?['className']) != sDash
+        ? sOr(_profile?['className'])
+        : sOr(_profile?['class']);
 
     return ListView(
       padding: const EdgeInsets.all(12),

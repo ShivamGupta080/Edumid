@@ -1571,23 +1571,16 @@ class DsProofsScreen extends StatelessWidget {
           for (final p in s.liveProofQueue)
             _taskCard(
               context,
-              id: '${p['proofId'] ?? '—'} · v${p['version'] ?? '—'}',
+              id: '${p['proofId'] ?? '—'} · ${p['students'] ?? '—'} students',
               title: (p['designName'] ?? '—').toString(),
               onTap: () => onAct(DsAct.openProof, p['proofId']?.toString()),
               head: _pill(context, (p['status'] ?? 'generated').toString()),
               meta: [
-                _Meta(_sdotIcon((p['status'] ?? 'generated').toString()),
-                    (p['status'] ?? 'generated').toString()),
-                _Meta(Icons.school_outlined, (p['schoolName'] ?? '—').toString()),
-                _Meta(Icons.schedule, 'SLA ${DsFmt.date(p['slaDueAt'])}'),
+                _Meta(
+                    Icons.lock_outline,
+                    '${p['versionCount'] ?? 1} versions · ${(p['locked'] == true ? 'Locked' : 'Open')}'),
               ],
             ),
-          const SizedBox(height: 4),
-          Text(
-              'SLA is the 48-hour review window derived from the submission time (no SLA column exists).',
-              style: TextStyle(
-                  fontSize: M3Type.tiny,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       );
     });
@@ -1704,24 +1697,24 @@ class DsProofScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 _permBanner(
                   context,
-                  'Review decision (DS2) locks this proof; C36 sign-off stays with the Principal.',
-                  'Approving here runs the same transition as proof lock; the Principal still records the final school sign-off.',
+                  'Approve / Reject is Principal-only.',
+                  'You generate and send proofs — Principal alone locks them (C36).',
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
-                      child: PrButton('Approve proof',
+                      child: PrButton('Approve proof (Principal only)',
                           icon: Icons.verified_outlined,
-                          onTap: () => onAct(DsAct.reviewApprove, proofId),
+                          onTap: null,
                           block: false,
                           expanded: true),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: PrButton('Reject proof',
+                      child: PrButton('Reject proof (Principal only)',
                           icon: Icons.close,
-                          onTap: () => onAct(DsAct.reviewReject, proofId),
+                          onTap: null,
                           outlined: true,
                           block: false,
                           expanded: true),

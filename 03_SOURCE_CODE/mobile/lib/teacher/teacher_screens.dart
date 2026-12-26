@@ -10,6 +10,7 @@
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,11 +18,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../core/motion/edumid_hud.dart';
-import '../core/motion/edumid_screen_enter.dart';
 import '../core/motion/edumid_pressable.dart';
 import '../core/motion/edumid_gradient_border.dart';
 import '../core/motion/edumid_motion_theme.dart';
 import '../core/motion/hm2_animations.dart';
+import '../core/motion/hm2_dark.dart';
+import '../core/perf/motion_profile.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
@@ -351,41 +353,48 @@ class TeacherHomeScreen extends StatelessWidget {
   const TeacherHomeScreen({
     super.key,
     required this.onOpen,
+    required this.todayClasses,
+    required this.assignedStudents,
+    required this.correctionRequests,
+    required this.missingPhotos,
+    this.projectDeadlineDays,
+    required this.dayDone,
+    required this.dayTotal,
+    required this.dayPct,
     required this.attPending,
-    required this.verPending,
-    required this.proofPending,
+    required this.verifyPending,
+    required this.pendingClasses,
     this.live = false,
     this.overview,
-    this.classes = const [],
-    this.students = const [],
     this.notifs = const [],
     this.timetable = const [],
   });
 
   /// Route opener (navigates to attendance/students/verify/proof/...).
   final void Function(String route) onOpen;
-  final int attPending;
-  final int verPending;
-  final int proofPending;
 
-  /// Live collections the host loaded from the teacher contract:
-  /// `GET /teacher/classes`, `/teacher/students`, `/teacher/notifications`
-  /// (`data.notifications`) and `/teacher/timetable`. Empty = honest empty
-  /// (no sample row is ever substituted).
-  final List<dynamic> classes;
-  final List<dynamic> students;
+  /// Live stat values from `GET /teacher/home` `data.stats` / `data.dayProgress`.
+  final int todayClasses; // timetable rows scheduled today
+  final int assignedStudents; // students in scope
+  final int correctionRequests; // open correction requests
+  final int missingPhotos; // students without a photo
+  final int? projectDeadlineDays; // null -> deadline card omitted (honest)
+
+  /// Day progress strip.
+  final int dayDone, dayTotal, dayPct, attPending;
+
+  /// Open verification count for the 'Verify Students' quick card sub-line.
+  final int verifyPending;
+
+  /// Assigned classes whose attendance is still pending (live API data from
+  /// `GET /teacher/home` / `GET /teacher/classes`; never the hardcoded
+  /// 10A/10B sample). Backs the attendance-reminder card.
+  final List<Map<String, dynamic>> pendingClasses;
+
+  final bool live;
+  final Map<String, dynamic>? overview;
   final List<dynamic> notifs;
   final List<dynamic> timetable;
-
-  /// True when the backend responded (overview live); false = sample fallback.
-  final bool live;
-
-  /// Live `GET /school/overview` `data` map
-  /// ({schoolName, principalName, counts{...}, pendingProofs, ...}). Backs the
-  /// hero identity (directive §21.4 open item 7): the logged-in teacher's own
-  /// name + school, honest `—` for any field it does not carry (C28). Null
-  /// when the overview endpoint did not respond.
-  final Map<String, dynamic>? overview;
 
   /// Live hero identity. `overview.principalName` is the CALLER's own
   /// full_name (backend `overview()` resolves `users.full_name` for the token
@@ -402,12 +411,6 @@ class TeacherHomeScreen extends StatelessWidget {
     final s = overview?['schoolName'];
     return (s is String && s.trim().isNotEmpty) ? s : '\u2014';
   }
-
-  int get _todayCount => classes.length;
-  int get _inScope => students.length;
-  int get _missPhoto => students
-      .where((s) => s is Map && '${s['photo'] ?? ''}' == 'Pending')
-      .length;
 
   /// Today's live timetable rows mapped to the prototype's
   /// `[start, end, class, section, subject, room]` row shape. No configured
@@ -442,6 +445,7 @@ class TeacherHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
     final greet = now.hour < 12
         ? 'Good morning'
@@ -449,105 +453,48 @@ class TeacherHomeScreen extends StatelessWidget {
             ? 'Good afternoon'
             : 'Good evening';
     final dateStr = _fmtDate(now);
-    final dayDone = classes
-        .where((c) => c is Map && c['attendance'] != 'Pending')
-        .length;
-    final dayPct = classes.isEmpty
-        ? 0
-        : (dayDone / classes.length * 100).round();
     final tt = _todayRows;
-    // Prototype entry motion (`teacher_app_hermes.html:1569` `.card,.stat-card
-    // {animation:hmRise .55s}` + `:1722` `--i` stagger): each home section
-    // rises in 45 ms apart, like the prototype's staggered dashboard. Ultra /
-    // reduced motion renders instantly (MotionProfile gates it inside).
-    var _i = 0;
-    Widget rise(Widget w) => EdumidScreenEnter(
-          duration: const Duration(milliseconds: 380),
-          delay: Duration(milliseconds: 45 * (_i++)),
-          child: w,
-        );
+    // Prototype entry motion (`teacher_app_hermes.html:1569` + `:1722`):
+    // each home section rises in 45 ms apart. Light = hmSpring 700 ms,
+    // dark = hmRise 550 ms; reduced motion renders instantly.
+    int _i = 0;
+    Widget rise(Widget w, {Duration? duration}) {
+      if (MotionProfile.of(context).off) return w;
+      return HmOnce(
+        duration: duration ?? (dark ? const Duration(milliseconds: 550) : const Duration(milliseconds: 700)),
+        delay: Duration(milliseconds: 45 * (_i++)),
+        curve: hmEase,
+        builder: (_, t, ch) => Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+              offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+        ),
+        child: w,
+      );
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        rise(_hero(context, greet, dateStr)),
+        // hmScreen: whole screen fades/slides in, 600 ms (hero = first section)
+        rise(_hero(context, greet, dateStr), duration: const Duration(milliseconds: 600)),
         const SizedBox(height: 14),
-        rise(_dayProgress(context, dayDone, dayPct, attPending)),
+        rise(_attendanceReminderCard(context, dark, pendingClasses),
+            duration: const Duration(milliseconds: 700)),
         const SizedBox(height: 14),
-        rise(StatGrid(
-          columns: 2,
-          cards: [
-            TeacherStatCard(
-              icon: Icons.today_outlined,
-              value: '$_todayCount',
-              label: 'Today\u2019s classes',
-              tone: 0,
-              onTap: () => onOpen('attendance'),
-            ),
-            TeacherStatCard(
-              icon: Icons.groups_outlined,
-              value: '$_inScope',
-              label: 'Assigned students',
-              tone: 1,
-              onTap: () => onOpen('students'),
-            ),
-            TeacherStatCard(
-              icon: Icons.fact_check_outlined,
-              value: '$attPending',
-              label: 'Attendance pending',
-              tone: 2,
-              onTap: () => onOpen('attendance'),
-            ),
-            TeacherStatCard(
-              icon: Icons.badge_outlined,
-              value: '$proofPending',
-              label: 'Correction requests',
-              tone: 3,
-              onTap: () => onOpen('proof'),
-            ),
-            TeacherStatCard(
-              icon: Icons.photo_camera_outlined,
-              value: '$_missPhoto',
-              label: 'Missing photos',
-              tone: 0,
-              onTap: () => onOpen('reports'),
-            ),
-          ],
-        )),
-        rise(SectionHead('Quick actions', marginTop: 22)),
+        _statGrid(context, dark),
         const SizedBox(height: 6),
-        rise(_quickRow(context)),
+        rise(_quickRow(context, dark, onOpen), duration: const Duration(milliseconds: 700)),
         const SizedBox(height: 18),
-        rise(SectionHead('Today\u2019s timetable', marginTop: 0)),
+        rise(_quickActionsButton(context, dark, onOpen), duration: const Duration(milliseconds: 700)),
+        const SizedBox(height: 18),
+        rise(SectionHead("Today's timetable", marginTop: 0, trailing: _chipAssist(context, 'Full', onOpen, 'timetable'))),
         const SizedBox(height: 6),
-        rise(SectionCard(
-          children: [
-            for (final r in tt) _ttRow(context, r),
-            if (tt.isEmpty)
-              Text(
-                'No timetable configured for today — class_timetable has no '
-                'row for this weekday in your classes.',
-                style: TextStyle(
-                    fontSize: M3Type.small,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-          ],
-        )),
-        rise(SectionHead('Notifications', marginTop: 18)),
+        _timetableCard(context, tt, dark),
+        const SizedBox(height: 18),
+        rise(SectionHead('Notifications', marginTop: 18, trailing: _chipAssist(context, 'See all', onOpen, 'notifications'))),
         const SizedBox(height: 6),
-        rise(SectionCard(
-          children: [
-            if (notifs.isEmpty)
-              Text(
-                'No notifications yet.',
-                style: TextStyle(
-                    fontSize: M3Type.small,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-            for (final n in notifs.take(3))
-              if (n is Map) _notifRow(context, Map<String, dynamic>.from(n)),
-          ],
-        )),
+        _notificationsCard(context, dark, onOpen),
       ],
     );
   }
@@ -564,33 +511,43 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _hero(BuildContext context, String greet, String dateStr) {
-    // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): the brand 135°
-    // gradient + the rotating conic ring (`:1699`) + the violet/cyan glow
-    // (`:1700`), radius 28 (`:1511`). The old tonal `primaryContainer` block was
-    // the "generic M3" look the owner rejected.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): brand
+    // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
+    // glow (`:1700`), radius 28 (`:1511`).
     const onHero = Colors.white;
+    final avatar = Container(
+      width: 64,
+      height: 64,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(.18),
+        border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+      ),
+      child: Text(
+        m3Initials(_liveName),
+        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: onHero),
+      ),
+    );
+    // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
+    final avatarRing = dark ? SpinBorder(child: avatar) : HmStoryRing(child: avatar);
+    // hmxOnce: one-shot icon wiggle on avatar, 900 ms, delay 0
+    final avatarWiggle = HmOnce(
+      duration: const Duration(milliseconds: 900),
+      delay: Duration.zero,
+      curve: Curves.easeInOut,
+      builder: (_, t, ch) {
+        final deg = hmKey(t, {0: 0, .25: -14, .5: 12, .75: -6, 1: 0}) * math.pi / 180;
+        final s = hmKey(t, {0: 1, .25: 1.1, .5: 1.1, 1: 1});
+        return Transform.rotate(angle: deg, child: Transform.scale(scale: s, child: ch));
+      },
+      child: avatarRing,
+    );
     return EdumidHeroSurface(
       child: Row(
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(.18),
-                border:
-                    Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
-              ),
-              child: Text(
-                m3Initials(_liveName),
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: onHero,
-                ),
-              ),
-            ),
+            avatarWiggle,
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -599,38 +556,31 @@ class TeacherHomeScreen extends StatelessWidget {
                 children: [
                   Text(
                     greet,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: onHero.withOpacity(.9),
-                    ),
+                    style: TextStyle(fontSize: 14, color: onHero.withOpacity(.9)),
                   ),
-                  Text(
-                    _liveName,
-                    style: const TextStyle(
-                      fontSize: 32, // `:1701` `.hero-name{font-size:32px}`
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                      color: onHero,
+                  // hero-name: GradientText shimmer in dark, plain in light
+                  if (dark)
+                    GradientText(
+                      _liveName,
+                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                      seconds: 6,
+                    )
+                  else
+                    Text(
+                      _liveName,
+                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
                     ),
-                  ),
                   Text(
                     // designation/employeeId are NOT carried by /school/overview;
                     // render the honest em-dash rather than the TData sample
                     // ('Senior Teacher · EMP-GVPS-0421') for every login (C28).
-                    '\\u2014',
-                    style: TextStyle(
-                      fontSize: M3Type.heroSub,
-                      color: onHero.withOpacity(.85),
-                    ),
+                    '\u2014',
+                    style: TextStyle(fontSize: M3Type.heroSub, color: onHero.withOpacity(.85)),
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0x33FFFFFF),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -638,11 +588,7 @@ class TeacherHomeScreen extends StatelessWidget {
                         const SizedBox(width: 5),
                         Text(
                           _liveSchool,
-                          style: const TextStyle(
-                            fontSize: M3Type.chip,
-                            fontWeight: FontWeight.w500,
-                            color: onHero,
-                          ),
+                          style: const TextStyle(fontSize: M3Type.chip, fontWeight: FontWeight.w500, color: onHero),
                         ),
                       ],
                     ),
@@ -654,109 +600,401 @@ class TeacherHomeScreen extends StatelessWidget {
         ),
     );
   }
+  /// Prototype stat grid: Today's classes, Assigned students, Correction
+  /// requests, Missing photos, (+ Project deadline when the backend returns
+  /// days). Light = hmSpring 700 ms; dark = hmRise 550 ms.
+  Widget _statGrid(BuildContext context, bool dark) {
+    final reduced = MotionProfile.of(context).off;
+    Widget rise(Widget w, Duration delay) {
+      if (reduced) return w;
+      return HmOnce(
+        duration: dark ? const Duration(milliseconds: 550) : const Duration(milliseconds: 700),
+        delay: delay,
+        curve: hmEase,
+        builder: (_, t, ch) => Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+              offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+        ),
+        child: w,
+      );
+    }
+    final cards = <Widget>[
+      rise(TeacherStatCard(
+          icon: Icons.today_outlined,
+          value: '$todayClasses',
+          label: "Today's classes",
+          tone: 0,
+          onTap: () => onOpen('attendance')), Duration.zero),
+      rise(TeacherStatCard(
+          icon: Icons.groups_outlined,
+          value: '$assignedStudents',
+          label: 'Assigned students',
+          tone: 1,
+          onTap: () => onOpen('students')), const Duration(milliseconds: 60)),
+      rise(TeacherStatCard(
+          icon: Icons.fact_check_outlined,
+          value: '$correctionRequests',
+          label: 'Correction requests',
+          tone: 2,
+          onTap: () => onOpen('corrections')), const Duration(milliseconds: 120)),
+      rise(TeacherStatCard(
+          icon: Icons.camera_alt_outlined,
+          value: '$missingPhotos',
+          label: 'Missing photos',
+          tone: 0,
+          onTap: () => onOpen('students')), const Duration(milliseconds: 180)),
+      if (projectDeadlineDays != null && projectDeadlineDays! > 0)
+        rise(TeacherStatCard(
+            icon: Icons.schedule_outlined,
+            value: '${projectDeadlineDays}d',
+            label: 'Project deadline',
+            tone: 3,
+            onTap: () => onOpen('reports')), const Duration(milliseconds: 240)),
+    ];
+    return StatGrid(columns: 2, cards: cards);
+  }
 
-  Widget _dayProgress(BuildContext context, int done, int pct, int pending) {
-    final cs = Theme.of(context).colorScheme;
-    return SectionCard(
+  Widget _emptyTimetable(BuildContext context) => Text(
+        'No timetable configured for today — class_timetable has no row for this weekday in your classes.',
+        style: TextStyle(fontSize: M3Type.small, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      );
+
+  /// Today's timetable card (`.card.flat`): rows from `timetableToday`.
+  /// Prototype structure: time left, subject + class+section middle, room right.
+  Widget _timetableCard(BuildContext context, List<List<String>> tt, bool dark) {
+    final reduced = MotionProfile.of(context).off;
+    Widget card = SectionCard(
       flat: true,
       padding: const EdgeInsets.all(12),
       children: [
-        PrProgress(value: pct.toDouble()),
-        const SizedBox(height: 8),
-        Text(
-          classes.isEmpty
-              ? 'No classes assigned to you yet.'
-              : pending > 0
-                  ? '$done/${classes.length} classes taken \u00b7 '
-                      '$pending attendance pending'
-                  : '${classes.length}/${classes.length} '
-                      'classes done for today',
+        for (final r in tt) _ttRow(context, r),
+        if (tt.isEmpty) _emptyTimetable(context),
+      ],
+    );
+    if (reduced) return card;
+    return HmOnce(
+      duration: const Duration(milliseconds: 700),
+      delay: const Duration(milliseconds: 60),
+      curve: hmEase,
+      builder: (_, t, ch) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+      ),
+      child: card,
+    );
+  }
+
+  /// Notifications card (`.card.flat`): up to 3 latest in-app notifications.
+  /// Tappable — opens the notifications screen (T1-01).
+  Widget _notificationsCard(BuildContext context, bool dark, void Function(String) onOpen) {
+    final reduced = MotionProfile.of(context).off;
+    Widget card = SectionCard(
+      children: [
+        if (notifs.isEmpty)
+          Text('No notifications yet.', style: TextStyle(fontSize: M3Type.small, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        for (final n in notifs.take(3))
+          if (n is Map) _notifRow(context, Map<String, dynamic>.from(n)),
+      ],
+    );
+    if (reduced) return EdumidPressable(onTap: () => onOpen('notifications'), child: card);
+    return HmOnce(
+      duration: const Duration(milliseconds: 700),
+      delay: const Duration(milliseconds: 60),
+      curve: hmEase,
+      builder: (_, t, ch) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+      ),
+      child: EdumidPressable(onTap: () => onOpen('notifications'), child: card),
+    );
+  }
+
+  /// T1-08 "Full (+1 more alike)" — prototype `button.chip.assist` action `goto`.
+  /// Small pill chip that navigates to the given route.
+  Widget _chipAssist(BuildContext context, String label, void Function(String) onOpen, String route) {
+    final cs = Theme.of(context).colorScheme;
+    return EdumidPressable(
+      onTap: () => onOpen(route),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: cs.primaryContainer.withOpacity(.35),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: cs.primary.withOpacity(.5), width: 1),
+        ),
+        child: Text(
+          label,
           style: TextStyle(
-            fontSize: M3Type.small,
-            color: cs.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: cs.primary,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// T1-10 Attendance reminder card — prototype `.card.flat`:
+  /// "Attendance reminder · <pending classes> attendance for today".
+  /// Real data from pending classes (honest empty when none).
+  Widget _attendanceReminderCard(
+      BuildContext context, bool dark, List<Map<String, dynamic>> pending) {
+    final cs = Theme.of(context).colorScheme;
+    final pendingNames = <String>[];
+    for (final c in pending) {
+      // Backend `GET /teacher/classes` projects `name` ("Class 6-A"); older
+      // rows may carry `cls`/`sec`. Never hardcode 10A/10B.
+      String name = '${c['name'] ?? ''}'.trim();
+      if (name.isEmpty) {
+        name = '${c['cls'] ?? ''} ${c['sec'] ?? ''}'.trim();
+      }
+      if (name.isNotEmpty) pendingNames.add(name);
+    }
+    final hasPending = pendingNames.isNotEmpty;
+    final reduced = MotionProfile.of(context).off;
+    Widget card = SectionCard(
+      flat: true,
+      padding: const EdgeInsets.all(14),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.errorContainer.withOpacity(.25),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.warning_amber_rounded, size: 20, color: Colors.black87),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Attendance reminder',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    hasPending
+                        ? '${pendingNames.join(' · ')} attendance for today is still pending.'
+                        : 'All classes marked for today.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    if (reduced) return card;
+    return HmOnce(
+      duration: const Duration(milliseconds: 700),
+      delay: const Duration(milliseconds: 60),
+      curve: hmEase,
+      builder: (_, t, ch) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+      ),
+      child: card,
+    );
+  }
+
+  /// T1-13 Quick actions — prototype `button` action `quick-actions` → bottom sheet.
+  /// A tappable button (not inline tiles) that opens the quick-actions sheet;
+  /// tiles live inside the sheet with the same actions.
+  Widget _quickActionsButton(BuildContext context, bool dark, void Function(String) onOpen) {
+    final cs = Theme.of(context).colorScheme;
+    final reduced = MotionProfile.of(context).off;
+    Widget button = EdumidPressable(
+      onTap: () {
+        showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Quick actions',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w700)),
+                      Text('Frequent tasks for your assigned classes',
+                          style: TextStyle(
+                              fontSize: 12, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                _sheetTile(ctx, Icons.person_add_alt_1_outlined, 'Add student',
+                    'Full admission form · form-settings driven', () {
+                  Navigator.pop(ctx);
+                  onOpen('addstudent');
+                }),
+                _sheetTile(ctx, Icons.edit_note_outlined, 'Add notice',
+                    'Post a notice to your classes', () {
+                  Navigator.pop(ctx);
+                  onOpen('noticenew');
+                }),
+                _sheetTile(ctx, Icons.notifications_outlined, 'View notices',
+                    'School & class notice board', () {
+                  Navigator.pop(ctx);
+                  onOpen('notifications');
+                }),
+                _sheetTile(ctx, Icons.link_outlined, 'Generate direct link',
+                    'Shareable student ID / verification link', () {
+                  Navigator.pop(ctx);
+                  onOpen('students');
+                }),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+      child: SectionCard(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.add_circle_outline, size: 24, color: cs.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Quick actions',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Frequent tasks for your assigned classes',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant.withOpacity(.7)),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (reduced) return button;
+    return HmOnce(
+      duration: const Duration(milliseconds: 700),
+      delay: const Duration(milliseconds: 60),
+      curve: hmEase,
+      builder: (_, t, ch) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+      ),
+      child: button,
+    );
+  }
+
+  /// T1-02/05/06 — prototype `quick-row`: three inline cards restored on the
+  /// home (Wave 4B moved quick actions into a sheet; the prototype keeps the
+  /// three cards on home too). Verify Students -> verify, Product Gallery ->
+  /// products, Recognition -> social. The quick-actions sheet stays (T1-13).
+  Widget _quickRow(BuildContext context, bool dark, void Function(String) onOpen) {
+    final cardW = (MediaQuery.of(context).size.width - 48 - 12) / 2;
+    final reduced = MotionProfile.of(context).off;
+    Widget row = Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        SizedBox(
+          width: cardW,
+          child: TeacherQuickAction(
+            icon: Icons.fact_check_outlined,
+            title: 'Verify Students',
+            sub: '$verifyPending pending',
+            i: 0,
+            onTap: () => onOpen('verify'),
+          ),
+        ),
+        SizedBox(
+          width: cardW,
+          child: TeacherQuickAction(
+            icon: Icons.storefront_outlined,
+            title: 'Product Gallery',
+            sub: 'Browse & order',
+            i: 1,
+            onTap: () => onOpen('products'),
+          ),
+        ),
+        SizedBox(
+          width: cardW,
+          child: TeacherQuickAction(
+            icon: Icons.share_outlined,
+            title: 'Recognition',
+            sub: 'Share achievements',
+            i: 2,
+            onTap: () => onOpen('social'),
           ),
         ),
       ],
     );
+    if (reduced) return row;
+    return HmOnce(
+      duration: const Duration(milliseconds: 700),
+      delay: const Duration(milliseconds: 60),
+      curve: hmEase,
+      builder: (_, t, ch) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+            offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+      ),
+      child: row,
+    );
   }
 
-  Widget _quickRow(BuildContext context) {
-    // Prototype `.quick-row` (teacher_app_prototype.html:1921-1928): 2-column
-    // grid of column cards, icon chip tinted by position. `Add student` is the
-    // app's 7th action (the prototype keeps it in its Quick-actions sheet).
-    final items = <Widget>[
-      TeacherQuickAction(
-          icon: Icons.today_outlined,
-          title: 'Take Attendance',
-          // Prototype `:2724` hardcodes 'Mark 10A & 10B'; the live line names
-          // the teacher's OWN assigned classes (honest 'No class assigned').
-          sub: classes.isEmpty
-              ? 'No class assigned'
-              : 'Mark ${classes
-                  .map((c) => c is Map ? '${c['name'] ?? c['classScope'] ?? ''}' : '')
-                  .where((s) => s.isNotEmpty)
-                  .join(' & ')}',
-          i: 0,
-          onTap: () => onOpen('attendance')),
-      TeacherQuickAction(
-          icon: Icons.groups_outlined,
-          title: 'View Students',
-          sub: 'Assigned roster',
-          i: 1,
-          onTap: () => onOpen('students')),
-      TeacherQuickAction(
-          icon: Icons.fact_check_outlined,
-          title: 'Verify Students',
-          sub: '$verPending pending',
-          i: 2,
-          onTap: () => onOpen('verify')),
-      TeacherQuickAction(
-          icon: Icons.badge_outlined,
-          title: 'Correction requests',
-          sub: '$proofPending pending',
-          i: 3,
-          onTap: () => onOpen('proof')),
-      TeacherQuickAction(
-          icon: Icons.storefront_outlined,
-          title: 'Product Gallery',
-          sub: 'Browse & order',
-          i: 4,
-          onTap: () => onOpen('products')),
-      TeacherQuickAction(
-          icon: Icons.share_outlined,
-          title: 'Recognition',
-          sub: 'Share achievements',
-          i: 5,
-          onTap: () => onOpen('social')),
-      TeacherQuickAction(
-          icon: Icons.person_add_alt_outlined,
-          title: 'Add student',
-          sub: 'Full admission form',
-          i: 6,
-          onTap: () => onOpen('addstudent')),
-    ];
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 10),
-          // IntrinsicHeight gives the two cards of a row the SAME height (the
-          // prototype's grid), without asking for an unbounded height.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: items[i]),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: i + 1 < items.length
-                      ? items[i + 1]
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
+  Widget _sheetTile(BuildContext ctx, IconData ic, String title, String sub, VoidCallback onTap) {
+    final cs = Theme.of(ctx).colorScheme;
+    return ListTile(
+      leading: Icon(ic, color: cs.primary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(sub, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+      onTap: onTap,
     );
   }
 
@@ -764,49 +1002,72 @@ class TeacherHomeScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final isFree = r[2] == '\u2014';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       child: Row(
         children: [
+          // time left: start<br>end
           SizedBox(
-            width: 44,
+            width: 72,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(r[0],
-                    style: TextStyle(
-                        fontSize: M3Type.small,
-                        fontWeight: FontWeight.w700,
-                        color: cs.onSurface)),
-                Text(r[1],
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                Text(
+                  r[0],
+                  style: TextStyle(
+                    fontSize: M3Type.small,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+                Text(
+                  r[1],
+                  style: TextStyle(
+                    fontSize: M3Type.tiny,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
+          // subject + class+section middle
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(isFree ? 'Free' : r[4],
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
+                Text(
+                  isFree ? 'Free' : r[4],
+                  style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface,
+                  ),
+                ),
                 if (!isFree)
-                  Text('${r[2]} ${r[3]}',
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text(
+                    '${r[2]} ${r[3]}'.trim(),
+                    style: TextStyle(
+                      fontSize: M3Type.small,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),
+          // room right
           if (!isFree && r[5] != '\u2014')
-            Text('Room ${r[5]}',
-                style: TextStyle(
-                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            Text(
+              'Room ${r[5]}',
+              style: TextStyle(
+                fontSize: M3Type.small,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
         ],
       ),
     );

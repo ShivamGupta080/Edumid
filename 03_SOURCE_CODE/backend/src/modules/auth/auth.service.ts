@@ -691,4 +691,71 @@ export class AuthService {
     await this.pool.query('UPDATE users SET full_name = $1, updated_at = now() WHERE id = $2', [fullName, userId]);
     await this.audit.write({ actorId: userId, action: 'auth.profile_update', meta: { field: 'full_name' } });
   }
+
+  // ─── Teacher activation via Principal-shared link / QR ────────────────────
+  // Prototype: "School-issued access — your Principal shared a secure link /
+  // QR to activate this account." Token is HMAC-signed (cardVerifySecret),
+  // carries user_id + expiry, never a raw database id.
+
+  private async activateViaToken(token: string): Promise<{
+    userId: string; roleKey: string; accessToken: string; refreshToken: string;
+  }> {
+    // Import card token verification (same pattern as student-identity/card-token.ts)
+    const { verifyCardToken } = await import('../student-identity/card-token');
+    const payload = verifyCardToken(token);
+    if (!payload || !payload.sid) {
+      throw new UnauthorizedException({ code: 'INVALID_TOKEN', message: 'Invalid or expired activation token' });
+    }
+
+    const client = await this.pool.connect();
+    try {
+      const res = await client.query(
+        `SELECT u.id, u.email, u.phone, u.status, u.email_verified, u.phone_verified,
+                u.owner_vendor_id, u.client_id
+         FROM users u WHERE u.id = $1`,
+        [payload.sid],
+      );
+      const user = res.rows[0];
+      if (!user) {
+        throw new NotFoundException({ code: 'NO_USER', message: 'User not found' });
+      }
+      if (user.status === 'active' && user.email_verified && user.phone_verified) {
+        throw new BadRequestException({ code: 'ALREADY_ACTIVE', message: 'Account already activated' });
+      }
+
+      await client.query(
+        `UPDATE users SET status = 'active', email_verified = TRUE, phone_verified = TRUE, updated_at = now() WHERE id = $1`,
+        [payload.sid],
+      );
+
+      const roleKey = await this.resolveRoleKey(payload.sid);
+      const meta = { ip: undefined as string | undefined, userAgent: undefined as string | undefined };
+      const accessTtl = this.sessionConfig.accessTtlSeconds();
+      const accessToken = await this.jwt.signAsync(
+        { sub: payload.sid, role: roleKey, vendor: user.owner_vendor_id ?? null, client: user.client_id ?? null },
+        { expiresIn: accessTtl },
+      );
+      const { refreshToken, ttlSeconds } = await this.createSession(payload.sid, meta, false);
+
+      await this.audit.write({
+        actorId: payload.sid,
+        action: 'auth.activation',
+        meta: { method: 'link_or_qr', role: roleKey },
+      });
+
+      return { userId: payload.sid, roleKey, accessToken, refreshToken };
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Activate via secure activation link (Principal-shared). */
+  async activateViaLink(activationLink: string) {
+    return this.activateViaToken(activationLink);
+  }
+
+  /** Activate via QR code scanned from Principal's QR. */
+  async activateViaQr(qrToken: string) {
+    return this.activateViaToken(qrToken);
+  }
 }

@@ -9,7 +9,13 @@
 ///   `Quick actions` `.quick-grid` with the FIVE prototype cards (`:2741-2747`)
 ///   `Attendance` `.att-row` ring + bars + `.att-week` (`:2752-2769`)
 ///   `Notices` / `Upcoming events` / achievements `.stat-card` (`:2773-2780`)
-///   `Transport` card (`:2781-2782`) and `Today’s timetable` (`:2783-2784`)
+///   `Transport` card (`:2781-2782`) and `Today's timetable` (`:2783-2784`)
+///
+/// The UI building blocks are the shared Hermes components from
+/// `lib/core/widgets/hermes_cards.dart` (EdumidStatCard / EdumidQuickCard /
+/// EdumidKpiTile / EdumidListItem / EdumidPill), which themselves render on the
+/// EdumidGlassCard / EdumidPressable motion layer — nothing is re-implemented
+/// here and no value is invented.
 ///
 /// DATA: `GET /student/home` is the primary one-read source (student.service.ts
 /// `home()` — hero identity, ID-card stage flow, attendance roll-up + months,
@@ -25,8 +31,9 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../core/motion/edumid_hud.dart';
 import '../core/motion/edumid_live_dot.dart';
-import '../core/widgets/count_up.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../core/widgets/icon_motion.dart';
+import '../hm_animations.dart';
 import 'student_bus_live.dart';
 import 'student_parity.dart';
 
@@ -162,7 +169,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
   // ---- hero -----------------------------------------------------------------
   String get _name => sOr(_student['fullName']);
-  String get _className => sOr(_student['className']);
+  // className: API top-level className is NULL when class_id is NULL,
+  // so fall back to profile JSONB 'class' field (from CSV upload).
+  String get _className => sOr(_student['className']) != sDash
+      ? sOr(_student['className'])
+      : sOr(_student['profile']?['class']);
   String get _roll => sOr(_student['rollNo']);
   String get _admission => sOr(_student['admissionNo']);
   String get _school => _student['schoolName'] == null
@@ -289,6 +300,29 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   String get _timetableReason =>
       sOr(_blk('timetable')['reason'] ?? _ttReason);
 
+  Widget _heroChip(IconData icon, String value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.2),
+            borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 12, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(value,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600)),
+        ]),
+      );
+
+  void _openContact() {
+    // "Contact School" is now the support ticket screen — the prototype keeps
+    // contact-sheet and support as separate actions; the ticket form is the
+    // actionable "contact school" path and is reachable from the dashboard.
+    _nav('support');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -305,6 +339,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final notices = _noticeItems;
     final events = _eventItems;
     final periods = _todayPeriods;
+    final shared = sOr(_blk('achievements')['shared']);
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -330,7 +365,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     Text('Hi, ${_name == sDash ? sDash : _name.split(' ').first}',
                         style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 22,
+                            fontSize: 31,
                             fontWeight: FontWeight.w700)),
                     Text('$_className · Roll $_roll',
                         style: const TextStyle(
@@ -388,7 +423,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 StudentStatusFlow(steps: _flowSteps),
               ],
             ),
-          ),
+          ).hmSpring(0),
+
+          const SizedBox(height: 14),
 
           // ---- Quick actions (:2740-2747) ----
           StudentSectionHead(title: 'Quick actions'),
@@ -405,41 +442,47 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               mainAxisExtent: 126,
             ),
             children: [
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.badge,
                 title: 'View ID Card',
                 sub: 'Front & back · share',
                 onTap: () => _nav('idcard'),
+                staggerIndex: 0,
               ),
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.calendar_today,
                 title: 'View Attendance',
                 sub: 'This term summary',
                 onTap: () => _nav('attendance'),
+                staggerIndex: 1,
               ),
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.notifications,
                 title: 'School Notices',
                 sub: 'Alerts & announcements',
                 onTap: () => _nav('notices'),
+                staggerIndex: 2,
               ),
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.share,
                 title: 'Recognition',
                 sub: 'Share achievements',
                 onTap: () => _nav('social'),
+                staggerIndex: 3,
               ),
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.phone,
                 title: 'Contact School',
                 sub: 'Office & helpline',
                 onTap: _openContact,
+                staggerIndex: 4,
               ),
-              StudentQuickCard(
+              EdumidQuickCard(
                 icon: Icons.schedule,
                 title: 'Timetable',
                 sub: 'Weekly periods',
                 onTap: () => _nav('timetable'),
+                staggerIndex: 5,
               ),
             ],
           ),
@@ -475,12 +518,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
                 const SizedBox(width: 10),
                 Column(children: [
-                  CountUpText(pctInt == null ? sDash : '$pctInt%',
-                      style: const TextStyle(
-                          fontSize: 28, fontWeight: FontWeight.w800)),
-                  Text('of $working',
-                      style: TextStyle(
-                          fontSize: 11, color: cs.onSurfaceVariant)),
+                  EdumidKpiTile(
+                    value: pctInt == null ? sDash : '$pctInt%',
+                    label: 'of $working',
+                  ),
                 ]),
               ]),
               if (_weekBars.isNotEmpty) ...[
@@ -527,65 +568,23 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 )
               else
                 for (final n in notices.take(3))
-                  InkWell(
-                    onTap: () => _nav('notices'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(top: 5),
-                            decoration: BoxDecoration(
-                                color: cs.primary, shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(children: [
-                                  Text(sOr(n['targetScope']).toUpperCase(),
-                                      style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: cs.secondary)),
-                                  if (n['readAt'] == null) ...[
-                                    const SizedBox(width: 6),
-                                    Text('NEW',
-                                        style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w800,
-                                            color: cs.primary)),
-                                  ],
-                                ]),
-                                Text(sOr(n['title']),
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600)),
-                                Text(
-                                  sOr(n['body']),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: cs.onSurfaceVariant),
-                                ),
-                                Text(sDate(n['createdAt']),
-                                    style: TextStyle(
-                                        fontSize: 10,
-                                        color: cs.onSurfaceVariant)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                  EdumidListItem(
+                    leading: Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(top: 6),
+                      decoration: BoxDecoration(
+                          color: cs.primary, shape: BoxShape.circle),
                     ),
-                  ),
+                    title: sOr(n['title']),
+                    sub: sOr(n['body']),
+                    trailing: Text(sDate(n['createdAt']),
+                        style: TextStyle(
+                            fontSize: 10, color: cs.onSurfaceVariant)),
+                    onTap: () => _nav('notices'),
+                  ).hmSpring(0),
             ]),
-          ),
+          ).hmSpring(0),
 
           // ---- Upcoming events (:2775-2776) ----
           StudentSectionHead(title: 'Upcoming events'),
@@ -601,84 +600,43 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                          'No events · ${_eventsReason == sDash ? sDash : _eventsReason}',
-                          style: TextStyle(
-                              fontSize: 13, color: cs.onSurfaceVariant)),
+                        'No events · ${_eventsReason == sDash ? sDash : _eventsReason}',
+                        style: TextStyle(
+                            fontSize: 13, color: cs.onSurfaceVariant)),
                     ),
                   ]),
                 )
               else
                 for (final e in events)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(children: [
-                      EdumidIconChip(
-                        size: 40,
-                        radius: 12,
-                        child: IconMotion(
-                          kind: motionForKey('event'),
-                          child: const Icon(Icons.event, size: 18),
-                        ),
+                  EdumidListItem(
+                    leading: EdumidIconChip(
+                      size: 40,
+                      radius: 12,
+                      child: IconMotion(
+                        kind: motionForKey('event'),
+                        child: const Icon(Icons.event, size: 18),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(sOr(e['title']),
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600)),
-                            Text(
-                                '${sDate(e['date'] ?? e['startsAt'])} · ${sOr(e['tag'])}',
-                                style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: cs.onSurfaceVariant)),
-                          ],
-                        ),
-                      ),
-                    ]),
+                    ),
+                    title: sOr(e['title']),
+                    sub:
+                        '${sDate(e['date'] ?? e['startsAt'])} · ${sOr(e['tag'])}',
+                    onTap: () => _nav('timetable'),
                   ),
             ]),
-          ),
+          ).hmSpring(0),
 
           // ---- achievements `.stat-card` (:2778-2780) ----
           const SizedBox(height: 12),
-          EdumidHudCard(
+          EdumidStatCard(
+            icon: Icons.star_outline,
+            title: 'My achievements · $shared shared',
+            value: '$_achievements',
             onTap: () => _nav('social'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  EdumidIconChip(
-                    size: 40,
-                    radius: 12,
-                    child: IconMotion(
-                      kind: motionForKey('star'),
-                      child: const Icon(Icons.star_outline, size: 20),
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(Icons.chevron_right,
-                      size: 18, color: cs.onSurfaceVariant.withOpacity(.7)),
-                ]),
-                const SizedBox(height: 12),
-                CountUpText('$_achievements',
-                    style: TextStyle(
-                        fontSize: 26, // `:807` .st-val 26px
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary)),
-                Text(
-                    'My achievements · ${sOr(_blk('achievements')['shared'])} shared',
-                    style: TextStyle(
-                        fontSize: 13, color: cs.onSurfaceVariant)),
-              ],
-            ),
           ),
 
           // ---- Transport (:2781-2782) — the live own-bus card ----
           StudentSectionHead(title: 'Transport'),
-          StudentMyBusCard(api: widget.api, onOpen: () => _nav('bus')),
+          StudentMyBusCard(api: widget.api, onOpen: () => _nav('bus')).hmSpring(0),
 
           // ---- Today's timetable (:2783-2784) ----
           StudentSectionHead(
@@ -698,9 +656,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                          'No periods · ${_timetableReason == sDash ? sDash : _timetableReason}',
-                          style: TextStyle(
-                              fontSize: 13, color: cs.onSurfaceVariant)),
+                        'No periods · ${_timetableReason == sDash ? sDash : _timetableReason}',
+                        style: TextStyle(
+                            fontSize: 13, color: cs.onSurfaceVariant)),
                     ),
                   ]),
                 )
@@ -727,7 +685,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
               ),
             ]),
-          ),
+          ).hmSpring(0),
 
           const SizedBox(height: 16),
           Row(children: [
@@ -740,30 +698,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           const SizedBox(height: 12),
         ]),
       ],
-    );
-  }
-
-  Widget _heroChip(IconData icon, String value) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.2),
-            borderRadius: BorderRadius.circular(999)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 12, color: Colors.white),
-          const SizedBox(width: 4),
-          Text(value,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600)),
-        ]),
-      );
-
-  void _openContact() {
-    showStudentContactSheet(
-      context,
-      schoolName: _school,
-      schoolCode: sOr(_student['schoolCode']),
     );
   }
 }

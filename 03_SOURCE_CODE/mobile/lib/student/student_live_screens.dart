@@ -1,4 +1,6 @@
 import 'dart:convert';
+import '../hm_effects.dart';
+import '../hm_animations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -478,6 +480,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     }
     return ListView(padding: const EdgeInsets.all(12), children: [
       Text('Digital ID Card', style: theme.textTheme.titleLarge),
+      hmTitleLine(),
       const SizedBox(height: 8),
       Text(
           'Front and back of your identity card. The PDF is watermarked for '
@@ -500,10 +503,14 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
       const SizedBox(height: 14),
       // Front/back flip (prototype `.idcard.show-back`, `:2689`): the two faces
       // are pre-built and the shared switch turns them on the Y axis.
-      EdumidCardSwitch(
-        showFront: _side == 'front',
-        front: _idCardBlock(context, side: 'front'),
-        back: _idCardBlock(context, side: 'back'),
+      hmHeroGlow(
+        hmShine(
+          EdumidCardSwitch(
+            showFront: _side == 'front',
+            front: _idCardBlock(context, side: 'front'),
+            back: _idCardBlock(context, side: 'back'),
+          ),
+        ),
       ),
       const SizedBox(height: 10),
       Center(
@@ -517,26 +524,24 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           onSelectionChanged: (s) => setState(() => _side = s.first),
         ),
       ),
-      _payloadFieldsBlock(context),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
-          child: PrButton('PDF',
-              icon: Icons.picture_as_pdf_outlined,
-              outlined: true,
-              onTap: _busy ? null : _downloadPdf),
+          child: hmShine(
+            PrButton('PDF',
+                icon: Icons.picture_as_pdf_outlined,
+                outlined: true,
+                onTap: _busy ? null : _downloadPdf),
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: PrButton('Share', icon: Icons.share, onTap: _copyLink),
+          child: hmShine(
+            PrButton('Share', icon: Icons.share, onTap: _copyLink),
+          ),
         ),
       ]),
       const SizedBox(height: 10),
-      PrButton('Request reprint',
-          icon: Icons.refresh,
-          outlined: true,
-          onTap: _reprintBusy ? null : _requestReprint),
-      const SizedBox(height: 14),
       _feeBlock(context),
       const SizedBox(height: 14),
       _journeyBlock(context),
@@ -616,6 +621,16 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     final t = _card?['template'] as Map?;
     final n = t?['name'];
     return (n is String && n.trim().isNotEmpty) ? n.trim() : '\u2014';
+  }
+
+  /// Guardian name from the card fields (honest `—` when absent).
+  String _guardianName() {
+    return _cardField(['guardian_name', 'guardianName', 'father_name', 'fatherName']);
+  }
+
+  /// Helpline number from the card fields (honest `—` when absent).
+  String _helpline() {
+    return _cardField(['helpline', 'emergency_phone', 'school_phone']);
   }
 
   /// The design's colour band (the school's chosen design background).
@@ -812,33 +827,6 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     }
   }
 
-  /// The 28-field print-payload table (Form Settings `show:true` only); blank
-  /// values render the honest `—` (C28). Hidden when no payload is available.
-  Widget _payloadFieldsBlock(BuildContext context) {
-    final theme = Theme.of(context);
-    if (_payloadFields.isEmpty) return const SizedBox.shrink();
-    final rows = <MapEntry<String, String>>[
-      for (final f in _payloadFields)
-        MapEntry('${f['label'] ?? f['key'] ?? ''}', _fieldValueText(f)),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 8),
-          child: Text('Card fields (${rows.length})',
-              style: theme.textTheme.titleMedium),
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: PrKvTable(rows: rows),
-          ),
-        ),
-      ],
-    );
-  }
-
   /// Per-student ID-card journey (prototype `STU_C_journeyBlock`) — the stage
   /// feed now comes from the REAL `GET /student/id-card/events` (student's own
   /// card stage history). Honest empty when the student has no events yet.
@@ -937,7 +925,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
                           color: onBand,
                           fontSize: 13,
                           fontWeight: FontWeight.w700)),
-                  Text('School Code ${widget.schoolCode} · Design $_designName',
+                  Text('Affiliated · CBSE · School Code ${widget.schoolCode} · Design $_designName',
                       style: TextStyle(
                           color: onBand.withOpacity(.8), fontSize: 10)),
                 ]),
@@ -1023,7 +1011,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
               style: TextStyle(color: onBand, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-              'In case of emergency, please contact the school office.',
+              'In case of emergency, please contact ${_guardianName()} — helpline ${_helpline()}.',
               style: TextStyle(
                   color: onBand.withOpacity(.85), fontSize: 10)),
           const SizedBox(height: 10),

@@ -1,0 +1,335 @@
+{
+ "student": {
+  "files": {
+   "student_app.dart": {
+    "cards": 0,
+    "buttons": 1,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 346
+   },
+   "student_attendance_screen.dart": {
+    "cards": 1,
+    "buttons": 3,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 189,
+    "first_button_line": 196
+   },
+   "student_bus_live.dart": {
+    "cards": 1,
+    "buttons": 0,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 123,
+    "first_button_line": null
+   },
+   "student_documents_screen.dart": {
+    "cards": 1,
+    "buttons": 3,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 133,
+    "first_button_line": 140
+   },
+   "student_home_screen.dart": {
+    "cards": 8,
+    "buttons": 0,
+    "card_kinds": [
+     "EdumidKpiTile",
+     "EdumidQuickCard",
+     "EdumidStatCard"
+    ],
+    "first_card_line": 445,
+    "first_button_line": null
+   },
+   "student_idcard_screen.dart": {
+    "cards": 1,
+    "buttons": 3,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 283,
+    "first_button_line": 297
+   },
+   "student_live_screens.dart": {
+    "cards": 7,
+    "buttons": 5,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 420,
+    "first_button_line": 351
+   },
+   "student_more_screen.dart": {
+    "cards": 0,
+    "buttons": 3,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 273
+   },
+   "student_parity.dart": {
+    "cards": 0,
+    "buttons": 6,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 119
+   },
+   "student_screens.dart": {
+    "cards": 17,
+    "buttons": 8,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 82,
+    "first_button_line": 200
+   },
+   "student_social_screen.dart": {
+    "cards": 2,
+    "buttons": 1,
+    "card_kinds": [
+     "Card",
+     "EdumidKpiTile"
+    ],
+    "first_card_line": 95,
+    "first_button_line": 125
+   },
+   "student_support_screen.dart": {
+    "cards": 1,
+    "buttons": 2,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 212,
+    "first_button_line": 225
+   },
+   "student_timetable_screen.dart": {
+    "cards": 1,
+    "buttons": 1,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 114,
+    "first_button_line": 121
+   }
+  }
+ },
+ "parent": {
+  "files": {
+   "parent_app.dart": {
+    "cards": 0,
+    "buttons": 3,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 577
+   },
+   "parent_screens.dart": {
+    "cards": 21,
+    "buttons": 4,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 944,
+    "first_button_line": 1156
+   },
+   "parent_scripts.dart": {
+    "cards": 12,
+    "buttons": 3,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 901,
+    "first_button_line": 1093
+   }
+  }
+ },
+ "teacher": {
+  "files": {
+   "teacher_ops.dart": {
+    "cards": 0,
+    "buttons": 8,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 864
+   },
+   "teacher_proof_review.dart": {
+    "cards": 0,
+    "buttons": 4,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 1100
+   },
+   "teacher_screens.dart": {
+    "cards": 0,
+    "buttons": 8,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 1190
+   },
+   "teacher_tracker.dart": {
+    "cards": 0,
+    "buttons": 2,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 291
+   }
+  }
+ },
+ "principal": {
+  "files": {
+   "notice_compose.dart": {
+    "cards": 0,
+    "buttons": 2,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 604
+   },
+   "principal_access.dart": {
+    "cards": 0,
+    "buttons": 6,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 431
+   },
+   "principal_activity.dart": {
+    "cards": 3,
+    "buttons": 0,
+    "card_kinds": [
+     "KpiTile"
+    ],
+    "first_card_line": 170,
+    "first_button_line": null
+   },
+   "principal_addclass.dart": {
+    "cards": 0,
+    "buttons": 6,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 140
+   },
+   "principal_app.dart": {
+    "cards": 0,
+    "buttons": 1,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 421
+   },
+   "principal_extras.dart": {
+    "cards": 0,
+    "buttons": 56,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 1174
+   },
+   "principal_formsettings.dart": {
+    "cards": 0,
+    "buttons": 12,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 712
+   },
+   "principal_home.dart": {
+    "cards": 0,
+    "buttons": 1,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 936
+   },
+   "principal_live_tracking.dart": {
+    "cards": 0,
+    "buttons": 3,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 126
+   },
+   "principal_members.dart": {
+    "cards": 0,
+    "buttons": 10,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 22
+   },
+   "principal_missing_fields.dart": {
+    "cards": 0,
+    "buttons": 1,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 277
+   },
+   "principal_ops.dart": {
+    "cards": 4,
+    "buttons": 8,
+    "card_kinds": [
+     "StatCard"
+    ],
+    "first_card_line": 159,
+    "first_button_line": 19
+   },
+   "principal_qrcode.dart": {
+    "cards": 0,
+    "buttons": 2,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 279
+   },
+   "principal_quick_flows.dart": {
+    "cards": 0,
+    "buttons": 4,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 129
+   },
+   "principal_studio.dart": {
+    "cards": 0,
+    "buttons": 1,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 1804
+   },
+   "principal_transport_flows.dart": {
+    "cards": 0,
+    "buttons": 2,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 218
+   },
+   "principal_vcard.dart": {
+    "cards": 5,
+    "buttons": 13,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 210,
+    "first_button_line": 243
+   },
+   "principal_vorder.dart": {
+    "cards": 9,
+    "buttons": 4,
+    "card_kinds": [
+     "StatCard"
+    ],
+    "first_card_line": 539,
+    "first_button_line": 867
+   },
+   "principal_widgets.dart": {
+    "cards": 1,
+    "buttons": 9,
+    "card_kinds": [
+     "Card"
+    ],
+    "first_card_line": 725,
+    "first_button_line": 355
+   },
+   "webcam_capture.dart": {
+    "cards": 0,
+    "buttons": 2,
+    "card_kinds": [],
+    "first_card_line": null,
+    "first_button_line": 119
+   }
+  }
+ }
+}

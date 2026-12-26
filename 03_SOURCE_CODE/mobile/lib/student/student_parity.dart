@@ -1237,7 +1237,7 @@ class StudentStagger extends StatelessWidget {
               ? children[i]
               : EdumidScreenEnter(
                   duration: EdumidMotion.standard,
-                  delay: Duration(milliseconds: 45 * i),
+                  delay: Duration(milliseconds: 50 * i),
                   child: children[i],
                 ),
       ],

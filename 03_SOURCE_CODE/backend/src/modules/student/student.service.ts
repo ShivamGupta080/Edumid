@@ -7,6 +7,7 @@ import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
 import { currentStudentPhoto } from '../photos/student-photo';
 import { computeNextStopEtaSeconds } from '../transport/transport-live.util';
+import { StudentTicketDto } from './student-ticket.dto';
 
 /** P1-4 module switch (owner D3 "c"): the whole student module sits behind this
  *  key, default ON, toggled by the Principal (existing `settings` table, P1-3 helpers). */
@@ -38,6 +39,29 @@ const STUDENT_CROSS_READ_ROLES = [
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function isUuid(s: string | undefined | null): boolean {
   return !!s && UUID_RE.test(s);
+}
+
+/** Stored priority values the `complaints` table accepts (migration 0016: CHECK priority IN ('Critical','High','Medium','Low')). */
+const DB_PRIORITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
+
+/** Client-facing priority (prototype form) -> DB-stored priority. */
+const PRIORITY_MAP: Record<string, string> = {
+  low: 'Low',
+  normal: 'Medium',
+  high: 'High',
+};
+
+/** Map 'low'|'normal'|'high' (undefined -> 'Medium', the column default) onto the DB value. */
+function toDbPriority(p?: string): string {
+  if (!p) return 'Medium';
+  const db = PRIORITY_MAP[String(p).toLowerCase()];
+  if (!db || !(DB_PRIORITIES as readonly string[]).includes(db)) {
+    throw new BadRequestException({
+      code: 'VALIDATION',
+      message: 'priority must be one of low, normal, high',
+    });
+  }
+  return db;
 }
 
 /**
@@ -356,6 +380,62 @@ export class StudentService {
   /** GET /api/student/social-cards — no social-cards table → honest empty. */
   async socialCards() {
     return { data: [], meta: { available: false, reason: 'no-social-cards-table' } };
+  }
+
+  /**
+   * GET /api/student/tickets — the caller's OWN raised tickets only, newest first.
+   * `client_id = $1 AND raised_by = $2` (the token's own client + sub) guarantees
+   * a student never sees another student's ticket.
+   */
+  async tickets(user: AuthedUser) {
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT id, subject, detail, status, priority, created_at, updated_at
+         FROM complaints
+        WHERE client_id = $1 AND raised_by = $2 AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [clientId, user.sub],
+    );
+    return {
+      data: r.rows.map((t) => ({
+        id: t.id,
+        subject: t.subject,
+        detail: t.detail,
+        status: t.status,
+        priority: t.priority,
+        createdAt: t.created_at,
+        updatedAt: t.updated_at,
+      })),
+    };
+  }
+
+  /**
+   * POST /api/student/tickets — file a ticket for the caller's OWN record.
+   * `status = 'open'` is the `complaints` table's own default (migration 0016,
+   * CHECK status IN ('open','resolved','closed')); priority is mapped from the
+   * client-facing low/normal/high to the DB's Critical/High/Medium/Low.
+   */
+  async fileTicket(user: AuthedUser, dto: StudentTicketDto) {
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const subject = String(dto?.subject ?? '').trim();
+    if (!subject) throw new BadRequestException({ code: 'VALIDATION', message: 'subject is required' });
+    if (subject.length > 200) throw new BadRequestException({ code: 'VALIDATION', message: 'subject must be at most 200 characters' });
+    const detail = typeof dto.detail === 'string' ? dto.detail.trim() : null;
+    if (detail !== null && detail.length > 2000) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'detail must be at most 2000 characters' });
+    }
+    const priority = toDbPriority(dto.priority);
+
+    const r = await this.pool.query(
+      `INSERT INTO complaints (client_id, raised_by, subject, detail, status, priority)
+       VALUES ($1,$2,$3,$4,'open',$5)
+       RETURNING id, subject, status, created_at`,
+      [clientId, user.sub, subject, detail ?? null, priority],
+    );
+    const c = r.rows[0];
+    return { id: c.id, subject: c.subject, status: c.status, createdAt: c.created_at };
   }
 
   /**

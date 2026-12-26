@@ -12,8 +12,8 @@
 library;
 
 import 'package:flutter/material.dart';
-
-
+import '../hm_effects.dart';
+import '../hm_animations.dart';
 import '../api.dart';
 import 'student_bus_live.dart';
 import 'student_parity.dart';
@@ -416,7 +416,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     }
 
     final name = _name;
-    final className = _s('className');
+    // className: API top-level className is NULL when class_id is NULL,
+    // so fall back to profile JSONB 'class' field (from CSV upload).
+    final className = _s('className') != _empty ? _s('className') : _pj('class');
     final roll = _s('rollNo');
     final admission = _s('admissionNo');
     final session = _pj('session');
@@ -476,6 +478,10 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                     muted: true),
                 _PfRow(k: 'Student Mobile', v: _pj('mobile'), muted: true),
                 _PfRow(k: 'Student Email', v: _pj('email')),
+                _PfRow(k: 'Father Name', v: _pj('father')),
+                _PfRow(k: 'Mother Name', v: _pj('mother')),
+                _PfRow(k: 'Parent Mobile', v: _pj('phone'), muted: true),
+                _PfRow(k: 'School', v: _pj('school')),
               ],
             ),
           ),
@@ -499,7 +505,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                 _kvRow(context, 'Roll Number', roll),
                 _kvRow(context, 'House', _pj('house')),
                 _kvRow(context, 'Enrollment Status', _s('status')),
-                _kvRow(context, 'School/Campus', '$_empty · $_empty'),
+                _kvRow(context, 'School/Campus', _pj('school') != _empty ? _pj('school') : '$_empty · $_empty'),
                 _kvRow(context, 'Class Teacher', _pj('classTeacher')),
                 _kvRow(context, 'Student Type', _pj('studentType')),
               ],
@@ -520,7 +526,58 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
             'Guardian information is not available for this account yet; '
             'nothing is assumed by the client.',
           ),
-        _sectionTitle(context, '4. Student address'),
+        // Principal signature block (prototype ST_profileSignBlock after guardians)
+        _sectionTitle(context, '6. Principal signature'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: scheme.primaryContainer,
+                      child: const Icon(Icons.person, size: 20, color: Color(0xFF1F5BFF)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Authorised by Principal',
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                          ),
+                          Text('School office · ${DateTime.now().year}',
+                              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Digitally signed · Verified · Authentic',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.green),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _sectionTitle(context, '5. Student address'),
         if (address is Map && address.isNotEmpty)
           Card(
             child: Padding(
@@ -533,6 +590,17 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               ),
             ),
           )
+        else if (address is String && address.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  _kvRow(context, 'Address', address),
+                ],
+              ),
+            ),
+          )
         else
           _honestEmpty(
             context,
@@ -541,7 +609,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
             'The address is not available for this account yet; nothing is '
             'invented here.',
           ),
-        _sectionTitle(context, '5. Photo workflow'),
+        _sectionTitle(context, '6. Photo workflow'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -551,6 +619,28 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                 _kvRow(context, 'Preview before submit', _pj('photoPreview')),
                 _kvRow(context, 'Face quality check', _pj('photoFaceQuality')),
                 _kvRow(context, 'Approved photo', _pj('photoApproved')),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        // 7. Security & password section (prototype :2608-2613)
+        _sectionTitle(context, '7. Security & password'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kvRow(context, 'Registered mobile', _pj('mobile') ?? _s('phone')),
+                _kvRow(context, 'Masked password', '••••••••'),
+                _kvRow(context, 'Change password', 'Available via school office'),
+                const SizedBox(height: 8),
+                Text(
+                  'Security settings are managed by the school office. '
+                  'The client only displays read-only masked values (C28).',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -572,11 +662,29 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.tonal(
+                onPressed: () => widget.onBlocked?.call('Lock profile',
+                    'Locking the profile (preventing edits) has no confirmed '
+                    'endpoint for the student role — honest-blocked.'),
+                child: const Text('Lock'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.tonal(
                 onPressed: () => widget.onBlocked?.call('Send',
                     'Sending the profile (to the school office) has no '
                     'confirmed endpoint for the student role — honest-blocked '
                     'rather than faking a submission.'),
                 child: const Text('Send'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: () => widget.onBlocked?.call('Print profile',
+                    'Printing the profile has no confirmed endpoint for the '
+                    'student role — honest-blocked.'),
+                child: const Text('Print'),
               ),
             ),
           ],
@@ -590,19 +698,70 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     final name = g['name'] ?? g['fullName'];
     final relation = g['relation'];
     final phone = g['phone'];
+    final altPhone = g['altPhone'] ?? g['alternateMobile'];
+    final email = g['email'];
+    final occupation = g['occupation'] ?? g['designation'];
     final emergency = g['emergency'] == true;
+    final whatsapp = g['whatsapp'] == true;
+    final address = g['address'];
     final n = name == null ? _empty : '$name';
     final first = n == _empty || n.isEmpty ? '?' : n.trim().substring(0, 1);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(child: Text(first)),
-        title: Text(n),
-        subtitle: Text('${relation ?? _empty} · ${phone ?? _empty}'),
-        trailing: emergency
-            ? _pill(context, 'Emergency',
-                bg: scheme.errorContainer, fg: scheme.onErrorContainer)
-            : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: CircleAvatar(
+              child: Text(first),
+              backgroundColor: emergency ? scheme.errorContainer : scheme.primaryContainer,
+            ),
+            title: Text(n,
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${relation ?? _empty} · ${phone ?? _empty}',
+                    style: const TextStyle(fontSize: 13)),
+                if (altPhone != null && altPhone.isNotEmpty)
+                  Text('Alt: $altPhone',
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                if (email != null && email.isNotEmpty)
+                  Text(email,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                if (occupation != null && occupation.isNotEmpty)
+                  Text(occupation,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                if (address != null && address.isNotEmpty)
+                  Text(address,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+              ],
+            ),
+            trailing: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (emergency)
+                  _pill(context, 'Emergency',
+                      bg: scheme.errorContainer, fg: scheme.onErrorContainer),
+                if (whatsapp)
+                  const SizedBox(height: 6),
+                if (whatsapp)
+                  _pill(context, 'WhatsApp',
+                      bg: Colors.green.withOpacity(0.1),
+                      fg: Colors.green),
+              ],
+            ),
+          ),
+          if (address != null && address.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Address: $address',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
 import { MfaVerifyDto } from './dto/mfa.dto';
+import { ActivateLinkDto, VerifyQrDto } from './dto/activation.dto';
 import { Public } from '../../common/guards/permissions.decorator';
 
 @Controller('auth')
@@ -116,6 +117,29 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Body() dto: RefreshDto) {
     await this.auth.logout(dto.refreshToken);
+  }
+
+  /**
+   * Activate teacher account via secure activation link (Principal-shared).
+   * Body: { activationLink } — signed token carrying user_id + expiry.
+   * Activates the account (status='active', email_verified, phone_verified)
+   * and returns access token + role. Public route — no bearer token needed.
+   */
+  @Post('activate-link')
+  @HttpCode(HttpStatus.OK)
+  async activateLink(@Body() dto: ActivateLinkDto) {
+    return this.auth.activateViaLink(dto.activationLink);
+  }
+
+  /**
+   * Activate teacher account via QR code scanned from Principal's QR.
+   * Body: { qrToken } — signed token carrying user_id + expiry.
+   * Same effect as activate-link but from QR payload.
+   */
+  @Post('verify-qr')
+  @HttpCode(HttpStatus.OK)
+  async verifyQr(@Body() dto: VerifyQrDto) {
+    return this.auth.activateViaQr(dto.qrToken);
   }
 
   /**

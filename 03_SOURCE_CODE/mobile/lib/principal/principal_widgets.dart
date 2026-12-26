@@ -1274,3 +1274,80 @@ class PrButton extends StatelessWidget {
     return block ? SizedBox(width: double.infinity, child: btn) : btn;
   }
 }
+
+/// SnackBar with slide-up + fade entrance (prototype `.snackbar.show`).
+/// Equivalent of `@keyframes snackbar-show`: translateY(20px)→0, opacity 0→1.
+void prShowSnackBar(BuildContext context, String message, {Duration duration = const Duration(seconds: 4), Color? backgroundColor}) {
+  final cs = Theme.of(context).colorScheme;
+  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Row(
+        children: [
+          Icon(Icons.info_outline, color: cs.onSurface, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
+      backgroundColor: backgroundColor ?? cs.surfaceContainerHighest,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      duration: duration,
+      elevation: 0,
+    ),
+  );
+}
+
+/// Dialog with scale-up + fade entrance (prototype `.dialog.show`).
+/// Equivalent of `@keyframes dialog-show`: translateY(-50%) scale(.96)→scale(1),
+/// opacity 0→1.
+Future<T?> prShowDialog<T>(BuildContext context, {required WidgetBuilder builder, bool barrierDismissible = true}) {
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    builder: (ctx) => _PrAnimatedDialog(child: builder(ctx)),
+  );
+}
+
+/// Animated dialog: scales up from 0.96→1.0 and fades in on entry.
+class _PrAnimatedDialog extends StatefulWidget {
+  final Widget child;
+  const _PrAnimatedDialog({required this.child});
+  @override
+  State<_PrAnimatedDialog> createState() => _PrAnimatedDialogState();
+}
+
+class _PrAnimatedDialogState extends State<_PrAnimatedDialog> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  late final Animation<double> _scale;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
+    _scale = Tween<double>(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutCubic));
+    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeOut));
+    _c.forward();
+  }
+
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: FadeTransition(
+        opacity: _opacity,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(24),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}

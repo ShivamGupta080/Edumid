@@ -77,7 +77,7 @@ class ParentApp extends StatefulWidget {
   /// login/otp are excluded: they are the shared auth flow, not app screens.
   static const List<String> screens = [
     'home', 'idcard', 'verify', 'bus', 'notifications', 'correction',
-    'attendance', 'notices', 'wards', 'ward-dash', 'more', 'social',
+    'attendance', 'notices', 'wards', 'ward-dash', 'more', 'social', 'support',
   ];
 
   @override
@@ -490,6 +490,8 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           live: _live,
         ),
       'social' => ParentSocialScreen(ward: w, actions: _actions, live: _live),
+      'support' => ParentSupportScreen(
+          api: widget.api, actions: _actions, live: _live, ward: w),
       'more' => ParentMoreScreen(
           api: widget.api,
           ward: w,
@@ -532,6 +534,7 @@ class _ParentAppState extends State<ParentApp> with AutoPushRegistration {
           '${wf((x) => x.className)} · ${wf((x) => x.school)}'),
       'social' => ('Social & Recognition',
           '$_socShares shares · $_socReach reach'),
+      'support' => ('Support', 'Tickets & help'),
       'more' => ('More', 'Settings & account'),
       _ => ('EdumID Parent', parentName),
     };

@@ -6,7 +6,7 @@ You are working on EdumID, a commercial multi-platform school ID card, student d
 
 Read the relevant files in:
 
-D:\EDUMID\00_MASTER_KNOWLEDGE
+D:\_edumid_main_all\00_MASTER_KNOWLEDGE
 
 Before making architectural, business or code changes, consult:
 
@@ -77,6 +77,7 @@ For every task:
 ## 4. CHANGE CONTROL
 
 Do not:
+
 - Modify approved master requirements.
 - Change database architecture without approval.
 - Change authentication.
@@ -92,6 +93,7 @@ Without explicit approval.
 ## 5. QUALITY
 
 Every implementation must be:
+
 - Secure.
 - Maintainable.
 - Tested.
@@ -133,3 +135,48 @@ DEPENDENCIES:
 NEXT RECOMMENDED TASK:
 
 Do not claim success unless the work was actually performed and verified.
+
+## 7. FOLDER, BRANCH AND PORT RULES (mandatory for all profiles)
+
+Before starting any task, every profile (backend, flutter, web, auditor, visual, lead) must:
+
+1. Read this AGENTS.md.
+2. State your assigned **folder**, **branch** and **port** at the start of the turn.
+3. Confirm you are working only inside the assigned folder.
+
+### Default work folder
+All EdumID work — frontend, backend, mobile (Flutter), web console — happens inside:
+
+**D:\_edumid_main_all**
+
+`D:\EDUMID` is the **archive/superseded checkout** (PROJECT_TRACKER there says `ARCHIVE — DO NOT EDIT`). Do not start new work there unless the user explicitly directs you to.
+
+### Port, URL and server rules
+- Never change ports, URLs or server setup without the user's explicit approval.
+- If a port is busy, report exactly what is using it. Do not pick or switch to another port on your own.
+- Work only inside the assigned folder; do not edit files outside it.
+
+### Concurrency and delegation
+- Only one agent edits a given folder at a time.
+- Every delegated task must include the absolute folder path and these rules in its context.
+
+Report format at the start of every turn:
+
+```
+FOLDER: <absolute path>
+BRANCH: <git branch or 'none'>
+PORT: <assigned port or 'none'>
+```
+
+## 8. ON-DEMAND MIGRATION RULE (D:\EDUMID → D:\_edumid_main_all)
+
+Mandatory for every profile (backend, flutter, web, auditor, visual, lead, git).
+
+1. **All new work happens in `D:\_edumid_main_all`.** `D:\EDUMID` is a **read-only source** — no edit, no delete, no reset there.
+2. **Before any feature work:** search `D:\EDUMID` for the modified and untracked files related to that feature and **show the list first**. Nothing moves without owner approval.
+3. **After approval, bring the whole feature** — not single files. If moving `data-hub`, bring its migration, module registration, tests and web/mobile screens together, otherwise the build breaks.
+4. **No overwrite.** If a file already exists in `D:\_edumid_main_all`, show the diff and merge. Never blindly overwrite.
+5. **Build and test must pass** before commit. Then hand the lane to `edumid-git` for the commit — the lane itself does not commit.
+6. **Commit only via `edumid-git`:** files staged by exact name (never `git add .`, `-A`, `-u`), no `.env`/secrets/logs/dumps/scratch files, file list + commit message shown, owner approval before commit.
+7. **Log every migration** in `PROJECT_TRACKER/MIGRATION_LOG.md`: feature name, which files came, commit id, and what remains in `D:\EDUMID`.
+8. **No destructive git ops** (delete, reset, clean, restore, rebase, push) without the owner's explicit words.

@@ -13,7 +13,11 @@
 //     NOT re-exported here to keep this file dependency-light; role lanes that
 //     want the exact `.stat-card` motion import principal_widgets directly.
 import 'package:flutter/material.dart';
-
+import '../motion/edumid_glass_card.dart';
+import '../motion/edumid_hud.dart';
+import '../motion/edumid_motion_theme.dart';
+import '../motion/edumid_pressable.dart';
+import '../motion/edumid_screen_enter.dart';
 import '../../m3/m3_motion.dart' show M3Shadow;
 import '../../m3/m3_theme.dart' show M3Type, M3Vibrant;
 import '../theme/hermes_theme.dart';
@@ -295,3 +299,379 @@ class HermesNote extends StatelessWidget {
 }
 
 enum HermesNoteTone { info, warn, error }
+
+// ===========================================================================
+// Shared Hermes card components — ported from the student role prototype's
+// expressive design system (`.stat-card`, `.quick-card`, `.kpi-tile`,
+// `.class-tile`, `.list-item`, `.pill`).
+//
+// Every surface is glass: `EdumidGlassCard` (blur 16px / saturate 1.4, the
+// light hairline + soft shadow, radius 16; hero surfaces 28) wrapped in
+// `EdumidPressable` for the prototype press spring. No motion or surface is
+// re-implemented here — both come from lib/core/motion.
+// ===========================================================================
+
+/// Prototype `.pill`: inline chip, radius 999, pad 4x12, 12px/600,
+/// secondary-container fill. [onTap] makes it a pressable chip.
+class EdumidPill extends StatelessWidget {
+  const EdumidPill({
+    super.key,
+    required this.text,
+    this.bg,
+    this.fg,
+    this.onTap,
+  });
+
+  final String text;
+  final Color? bg;
+  final Color? fg;
+  final VoidCallback? onTap;
+
+  Widget _chip(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final b = bg ?? cs.secondaryContainer;
+    final f = fg ?? cs.onSecondaryContainer;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: b,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(text,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w600, color: f)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = _chip(context);
+    if (onTap == null) return w;
+    return EdumidPressable(onTap: onTap, child: w);
+  }
+}
+
+/// Prototype `.stat-card`: icon chip (40x40 r12, cyan on grad-soft),
+/// title + value (value 34/760), trailing chevron, glass surface r16,
+/// pad 14x16, press lift. [staggerIndex] applies an entrance delay
+/// (`exprStagger * index`) so a row of cards rises in sequence.
+class EdumidStatCard extends StatelessWidget {
+  const EdumidStatCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.value,
+    this.onTap,
+    this.staggerIndex = 0,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback? onTap;
+  final int staggerIndex;
+
+  Widget _surface(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return EdumidGlassCard(
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      child: Row(
+        children: [
+          EdumidIconChip(
+            size: 40,
+            radius: 12,
+            child: Icon(icon, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.75,
+                        height: 1.1,
+                        color: Colors.black87)),
+                const SizedBox(height: 2),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 13, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right,
+              size: 18, color: cs.onSurfaceVariant.withOpacity(0.7)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget w = EdumidPressable(onTap: onTap, child: _surface(context));
+    if (staggerIndex > 0) {
+      w = EdumidScreenEnter(
+          duration: EdumidMotion.standard,
+          delay: EdumidMotion.exprStagger * staggerIndex,
+          child: w);
+    }
+    return w;
+  }
+}
+
+/// Prototype `.quick-card`: icon + qc-title (600) + sub, glass surface r16,
+/// pad 16, press lift. [staggerIndex] applies an entrance delay so a grid of
+/// cards rises in sequence (`--i` in the prototype).
+class EdumidQuickCard extends StatelessWidget {
+  const EdumidQuickCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.sub,
+    this.onTap,
+    this.staggerIndex = 0,
+  });
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final VoidCallback? onTap;
+  final int staggerIndex;
+
+  Widget _surface(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return EdumidGlassCard(
+      radius: 16,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EdumidIconChip(
+            size: 44,
+            radius: 12,
+            child: Icon(icon, size: 22),
+          ),
+          const SizedBox(height: 10),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface)),
+          const SizedBox(height: 2),
+          Text(sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget w = EdumidPressable(onTap: onTap, child: _surface(context));
+    if (staggerIndex > 0) {
+      w = EdumidScreenEnter(
+          duration: EdumidMotion.standard,
+          delay: EdumidMotion.exprStagger * staggerIndex,
+          child: w);
+    }
+    return w;
+  }
+}
+
+/// Prototype `.kpi-tile`: value (30/760) + label, glass surface r16,
+/// pad 14x16, press lift.
+class EdumidKpiTile extends StatelessWidget {
+  const EdumidKpiTile({
+    super.key,
+    required this.value,
+    required this.label,
+    this.onTap,
+    this.staggerIndex = 0,
+  });
+
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+  final int staggerIndex;
+
+  Widget _surface(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return EdumidGlassCard(
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.75,
+                  color: Colors.black87)),
+          const SizedBox(height: 2),
+          Text(label,
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget w = EdumidPressable(onTap: onTap, child: _surface(context));
+    if (staggerIndex > 0) {
+      w = EdumidScreenEnter(
+          duration: EdumidMotion.standard,
+          delay: EdumidMotion.exprStagger * staggerIndex,
+          child: w);
+    }
+    return w;
+  }
+}
+
+/// Prototype `.class-tile`: ct-name (21/700) + meta, glass surface r16,
+/// pad 16, press lift.
+class EdumidClassTile extends StatelessWidget {
+  const EdumidClassTile({
+    super.key,
+    required this.name,
+    required this.meta,
+    this.onTap,
+    this.staggerIndex = 0,
+  });
+
+  final String name;
+  final String meta;
+  final VoidCallback? onTap;
+  final int staggerIndex;
+
+  Widget _surface(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return EdumidGlassCard(
+      radius: 16,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(name,
+              style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface)),
+          const SizedBox(height: 2),
+          Text(meta,
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget w = EdumidPressable(onTap: onTap, child: _surface(context));
+    if (staggerIndex > 0) {
+      w = EdumidScreenEnter(
+          duration: EdumidMotion.standard,
+          delay: EdumidMotion.exprStagger * staggerIndex,
+          child: w);
+    }
+    return w;
+  }
+}
+
+/// Prototype `.list-item`: flex row, gap 16, pad 12x16, radius 16, glass,
+/// press lift, hover border `rgba(167,139,250,.4)`.
+class EdumidListItem extends StatefulWidget {
+  const EdumidListItem({
+    super.key,
+    required this.title,
+    this.sub,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.staggerIndex = 0,
+  });
+
+  final String title;
+  final String? sub;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final int staggerIndex;
+
+  @override
+  State<EdumidListItem> createState() => _EdumidListItemState();
+}
+
+class _EdumidListItemState extends State<EdumidListItem> {
+  bool _hovered = false;
+
+  Widget _surface(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final children = <Widget>[
+      if (widget.leading != null) ...[
+        widget.leading!,
+        const SizedBox(width: 12),
+      ],
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.title,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            if (widget.sub != null && widget.sub!.isNotEmpty)
+              Text(widget.sub!,
+                  style: TextStyle(
+                      fontSize: 12, color: cs.onSurfaceVariant)),
+          ],
+        ),
+      ),
+      if (widget.trailing != null) widget.trailing!,
+    ];
+    return EdumidGlassCard(
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      borderColor: _hovered ? const Color(0x66A78BFA) : null,
+      child: Row(children: children),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget w = MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: EdumidPressable(
+        onTap: widget.onTap,
+        hoverLift: true,
+        child: _surface(context),
+      ),
+    );
+    if (widget.staggerIndex > 0) {
+      w = EdumidScreenEnter(
+          duration: EdumidMotion.standard,
+          delay: EdumidMotion.exprStagger * widget.staggerIndex,
+          child: w);
+    }
+    return w;
+  }
+}

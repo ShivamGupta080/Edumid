@@ -2375,7 +2375,7 @@ function S_moreItems(){
 
 /* Screen → required permission (undefined = always allowed) */
 const S_SCREEN_PERM = { students:'students', invoices:'invoices', routes:'routes', manifest:'manifest', gate:'gate', corrections:'corrections', notices:'notices' };
-const S_SCREENS = ['home','datahome','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more','gallery','products','product','social'];
+const S_SCREENS = ['home','datahome','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more','gallery','products','product','social','support','cards'];
 const S_SEEDS = ['#0F766E','#4F46E5','#1D4ED8','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -3593,6 +3593,8 @@ function S_screenMore(){
   return '<section class="screen" data-screen="more"><div class="content">'+
     '<div class="card flat" style="margin-top:16px">'+
       '<div class="list-item" data-act="goto" data-screen="profile"><span class="li-lead">'+S_ic('person')+'</span><span class="li-body"><span class="li-title">Profile</span><span class="li-sub">Personal & employment details</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
+      '<div class="list-item" data-act="goto" data-screen="support"><span class="li-lead">'+S_ic('mail')+'</span><span class="li-body"><span class="li-title">Support</span><span class="li-sub">Raise & track tickets</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
+      '<div class="list-item" data-act="goto" data-screen="cards"><span class="li-lead">'+S_ic('mail')+'</span><span class="li-body"><span class="li-title">Receive cards</span><span class="li-sub">Mark delivered cards received</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
       '<div class="list-item" data-act="goto" data-screen="staffid"><span class="li-lead">'+S_ic('idcard')+'</span><span class="li-body"><span class="li-title">Staff ID</span><span class="li-sub">Digital identity with QR</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
       '<div class="list-item" data-act="goto" data-screen="schedule"><span class="li-lead">'+S_ic('schedule')+'</span><span class="li-body"><span class="li-title">Schedule</span><span class="li-sub">Today & this week</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
       '<div class="list-item" data-act="goto" data-screen="notifications"><span class="li-lead">'+S_ic('notif')+'</span><span class="li-body"><span class="li-title">Notifications</span><span class="li-sub">'+S_unread()+' unread</span></span><span class="li-trail">'+S_ic('chev')+'</span></div>'+
@@ -3769,6 +3771,8 @@ function S_screenFor(s){
   switch(s){
     case 'home': return S_screenHome();
     case 'datahome': return S_screenDataHome();
+    case 'support': return HP_support();
+    case 'cards': return HP_cards();
     case 'profile': return S_screenProfile();
     case 'tasks': return S_screenTasks();
     case 'students': return S_screenStudents();
@@ -3800,6 +3804,8 @@ function S_metaFor(s){
   const back=['student','route','product','social'].includes(s);
   const m={
     home:{t:'EdumID Staff',s:S_staff.school+' · '+S_role().name,a:S_bell()},
+    support:{t:'Support',s:'Raise &amp; track tickets',a:''},
+    cards:{t:'Receive cards',s:'Mark delivered cards received',a:''},
     profile:{t:'Profile',s:'Personal & employment',a:''},
     tasks:{t:'Tasks',s:'Assigned to me',a:''},
     students:{t:'Students',s:'Search & profile',a:''},
@@ -3823,7 +3829,7 @@ function S_metaFor(s){
 /* review aid: screen number = role prefix + 1-based index in S_SCREENS */
 function ST_scrBadge(screen){
   var i = S_SCREENS.indexOf(screen);
-  return i < 0 ? '' : '<span class="scr-num">ST' + (i + 1) + '</span>';
+  return i < 0 ? '' : '<span class="scr-num">'+('ST'+(i+1)+(({"datahome":"C13","tasks":"C62","students":"C20","student":"C12","invoices":"C33","invoice":"C32","routes":"C59","route":"C46","manifest":"C57","gate":"C55","corrections":"C18","notices":"C16","schedule":"C60","staffid":"C61","notifications":"C10","profile":"C05","more":"C09","gallery":"C54","products":"C58","product":"C14","social":"C07","support":"C01","cards":"C08","login":"C03","otp":"C04","forgot":"C02","signup":"C11","resetpass":"C06"})[screen]?' · '+({"datahome":"C13","tasks":"C62","students":"C20","student":"C12","invoices":"C33","invoice":"C32","routes":"C59","route":"C46","manifest":"C57","gate":"C55","corrections":"C18","notices":"C16","schedule":"C60","staffid":"C61","notifications":"C10","profile":"C05","more":"C09","gallery":"C54","products":"C58","product":"C14","social":"C07","support":"C01","cards":"C08","login":"C03","otp":"C04","forgot":"C02","signup":"C11","resetpass":"C06"})[screen]:'')) + '</span>';
 }
 
   const x=m[s]||m.home;
@@ -5048,6 +5054,148 @@ html.hm8-ultra [data-hm-m] svg{animation:none!important}
   new MutationObserver(function(){ if(pend||document.documentElement.classList.contains('hm8-ultra'))return; pend=true; requestAnimationFrame(function(){pend=false;sweep();}); }).observe(rt,{childList:true,subtree:true});
   sweep();
 })();
+</script>
+<script>(function(){var need=["support"],K='ha.v1';
+function load(){try{return JSON.parse(localStorage.getItem(K+"staff"))||{}}catch(e){return{}}}
+var d=load();d.p=d.p||{};d.h=d.h||[];d.t=d.t||[];d.n=d.n||[{m:'Welcome to your account',r:0}];
+function save(){try{localStorage.setItem(K+"staff",JSON.stringify(d));return true}catch(e){return false}}
+function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function log(m){d.h.unshift({m:m,w:new Date().toLocaleString()});d.h=d.h.slice(0,50);d.n.unshift({m:m,r:0});d.n=d.n.slice(0,30);save();badge()}
+var has=function(k){return need.indexOf(k)>-1};
+var css=document.createElement('style');css.textContent='#ha-bar{position:fixed;right:12px;bottom:96px;z-index:9000;display:flex;gap:8px}#ha-bar button{position:relative;border:0;border-radius:99px;padding:10px 14px;background:#4355b9;color:#fff;cursor:pointer}#ha-n{position:absolute;top:-6px;right:-4px;background:#ba1a1a;border-radius:99px;font-size:11px;padding:1px 6px}#ha-d{width:min(420px,92vw);max-height:85vh;border:0;border-radius:20px;padding:16px;background:#fff;color:#1b1c2b;font:14px system-ui}#ha-d input,#ha-d textarea{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px;border:1px solid #aaa;border-radius:8px}#ha-d button{margin:3px;padding:8px 12px;border-radius:99px;border:1px solid #aab;background:#eef;color:#1b1c2b}#ha-d li{margin:6px 0}';
+var bar=document.createElement('div');bar.id='ha-bar';var dlg=document.createElement('dialog');dlg.id='ha-d';
+bar.innerHTML='';
+function badge(){var e=document.getElementById('ha-n');if(!e)return;var n=d.n.filter(function(x){return!x.r}).length;e.textContent=n;e.hidden=!n}
+function inp(id,l,t){return'<label>'+l+'<input id="ha-'+id+'" type="'+(t||'text')+'" value="'+(t==='password'?'':esc(d.p[id]))+'"></label>'}
+function tabs(){var a=[];if(has('profile')||has('photo')||has('print'))a.push(['profile','Profile']);if(has('history'))a.push(['history','Tracking & history']);if(has('support'))a.push(['support','Support']);if(has('password'))a.push(['password','Change password']);if(has('logout'))a.push(['logout','Log out']);return a.map(function(x){return'<button data-ha="'+x[0]+'">'+x[1]+'</button>'}).join('')+'<button data-ha="close">Close</button><hr>'}
+function view(v){var h='';
+if(v==='profile'){if(has('photo'))h+=(d.p.photo?'<img src="'+d.p.photo+'" alt="Your photo" width="90" height="90" style="border-radius:50%;object-fit:cover"><br>':'')+'<label>Upload photo<input id="ha-file" type="file" accept="image/*"></label>';
+if(has('profile'))h+=inp('name','Name')+inp('mobile','Mobile','tel')+inp('email','Email','email');
+if(has('profile')||has('photo'))h+='<button data-ha="save">Save</button>';if(has('print'))h+='<button data-ha="send">Send</button><button data-ha="print">Print</button>'}
+if(v==='history')h=d.h.length?'<ul>'+d.h.map(function(x){return'<li>'+esc(x.m)+'<br><small>'+esc(x.w)+'</small></li>'}).join('')+'</ul>':'<p>No activity yet.</p>';
+if(v==='support')h='<label>Describe your problem<textarea id="ha-msg" rows="3"></textarea></label><button data-ha="ticket">Raise ticket</button><ul>'+d.t.map(function(x){return'<li><b>'+x.id+'</b> · Open<br>'+esc(x.m)+'</li>'}).join('')+'</ul>';
+if(v==='password')h=inp('old','Current password','password')+inp('new','New password (min 10)','password')+inp('again','Confirm new password','password')+'<button data-ha="pass">Update password</button>';
+if(v==='notes'){h=d.n.length?'<ul>'+d.n.map(function(x){return'<li>'+(x.r?'':'<b>New</b> ')+esc(x.m)+'</li>'}).join('')+'</ul>':'<p>No notifications.</p>';d.n.forEach(function(x){x.r=1});save();badge()}
+dlg.innerHTML=tabs()+h+'<p id="ha-msg2" role="status"></p>';if(!dlg.open)dlg.showModal()}
+function say(m){var e=document.getElementById('ha-msg2');if(e)e.textContent=m}
+function val(i){var e=document.getElementById('ha-'+i);return e?e.value.trim():''}
+function text(){return "staff"+' profile\nName: '+(d.p.name||'-')+'\nMobile: '+(d.p.mobile||'-')+'\nEmail: '+(d.p.email||'-')}
+function act(a){
+if(a==='close')return dlg.close();
+if(a==='save'){if(has('profile')){['name','mobile','email'].forEach(function(k){d.p[k]=val(k)})}if(!save())return say('Could not save: browser storage is full or blocked.');log('Profile saved');view('profile');return say('Saved.')}
+if(a==='send'){log('Profile sent');if(navigator.share)navigator.share({text:text()}).catch(function(){});else location.href='mailto:?subject=My%20profile&body='+encodeURIComponent(text());return}
+if(a==='print'){var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);var w=f.contentWindow;w.document.write((d.p.photo?'<img width="120" src="'+d.p.photo+'">':'')+'<pre>'+esc(text())+'</pre>');w.document.close();setTimeout(function(){w.focus();w.print();setTimeout(function(){f.remove()},1000)},300);return log('Profile printed')}
+if(a==='ticket'){var m=val('msg');if(!m)return say('Write your problem first.');var id='T'+Date.now().toString().slice(-6);d.t.unshift({id:id,m:m});log('Support ticket '+id+' raised');return view('support')}
+if(a==='pass'){var n=val('new');if(!val('old')||n.length<10||n!==val('again'))return say('Enter the current password, and a matching new one of 10+ characters.');log('Password change requested');view('password');return say('Checked. A server is needed to actually change it.')}
+if(a==='logout'){log('Logged out');dlg.close();document.body.innerHTML='<div style="padding:40px;text-align:center"><p>Signed out</p><button onclick="location.reload()">Sign in again</button></div>';return}
+view(a)}
+function click(e){var b=e.target.closest('[data-ha]');if(b){e.stopPropagation();act(b.getAttribute('data-ha'))}}
+bar.addEventListener('click',click);dlg.addEventListener('click',click);
+dlg.addEventListener('change',function(e){if(e.target.id!=='ha-file'||!e.target.files[0])return;var img=new Image();img.onload=function(){var c=document.createElement('canvas');c.width=c.height=240;var s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,240,240);d.p.photo=c.toDataURL('image/jpeg',.8);act('save')};img.src=URL.createObjectURL(e.target.files[0])});
+function start(){document.head.appendChild(css);document.body.appendChild(bar);document.body.appendChild(dlg);badge();setInterval(function(){var a=document.querySelector('.auth-wrap');bar.style.display=a&&a.offsetParent?'none':'flex'},500)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+</script>
+<script>/* hp: one profile view + edit form for every role, driven by Principal's + Form Settings */
+(function(){
+var ROLE='staff',BOSS=/^(principal|school_owner|super_principal)$/.test(ROLE),DEF={"student":[{"k":"admno","label":"Admission Number","t":"Text","g":"Student Details","on":true,"req":true,"lock":true},{"k":"name","label":"Full name","t":"Text","g":"Student Details","on":true,"req":true,"lock":false},{"k":"cls","label":"Class & section","t":"Dropdown","o":["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],"g":"Student Details","on":true,"req":true,"lock":false},{"k":"roll","label":"Roll number","t":"Number","g":"Student Details","on":true,"req":false,"lock":false},{"k":"gender","label":"Gender","t":"Radio","o":["Male","Female","Other"],"g":"Student Details","on":true,"req":false,"lock":false},{"k":"dob","label":"Date of birth","t":"Date","g":"Student Details","on":true,"req":false,"lock":false},{"k":"blood","label":"Blood group","t":"Dropdown","o":["A+","A-","B+","B-","O+","O-","AB+","AB-"],"g":"Student Details","on":true,"req":false,"lock":false},{"k":"photo","label":"Photo","t":"Image","g":"Student Details","on":true,"req":false,"lock":false},{"k":"religion","label":"Religion","t":"Dropdown","o":["Hindu","Muslim","Christian","Sikh","Buddhist","Jain","Other"],"g":"Personal Details","on":true,"req":false,"lock":false},{"k":"caste","label":"Caste","t":"Dropdown","o":["General","OBC","SC","ST","EWS"],"g":"Personal Details","on":true,"req":false,"lock":false},{"k":"subcaste","label":"Sub-caste","t":"Text","g":"Personal Details","on":true,"req":false,"lock":false},{"k":"mother_tongue","label":"Mother tongue","t":"Text","g":"Personal Details","on":true,"req":false,"lock":false},{"k":"father","label":"Father name","t":"Text","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"father_phone","label":"Father mobile","t":"Phone","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"father_wa","label":"Father WhatsApp","t":"Phone","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"father_occ","label":"Father occupation","t":"Text","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"mother","label":"Mother name","t":"Text","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"mother_mobile","label":"Mother mobile","t":"Phone","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"mother_wa","label":"Mother WhatsApp","t":"Phone","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"guardian","label":"Guardian name (if not parent)","t":"Text","g":"Parent / Guardian Details","on":true,"req":false,"lock":false},{"k":"email","label":"Email","t":"Email","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"address","label":"Residential address","t":"Text area","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"city","label":"City","t":"Text","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"state","label":"State","t":"Text","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"pincode","label":"PIN code","t":"Number","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"aadhaar","label":"Aadhaar number","t":"Number","g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"session","label":"Academic session","t":"Dropdown","o":["2026-27","2027-28","2028-29"],"g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"rfid","label":"RFID tag","t":"Text","g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"board","label":"Boarding type","t":"Dropdown","o":["Day Scholar","Hostel","Day Boarder"],"g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"transport","label":"Transport mode","t":"Dropdown","o":["School Bus","Van","Private","Walking"],"g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"vehicle","label":"Vehicle number","t":"Text","g":"ID & School Details","on":true,"req":false,"lock":false},{"k":"house","label":"School house","t":"Dropdown","o":["Blue","Green","Red","Yellow"],"g":"ID & School Details","on":true,"req":false,"lock":false}],"teacher":[{"k":"empid","label":"Employee ID","t":"Text","g":"Teacher Details","on":true,"req":true,"lock":true},{"k":"name","label":"Full name","t":"Text","g":"Teacher Details","on":true,"req":true,"lock":false},{"k":"designation","label":"Designation","t":"Dropdown","o":["TGT","PGT","PRT","Head of Dept","Vice Principal"],"g":"Teacher Details","on":true,"req":false,"lock":false},{"k":"classes","label":"Assigned classes","t":"Dropdown","o":["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],"g":"Teacher Details","on":true,"req":true,"lock":false},{"k":"subjects","label":"Subjects","t":"Text","g":"Teacher Details","on":true,"req":false,"lock":false},{"k":"classteacher","label":"Class teacher","t":"Checkbox","o":["Yes"],"g":"Teacher Details","on":true,"req":false,"lock":false},{"k":"photo","label":"Photo","t":"Image","g":"Teacher Details","on":true,"req":false,"lock":false},{"k":"qual","label":"Qualification","t":"Dropdown","o":["B.Ed","M.Ed","PhD","Graduate","Post Graduate"],"g":"Qualification & Experience","on":true,"req":false,"lock":false},{"k":"spec","label":"Specialization","t":"Text","g":"Qualification & Experience","on":true,"req":false,"lock":false},{"k":"exp","label":"Experience (years)","t":"Number","g":"Qualification & Experience","on":true,"req":false,"lock":false},{"k":"doj","label":"Date of joining","t":"Date","g":"Qualification & Experience","on":true,"req":false,"lock":false},{"k":"phone","label":"Mobile number","t":"Phone","g":"Contact Details","on":true,"req":true,"lock":false},{"k":"email","label":"Email","t":"Email","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"address","label":"Address","t":"Text area","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"blood","label":"Blood group","t":"Dropdown","o":["A+","A-","B+","B-","O+","O-","AB+","AB-"],"g":"Additional Details","on":true,"req":false,"lock":false},{"k":"ec_name","label":"Emergency contact name","t":"Text","g":"Additional Details","on":true,"req":false,"lock":false},{"k":"ec_phone","label":"Emergency contact number","t":"Phone","g":"Additional Details","on":true,"req":false,"lock":false}],"staff":[{"k":"staffid","label":"Staff ID","t":"Text","g":"Staff Details","on":true,"req":true,"lock":true},{"k":"name","label":"Full name","t":"Text","g":"Staff Details","on":true,"req":true,"lock":false},{"k":"role","label":"Role / designation","t":"Dropdown","o":["Librarian","Lab Assistant","Office Clerk","Accountant","Reception","Security","Driver","Peon"],"g":"Staff Details","on":true,"req":true,"lock":false},{"k":"dept","label":"Department / duty","t":"Dropdown","o":["Administration","Operations","Design","Finance","Library","Lab","Transport","Security"],"g":"Staff Details","on":true,"req":false,"lock":false},{"k":"photo","label":"Photo","t":"Image","g":"Staff Details","on":true,"req":false,"lock":false},{"k":"qual","label":"Qualification","t":"Text","g":"Employment Details","on":true,"req":false,"lock":false},{"k":"exp","label":"Experience (years)","t":"Number","g":"Employment Details","on":true,"req":false,"lock":false},{"k":"doj","label":"Date of joining","t":"Date","g":"Employment Details","on":true,"req":false,"lock":false},{"k":"emp_type","label":"Employment type","t":"Dropdown","o":["Full-time","Part-time","Contract","Temporary"],"g":"Employment Details","on":true,"req":false,"lock":false},{"k":"work_loc","label":"Work location","t":"Text","g":"Employment Details","on":true,"req":false,"lock":false},{"k":"phone","label":"Mobile number","t":"Phone","g":"Contact Details","on":true,"req":true,"lock":false},{"k":"email","label":"Email","t":"Email","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"address","label":"Address","t":"Text area","g":"Contact Details","on":true,"req":false,"lock":false},{"k":"blood","label":"Blood group","t":"Dropdown","o":["A+","A-","B+","B-","O+","O-","AB+","AB-"],"g":"Additional Details","on":true,"req":false,"lock":false},{"k":"shift","label":"Shift timing","t":"Dropdown","o":["Day","Night","Flexible"],"g":"Additional Details","on":true,"req":false,"lock":false},{"k":"ec_name","label":"Emergency contact name","t":"Text","g":"Additional Details","on":true,"req":false,"lock":false},{"k":"ec_phone","label":"Emergency contact number","t":"Phone","g":"Additional Details","on":true,"req":false,"lock":false}]};
+var LS;try{LS=parent!==window&&parent.localStorage?parent.localStorage:localStorage}catch(e){LS=localStorage}
+var CK='edumid.profileform.v1',K='hp.v2.'+(ROLE==='parent'?'student':ROLE),TAB=/student|parent/.test(ROLE)?'student':ROLE==='teacher'?'teacher':'staff';
+function get(k){try{return JSON.parse(LS.getItem(k))}catch(e){return null}}
+function put(k,v){try{LS.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+var d=get(K)||{v:{},locked:false};
+var ALIAS={name:['full name','student full name','name'],phone:['mobile','mobile number','student mobile'],pphone:['parent phone'],email:['email','student email','email (registered)'],empid:['employee id'],staffid:['staff id','employee id','principal id','driver id','designer id'],dept:['department','designation','role'],classes:['assigned classes'],admno:['admission number'],dob:['date of birth'],blood:['blood group'],address:['address'],aadhaar:['student aadhaar number'],session:['academic session']};
+function q(s,r){return(r||document).querySelector(s)}
+function el(t,h){var e=document.createElement(t);e.innerHTML=h||'';return e}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function fields(){var c=get(CK)||{fields:DEF,custom:{}};return(c.fields[TAB]||[]).concat((c.custom||{})[TAB]||[]).filter(function(f){return f.lock||f.on}).map(function(f){var t=f.t||f.type||'Text';return{k:f.k||f.id,label:f.label,t:t,o:f.o||f.opts||[],req:!!(f.lock||f.req),edit:!f.lock&&f.edit!==false,img:t==='Image'}})}
+function root(){var s=q('.screen[data-screen="profile"]');if(s)return q('.content',s)||s;var x=q('[data-act$="profile-send"]');return x?x.parentElement.parentElement:null}
+var seed={};
+function harvest(r){r.querySelectorAll('tr,.dr-kv,.vf-kv,.pf-row').forEach(function(x){if(x.closest('.hp-card,.guardian-card')||x.children.length<2)return;var k=x.children[0].textContent.trim().toLowerCase(),v=x.children[1].textContent.trim();if(!(k in seed))seed[k]=v});var n=q('.hero-name',r);if(n&&!seed['full name'])seed['full name']=n.textContent.trim()}
+function val(f){if(f.k in d.v)return d.v[f.k];var l=f.label.toLowerCase(),a=[l].concat(ALIAS[f.k]||[],{'role / designation':['designation'],'date of joining':['joining date'],'emergency contact name':['contact name','emergency contact'],'emergency contact number':['contact number']}[l]||[]);if(f.k==='cls'&&seed['class'])return seed['class']+' '+(seed.section||'');for(var i=0;i<a.length;i++)if(seed[a[i]])return seed[a[i]];return''}
+function card(){var h='',F=fields();F.forEach(function(f){var v=val(f);if(f.img){h=(v?'<img src="'+v+'" alt="'+esc(f.label)+'">':'<div class="hp-ph">No '+esc(f.label.toLowerCase())+'</div>')+h;return}h+='<div class="hp-row"><span>'+esc(f.label)+'</span><b>'+esc(v||'-')+'</b></div>'});
+ var c=el('div','<h3>My profile</h3>'+h+'<div class="hp-bar">'+(d.locked?track():'<button class="hp-b" data-hp="edit">Edit profile</button><button class="hp-b hp-p" data-hp="ask">Lock &amp; send print</button>')+'</div>');c.className='hp-card';return c}
+var css=el('style','.hp-card,#hp-d{background:#fff;color:#1b1c2b;border-radius:20px;padding:18px}.hp-card{border:1px solid #ddd;margin:12px 0}.hp-card img,#hp-d img{width:90px;height:90px;object-fit:cover;border-radius:50%}.hp-ph{font-size:13px;color:#666}.hp-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.hp-row b{text-align:right;overflow-wrap:anywhere}.hp-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hp-b{border:1px solid #4355b9;border-radius:99px;padding:10px 16px;background:#fff;color:#4355b9;cursor:pointer;font:inherit}.hp-p{background:#4355b9;color:#fff}#hp-d{width:min(440px,92vw);max-height:85vh;border:0}#hp-d label,#hp-d fieldset{display:block;margin:10px 0;font-size:13px}#hp-d input:not([type=checkbox]),#hp-d select,#hp-d textarea{display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:4px;border:1px solid #aaa;border-radius:8px;font:inherit}#hp-f{position:fixed;right:12px;bottom:150px;z-index:8999}');
+var dlg=el('dialog');dlg.id='hp-d';var pics={};
+function show(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
+function control(f){var v=val(f),a=' data-k="'+f.k+'"'+(f.edit?'':' disabled'),L=esc(f.label)+(f.req?' *':'')+(f.edit?'':' (read only)');
+ if(f.img)return'<label>'+L+(v?'<br><img src="'+v+'" alt="">':'')+'<input type="file" accept="image/*"'+a+'></label>';
+ if(/Checkbox|Multi/.test(f.t)&&f.o.length)return'<fieldset><legend>'+L+'</legend>'+f.o.map(function(o){return'<input type="checkbox" value="'+esc(o)+'"'+a+(v.split(', ').indexOf(o)>-1?' checked':'')+'> '+esc(o)+' '}).join('')+'</fieldset>';
+ if(/Dropdown|Radio/.test(f.t)){var o=f.o.slice();if(v&&o.indexOf(v)<0)o.unshift(v);return'<label>'+L+'<select'+a+'><option value="">Select</option>'+o.map(function(x){return'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'}
+ if(f.t==='Text area')return'<label>'+L+'<textarea'+a+'>'+esc(v)+'</textarea></label>';
+ return'<label>'+L+'<input type="'+(f.t==='Email'?'email':f.t==='Phone'?'tel':'text')+'" value="'+esc(v)+'"'+a+'></label>'}
+function edit(){pics={};show('<h3>Edit profile</h3>'+fields().map(control).join('')+'<p id="hp-m" role="alert"></p><div class="hp-bar"><button class="hp-b" data-hp="close">Cancel</button><button class="hp-b hp-p" data-hp="save">Save</button></div>')}
+function missing(){return fields().filter(function(f){return f.req&&f.edit&&!val(f)}).map(function(f){return f.label})}
+function ask(){var m=missing();show('<h3>Lock and send for print?</h3>'+(m.length?'<p>Fill these required fields first: <b>'+esc(m.join(', '))+'</b></p>':'<p>After this, the profile cannot be edited or corrected.</p>')+'<div class="hp-bar"><button class="hp-b" data-hp="close">Go back</button>'+(m.length?'<button class="hp-b hp-p" data-hp="edit">Edit profile</button>':'<button class="hp-b hp-p" data-hp="lock">Lock &amp; send print</button>')+'</div>')}
+function save(){var n={};for(var k in d.v)n[k]=d.v[k];var multi={};
+ fields().forEach(function(f){if(!f.edit)return;var i=dlg.querySelectorAll('[data-k="'+f.k+'"]');if(!i.length)return;if(f.img){if(pics[f.k])n[f.k]=pics[f.k]}else if(i[0].type==='checkbox')n[f.k]=[].filter.call(i,function(x){return x.checked}).map(function(x){return x.value}).join(', ');else n[f.k]=i[0].value.trim()});
+ var old=d.v;d.v=n;var m=missing().filter(function(l){return!fields().some(function(f){return f.label===l&&f.img&&val(f)})});
+ if(m.length){d.v=old;q('#hp-m',dlg).textContent='Required: '+m.join(', ');return}
+ if(fix==='free'&&stageOf()){d.v=old;fix='paid';q('#hp-m',dlg).textContent='The card has now entered production, so this correction is chargeable. Submit again to accept.';q('[data-hp="save"]',dlg).textContent='Submit chargeable correction';return}
+ if(!put(K,d)){d.v=old;q('#hp-m',dlg).textContent='Could not save: browser storage is full or blocked.';return}if(fix)finishFix();dlg.close();redraw();sync()}
+var TK='hp.tickets.'+ROLE;
+function supportScreen(){var l=get(TK)||[];return'<section class="screen" data-screen="support"><div class="content">'+
+'<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Support</h2><span class="pill ok">'+l.length+' ticket(s)</span></div>'+
+'<p class="body-medium t-muted" style="margin:0 0 14px">Raise a ticket for a student, class or system issue. You see your own tickets.</p>'+
+'<div class="card flat"><div class="field" style="margin-bottom:10px"><label class="f-label">Topic</label><div class="f-box"><select id="hp-topic" class="plain"><option>Data correction</option><option>Attendance</option><option>Photo / capture</option><option>App / system issue</option></select></div></div>'+
+'<div class="field" style="margin-bottom:10px"><label class="f-label">Details</label><div class="f-box"><textarea id="hp-det" class="plain" placeholder="Describe the issue"></textarea></div></div>'+
+'<p id="hp-m" role="alert"></p><button class="btn filled" data-hp="raise">Raise ticket</button></div>'+
+'<div class="card outlined" style="margin-top:14px"><div class="vsec-title" style="margin-top:0">My tickets</div>'+(l.map(function(x){return'<div class="hp-row"><span>'+esc(x.topic)+'<br><small>'+esc(x.id+' · '+x.time)+'</small></span><b>Open</b></div>'}).join('')||'<p>No tickets yet.</p>')+'</div></div></section>'}
+window.HP_support=supportScreen;
+function raise(){var b=q('#hp-det').value.trim(),m=q('#hp-m');if(!b){m.textContent='Describe the issue first.';return}var l=get(TK)||[];l.unshift({id:'TKT-'+String(Date.now()).slice(-6),topic:q('#hp-topic').value,body:b,time:new Date().toLocaleString()});if(!put(TK,l)){m.textContent='Could not save the ticket.';return}q('.screen[data-screen="support"]').outerHTML=supportScreen()}
+var CS='edumid.cards.v1',KEY=ROLE==='parent'?'student':ROLE,fix=null,
+ST=['Ready to print','Printing','Printed','Dispatched','Delivered','Received'],
+VENDOR=/^(vendor_fe|operator|designer)$/.test(ROLE),BATCH=/^(principal|vice_principal|school_coordinator)$/.test(ROLE),SINGLE=/^(teacher|staff)$/.test(ROLE);
+function cards(){return get(CS)||{}}
+function now(){return new Date().toLocaleString()}
+function nameOf(){var f=fields().filter(function(f){return f.k==='name'})[0];return(f&&val(f))||KEY.replace(/_/g,' ')}
+function log(c,t){c.log.unshift({t:t,at:now()})}
+function write(a){if(put(CS,a))return true;alert('Could not save: browser storage is full or blocked.');return false}
+function job(kind,paid){var a=cards(),c=a[KEY]||{log:[]};c.name=nameOf();c.stage=0;c.kind=kind;c.paid=!!paid;log(c,kind+(paid?' (chargeable)':'')+' · locked and sent to print');a[KEY]=c;write(a)}
+function mine(){var c=cards()[KEY];if(!c&&d.locked){job('New card');c=cards()[KEY]}return c}
+function track(){var c=mine();if(!c)return'';var s=c.stage;
+ return'<div style="width:100%"><b role="status">🔒 Status: Locked</b><p>'+esc(c.kind)+(c.paid?' · Chargeable':'')+'</p><ol class="hp-tl">'+ST.map(function(n,i){return'<li class="'+(i<=s?'on':'')+'">'+(i<=s?'✓ ':'○ ')+n+(i===s?' <b>(current)</b>':'')+'</li>'}).join('')+'</ol><p>'+(s===0?'Not in production: corrections are free.':'Card is in production: corrections are chargeable.')+'</p><div class="hp-bar"><button class="hp-b hp-p" data-hp="fix">Request correction'+(s?' (chargeable)':' (free)')+'</button>'+(s>=4?'<button class="hp-b" data-hp="lost">Lost card</button><button class="hp-b" data-hp="reprint">Request reprint</button>':'')+'</div><details><summary>History</summary>'+c.log.map(function(x){return'<p>'+esc(x.t)+'<br><small>'+esc(x.at)+'</small></p>'}).join('')+'</details></div>'}
+function confirmBox(title,text,act){show('<h3>'+title+'</h3><p>'+text+'</p><div class="hp-bar"><button class="hp-b" data-hp="close">Go back</button><button class="hp-b hp-p" data-hp="'+act+'">Confirm</button></div>')}
+function startFix(mode){fix=mode;edit();var b=q('[data-hp="save"]',dlg);b.textContent=mode==='paid'?'Submit chargeable correction':'Submit free correction'}
+function finishFix(){if(fix==='paid')job('Correction',true);else{var a=cards(),c=a[KEY];c.name=nameOf();log(c,'Free correction made before production');write(a)}fix=null}
+function stageOf(){return(cards()[KEY]||{}).stage||0}
+function cardList(){var a=cards(),k=Object.keys(a);
+ if(SINGLE&&ROLE==='teacher')k=k.filter(function(x){return x==='student'||x===KEY||/^ADM/.test(x)});
+ return k.map(function(x){var c=a[x],b='';if(VENDOR&&c.stage<4)b='<button class="hp-b hp-p" data-hp="adv" data-k="'+x+'">Mark '+ST[c.stage+1]+'</button>';if(SINGLE&&c.stage===4)b='<button class="hp-b hp-p" data-hp="recv" data-k="'+x+'">Mark received</button>';
+  return'<div class="hp-row"><span>'+esc(c.name)+'<br><small>'+esc(x.replace(/_/g,' ')+' · '+c.kind+(c.paid?' · chargeable':''))+'</small></span><b>'+ST[c.stage]+'<br>'+b+'</b></div>'}).join('')||'<p>No cards sent to print yet.</p>'}
+function batchPanel(){var a=cards(),n=Object.keys(a).filter(function(x){return a[x].stage===4}).length;
+ return(BATCH?'<button class="hp-b hp-p" data-hp="recvall"'+(n?'':' disabled style="opacity:.5"')+'>Mark full batch received ('+n+')</button>':'')+cardList()}
+function cardsScreen(){return'<section class="screen" data-screen="cards"><div class="content"><div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">'+(VENDOR?'Card status':'Receive cards')+'</h2></div><div class="card outlined hp-cards">'+batchPanel()+'</div></div></section>'}
+window.HP_cards=cardsScreen;
+var seen='';
+function sync(){d=fix?d:get(K)||d;var s=JSON.stringify(cards());if(s===seen)return;seen=s;var c=q('.hp-card:not(#hp-d .hp-card)');if(c)c.replaceWith(card());var v=q('.hp-card',dlg);if(dlg.open&&v)view();[].forEach.call(document.querySelectorAll('.hp-cards,.hp-slot'),function(e){e.innerHTML=batchPanel()})}
+function cardAct(a,t){var k=t.getAttribute('data-k'),all=cards(),c=all[k];
+ if(a==='fix'){if(stageOf())confirmBox('Chargeable correction','Your card is already in production. This correction will be charged and a new card printed.','fixpay');else startFix('free')}
+ else if(a==='fixpay')startFix('paid');
+ else if(a==='lost'||a==='reprint'){if(stageOf()>=4)confirmBox(a==='lost'?'Report lost card':'Request reprint','The same details will be printed again, without correction. This is chargeable.',a+'go')}
+ else if(a==='lostgo'||a==='reprintgo'){if(stageOf()>=4){job(a==='lostgo'?'Lost card reprint':'Reprint',true);dlg.close()}}
+ else if(a==='adv'){if(VENDOR&&c&&c.stage<4){c.stage++;log(c,ST[c.stage]);write(all)}}
+ else if(a==='recv'||a==='recvall'){if(a==='recv'?SINGLE:BATCH){Object.keys(all).forEach(function(x){if((a==='recvall'||x===k)&&all[x].stage===4){all[x].stage=5;log(all[x],'Received')}});write(all)}}
+ else return false;sync();return true}
+function apply(){[].forEach.call(document.querySelectorAll('.hp-slot:empty'),function(e){e.innerHTML=batchPanel()});var r=root(),fab=q('#hp-f');if(fab)fab.hidden=!!(q('.auth-wrap')||{}).offsetParent;if(!r||q('.hp-card',r))return;
+ harvest(r);var keep='[data-act=change-password],[data-act=logout],[data-act*=profile-sign]';
+ [].forEach.call(r.children,function(x){if(d.locked&&q('[data-act*=profile-sign]',x)){x.style.display='none';return}if(!x.matches(keep)&&!q(keep,x))x.style.display='none'});
+ r.querySelectorAll('[data-act]').forEach(function(b){if(/(^edit-profile|profile-(lock|unlock|correction|send|print))$/.test(b.dataset.act))b.style.display='none'});
+ r.prepend(card())}
+function redraw(){var c=q('.hp-card',root()||document.createElement('div'));if(c)c.replaceWith(card());if(dlg.open&&q('.hp-card',dlg))view()}
+function view(){show('');dlg.appendChild(card());dlg.appendChild(el('div','<button class="hp-b" data-hp="close">Close</button>'))}
+window.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-hp],[data-act]');if(!t)return;var a=t.getAttribute('data-hp');
+ if(!a){var x=t.getAttribute('data-act');
+  if(BOSS&&/^fs-(cf)?edit$/.test(x)){e.stopImmediatePropagation();var f=x==='fs-edit'?HPQA.find(t.dataset.f):HPQA.cf(t.dataset.id);if(f){f.edit=f.edit===false;t.setAttribute('aria-checked',String(f.edit))}return}
+  if(!/^(edit-profile|[A-Z]+-profile-(lock|unlock|unlock-confirm|correction|correction-go|send|send-go|print|print-go|save))$/.test(x))return;e.preventDefault();e.stopImmediatePropagation();if(!d.locked&&x==='edit-profile'){if(root())harvest(root());edit()}return}
+ e.stopImmediatePropagation();
+ if(a==='close'){fix=null;dlg.close()}else if(a==='support'){state.screen='support';render()}else if(a==='home'){state.screen='principal';render()}else if(a==='raise')raise();else if(a==='view')view();else if(cardAct(a,t))return;else if(d.locked&&!(a==='save'&&fix))return;else if(a==='edit')edit();else if(a==='ask')ask();else if(a==='save')save();
+ else if(a==='lock'&&!missing().length){d.locked=true;d.sentAt=new Date().toISOString();if(!put(K,d)){d.locked=false;return}job('New card');dlg.close();redraw();sync()}},true);
+dlg.addEventListener('change',function(e){var t=e.target;if(t.type!=='file'||!t.files[0])return;var i=new Image();i.onload=function(){var c=document.createElement('canvas');c.width=c.height=240;var m=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,240,240);pics[t.dataset.k]=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(t.files[0])});
+window.HP_publish=function(){if(BOSS&&!put(CK,{fields:HPQA.s().fields,custom:HPQA.s().custom}))alert('Form settings could not be saved')};
+function start(){var c=get(CK);if(BOSS&&c&&window.HPQA){HPQA.s().fields=c.fields;HPQA.s().custom=c.custom}
+ css.textContent+='.hp-tl{list-style:none;padding:0}.hp-tl li{padding:4px 0;color:#777}.hp-tl li.on{color:#146c2e;font-weight:600}';document.head.appendChild(css);document.body.appendChild(dlg);
+ window.addEventListener('storage',sync);dlg.addEventListener('cancel',function(){fix=null});setInterval(sync,1500);new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});apply()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 </script>
 </body>
 </html>

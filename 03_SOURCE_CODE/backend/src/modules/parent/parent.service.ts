@@ -1,11 +1,34 @@
-import { Inject, Injectable, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { ParentTicketDto } from './parent-ticket.dto';
 import { FormSettingsService } from '../forms/form-settings.service';
 import { CardEventsService } from '../school/card-events.service';
 import { currentStudentPhoto } from '../photos/student-photo';
 import { wardRelation, wardStatuses } from './ward-status';
+
+const DB_PRIORITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
+
+/** Client-facing priority (prototype form) -> DB-stored priority. */
+const PRIORITY_MAP: Record<string, string> = {
+  low: 'Low',
+  normal: 'Medium',
+  high: 'High',
+};
+
+/** Map 'low'|'normal'|'high' (undefined -> 'Medium', the column default) onto the DB value. */
+function toDbPriority(p?: string): string {
+  if (!p) return 'Medium';
+  const db = PRIORITY_MAP[String(p).toLowerCase()];
+  if (!db || !(DB_PRIORITIES as readonly string[]).includes(db)) {
+    throw new BadRequestException({
+      code: 'VALIDATION',
+      message: 'priority must be one of low, normal, high',
+    });
+  }
+  return db;
+}
 
 /**
  * Parent console read endpoints (parent role app).
@@ -272,7 +295,8 @@ export class ParentService {
         admissionNo: s.admission_no,
         rollNo: s.roll_no,
         classId: s.class_id,
-        className: s.class_name,
+        // className: top-level from classes table OR profile JSONB 'class' (CSV upload)
+        className: s.class_name ?? p.class ?? null,
         status: s.status,
         hasPhoto: !!s.has_photo || !!photo.id,
         photoUrl: photo.url,
@@ -281,8 +305,11 @@ export class ParentService {
         gender: p.gender ?? null,
         bloodGroup: p.bloodGroup ?? p.blood_group ?? null,
         address: p.address ?? null,
-        father: p.fatherName ?? p.guardian ?? null,
-        mother: p.motherName ?? null,
+        // CSV upload uses keys: father, mother, phone, school — fallback to prototype keys
+        father: p.fatherName ?? p.father ?? p.guardian ?? null,
+        mother: p.motherName ?? p.mother ?? null,
+        phone: p.mobile ?? p.phone ?? null,
+        school: p.school ?? null,
         validTill: (s.custom_fields ?? {}).valid_till ?? (s.custom_fields ?? {}).validity ?? null,
         profile: p,
         customFields: s.custom_fields ?? {},
@@ -578,5 +605,61 @@ export class ParentService {
         note: v.note ?? null,
       },
     };
+  }
+
+  /**
+   * GET /api/parent/tickets — the caller's OWN raised tickets only, newest first.
+   * `client_id = $1 AND raised_by = $2` (the token's own client + sub) guarantees
+   * a parent never sees another parent's ticket.
+   */
+  async tickets(user: AuthedUser) {
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT id, subject, detail, status, priority, created_at, updated_at
+         FROM complaints
+        WHERE client_id = $1 AND raised_by = $2 AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [clientId, user.sub],
+    );
+    return {
+      data: r.rows.map((t) => ({
+        id: t.id,
+        subject: t.subject,
+        detail: t.detail,
+        status: t.status,
+        priority: t.priority,
+        createdAt: t.created_at,
+        updatedAt: t.updated_at,
+      })),
+    };
+  }
+
+  /**
+   * POST /api/parent/tickets — file a ticket for the caller's OWN record.
+   * `status = 'open'` is the `complaints` table's own default (migration 0016,
+   * CHECK status IN ('open','resolved','closed')); priority is mapped from the
+   * client-facing low/normal/high to the DB's Critical/High/Medium/Low.
+   */
+  async fileTicket(user: AuthedUser, dto: ParentTicketDto) {
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const subject = String(dto?.subject ?? '').trim();
+    if (!subject) throw new BadRequestException({ code: 'VALIDATION', message: 'subject is required' });
+    if (subject.length > 200) throw new BadRequestException({ code: 'VALIDATION', message: 'subject must be at most 200 characters' });
+    const detail = typeof dto.detail === 'string' ? dto.detail.trim() : null;
+    if (detail !== null && detail.length > 2000) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'detail must be at most 2000 characters' });
+    }
+    const priority = toDbPriority(dto.priority);
+
+    const r = await this.pool.query(
+      `INSERT INTO complaints (client_id, raised_by, subject, detail, status, priority)
+       VALUES ($1,$2,$3,$4,'open',$5)
+       RETURNING id, subject, status, created_at`,
+      [clientId, user.sub, subject, detail ?? null, priority],
+    );
+    const c = r.rows[0];
+    return { id: c.id, subject: c.subject, status: c.status, createdAt: c.created_at };
   }
 }

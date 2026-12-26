@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/commo
 import { StudentService } from './student.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { StudentReprintRequestDto } from './id-card.dto';
+import { StudentTicketDto } from './student-ticket.dto';
 
 /**
  * Student console (student role app) — read-only profile + honest-empty
@@ -161,5 +162,23 @@ export class StudentController {
   @RequireScope('client')
   async requestIdCardReprint(@Req() req: any, @Body() dto: StudentReprintRequestDto) {
     return this.student.requestReprint(req.user, dto);
+  }
+
+  /** GET /api/student/tickets — the caller's OWN raised tickets, newest first. */
+  @Get('tickets')
+  @RequireScope('client')
+  async tickets(@Req() req: any) {
+    return this.student.tickets(req.user);
+  }
+
+  /**
+   * POST /api/student/tickets — file a ticket for the caller's OWN record.
+   * Body: { subject (required, max 200), detail? (max 2000), priority? ('low'|'normal'|'high') }
+   */
+  @Post('tickets')
+  @HttpCode(201)
+  @RequireScope('client')
+  async fileTicket(@Req() req: any, @Body() dto: StudentTicketDto) {
+    return this.student.fileTicket(req.user, dto);
   }
 }

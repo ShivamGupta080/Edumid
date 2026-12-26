@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } 
 import { ParentService } from './parent.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { VerifyWardDto } from './parent.dto';
+import { ParentTicketDto } from './parent-ticket.dto';
 
 /**
  * Parent console (parent role app) — read-only endpoints. All routes are
@@ -118,5 +119,24 @@ export class ParentController {
   @RequireScope('client')
   async socialCards() {
     return this.parent.socialCards();
+  }
+
+  /** GET /api/parent/tickets — the caller's OWN raised tickets, newest first. */
+  @Get('tickets')
+  @RequireScope('client')
+  async tickets(@Req() req: any) {
+    return this.parent.tickets(req.user);
+  }
+
+  /**
+   * POST /api/parent/tickets — file a ticket for the caller's OWN record.
+   * Body: { subject (required, max 200), detail? (max 2000),
+   * priority? ('low'|'normal'|'high') }
+   */
+  @Post('tickets')
+  @HttpCode(201)
+  @RequireScope('client')
+  async fileTicket(@Req() req: any, @Body() dto: ParentTicketDto) {
+    return this.parent.fileTicket(req.user, dto);
   }
 }

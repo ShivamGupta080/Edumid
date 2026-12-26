@@ -362,6 +362,44 @@ class Api {
     return null;
   }
 
+  /// Activate teacher account via Principal-shared activation link.
+  /// POST /auth/activate-link — body: { activationLink }.
+  /// Returns {userId, roleKey, accessToken, refreshToken} on success, null on failure.
+  Future<Map<String, dynamic>?> activateViaLink(String activationLink) async {
+    final r = await _post('/auth/activate-link', {'activationLink': activationLink});
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        _accessToken = _tokenString(body['accessToken']);
+        _refreshToken = _tokenString(body['refreshToken']);
+        _noteTokenExpiry();
+        _sessionRevoked = false;
+        await _persistSession(Map<String, dynamic>.from(body));
+        return Map<String, dynamic>.from(body);
+      }
+    }
+    return null;
+  }
+
+  /// Activate teacher account via QR code scanned from Principal's QR.
+  /// POST /auth/verify-qr — body: { qrToken }.
+  /// Returns {userId, roleKey, accessToken, refreshToken} on success, null on failure.
+  Future<Map<String, dynamic>?> activateViaQr(String qrToken) async {
+    final r = await _post('/auth/verify-qr', {'qrToken': qrToken});
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        _accessToken = _tokenString(body['accessToken']);
+        _refreshToken = _tokenString(body['refreshToken']);
+        _noteTokenExpiry();
+        _sessionRevoked = false;
+        await _persistSession(Map<String, dynamic>.from(body));
+        return Map<String, dynamic>.from(body);
+      }
+    }
+    return null;
+  }
+
   /// In-app school signup (owner ruling 2026-12-05) — Principal / Super
   /// Principal / Vice Principal. POST /auth/signup/school (public). Returns
   /// {requestId, status, nextStep} on success, null on failure. No account is
@@ -2225,6 +2263,41 @@ class Api {
   /// GET /student/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> studentSocialCards() => _sectionMap('/student/social-cards');
 
+  /// GET /student/tickets — the caller's OWN support tickets (real rows).
+  /// Unwraps the {data:[...]} envelope before returning the list; an empty list
+  /// is a real empty (the student has raised none), not a block.
+  Future<List<dynamic>> getStudentTickets() async {
+    final r = await _get('/student/tickets');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('student/tickets ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /student/tickets — raise a support ticket (C37).
+  /// Body: {subject (required, max 200), detail? (max 2000), priority? (low|normal|high)}.
+  /// Returns the created ticket row map ({id, subject, status, createdAt, ...}).
+  Future<Map<String, dynamic>> fileStudentTicket({
+    required String subject,
+    String? detail,
+    String? priority,
+  }) async {
+    final r = await _post('/student/tickets', {
+      'subject': subject,
+      if (detail != null && detail.trim().isNotEmpty) 'detail': detail.trim(),
+      if (priority != null && priority.trim().isNotEmpty)
+        'priority': priority.trim(),
+    });
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('student/tickets ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /student/attendance — the caller's OWN attendance marks (real rows).
   /// Honest-empty (`meta.reason = no-attendance-rows`) until marks are recorded.
   /// `month` (YYYY-MM) narrows to one month; the response's `meta.months` /
@@ -2562,8 +2635,42 @@ class Api {
   /// state (the latest `parent_verifications` row, client-bounded). A never
   /// confirmed ward is an honest `{verified:false, verifiedAt:null, by:null,
   /// fields:[]}` — never fabricated. Returns the `{data:{...}}` map.
-  Future<Map<String, dynamic>> parentVerification(String wardId) =>
-      _sectionMap('/parent/wards/$wardId/verification');
+  Future<Map<String, dynamic>> parentVerification(String wardId) => _sectionMap('/parent/wards/$wardId/verification');
+
+  /// GET /parent/tickets — the caller's OWN support tickets (real rows).
+  /// Unwraps the {data:[...]} envelope before returning the list; an empty list
+  /// is a real empty (the parent has raised none), not a block.
+  Future<List<dynamic>> getParentTickets() async {
+    final r = await _get('/parent/tickets');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('parent/tickets ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /parent/tickets — raise a support ticket.
+  /// Body: {subject (required, max 200), detail? (max 2000), priority? (low|normal|high)}.
+  /// Returns the created ticket row map ({id, subject, status, createdAt, ...}).
+  Future<Map<String, dynamic>> fileParentTicket({
+    required String subject,
+    String? detail,
+    String? priority,
+  }) async {
+    final r = await _post('/parent/tickets', {
+      'subject': subject,
+      if (detail != null && detail.trim().isNotEmpty) 'detail': detail.trim(),
+      if (priority != null && priority.trim().isNotEmpty)
+        'priority': priority.trim(),
+    });
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('parent/tickets ${r.statusCode} ${_errText(r)}');
+  }
 
   /// POST /notifications/mark-all-read — mark ALL of the caller's own unread
   /// in-app notifications read. User-scoped on the verified token (no body,
