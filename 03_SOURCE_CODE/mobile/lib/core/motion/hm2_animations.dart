@@ -542,3 +542,64 @@ class _SplashBar extends StatelessWidget {
       delay: const Duration(milliseconds: 1200),
       builder: (_, t, __) => LinearProgressIndicator(value: t));
 }
+
+/// hmxOnce: one-shot icon wiggle (900 ms, ease-in-out) — icon gives one small
+/// wiggle when the element enters. Used for card icons, filter icons and the
+/// FAB icon. Matches `teacher_app_hermes.html` `hmxOnce` (cubic-bezier(.34,1.56,.64,1)).
+class IconWiggleOnce extends StatelessWidget {
+  const IconWiggleOnce({super.key, required this.child, this.delay = Duration.zero});
+  final Widget child;
+  final Duration delay;
+  @override
+  Widget build(BuildContext context) => HmOnce(
+        duration: const Duration(milliseconds: 900),
+        delay: delay,
+        curve: Curves.easeInOut,
+        builder: (_, t, ch) {
+          final deg = hmKey(t, {0: 0, .25: -14, .5: 12, .75: -6, 1: 0});
+          final s = hmKey(t, {0: 1, .25: 1.1, .5: 1.1, 1: 1});
+          return Transform.rotate(
+              angle: deg * math.pi / 180,
+              child: Transform.scale(scale: s, child: ch));
+        },
+        child: child,
+      );
+}
+
+/// hmxChip: chip/pill pop-in (450 ms, hmSpring).
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child, this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 450)});
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+  @override
+  Widget build(BuildContext context) => HmOnce(
+        duration: duration,
+        delay: delay,
+        curve: hmSpring,
+        builder: (_, t, ch) => Transform.scale(scale: .9 + .1 * t, child: ch),
+        child: child,
+      );
+}
+
+/// hmRise: heading rises in (550 ms, hmEase).
+class RiseIn extends StatelessWidget {
+  const RiseIn({super.key, required this.child, this.duration = const Duration(milliseconds: 550), this.delay = Duration.zero});
+  final Widget child;
+  final Duration duration;
+  final Duration delay;
+  @override
+  Widget build(BuildContext context) => HmOnce(
+        duration: duration,
+        delay: delay,
+        curve: hmEase,
+        builder: (_, t, ch) => Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+              offset: Offset(0, 14 * (1 - t)),
+              child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+        ),
+        child: child,
+      );
+}
