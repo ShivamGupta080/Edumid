@@ -13,7 +13,11 @@
   "totalAnims": 0,
   "uniqueAnims": 0,
   "uniq": [],
-  "items": []
+  "items": [],
+  "darkRows": [],
+  "darkNew": 0,
+  "lightOnly": [],
+  "darkHover": []
  },
  {
   "file": "01_global.md",
@@ -50,6 +54,15 @@
     "delay": "800ms",
     "rep": "1×",
     "ease": "ease-out"
+   },
+   {
+    "name": "hsLetter",
+    "what": "school name letters rise one by one",
+    "where": "span (×23)",
+    "dur": "500ms",
+    "delay": "900ms to 1.78s (23 values)",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
    },
    {
     "name": "hsFill",
@@ -178,6 +191,15 @@
     "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.sm (×3)",
+    "dur": "900ms",
+    "delay": "0ms, 80ms, 160ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmFlow",
     "what": "gradient flows sideways",
     "where": "div.sheet::before",
@@ -259,14 +281,15 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 26,
-  "itemAnims": 11,
-  "totalAnims": 37,
-  "uniqueAnims": 17,
+  "pageAnims": 28,
+  "itemAnims": 12,
+  "totalAnims": 40,
+  "uniqueAnims": 19,
   "uniq": [
    "hsDraw",
    "hsPop",
    "hsFill",
+   "hsLetter",
    "hsLoad",
    "hmGrid",
    "hmMesh",
@@ -275,6 +298,7 @@
    "hmSheet",
    "hmFlow",
    "hmPop",
+   "hmxOnce",
    "hmFlow2",
    "hmShine",
    "hm8Pop",
@@ -339,6 +363,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×3)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      },
      {
       "name": "hmFlow",
@@ -483,7 +516,11 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
-  ]
+  ],
+  "darkRows": [],
+  "darkNew": 0,
+  "lightOnly": [],
+  "darkHover": []
  },
  {
   "file": "02_keyframes.md",
@@ -499,7 +536,11 @@
   "totalAnims": 0,
   "uniqueAnims": 0,
   "uniq": [],
-  "items": []
+  "items": [],
+  "darkRows": [],
+  "darkNew": 0,
+  "lightOnly": [],
+  "darkHover": []
  },
  {
   "file": "03_flutter_guide.md",
@@ -515,7 +556,31 @@
   "totalAnims": 0,
   "uniqueAnims": 0,
   "uniq": [],
-  "items": []
+  "items": [],
+  "darkRows": [],
+  "darkNew": 0,
+  "lightOnly": [],
+  "darkHover": []
+ },
+ {
+  "file": "04_dark_theme.md",
+  "key": "04_dark_theme",
+  "label": "Dark theme",
+  "glance": "",
+  "itemsCount": 0,
+  "oneTimeEnd": null,
+  "looping": null,
+  "pageRows": [],
+  "pageAnims": 0,
+  "itemAnims": 0,
+  "totalAnims": 0,
+  "uniqueAnims": 0,
+  "uniq": [],
+  "items": [],
+  "darkRows": [],
+  "darkNew": 0,
+  "lightOnly": [],
+  "darkHover": []
  },
  {
   "file": "10_login.md",
@@ -536,6 +601,24 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.sm (×4)",
+    "dur": "900ms",
+    "delay": "0ms, 80ms, 160ms, 320ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "400ms, 560ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -554,15 +637,15 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 3,
+  "pageAnims": 5,
   "itemAnims": 3,
-  "totalAnims": 6,
+  "totalAnims": 8,
   "uniqueAnims": 6,
   "uniq": [
    "hmScreen",
+   "hmxOnce",
    "hmDrift",
    "hmGrid",
-   "hmxOnce",
    "hmFlow2",
    "hmShine"
   ],
@@ -629,6 +712,37 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -650,6 +764,24 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.sm (×3)",
+    "dur": "900ms",
+    "delay": "0ms, 80ms, 560ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "160ms, 480ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -668,12 +800,13 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 3,
+  "pageAnims": 5,
   "itemAnims": 2,
-  "totalAnims": 5,
-  "uniqueAnims": 5,
+  "totalAnims": 7,
+  "uniqueAnims": 6,
   "uniq": [
    "hmScreen",
+   "hmxOnce",
    "hmDrift",
    "hmGrid",
    "hmFlow2",
@@ -721,6 +854,37 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -742,6 +906,24 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.sm (×5)",
+    "dur": "900ms",
+    "delay": "0ms, 80ms, 400ms, 480ms, 560ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×3)",
+    "dur": "900ms",
+    "delay": "160ms, 240ms, 320ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -760,12 +942,13 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 3,
+  "pageAnims": 5,
   "itemAnims": 2,
-  "totalAnims": 5,
-  "uniqueAnims": 5,
+  "totalAnims": 7,
+  "uniqueAnims": 6,
   "uniq": [
    "hmScreen",
+   "hmxOnce",
    "hmDrift",
    "hmGrid",
    "hmFlow2",
@@ -813,6 +996,37 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -834,6 +1048,15 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "240ms, 320ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -852,12 +1075,13 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 3,
+  "pageAnims": 4,
   "itemAnims": 2,
-  "totalAnims": 5,
-  "uniqueAnims": 5,
+  "totalAnims": 6,
+  "uniqueAnims": 6,
   "uniq": [
    "hmScreen",
+   "hmxOnce",
    "hmDrift",
    "hmGrid",
    "hmFlow2",
@@ -916,6 +1140,37 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -937,6 +1192,24 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.sm (×2)",
+    "dur": "900ms",
+    "delay": "0ms, 480ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "80ms, 400ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -955,15 +1228,15 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 3,
+  "pageAnims": 5,
   "itemAnims": 3,
-  "totalAnims": 6,
+  "totalAnims": 8,
   "uniqueAnims": 6,
   "uniq": [
    "hmScreen",
+   "hmxOnce",
    "hmDrift",
    "hmGrid",
-   "hmxOnce",
    "hmFlow2",
    "hmShine"
   ],
@@ -1030,6 +1303,37 @@
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -1041,6 +1345,15 @@
   "oneTimeEnd": 2.9,
   "looping": 74,
   "pageRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.screen-head (×3)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
    {
     "name": "hmScreen",
     "what": "whole screen fades/slides in",
@@ -1123,6 +1436,15 @@
     "ease": "ease-in-out"
    },
    {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×3)",
+    "dur": "7s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
     "name": "hmGrid",
     "what": "grid lines move",
     "where": "body::after",
@@ -1148,22 +1470,35 @@
     "delay": "0ms",
     "rep": "loops forever",
     "ease": "ease-in-out"
+   },
+   {
+    "name": "hmTravel",
+    "what": "highlight travels",
+    "where": "div.screen-head::after (×3)",
+    "dur": "2.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
    }
   ],
-  "pageAnims": 12,
-  "itemAnims": 42,
-  "totalAnims": 54,
-  "uniqueAnims": 28,
+  "pageAnims": 15,
+  "itemAnims": 62,
+  "totalAnims": 77,
+  "uniqueAnims": 33,
   "uniq": [
+   "hmRise",
    "hmScreen",
    "hmTop",
    "hmxGrow",
    "hmxOnce",
    "hmBar",
    "hmDrift",
+   "hmFlow",
    "hmGrid",
    "hmLogoFloat",
    "hmSweep3",
+   "hmTravel",
+   "hmxUp",
    "hmFloat",
    "hmMesh",
    "hmSweep",
@@ -1172,12 +1507,13 @@
    "hmxSweep",
    "hmxWave",
    "hmSpring",
-   "hmxCard",
    "hmBob",
-   "hmFlow",
-   "hmIcStamp",
-   "hmRing",
    "hmIcPulse",
+   "hmRing",
+   "hmIcFloat",
+   "hmxCard",
+   "hmIcStamp",
+   "hmxChip",
    "hmPop2",
    "hmBlink",
    "hmFlow2",
@@ -1220,6 +1556,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "ease-in-out"
+     },
+     {
+      "name": "hmxUp",
+      "what": "bubble floats upward",
+      "where": "i (×9)",
+      "dur": "9s",
+      "delay": "-9.84s to 0ms (9 values)",
+      "rep": "loops forever",
+      "ease": "linear"
      },
      {
       "name": "hmFloat",
@@ -1295,7 +1640,80 @@
     "label": "Today’s classes: 2. Open (+1 more alike)",
     "element": "div.stat-card.tap",
     "action": "goto-attendance",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.stat-card.tap (×2)",
+      "dur": "700ms",
+      "delay": "0ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "80ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.st-chev (×2)",
+      "dur": "900ms",
+      "delay": "160ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "div.st-ic (×2)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmFloat",
+      "what": "floats",
+      "where": "div.stat-card.tap::after (×2)",
+      "dur": "7s",
+      "delay": "0ms",
+      "rep": "loops forever, alternate",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmFlow",
+      "what": "gradient flows sideways",
+      "where": "div.stat-card.tap::before (×2)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "linear"
+     },
+     {
+      "name": "hmIcPulse",
+      "what": "icon pulses in size",
+      "where": "svg.ic (×2)",
+      "dur": "2.4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "div.st-ic (×2)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`; `::before animation-duration: 1.2s`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
@@ -1306,7 +1724,80 @@
     "label": "Assigned students: 13. Open (+2 more alike)",
     "element": "div.stat-card.tap",
     "action": "home-students",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.st-chev (×3)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.stat-card.tap (×3)",
+      "dur": "700ms",
+      "delay": "60ms, 120ms, 180ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×3)",
+      "dur": "900ms",
+      "delay": "240ms, 400ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "div.st-ic (×3)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmFloat",
+      "what": "floats",
+      "where": "div.stat-card.tap::after (×3)",
+      "dur": "7s",
+      "delay": "0ms",
+      "rep": "loops forever, alternate",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmFlow",
+      "what": "gradient flows sideways",
+      "where": "div.stat-card.tap::before (×3)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "linear"
+     },
+     {
+      "name": "hmIcFloat",
+      "what": "icon floats 3px",
+      "where": "svg.ic (×3)",
+      "dur": "3.6s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "div.st-ic (×3)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`; `::before animation-duration: 1.2s`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
@@ -1560,7 +2051,17 @@
     "label": "Full (+1 more alike)",
     "element": "button.chip.assist",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -1593,6 +2094,15 @@
     "element": "div.card.flat",
     "action": "",
     "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×3)",
+      "dur": "900ms",
+      "delay": "0ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
      {
       "name": "hmSpring",
       "what": "card springs up from below, scales and un-tilts",
@@ -1661,7 +2171,17 @@
     "label": "Classes (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -1715,6 +2235,161 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "exprRise",
+    "what": "exprRise",
+    "where": "button.quick-card (×3)",
+    "dur": "380ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.stat-card.tap (×5)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "div.st-val (×5)",
+    "dur": "8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×3)",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmSpin",
+    "what": "gradient ring rotates",
+    "where": "div.id-hero",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 9,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmMesh",
+    "where": "div.id-hero"
+   },
+   {
+    "name": "hmFloat",
+    "where": "div.id-hero::before"
+   },
+   {
+    "name": "hmSweep",
+    "where": "div.id-hero::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.stat-card.tap"
+   },
+   {
+    "name": "hmFlow",
+    "where": "div.stat-card.tap::before"
+   },
+   {
+    "name": "hmRing",
+    "where": "div.st-ic"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "button.quick-card"
+   },
+   {
+    "name": "hmFlow",
+    "where": "button.quick-card::before"
+   },
+   {
+    "name": "hmRing",
+    "where": "span.qc-ic"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": [
+   "`div.stat-card.tap` hover: `transform: translateY(-4px) scale(1.012)`; `box-shadow: 0 0 0 1px var(--ac),0 18px 50px color-mix(in srgb,var(--ac) 35%,transparent)`",
+   "`button.quick-card` hover: `transform: translateY(-4px) scale(1.012)`; `box-shadow: 0 0 0 1px var(--ac),0 18px 50px color-mix(in srgb,var(--ac) 35%,transparent)`",
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -1854,8 +2529,8 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 17,
-  "totalAnims": 31,
+  "itemAnims": 19,
+  "totalAnims": 33,
   "uniqueAnims": 20,
   "uniq": [
    "hmRise",
@@ -1953,7 +2628,17 @@
     "label": "Open Class (+7 more alike)",
     "element": "button.chip.assist",
     "action": "open-class",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×8)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -2021,7 +2706,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "80ms, 160ms, 240ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -2114,6 +2809,91 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmBlink",
+    "what": "blinks",
+    "where": "span.dot",
+    "dur": "1.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 5,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.class-tile"
+   },
+   {
+    "name": "hmFlow",
+    "where": "div.class-tile::before"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": [
+   "`div.class-tile` hover: `transform: translateY(-4px) scale(1.012)`; `box-shadow: 0 0 0 1px var(--ac),0 18px 50px color-mix(in srgb,var(--ac) 35%,transparent)`"
   ]
  },
  {
@@ -2149,6 +2929,15 @@
     "where": "svg",
     "dur": "900ms",
     "delay": "0ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×4)",
+    "dur": "900ms",
+    "delay": "80ms, 160ms, 240ms, 560ms",
     "rep": "1×",
     "ease": "ease-in-out"
    },
@@ -2198,9 +2987,9 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 8,
-  "itemAnims": 8,
-  "totalAnims": 16,
+  "pageAnims": 9,
+  "itemAnims": 11,
+  "totalAnims": 20,
   "uniqueAnims": 13,
   "uniq": [
    "hmScreen",
@@ -2223,7 +3012,17 @@
     "label": "Back (+1 more alike)",
     "element": "button.icon-btn",
     "action": "back",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`::before opacity: 0.08`; `background-image: none`; `background-position-x: 0%`; `background-position-y: 0%`; `background-size: auto`; `background-repeat: repeat`; `background-attachment: scroll`; `background-origin: padding-box`; `background-clip: border-box`; `background-color: rgba(255, 255, 255, 0.22)`",
     "press": "- **Press (:active):** `::before opacity: 0.12`; `transform: scale(0.97)`",
@@ -2245,7 +3044,17 @@
     "label": "All Students View all students in this class 9 (+5 more alike)",
     "element": "button.cd-card",
     "action": "cd-filter",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×12)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "",
     "hover": "",
     "press": "",
@@ -2277,7 +3086,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "80ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -2370,7 +3189,42 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 1,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "18_datahome.md",
@@ -2405,6 +3259,15 @@
     "where": "svg",
     "dur": "900ms",
     "delay": "80ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "160ms, 400ms",
     "rep": "1×",
     "ease": "ease-in-out"
    },
@@ -2454,9 +3317,9 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 8,
-  "itemAnims": 8,
-  "totalAnims": 16,
+  "pageAnims": 9,
+  "itemAnims": 10,
+  "totalAnims": 19,
   "uniqueAnims": 13,
   "uniq": [
    "hmScreen",
@@ -2500,7 +3363,17 @@
     "label": "Open Classes, 2 (+1 more alike)",
     "element": "div.dh-card",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`background` 0.15s ease; `transform` 0.15s ease",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.98)`",
@@ -2511,7 +3384,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 160ms, 240ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -2604,7 +3487,60 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "19_students.md",
@@ -2689,9 +3625,9 @@
    }
   ],
   "pageAnims": 8,
-  "itemAnims": 8,
-  "totalAnims": 16,
-  "uniqueAnims": 13,
+  "itemAnims": 10,
+  "totalAnims": 18,
+  "uniqueAnims": 14,
   "uniq": [
    "hmTop",
    "hmxOnce",
@@ -2705,7 +3641,8 @@
    "hmBob",
    "hmFlow2",
    "hmShine",
-   "hmxFab"
+   "hmxFab",
+   "pulse"
   ],
   "items": [
    {
@@ -2713,7 +3650,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 160ms, 240ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -2864,7 +3811,17 @@
     "label": "Open ID-card journey for Diya Patel (+11 more alike)",
     "element": "div.photo",
     "action": "photo",
-    "anims": [],
+    "anims": [
+     {
+      "name": "pulse",
+      "what": "opacity pulse",
+      "where": "div.seg.cur (×12)",
+      "dur": "1.6s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "cubic-bezier(0.16, 1, 0.3, 1)"
+     }
+    ],
     "trans": "`border-color` 0.2s cubic-bezier(0.16, 1, 0.3, 1); `transform` 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
     "hover": "`transform: scale(1.03)`",
     "press": "",
@@ -2980,7 +3937,60 @@
     "press": "",
     "focus": ""
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "20_student.md",
@@ -3101,9 +4111,9 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 9,
-  "totalAnims": 21,
-  "uniqueAnims": 17,
+  "itemAnims": 11,
+  "totalAnims": 23,
+  "uniqueAnims": 18,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -3121,7 +4131,8 @@
    "hmBob",
    "hmFlow2",
    "hmShine",
-   "hmxFab"
+   "hmxFab",
+   "pulse"
   ],
   "items": [
    {
@@ -3150,7 +4161,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "80ms, 160ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -3301,7 +4322,17 @@
     "label": "Open ID-card journey for Diya Patel (+11 more alike)",
     "element": "div.photo",
     "action": "photo",
-    "anims": [],
+    "anims": [
+     {
+      "name": "pulse",
+      "what": "opacity pulse",
+      "where": "div.seg.cur (×12)",
+      "dur": "1.6s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "cubic-bezier(0.16, 1, 0.3, 1)"
+     }
+    ],
     "trans": "`border-color` 0.2s cubic-bezier(0.16, 1, 0.3, 1); `transform` 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
     "hover": "`transform: scale(1.03)`",
     "press": "",
@@ -3428,7 +4459,60 @@
     "press": "",
     "focus": ""
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "21_attendance.md",
@@ -3558,8 +4642,8 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 18,
-  "totalAnims": 31,
+  "itemAnims": 19,
+  "totalAnims": 32,
   "uniqueAnims": 18,
   "uniq": [
    "hmRise",
@@ -3760,7 +4844,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 320ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -3862,7 +4956,59 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "22_attendance-scan.md",
@@ -4010,8 +5156,8 @@
    }
   ],
   "pageAnims": 15,
-  "itemAnims": 14,
-  "totalAnims": 29,
+  "itemAnims": 16,
+  "totalAnims": 31,
   "uniqueAnims": 19,
   "uniq": [
    "hmRise",
@@ -4070,7 +5216,17 @@
     "label": "Demo scan (next student) (+1 more alike)",
     "element": "button.chip.assist",
     "action": "att-demo-scan",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -4164,7 +5320,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -4266,6 +5432,85 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`",
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -4277,6 +5522,15 @@
   "oneTimeEnd": 1.46,
   "looping": 33,
   "pageRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.screen-head (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
    {
     "name": "hmScreen",
     "what": "whole screen fades/slides in",
@@ -4298,7 +5552,25 @@
    {
     "name": "hmxChip",
     "what": "chip/pill pops in",
+    "where": "span.pill.warn (×2)",
+    "dur": "450ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+   },
+   {
+    "name": "hmxChip",
+    "what": "chip/pill pops in",
     "where": "span.pill.ok",
+    "dur": "450ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+   },
+   {
+    "name": "hmxChip",
+    "what": "chip/pill pops in",
+    "where": "span.pill (×2)",
     "dur": "450ms",
     "delay": "0ms",
     "rep": "1×",
@@ -4359,6 +5631,15 @@
     "ease": "ease-in-out"
    },
    {
+    "name": "hmBlink",
+    "what": "blinks",
+    "where": "span.dot (×4)",
+    "dur": "1.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmDrift",
     "what": "background blobs drift",
     "where": "body::before",
@@ -4366,6 +5647,15 @@
     "delay": "0ms",
     "rep": "loops forever, alternate",
     "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×2)",
+    "dur": "7s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
    },
    {
     "name": "hmGrid",
@@ -4393,28 +5683,51 @@
     "delay": "0ms",
     "rep": "loops forever",
     "ease": "ease-in-out"
+   },
+   {
+    "name": "hmTravel",
+    "what": "highlight travels",
+    "where": "div.screen-head::after (×2)",
+    "dur": "2.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmxDot",
+    "what": "status dot blinks",
+    "where": "span.dot (×4)",
+    "dur": "1.6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 13,
-  "itemAnims": 17,
-  "totalAnims": 30,
-  "uniqueAnims": 17,
+  "pageAnims": 20,
+  "itemAnims": 20,
+  "totalAnims": 40,
+  "uniqueAnims": 22,
   "uniq": [
+   "hmRise",
    "hmScreen",
    "hmTop",
    "hmxChip",
    "hmxGrow",
    "hmxOnce",
    "hmBar",
+   "hmBlink",
    "hmDrift",
+   "hmFlow",
    "hmGrid",
    "hmLogoFloat",
    "hmSweep3",
+   "hmTravel",
+   "hmxDot",
    "hmSpring",
+   "hmxStory",
    "hmFlow2",
    "hmShine",
    "hmPop2",
-   "hmBlink",
    "hmBob",
    "hmxFab"
   ],
@@ -4496,7 +5809,17 @@
     "label": "Mark All Present (+3 more alike)",
     "element": "button.chip.assist",
     "action": "att-all",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×4)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -4516,6 +5839,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxStory",
+      "what": "gradient story ring rotates",
+      "where": "span (×9)",
+      "dur": "2.5s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "linear"
      }
     ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -4643,7 +5975,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 240ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -4745,6 +6087,89 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×2)",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmBlink",
+    "where": "span.dot"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -4875,8 +6300,8 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 9,
-  "totalAnims": 22,
+  "itemAnims": 12,
+  "totalAnims": 25,
   "uniqueAnims": 17,
   "uniq": [
    "hm8Pop",
@@ -4954,7 +6379,26 @@
     "label": "chip.assist (+1 more alike)",
     "element": "button.chip.assist",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×2)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5016,7 +6460,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5061,6 +6515,66 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat (×3)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -5191,8 +6705,8 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 11,
-  "totalAnims": 24,
+  "itemAnims": 14,
+  "totalAnims": 27,
   "uniqueAnims": 16,
   "uniq": [
    "hmRise",
@@ -5218,7 +6732,17 @@
     "label": "‹ Previous (+3 more alike)",
     "element": "button.chip.assist",
     "action": "t9-move",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×4)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5383,7 +6907,17 @@
     "label": "parent (+1 more alike)",
     "element": "button.chip",
     "action": "t9-fill",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5394,7 +6928,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5439,6 +6983,117 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined.v-head",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.pf-wide",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 8,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined.v-head"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   }
+  ],
+  "darkHover": [
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`textarea.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`",
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -5569,9 +7224,9 @@
    }
   ],
   "pageAnims": 13,
-  "itemAnims": 5,
-  "totalAnims": 18,
-  "uniqueAnims": 15,
+  "itemAnims": 8,
+  "totalAnims": 21,
+  "uniqueAnims": 16,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -5585,6 +7240,7 @@
    "hmGrid",
    "hmLogoFloat",
    "hmSweep3",
+   "hmxChip",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -5606,7 +7262,17 @@
     "label": "Previous (+1 more alike)",
     "element": "button.chip.assist",
     "action": "pf-move",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5658,7 +7324,17 @@
     "label": "Download this sample (PDF) (+1 more alike)",
     "element": "button.chip.assist.pf-wide",
     "action": "proof-pdf",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist.pf-wide (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5669,7 +7345,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "80ms, 160ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -5714,6 +7400,45 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.pf-wide",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   }
+  ],
+  "darkHover": [
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -5853,9 +7578,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 11,
-  "totalAnims": 25,
-  "uniqueAnims": 16,
+  "itemAnims": 19,
+  "totalAnims": 33,
+  "uniqueAnims": 17,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -5871,6 +7596,7 @@
    "hmTravel",
    "hmxDot",
    "hmSpring",
+   "hmFlow2",
    "hmShine",
    "hmxFab"
   ],
@@ -5880,7 +7606,44 @@
     "label": "RPR-1043 · 10B-B Pending Sara Fernandes · Adm ADM- (+1 more alike)",
     "element": "div.card.req-card",
     "action": "reprint-open",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "span.pill.warn (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "80ms, 320ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.req-card (×2)",
+      "dur": "700ms",
+      "delay": "120ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×2)",
+      "dur": "900ms",
+      "delay": "160ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -5891,7 +7654,35 @@
     "label": "Approve (+1 more alike)",
     "element": "button.btn.filled",
     "action": "reprint-approve",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "240ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmFlow2",
+      "what": "gradient flows",
+      "where": "button.btn.filled (×2)",
+      "dur": "5s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmShine",
+      "what": "shine sweeps across",
+      "where": "button.btn.filled::after (×2)",
+      "dur": "3.6s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.3s ease",
     "hover": "`box-shadow: rgba(124, 58, 237, 0.6) 0px 18px 38px`; `transform: translateY(-3px) scale(1.03)`; `filter: saturate(1.15)`",
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6009,7 +7800,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6054,6 +7855,72 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.req-card (×4)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled (×2)",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.req-card"
+   }
+  ],
+  "darkHover": [
+   "`div.card.req-card` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`"
   ]
  },
  {
@@ -6193,9 +8060,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 9,
-  "totalAnims": 23,
-  "uniqueAnims": 17,
+  "itemAnims": 15,
+  "totalAnims": 29,
+  "uniqueAnims": 19,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -6211,6 +8078,8 @@
    "hmSweep3",
    "hmSpring",
    "hmxChip",
+   "hmBob",
+   "hmRing",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -6272,7 +8141,17 @@
     "label": "Request Request ID RPR-1043 Raised 22 Nov · 10:14  (+1 more alike)",
     "element": "div.card.outlined",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.outlined (×2)",
+      "dur": "700ms",
+      "delay": "60ms, 120ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -6283,7 +8162,44 @@
     "label": "Request raised22 Nov · 10:14 · Sara Fernandes (+2 more alike)",
     "element": "div.list-item",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.list-item (×3)",
+      "dur": "700ms",
+      "delay": "60ms, 120ms, 180ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×3)",
+      "dur": "900ms",
+      "delay": "400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "span.li-lead (×3)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "span.li-lead (×3)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateX(6px)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6344,7 +8260,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6389,6 +8315,113 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.list-item (×3)",
+    "dur": "550ms",
+    "delay": "40ms, 80ms, 120ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 7,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.list-item"
+   },
+   {
+    "name": "hmRing",
+    "where": "span.li-lead"
+   },
+   {
+    "name": "hmBob",
+    "where": "span.li-lead"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.list-item` hover: `border-top-color: rgba(167, 139, 250, 0.4)`; `border-right-color: rgba(167, 139, 250, 0.4)`; `border-bottom-color: rgba(167, 139, 250, 0.4)`; `border-left-color: rgba(167, 139, 250, 0.4)`; `transform: translateX(5px)`; `box-shadow: 0 12px 34px color-mix(in srgb,var(--ac) 28%,transparent)`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`"
   ]
  },
  {
@@ -6528,8 +8561,8 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 7,
-  "totalAnims": 21,
+  "itemAnims": 14,
+  "totalAnims": 28,
   "uniqueAnims": 16,
   "uniq": [
    "hmRise",
@@ -6555,7 +8588,44 @@
     "label": "COR-2211 · 10A-A Open Diya Patel · Adm ADM-2024-05 (+1 more alike)",
     "element": "div.card.req-card",
     "action": "corr-open",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "span.pill.warn (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "80ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.req-card (×2)",
+      "dur": "700ms",
+      "delay": "120ms, 180ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×2)",
+      "dur": "900ms",
+      "delay": "160ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -6566,7 +8636,17 @@
     "label": "Approve & Send to Print (+1 more alike)",
     "element": "button.btn.outlined",
     "action": "corr-approve",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×2)",
+      "dur": "900ms",
+      "delay": "0ms, 240ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.3s ease",
     "hover": "`background-image: none`; `background-position-x: 0%`; `background-position-y: 0%`; `background-size: auto`; `background-repeat: repeat`; `background-attachment: scroll`; `background-origin: padding-box`; `background-clip: border-box`; `background-color: rgba(77, 227, 255, 0.08)`; `box-shadow: rgba(124, 58, 237, 0.6) 0px 18px 38px`; `transform: translateY(-3px) scale(1.03)`",
     "press": "- **Press (:active):** `filter: brightness(0.96)`; `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6577,7 +8657,17 @@
     "label": "Reject (+1 more alike)",
     "element": "button.chip.assist",
     "action": "corr-reject",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6636,7 +8726,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6681,6 +8781,89 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.req-card (×3)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmBlink",
+    "what": "blinks",
+    "where": "span.dot",
+    "dur": "1.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 6,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.req-card"
+   }
+  ],
+  "darkHover": [
+   "`div.card.req-card` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`"
   ]
  },
  {
@@ -6820,9 +9003,9 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 9,
-  "totalAnims": 23,
-  "uniqueAnims": 17,
+  "itemAnims": 15,
+  "totalAnims": 29,
+  "uniqueAnims": 19,
   "uniq": [
    "hm8Pop",
    "hm8StampWrap",
@@ -6838,6 +9021,8 @@
    "hmSweep3",
    "hmSpring",
    "hmxChip",
+   "hmBob",
+   "hmRing",
    "hmFlow2",
    "hmShine",
    "hmxFab"
@@ -6899,7 +9084,17 @@
     "label": "Correction Request ID COR-2211 Raised 22 Nov · 11: (+1 more alike)",
     "element": "div.card.outlined",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.outlined (×2)",
+      "dur": "700ms",
+      "delay": "60ms, 120ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -6910,7 +9105,44 @@
     "label": "Correction raised22 Nov · 11:02 · Diya Patel (+2 more alike)",
     "element": "div.list-item",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.list-item (×3)",
+      "dur": "700ms",
+      "delay": "60ms, 120ms, 180ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×3)",
+      "dur": "900ms",
+      "delay": "240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "span.li-lead (×3)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "span.li-lead (×3)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateX(6px)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -6963,7 +9195,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -7017,6 +9259,103 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.list-item (×3)",
+    "dur": "550ms",
+    "delay": "40ms, 80ms, 120ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 6,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.list-item"
+   },
+   {
+    "name": "hmRing",
+    "where": "span.li-lead"
+   },
+   {
+    "name": "hmBob",
+    "where": "span.li-lead"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.list-item` hover: `border-top-color: rgba(167, 139, 250, 0.4)`; `border-right-color: rgba(167, 139, 250, 0.4)`; `border-bottom-color: rgba(167, 139, 250, 0.4)`; `border-left-color: rgba(167, 139, 250, 0.4)`; `transform: translateX(5px)`; `box-shadow: 0 12px 34px color-mix(in srgb,var(--ac) 28%,transparent)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`"
   ]
  },
  {
@@ -7156,8 +9495,8 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 5,
-  "totalAnims": 19,
+  "itemAnims": 7,
+  "totalAnims": 21,
   "uniqueAnims": 16,
   "uniq": [
    "hmRise",
@@ -7204,7 +9543,17 @@
     "label": "Tue (+3 more alike)",
     "element": "button.chip",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip (×4)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -7236,7 +9585,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -7281,6 +9640,61 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -7402,9 +9816,9 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 5,
-  "totalAnims": 17,
-  "uniqueAnims": 14,
+  "itemAnims": 10,
+  "totalAnims": 22,
+  "uniqueAnims": 16,
   "uniq": [
    "hmRise",
    "hmScreen",
@@ -7418,6 +9832,8 @@
    "hmSweep3",
    "hmTravel",
    "hmxChip",
+   "hmSpring",
+   "hmxGrow",
    "hmShine",
    "hmxFab"
   ],
@@ -7457,7 +9873,26 @@
     "label": "10A · 10B Students in scope 13 (+3 more alike)",
     "element": "div.card.flat",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.flat (×4)",
+      "dur": "700ms",
+      "delay": "120ms, 180ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -7468,7 +9903,26 @@
     "label": "Class completeness Class 10A 67% Class 10B 75% (+1 more alike)",
     "element": "div.card.outlined",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxGrow",
+      "what": "bar grows left to right",
+      "where": "div (×4)",
+      "dur": "900ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.outlined (×2)",
+      "dur": "700ms",
+      "delay": "240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -7479,7 +9933,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -7524,6 +9988,75 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat (×4)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -7663,8 +10196,8 @@
    }
   ],
   "pageAnims": 14,
-  "itemAnims": 8,
-  "totalAnims": 22,
+  "itemAnims": 12,
+  "totalAnims": 26,
   "uniqueAnims": 17,
   "uniq": [
    "hmRise",
@@ -7692,6 +10225,15 @@
     "element": "div.card.flat",
     "action": "",
     "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×2)",
+      "dur": "900ms",
+      "delay": "0ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
      {
       "name": "hmSpring",
       "what": "card springs up from below, scales and un-tilts",
@@ -7775,6 +10317,24 @@
     "action": "",
     "anims": [
      {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "span.pill (×2)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmSpring",
       "what": "card springs up from below, scales and un-tilts",
       "where": "div.card.outlined",
@@ -7794,7 +10354,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -7839,6 +10409,114 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmBlink",
+    "what": "blinks",
+    "where": "span.dot",
+    "dur": "1.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 8,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`select.plain` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`textarea.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`",
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -7933,8 +10611,8 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 6,
-  "totalAnims": 15,
+  "itemAnims": 7,
+  "totalAnims": 16,
   "uniqueAnims": 12,
   "uniq": [
    "hmScreen",
@@ -8063,7 +10741,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -8108,6 +10796,80 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.list-item",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 5,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.list-item"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.list-item` hover: `border-top-color: rgba(167, 139, 250, 0.4)`; `border-right-color: rgba(167, 139, 250, 0.4)`; `border-bottom-color: rgba(167, 139, 250, 0.4)`; `border-left-color: rgba(167, 139, 250, 0.4)`; `transform: translateX(5px)`; `box-shadow: 0 12px 34px color-mix(in srgb,var(--ac) 28%,transparent)`"
   ]
  },
  {
@@ -8202,8 +10964,8 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 5,
-  "totalAnims": 14,
+  "itemAnims": 6,
+  "totalAnims": 15,
   "uniqueAnims": 11,
   "uniq": [
    "hmScreen",
@@ -8267,7 +11029,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -8321,6 +11093,39 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 1,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": [
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`"
   ]
  },
  {
@@ -8415,8 +11220,8 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 5,
-  "totalAnims": 14,
+  "itemAnims": 6,
+  "totalAnims": 15,
   "uniqueAnims": 10,
   "uniq": [
    "hmScreen",
@@ -8500,7 +11305,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -8545,6 +11360,54 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   }
+  ],
+  "darkHover": [
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`select.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`"
   ]
  },
  {
@@ -8639,8 +11502,8 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 22,
-  "totalAnims": 31,
+  "itemAnims": 29,
+  "totalAnims": 38,
   "uniqueAnims": 14,
   "uniq": [
    "hmScreen",
@@ -8775,7 +11638,44 @@
     "label": "Mandatory details Admission No. (set by School Adm (+2 more alike)",
     "element": "div.card.flat",
     "action": "",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmRise",
+      "what": "rises in",
+      "where": "div.screen-head (×3)",
+      "dur": "550ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×18)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.card.flat (×3)",
+      "dur": "700ms",
+      "delay": "120ms, 180ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmTravel",
+      "what": "highlight travels",
+      "where": "div.screen-head::after (×3)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "linear"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateY(-6px) scale(1.015)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`",
@@ -8828,6 +11728,15 @@
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
      },
      {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×4)",
+      "dur": "900ms",
+      "delay": "240ms, 320ms, 400ms, 480ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
       "name": "hmTravel",
       "what": "highlight travels",
       "where": "div.screen-head::after",
@@ -8856,6 +11765,15 @@
       "delay": "0ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×7)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      },
      {
       "name": "hmSpring",
@@ -8966,7 +11884,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9020,6 +11948,84 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat (×7)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 5,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`button.btn.outlined` hover: `box-shadow: rgba(77, 227, 255, 0.2) 0px 0px 22px`",
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`select.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`textarea.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -9114,9 +12120,9 @@
    }
   ],
   "pageAnims": 9,
-  "itemAnims": 31,
-  "totalAnims": 40,
-  "uniqueAnims": 27,
+  "itemAnims": 49,
+  "totalAnims": 58,
+  "uniqueAnims": 30,
   "uniq": [
    "hmScreen",
    "hmTop",
@@ -9126,6 +12132,7 @@
    "hmGrid",
    "hmLogoFloat",
    "hmSweep3",
+   "hmxUp",
    "hmFloat",
    "hmMesh",
    "hmSweep",
@@ -9137,8 +12144,10 @@
    "hmFlow",
    "hmxFlow",
    "hmBob",
-   "hmIcSpin",
    "hmRing",
+   "hmIcPulse",
+   "hmIcStamp",
+   "hmIcSpin",
    "hmIcSway",
    "hmPop2",
    "hmBlink",
@@ -9161,6 +12170,15 @@
       "delay": "400ms",
       "rep": "1×",
       "ease": "ease-in-out"
+     },
+     {
+      "name": "hmxUp",
+      "what": "bubble floats upward",
+      "where": "i (×9)",
+      "dur": "9s",
+      "delay": "-9.84s to 0ms (9 values)",
+      "rep": "loops forever",
+      "ease": "linear"
      },
      {
       "name": "hmFloat",
@@ -9275,7 +12293,44 @@
     "label": "Product GalleryBrowse and order EdumID products (+5 more alike)",
     "element": "div.list-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.list-item (×6)",
+      "dur": "700ms",
+      "delay": "0ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×12)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "span.li-lead (×6)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "span.li-lead (×6)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateX(6px)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9286,7 +12341,53 @@
     "label": "Social & RecognitionRecognition cards & Instagram  (+1 more alike)",
     "element": "div.list-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.list-item (×2)",
+      "dur": "700ms",
+      "delay": "60ms, 240ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "span.li-lead (×2)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmIcPulse",
+      "what": "icon pulses in size",
+      "where": "svg.ic (×2)",
+      "dur": "2.4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "span.li-lead (×2)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateX(6px)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9297,7 +12398,53 @@
     "label": "Verify StudentsStudent data verification queue (+1 more alike)",
     "element": "div.list-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmSpring",
+      "what": "card springs up from below, scales and un-tilts",
+      "where": "div.list-item (×2)",
+      "dur": "700ms",
+      "delay": "120ms, 180ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmBob",
+      "what": "bobs up and down",
+      "where": "span.li-lead (×2)",
+      "dur": "4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmIcStamp",
+      "what": "icon does a stamp hit",
+      "where": "svg.ic (×2)",
+      "dur": "3.4s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmRing",
+      "what": "ring pulse",
+      "where": "span.li-lead (×2)",
+      "dur": "2.8s",
+      "delay": "0ms",
+      "rep": "loops forever",
+      "ease": "ease-out"
+     }
+    ],
     "trans": "`transform` 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); `box-shadow` 0.35s ease; `--hm-ang` 1.4s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`transform: translateX(6px)`; `--hm-ang: 360deg`",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9317,6 +12464,15 @@
       "delay": "240ms",
       "rep": "1×",
       "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
      },
      {
       "name": "hmBob",
@@ -9357,6 +12513,15 @@
     "element": "div.list-item",
     "action": "goto",
     "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×2)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
      {
       "name": "hmSpring",
       "what": "card springs up from below, scales and un-tilts",
@@ -9452,7 +12617,17 @@
     "label": "Home (+3 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×4)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9554,6 +12729,107 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.list-item (×13)",
+    "dur": "550ms",
+    "delay": "0ms, 40ms, 80ms, 120ms, 160ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmSpin",
+    "what": "gradient ring rotates",
+    "where": "div.id-hero",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 4,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmMesh",
+    "where": "div.id-hero"
+   },
+   {
+    "name": "hmFloat",
+    "where": "div.id-hero::before"
+   },
+   {
+    "name": "hmSweep",
+    "where": "div.id-hero::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.list-item"
+   },
+   {
+    "name": "hmRing",
+    "where": "span.li-lead"
+   },
+   {
+    "name": "hmBob",
+    "where": "span.li-lead"
+   },
+   {
+    "name": "hmFlow",
+    "where": "div.divider"
+   },
+   {
+    "name": "hmBlink",
+    "where": "button.nav-item.active::after"
+   },
+   {
+    "name": "hmPop2",
+    "where": "span.nav-ic"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`div.list-item` hover: `border-top-color: rgba(167, 139, 250, 0.4)`; `border-right-color: rgba(167, 139, 250, 0.4)`; `border-bottom-color: rgba(167, 139, 250, 0.4)`; `border-left-color: rgba(167, 139, 250, 0.4)`; `transform: translateX(5px)`; `box-shadow: 0 12px 34px color-mix(in srgb,var(--ac) 28%,transparent)`"
   ]
  },
  {
@@ -9607,6 +12883,15 @@
     "where": "svg.ic.xs",
     "dur": "900ms",
     "delay": "0ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×3)",
+    "dur": "900ms",
+    "delay": "0ms, 80ms, 560ms",
     "rep": "1×",
     "ease": "ease-in-out"
    },
@@ -9683,9 +12968,9 @@
     "ease": "linear"
    }
   ],
-  "pageAnims": 13,
-  "itemAnims": 6,
-  "totalAnims": 19,
+  "pageAnims": 14,
+  "itemAnims": 10,
+  "totalAnims": 24,
   "uniqueAnims": 15,
   "uniq": [
    "hmRise",
@@ -9740,7 +13025,17 @@
     "label": "View (+2 more alike)",
     "element": "button.chip.assist",
     "action": "pa-open",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×3)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9751,7 +13046,26 @@
     "label": "Order (+5 more alike)",
     "element": "button.chip.assist",
     "action": "pa-order",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxChip",
+      "what": "chip/pill pops in",
+      "where": "button.chip.assist (×6)",
+      "dur": "450ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.xs (×6)",
+      "dur": "900ms",
+      "delay": "160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "`border-top-color: rgba(77, 227, 255, 0.5)`; `border-right-color: rgba(77, 227, 255, 0.5)`; `border-bottom-color: rgba(77, 227, 255, 0.5)`; `border-left-color: rgba(77, 227, 255, 0.5)`; `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 16px`",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9762,7 +13076,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "80ms, 160ms, 240ms, 320ms, 400ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -9816,7 +13140,51 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
-  ]
+  ],
+  "darkRows": [
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 2,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmFlow2",
+    "where": "button.fab.icon-only.t-quickfab"
+   }
+  ],
+  "darkHover": []
  },
  {
   "file": "40_product.md",
@@ -9846,6 +13214,15 @@
     "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
    },
    {
+    "name": "hmxChip",
+    "what": "chip/pill pops in",
+    "where": "span.chip.assist (×5)",
+    "dur": "450ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+   },
+   {
     "name": "hmxOnce",
     "what": "icon gives one small wiggle",
     "where": "svg",
@@ -9860,6 +13237,15 @@
     "where": "svg.ic",
     "dur": "900ms",
     "delay": "80ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic.xs (×2)",
+    "dur": "900ms",
+    "delay": "160ms, 320ms",
     "rep": "1×",
     "ease": "ease-in-out"
    },
@@ -9918,13 +13304,14 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 10,
-  "itemAnims": 9,
-  "totalAnims": 19,
-  "uniqueAnims": 12,
+  "pageAnims": 12,
+  "itemAnims": 11,
+  "totalAnims": 23,
+  "uniqueAnims": 13,
   "uniq": [
    "hmScreen",
    "hmTop",
+   "hmxChip",
    "hmxOnce",
    "hmBar",
    "hmDrift",
@@ -9964,6 +13351,15 @@
     "element": "div.card.outlined.pa-form",
     "action": "",
     "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
      {
       "name": "hmSpring",
       "what": "card springs up from below, scales and un-tilts",
@@ -10034,7 +13430,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -10088,6 +13494,77 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined.pa-form",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.btn.filled.block",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 5,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined.pa-form"
+   }
+  ],
+  "darkHover": [
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`",
+   "`input.` focus: `box-shadow: rgba(77, 227, 255, 0.18) 0px 0px 0px 3px, rgba(77, 227, 255, 0.16) 0px 0px 24px`",
+   "`button.btn.filled` hover: `box-shadow: rgba(77, 227, 255, 0.5) 0px 10px 32px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px`; `transform: translateY(-1px)`"
   ]
  },
  {
@@ -10099,6 +13576,24 @@
   "oneTimeEnd": 1.46,
   "looping": 12,
   "pageRows": [
+   {
+    "name": "exprRise",
+    "what": "exprRise",
+    "where": "div.k (×3)",
+    "dur": "380ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+   },
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.screen-head (×2)",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
    {
     "name": "hmScreen",
     "what": "whole screen fades/slides in",
@@ -10136,6 +13631,15 @@
     "ease": "ease-in-out"
    },
    {
+    "name": "hmxOnce",
+    "what": "icon gives one small wiggle",
+    "where": "svg.ic (×2)",
+    "dur": "900ms",
+    "delay": "240ms, 320ms",
+    "rep": "1×",
+    "ease": "ease-in-out"
+   },
+   {
     "name": "hmBar",
     "what": "accent bar animates",
     "where": "header.appbar",
@@ -10152,6 +13656,15 @@
     "delay": "0ms",
     "rep": "loops forever, alternate",
     "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×2)",
+    "dur": "7s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
    },
    {
     "name": "hmGrid",
@@ -10181,6 +13694,15 @@
     "ease": "ease-in-out"
    },
    {
+    "name": "hmTravel",
+    "what": "highlight travels",
+    "where": "div.screen-head::after (×2)",
+    "dur": "2.8s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
     "name": "hmxDot",
     "what": "status dot blinks",
     "where": "span.dot",
@@ -10190,20 +13712,24 @@
     "ease": "ease-in-out"
    }
   ],
-  "pageAnims": 10,
-  "itemAnims": 5,
-  "totalAnims": 15,
-  "uniqueAnims": 13,
+  "pageAnims": 15,
+  "itemAnims": 9,
+  "totalAnims": 24,
+  "uniqueAnims": 17,
   "uniq": [
+   "exprRise",
+   "hmRise",
    "hmScreen",
    "hmTop",
    "hmxChip",
    "hmxOnce",
    "hmBar",
    "hmDrift",
+   "hmFlow",
    "hmGrid",
    "hmLogoFloat",
    "hmSweep3",
+   "hmTravel",
    "hmxDot",
    "hmSpring",
    "hmShine",
@@ -10268,7 +13794,35 @@
     "label": "Share Subject Topper for Ms. R. Iyer (+7 more alike)",
     "element": "button.recog-item",
     "action": "soc-share",
-    "anims": [],
+    "anims": [
+     {
+      "name": "exprRise",
+      "what": "exprRise",
+      "where": "button.recog-item (×8)",
+      "dur": "380ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "span.rg-lead (×8)",
+      "dur": "900ms",
+      "delay": "0ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     },
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic.sm (×8)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.96)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -10279,7 +13833,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 400ms, 480ms, 560ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -10324,6 +13888,61 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.flat",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title (×2)",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   }
+  ],
+  "darkNew": 3,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.flat"
+   }
+  ],
+  "darkHover": [
+   "`div.card.flat` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  },
  {
@@ -10445,8 +14064,8 @@
    }
   ],
   "pageAnims": 12,
-  "itemAnims": 4,
-  "totalAnims": 16,
+  "itemAnims": 5,
+  "totalAnims": 17,
   "uniqueAnims": 14,
   "uniq": [
    "hmRise",
@@ -10502,7 +14121,17 @@
     "label": "Home (+4 more alike)",
     "element": "button.nav-item",
     "action": "goto",
-    "anims": [],
+    "anims": [
+     {
+      "name": "hmxOnce",
+      "what": "icon gives one small wiggle",
+      "where": "svg.ic (×5)",
+      "dur": "900ms",
+      "delay": "0ms, 80ms, 160ms, 240ms, 320ms",
+      "rep": "1×",
+      "ease": "ease-in-out"
+     }
+    ],
     "trans": "`transform` 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); `border-radius` 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); `background-color` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); `box-shadow` 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
     "hover": "",
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`",
@@ -10547,6 +14176,79 @@
     "press": "- **Press (:active):** `transform: scale(0.97)`; `transition-timing-function: var(--expr-ease-emph)`; `border-top-left-radius: 18px`; `border-top-right-radius: 18px`; `border-bottom-right-radius: 18px`; `border-bottom-left-radius: 18px`",
     "focus": "`outline-offset: 2px`"
    }
+  ],
+  "darkRows": [
+   {
+    "name": "hmRise",
+    "what": "rises in",
+    "where": "div.card.outlined.hp-cards",
+    "dur": "550ms",
+    "delay": "0ms",
+    "rep": "1×",
+    "ease": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   {
+    "name": "hmDrift",
+    "what": "background blobs drift",
+    "where": "body::before",
+    "dur": "26s",
+    "delay": "0ms",
+    "rep": "loops forever, alternate",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmFlow",
+    "what": "gradient flows sideways",
+    "where": "h2.headline-small.sh-title",
+    "dur": "9s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "linear"
+   },
+   {
+    "name": "hmFlow2",
+    "what": "gradient flows",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "6s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   },
+   {
+    "name": "hmPulse",
+    "what": "pulse",
+    "where": "button.fab.icon-only.t-quickfab",
+    "dur": "3.2s",
+    "delay": "0ms",
+    "rep": "loops forever",
+    "ease": "ease-in-out"
+   }
+  ],
+  "darkNew": 5,
+  "lightOnly": [
+   {
+    "name": "hmGrid",
+    "where": "body::after"
+   },
+   {
+    "name": "hmBar",
+    "where": "header.appbar"
+   },
+   {
+    "name": "hmSweep3",
+    "where": "header.appbar::before"
+   },
+   {
+    "name": "hmTravel",
+    "where": "div.screen-head::after"
+   },
+   {
+    "name": "hmSpring",
+    "where": "div.card.outlined.hp-cards"
+   }
+  ],
+  "darkHover": [
+   "`div.card.outlined` hover: `transform: translateY(-2px)`; `box-shadow: var(--hm-glow)`; `border-top-color: rgba(77, 227, 255, 0.4)`; `border-right-color: rgba(77, 227, 255, 0.4)`; `border-bottom-color: rgba(77, 227, 255, 0.4)`; `border-left-color: rgba(77, 227, 255, 0.4)`"
   ]
  }
 ]

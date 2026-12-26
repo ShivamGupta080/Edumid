@@ -107,3 +107,65 @@ New source of truth for animation detail: the owner's **37 browser-sampled docs*
 - Flutter surface named by the docs: `MotionScope(mode:)`, `ScreenEnter`, `RiseIn`, `CardEnter(index:)`, `Pressable`.
 - Explicitly **not ported** to Flutter (docs' own list): aurora canvas, mouse tilt + spotlight, gradient text shimmer, scroll progress line, FPS-based mode switching. Shine sweeps, flow lines and splash logo are approximations; the embedded Students tracker keeps its own animations.
 - Dark theme is **not** documented by the docs — many effects exist only in light theme.
+
+## Dark theme (round 3 docs, added 26 Dec 2026)
+
+Prototype unchanged (`teacher_app_hermes.html` 938,698 B md5 `ab39589806354616` — no re-sync needed). New docs: `04_dark_theme.md` + a **section 4 "Dark theme"** on 33 screen files. Light-theme sections are byte-identical to round 2.
+
+**Totals: 129 dark new/changed animation rows · 180 light-only effects that stop in dark · 8 distinct dark animation keys** (`exprRise`, `hmBlink`, `hmDrift`, `hmFlow`, `hmFlow2`, `hmPulse`, `hmRise`, `hmSpin`).
+
+| screen | dark new/changed | light only | dark keys used |
+|---|---|---|---|
+| login | 2 | 1 | hmDrift, hmFlow2 |
+| forgot | 2 | 1 | hmDrift, hmFlow2 |
+| signup | 2 | 1 | hmDrift, hmFlow2 |
+| otp | 2 | 1 | hmDrift, hmFlow2 |
+| resetpass | 2 | 1 | hmDrift, hmFlow2 |
+| home | 9 | 16 | exprRise, hmRise, hmDrift, hmFlow, hmFlow2, hmPulse, hmSpin |
+| classes | 5 | 8 | hmBlink, hmDrift, hmFlow, hmFlow2, hmPulse |
+| classdetail | 1 | 5 | hmDrift |
+| datahome | 3 | 5 | hmDrift, hmFlow2, hmPulse |
+| students | 3 | 5 | hmDrift, hmFlow2, hmPulse |
+| student | 3 | 5 | hmDrift, hmFlow2, hmPulse |
+| attendance | 2 | 7 | hmDrift, hmFlow |
+| attendance-scan | 4 | 8 | hmRise, hmDrift, hmFlow, hmFlow2 |
+| attendance-manual | 4 | 9 | hmRise, hmDrift, hmFlow, hmFlow2 |
+| attdetail | 4 | 4 | hmRise, hmDrift, hmFlow2, hmPulse |
+| verify | 8 | 7 | hmRise, hmDrift, hmFlow, hmFlow2, hmPulse |
+| proof | 2 | 3 | hmDrift, hmFlow2 |
+| reprint | 4 | 5 | hmRise, hmDrift, hmFlow, hmFlow2 |
+| reprintdetail | 7 | 8 | hmRise, hmDrift, hmFlow2, hmPulse |
+| corrections | 6 | 5 | hmRise, hmBlink, hmDrift, hmFlow, hmFlow2, hmPulse |
+| corrdetail | 6 | 8 | hmRise, hmDrift, hmFlow2, hmPulse |
+| timetable | 3 | 5 | hmRise, hmDrift, hmFlow |
+| reports | 4 | 6 | hmRise, hmDrift, hmFlow |
+| support | 8 | 6 | hmRise, hmBlink, hmDrift, hmFlow, hmFlow2, hmPulse |
+| notifications | 5 | 5 | hmRise, hmDrift, hmFlow2, hmPulse |
+| profile | 1 | 4 | hmDrift |
+| editprofile | 3 | 3 | hmDrift, hmFlow2, hmPulse |
+| addstudent | 5 | 5 | hmRise, hmDrift, hmFlow2, hmPulse |
+| more | 4 | 14 | hmRise, hmDrift, hmSpin |
+| products | 2 | 5 | hmDrift, hmFlow |
+| product | 5 | 4 | hmRise, hmDrift, hmFlow2, hmPulse |
+| social | 3 | 5 | hmRise, hmDrift, hmFlow |
+| cards | 5 | 5 | hmRise, hmDrift, hmFlow, hmFlow2, hmPulse |
+
+**What dark changes, in plain terms**
+- Cards **rise 550 ms (`hmRise`)** instead of the light theme's spring (`hmSpring`).
+- Light background grid (`hmGrid`), app-bar colour shift (`hmBar`) and shimmer (`hmSweep3`) **do not run** in dark.
+- Dark **adds**: FAB glow pulse (`hmPulse` + `hmFlow2` on `button.fab.t-quickfab`), a spinning border on the profile hero (`hmSpin`), gradient text/numbers (`hmFlow`), and a moving gradient on filled buttons.
+- Background blobs drift slower in dark (home: 26 s vs 18 s light).
+
+**Flutter mapping (docs' own table)**
+| Dark effect | Use |
+|---|---|
+| Card rise | `CardEnter` (picks the theme itself) |
+| FAB glow | `LightOnly(light: fab, dark: GlowPulse(child: fab))` |
+| Profile hero border | `SpinBorder(child: hero)` |
+| Gradient headings / numbers | `GradientText('Title')`, `GradientText('42', seconds: 8)` |
+| Filled-button gradient (6 s) | `MeshGradient(child: button)` (approx, 8 s) |
+| Light-only effects | wrap in `LightOnly(light: effect, dark: plainWidget)` |
+
+Only `CardEnter` and `StoryRing` adapt to the theme by themselves; dark hover styles and colours are **not** in the Dart files.
+
+**Parser bug found & fixed this round:** animation rows whose selector carries a repeat count — `div.stat-card.tap` (×5) — were being skipped by the table regex (the `(×N)` sits outside the backticks). Corrected: light entries **705 → 860**, home dark rows **4 → 9**, which matches `04_dark_theme.md` (6 new + 3 changed). Audit page rebuilt: `_visual_audit/TEACHER_SCREENS_ONE_BY_ONE.html` (**384,891 B**).
