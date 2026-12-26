@@ -159,6 +159,35 @@ export class TeacherService {
     };
   }
 
+  /** GET /api/teacher/attendance/classes — the caller's assigned classes that
+   * can be marked today, with today's mark status per class. Empty array when
+   * the teacher is not assigned to any class (never leaks other classes). */
+  async attendanceClasses(user: AuthedUser) {
+    const r = await this.pool.query(
+      `SELECT c.id, c.name, c.project_id,
+              (SELECT count(*)::int FROM students s
+                WHERE s.class_id = c.id AND s.deleted_at IS NULL) AS students,
+              (SELECT count(*)::int FROM attendance a
+                WHERE a.class_id = c.id AND a.deleted_at IS NULL
+                  AND a.att_date = CURRENT_DATE) AS marked_today
+         FROM user_classes uc
+         JOIN classes c ON c.id = uc.class_id
+        WHERE uc.user_id = $1 AND c.deleted_at IS NULL
+        ORDER BY c.name`,
+      [user.sub],
+    );
+    return {
+      data: r.rows.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        projectId: c.project_id,
+        students: Number(c.students) || 0,
+        markedToday: Number(c.marked_today) > 0,
+        status: Number(c.marked_today) > 0 ? 'Completed' : 'Pending',
+      })),
+    };
+  }
+
   /** GET /api/teacher/students — roster in the teacher's assigned classes. */
   async students(user: AuthedUser) {
     const r = await this.pool.query(
@@ -205,6 +234,13 @@ export class TeacherService {
   /** GET /api/teacher/subjects — no teacher-subject table yet → honest empty. */
   async subjects() {
     return { data: [], meta: { available: false, reason: 'no-teacher-subject-table' } };
+  }
+
+  /** GET /api/teacher/products — published products list. No products table
+   * exists in the EdumID schema yet, so this is honest empty (never a sample
+   * catalogue); nothing was published for this scope. */
+  async products() {
+    return { data: [], meta: { available: false, reason: 'no-products-table' } };
   }
 
   /**

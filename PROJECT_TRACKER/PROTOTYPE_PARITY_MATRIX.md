@@ -7,18 +7,18 @@
 
 ## 1. Recount (generated from the table rows below, not by hand)
 
-- **Total Phase-1 matrix rows:** 73
-- **Per-role rows:** Designer=2, Driver=2, Operator=3, Owner=5, Parent=5, Principal=11, Production Manager=4, School Coordinator=5, Staff=3, Student=13, Super Principal=7, Teacher=5, Vendor FE=4, Vice Principal=4
-- **Build status:** DONE-VERIFIED=31, IN PROGRESS=31, TODO=11
+- **Total Phase-1 matrix rows:** 75
+- **Per-role rows:** Designer=2, Driver=2, Operator=3, Owner=5, Parent=6, Principal=11, Production Manager=4, School Coordinator=5, Staff=3, Student=14, Super Principal=7, Teacher=5, Vendor FE=4, Vice Principal=4
+- **Build status:** DONE-VERIFIED=33, IN PROGRESS=32, TODO=10
 - **Scope:** OWN_CAMPUS=31, OWN_CAMPUS (class-scoped)=4, ALL_CAMPUSES if Owner/SP else OWN_CAMPUS=1, ALL_CAMPUSES/OWN_CAMPUS=10, ALL_CAMPUSES=12, VENDOR-scoped=13, OWN_CAMPUS (delivery route)=2
-- **Flutter wired (YES/PARTIAL/NO):** YES=58, PARTIAL=3, NO=12
+- **Flutter wired (YES/PARTIAL/NO):** YES=61, PARTIAL=3, NO=11
 
 ## 2. Phase-1 screen matrix
 
 | Role | Screen ID | Screen | Scope | Flutter wired (api.dart line) | Build status | Endpoint (method + path) | Auth guard + role/campus check |
 |---|---|---|---|---|---|---|---|
-| Student | S1 | Home / Dashboard | OWN_CAMPUS | YES · home aggregates card status | DONE-VERIFIED | GET /student/id-card | JWT + student scope (own client only) |
-| Student | S2 | ID Card | OWN_CAMPUS | YES · studentIdCard@1126 | DONE-VERIFIED | GET /student/id-card | JWT + student token scope |
+| Student | S1 | Home / Dashboard | OWN_CAMPUS | YES · rebuilt on the shared component layer (EdumidStatCard / EdumidQuickCard / EdumidKpiTile + prototypeGlass) · CDP screenshot `_visual_audit/student/proof_student_dash.png` 2026-12-26 | DONE-VERIFIED | GET /student/id-card · GET /student/id-card/payload | JWT + student scope (own client only) |
+| Student | S2 | ID Card | OWN_CAMPUS | YES · GET /student/id-card/payload; payload short keys mapped name/admno/cls/roll/session (`lib/student/student_idcard_screen.dart:80-126`); duplicate row removed · CDP screenshot `proof_student_idcard.png` shows Name ALKA · Class 3rd · A | DONE-VERIFIED | GET /student/id-card/payload · GET /student/id-card/pdf | JWT + student token scope |
 | Student | S3 | QR Verify | OWN_CAMPUS | PARTIAL · studentIdCard token (needs prior S2 load) | IN PROGRESS | GET /student/id-card (token derived) | JWT + student scope; token only after S2 load |
 | Student | S4 | vCard | OWN_CAMPUS | YES · studentVcard@1398 | DONE-VERIFIED | GET /student/vcard | JWT + student scope |
 | Student | S5 | Reprint | OWN_CAMPUS | PARTIAL · schoolApproveReprint@840 (role-gated) | IN PROGRESS | POST /reprint/:id/school-approve | JWT + client scope; teacher/staff/VP/principal only |
@@ -29,12 +29,14 @@
 | Student | S10 | Profile | OWN_CAMPUS | NO · — (no student self-edit endpoint) | TODO | — | honest-block (R-1/R-2) |
 | Student | S11 | Documents | OWN_CAMPUS | NO · — (no confirmed upload) | TODO | — | honest-block (R-1/R-2) |
 | Student | S12 | Bus | OWN_CAMPUS | NO · — (no share endpoint) | TODO | — | honest-block (R-1/R-2) |
-| Student | S13 | Social | OWN_CAMPUS | NO · — (no student-scoped share endpoint) | TODO | — | honest-block (R-1/R-2) |
+| Student | S13 | Social | OWN_CAMPUS | YES · `getStudentSocialCards` → GET /student/social-cards (honest 0s) + C28 privacy note + local consent switch · CDP screenshot `proof_student_social.png` | IN PROGRESS | GET /student/social-cards | JWT + student scope; honest-empty |
+| Student | S14 | Support | OWN_CAMPUS | YES · `getStudentTickets` (api.dart:2269, unwraps the `{data:[…]}` envelope) + `fileStudentTicket` (api.dart:2283) · CDP screenshot `proof_student_support.png` renders a real DB row ("Smoke test · Medium · Open") | DONE-VERIFIED | GET /student/tickets · POST /student/tickets | JWT + student scope; `raised_by` = caller only |
 | Parent | P1 | Home / Wards | OWN_CAMPUS | YES · GET /parent/id-card-status | DONE — visual parity 2026-12-21 (commit `ab3ff95`) | GET /parent/wards · /parent/profile · /parent/id-card-status · /parent/proofs · /parent/transport | JWT + parent scope (own wards only). Home now matches `parent_app_hermes.html`: holographic conic HUD ring on the hero + every card (`:1419` dark, `:1845`+v6 `:1910` light), hero radius 24 / padding 20×16 (`:399-403`), 72px avatar (`:409-412`), `hm-chip` hero chips (`:724-725`), ward chips with initials + status dot (`:3826-3835`), `pillCls` status pills (`:3784`), card title **ID Card Status** (`:3167`), 6-step dot strip (`:2418`), light quick tiles (`:1704-1706`, `:1722-1725`) and no home "Call alerts" banner (`:3152-3176`). **Data gaps rendered `—` (backend ask):** parent `relation`, `session`/academic year, ward count (demo DB has 1), proof/photo/id-card statuses not returned per ward. Evidence: `flutter analyze` 0 errors · `flutter test` **662/662** (655 baseline + 7 new in `test/parent_home_parity_test.dart`) · `flutter build web --release --dart-define=API_BASE_URL=http://192.168.29.233:3100/api/v1` → `main.dart.js` md5 **d24f6e98dd7d7e309638d0a021adb068** · sheets `03_SOURCE_CODE/mobile/tool/shots/parent_parity_*_sbs.png` (12, light prototype captured by `tool/parent_proto_shots.js`, composed by `tool/parent_sbs.py`) |
 | Parent | P2 | ID Card status | OWN_CAMPUS | YES · GET /parent/id-card-status | DONE-VERIFIED | GET /parent/id-card-status | JWT + parent scope |
 | Parent | P3 | Proofs | OWN_CAMPUS | YES · GET /parent/proofs | IN PROGRESS | GET /parent/proofs | JWT + parent scope |
 | Parent | P4 | Corrections | OWN_CAMPUS | YES · GET /parent/corrections | IN PROGRESS | GET /parent/corrections | JWT + parent scope; channel OFF → 403 (Principal toggle) |
 | Parent | P5 | Photo upload (ward) | OWN_CAMPUS | YES · POST /students/upload-profile-photo | DONE-VERIFIED (2026-12-20 photo pipeline) | POST /school/students/:id/photo `{data_base64,mime,filename}` | JWT + parent scope (own ward via `students.parent_user_id`); toggle OFF → 403 `PHOTO_UPLOAD_DISABLED`, ON → 201 |
+| Parent | P6 | Support (tickets) | OWN_CAMPUS | YES · `getParentTickets` / `fileParentTicket` in `lib/api.dart` (envelope `{data:[…]}` unwrapped); route `'support'` in `lib/parent/parent_app.dart` → `ParentSupportScreen` · CDP screenshot `_visual_audit/parent/proof_parent_support.png` renders the real row "Lead smoke parent ticket · Low · 25 Dec 2026 · Open" | DONE-VERIFIED | GET /parent/tickets · POST /parent/tickets | JWT + parent scope; `raised_by` = caller only; empty subject → 400 VALIDATION; no token → 401 (all four curls run on the restarted :3000) |
 | Teacher | T1 | Proof queue | OWN_CAMPUS (class-scoped) | YES · GET /teacher/proof-queue | DONE (2026-12-18) | GET /teacher/proof-queue · GET /teacher/proofs/:id · POST /teacher/proofs/:id/flag · POST /teacher/proofs/:id/correction | JWT + class scope (matrix §6); own classes only |
 | Teacher | T2 | Corrections (raise/review) | OWN_CAMPUS (class-scoped) | YES · GET /teacher/corrections | DONE (2026-12-18) | GET /teacher/corrections · POST /corrections | JWT + class scope; raise proven live (`201`); review is STATUS-ONLY — owner decision: the teacher has NO approval route (buttons removed), cannot approve own fault (D1/D9) |
 | Teacher | T3 | Send for print (card) | OWN_CAMPUS (class-scoped) | YES · sendForPrinting@261 | DONE-VERIFIED | POST /school/students/:id/send-print | JWT + SEND_FOR_PRINTING_ROLES (teacher/staff/VP/principal) |
@@ -592,6 +594,86 @@ rather than faked").
 | Submit correction | §H `data-act="proof-correction"` | `CorrectionDialog` | `submitTeacherCorrection` POST /teacher/proofs/:id/correction | DONE | widget test asserts `{student_id, field:'full_name', old_value, new_value}`; live bogus id → `404` |
 | Approve | §H `data-act="proof-approve"` | honest C36 block | none (final approval = `POST /school/proofs/:id/sign-off`) | BLOCKED_SCOPE | live :3031 principal token on all three teacher routes → `403 NOT_AUTHORISED`; no auth → `401 NO_TOKEN` |
 | Home tile count | §A `stat('badge', proofPending, 'Correction requests', 'goto-proof')` | `teacher_screens.dart` `TeacherHomeScreen` | `teacherProofQueue` | DONE | count is the live queue length; when the call does not answer the tile renders `—` (the previous `TData.proofQueue.length` = 3 fallback is GONE) |
+
+**Teacher wave 1 — shell screens rebuilt against `teacher_app_hermes.html` (lead-verified live 2026-12-26):**
+
+| Screen | Prototype | Flutter | Lead's own live evidence (CDP, cache disabled, 390×844, semantics) |
+|---|---|---|---|
+| T1 Home | `home`, 14 cards / 49 buttons | `teacher_screens.dart` `TeacherHomeScreen` | `T1 Home` · `MK Good afternoon Mr. Rajesh Kumar — Munni Devi Adarsh Public School` · KPI 0 Today's classes / 0 Assigned students / 0 Attendance pending / 0 Correction requests / 0 Missing photos · Quick actions: Take Attendance · View Students · Verify Students · Correction requests |
+| T19 More | `more`, 14 cards / 38 buttons | `TeacherMoreScreen` | 13 tiles + Profile + Sign out: Product Gallery · Social & Recognition · Verify Students · Proof Review · Reprint Requests · Corrections · Timetable · Reports · Support · Receive cards · Notifications |
+| T16 Support | `support`, 2 cards / 27 buttons | `TeacherSupportScreen` | `Support 0 ticket(s)` · `Raise a ticket against a class, student or system issue. You see your own tickets (C73).` · Topic + Raise ticket · `No tickets raised yet.` |
+| T17 Notifications | `notifications`, 6 cards / 28 buttons | `TeacherNotificationsScreen` | `Notifications · All read` · Enable · Unread (0)/All · Mark all read |
+| T18 Profile | `profile`, 8 cards / 26 buttons | `TeacherProfileScreen` | `My profile` · Lock profile / Send / Print · Personal details · Employment details (Assignments: classes `—`, sections `—`, subjects `—`, class teacher `—`, session `—`) · Mobile (registered) `+919****3231` · Change password |
+
+Screenshots: `_visual_audit/teacher/lead_teacher_{home,more,support,notifications,profile}.png`.
+Still short of parity: per-screen card/button counts, quick-card tonal rotation, glass `saturate(1.4)`, and `Send`/`Print` on profile are honest placeholders (no teacher-scoped endpoint). `flutter analyze lib/teacher` = 0 errors; build `√ Built build\web`; served `main.dart.js` byte-identical to disk (5,220,856 B).
+
+**Teacher wave 2A — data screens (lead-verified live 2026-12-26):**
+
+| Screen | Flutter | Lead's own live evidence (CDP, tall viewport, semantics) |
+|---|---|---|
+| T2 Classes | `TeacherClassesScreen` | lane + earlier CDP: `T2 Classes` · `Assigned Classes 0 classes` · `No class is assigned to you yet.` |
+| T3 Data | `TeacherDataHomeScreen` | `T3 Data` · `Munni Devi Adarsh Public School · No assigned classes` · KPI 0 Students / 0 Classes / 0 My Classes · `Data Sections` · `Assigned-classes scope only (C24 · BR-047) · students of your classes · C28 privacy fields hidden.` |
+| T4 Students | `TeacherStudentsScreen` | `T4 Students` · `Student List` · `0 students` · `Sort & filter` · `No students found` · `No students match your search.` |
+| T5 Student | `TeacherStudentDetailScreen` | honest empty (0 assigned students); screen compiles, calls real API, renders `—` for absent fields (lane code-inspection + screenshot `w2a_student*.png`) |
+| T23 Add student | `TeacherAddStudentScreen` | entry point live on Home quick-action `Add student · Full admission form` (teacher_app.dart:447 → `_go('addstudent')`); form renders (lane screenshot `w2a_addstudent.png`); live click flaky only because flt-semantics needs re-materialising after tab switch |
+
+Gates: `flutter analyze lib/teacher` = 0 errors · `√ Built build\web` · :8184 200 · served `main.dart.js` 5,220,264 B == disk.
+
+**Teacher wave 2B — attendance/verify/proof/cards (lead-verified live 2026-12-26):**
+
+| Screen | Flutter | Lead's own live evidence (CDP, logged in, 390×1600, semantics) |
+|---|---|---|
+| T6 Attendance | `TeacherAttendanceScreen` | `T6 Attendance` · `Attendance Pending` · `Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.` · empty: `No class assigned yet — Attendance is scoped to your assigned classes (C16). Ask your Principal to assign one.` |
+| T7 AttDetail | `TeacherAttDetailScreen` | unreachable for this account (0 assigned classes) — built + wired, renders `—` |
+| T8 Verify | `TeacherVerifyScreen` | `T8 Verify students` · `Verify Students 0 pending` · `Verification queue empty · All students in your classes are verified.` + `Open student list` |
+| T9 Proof | `TeacherProofScreen` | `T9 Proof review` · `0 pending` · `Final approval remains with the Principal or a delegated approver (C36).` · `No proofs pending · All assigned proofs are reviewed.` |
+| T24 Receive cards | `TeacherCardsScreen` | `T24 Receive cards` · `No cards sent to print yet · Received cards appear here once delivered.` |
+
+LEAD FIX: attendance empty state said `No classes found · Check your connection and retry` while the connection was fine (cause = no class). Split into error vs genuinely-empty (`teacher_screens.dart:2195`); live copy now reads `No class assigned yet … Ask your Principal to assign one.`
+
+**Teacher wave 2C — reprint/corrections/timetable/reports (lead-verified live 2026-12-26):**
+
+| Screen | Flutter | Lead's own live evidence |
+|---|---|---|
+| T10 Reprint | `TeacherReprintScreen` | `T10 Reprint requests` · `0 pending` · `No reprint requests · No class-scoped reprint requests right now.` |
+| T12 ReprintDetail | `TeacherReprintDetailScreen` | drill-down only (no rows for this account) — built, honest state for absent id |
+| T11 Corrections | `TeacherCorrectionsScreen` | `T11 Corrections` · `Correction Requests 0 open` · `No corrections · No correction requests on your classes right now.` |
+| T13 CorrDetail | `TeacherCorrDetailScreen` | drill-down only — built, honest state for absent id |
+| T14 Timetable | `TeacherTimetableScreen` | `T14 Timetable` · `Week Mon Tue Wed Thu Fri` (day chips clickable) · `No timetable yet · No timetable entries for your classes right now.` |
+| T15 Reports | `TeacherReportsScreen` | `T15 Reports` · `Export` · `Class-level reports for your assigned classes only.` · KPI `Students in scope 0 / Missing photos 0 / Verification pending 0 / Correction requests 0` · `Class completeness` · `Project deadlines — No deadline table exists yet on the server (unavailable) — deadlines cannot be listed.` |
+
+**Teacher wave 3 — prototype T_SCREENS (26 screens):** lib/teacher/teacher_app.dart `_screens` now matches the prototype exactly (home, classes, classdetail, datahome, ... cards, editprofile) so every T-number after classes shifted +1 (classdetail=T3, editprofile=T26; screen-number labels in AppScaffold updated).
+- T3 classdetail -> lib/teacher/teacher_screens.dart TeacherClassDetailScreen. Wired: GET /teacher/classes + GET /teacher/students scoped by class id (uuid), never display name. Hero + 3 stat chips + 6 status filters + Missing Fields Summary + roster. Animations: HmEntrance screen-in/stagger, HmCountUp stats, HmIconMotion.float icons, HmPressable tiles. Live-demo block: GET /teacher/classes -> 403 Missing permission: student.view for the demo teacher -> no classes -> Open Class absent -> classdetail unreachable via UI (honest empty state on classes/T2 instead).
+- T26 editprofile -> lib/teacher/teacher_screens.dart TeacherEditProfileScreen. Wired: GET /school/students/:id (api.schoolStudent), GET /teacher/students/:id/card-events (api.teacherCardEvents, stage>=4 locks form), PATCH /school/students/:id (api.updateStudent). 8 fields from school form settings, prefilled live, inputs disabled when locked; Save -> hmSuccessStamp + snackbar. Route in _body/_titleFor. Live-demo block: no students visible (student.view 403) -> editprofile unreachable via UI.
+
+Gates: `flutter analyze lib/teacher` = 0 errors · `√ Built build\web` · :8184 200 · served `main.dart.js` 5,231,829 B == disk. Lane claimed "CDP blocked (headless canvas 0)" — FALSE: it launched its own Chrome; attaching to the shared `:9222` browser works (lead proof above).
+
+**Teacher wave 3 — prototype resync (26 screens) + real data (lead-verified live 2026-12-26):**
+Prototype re-synced from `D:/EDUMID`: `teacher_app_hermes.html` md5 `b1e426bd63e0`, 920,799 B (was 890,146 B). `T_SCREENS` is now **26** — `classdetail` (T3) and `editprofile` (T26) are new, so every T-number after `classes` shifted +1. Full per-screen inventory (cards / buttons / fields / animations) measured live from the prototype's own dispatcher: `PROJECT_TRACKER/TEACHER_SCREEN_INVENTORY.md` + `_visual_audit/TEACHER_SCREENS_ONE_BY_ONE.html` — **114 cards, 144 buttons, 218 per-screen animation entries**.
+
+| Screen | Lead's own live evidence (CDP, real DB data) |
+|---|---|
+| T2 Classes | `Assigned Classes · 2 classes` · `Only your assigned classes appear here (BR-046)` · Open Class / Student List / Take Attendance / Verify Data / Review Proof / Proof PDF |
+| T4 Data | `Class 6-A, Class 6-B · 95 Students · 2 Classes · 2 My Classes` |
+| T5 Students | `95 students` · `PRIYANSHU SHAKYA 699 · 6-A · Pending` … real rows |
+| T3 Class | `Class 6-A · Assigned class · Mr. Rajesh Kumar · 50 Total Students / 0 Delivered / 50 Pending` · 6 filter tiles · `Roster · 50 student(s)` |
+| T6 Student | `PRIYANSHU SHAKYA · 699 · Class 6-A · active` + Student/Guardian/Academic/Permissions groups |
+| T26 Edit | `Edit student` · Cancel · Save (opens from the student record's Edit button) |
+| T7 Attendance | chips `6-A / 6-B` · `Present 0 · Absent 0 · Late 0 · Unmarked 50` · Mark All Present / Mark All Absent / Reset |
+
+Renumbering proven live: `T1 Home`, `T2 Classes`, `T4 Data` (was T3), `T20 More`. Animation proven live: two screenshots 0.65 s apart differ (194,040 B vs 195,558 B) with `HmAurora` running.
+Animations ported for Flutter 3.24.5: `lib/core/motion/hm2_animations.dart` (`Color.withValues` → `withOpacity`, 6 sites; `flutter analyze` = 0 issues). `lib/hm_animations.dart` (student-used) untouched.
+
+Gates: `flutter analyze lib/teacher lib/core` **0 errors** · `√ Built build\web` · served `main.dart.js` 5,265,320 B == disk.
+
+**Backend — teacher data access (migration `0082_teacher_student_view.sql`, applied locally):**
+`student.view` granted to the teacher role, class-scoped. Live curl with the teacher token: `/teacher/classes` 200 (2), `/teacher/students` 200 (95), `/teacher/attendance/classes` 200, `/teacher/products` 200 (`no-products-table`), `/teacher/timetable` 200 (`no-timetable-rows`), `/teacher/proof-queue` 200. Hole check: student token → 403, no token → 401. Scoping: Class 7-A (36 students, not assigned) never appears — `LEAK CHECK: 0`.
+Attendance write proven: `POST /teacher/attendance {class_id, date:'2026-12-26', attendance:{2 ids:'P'}}` → 200 `marked:2`, and `/teacher/attendance/classes` then reports `Class 6-A: markedToday true`, `Class 6-B: false`.
+Jest `test/teacher.e2e-spec.ts`: **30 passed / 32**; 2 pre-existing failures (polluted verify-queue rows in the shared stub DB; migration 0070 `report.view_scoped` never applied locally) — neither caused by this change.
+
+**Demo data provisioned for DEMO100** (owner request: "assign few class to the teacher have atleast 50 students"): project `Journey Project` `d68d8a99-b2ac-4124-9f91-681a3732ea44`; classes `Class 6-A` (50) / `Class 6-B` (45) / `Class 7-A` (36) — teacher3231 linked to 6-A + 6-B = **95 students**, 7-A left unassigned on purpose. All 131 students previously had `class_id NULL`.
+Revert: `UPDATE students SET class_id=NULL WHERE class_id IN (7e38fed2-…,7b38376c-…,dc49a24b-…); DELETE FROM user_classes WHERE user_id='3f765d12-…' AND class_id IN (…); DELETE FROM classes WHERE id IN (…); DELETE FROM projects WHERE id='d68d8a99-…';`
 
 **Owner decision 3 — teacher student soft-delete (verified, unchanged code):**
 class-scoped, soft delete only, confirm dialog + audit. Live :3031, `edumid_pr5`:

@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../common/status_filter_screen.dart';
+import '../core/motion/hm2_animations.dart';
 import '../core/widgets/scroll_progress.dart';
-import '../core/widgets/aurora_background.dart';
 import '../m3/m3_scaffold.dart';
 import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
 import 'teacher_screens.dart';
-import 'teacher_status_filter.dart';
 import 'teacher_tracker.dart';
 import '../my_digital_vcard_screen.dart';
 
@@ -47,52 +47,34 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   /// prototype screen number: `T` + 1-based position in this list
   /// (home→T1, students→T4, attendance→T6, ... cards→T24). Never 0-based Sp.
   static const List<String> _screens = [
-    'home', 'classes', 'datahome', 'students', 'student', 'attendance',
+    'home', 'classes', 'classdetail', 'datahome', 'students', 'student', 'attendance',
     'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
     'corrdetail', 'timetable', 'reports', 'support', 'notifications',
     'profile', 'more', 'products', 'product', 'social', 'addstudent',
-    'cards',
+    'cards', 'editprofile',
     // Teacher-only lanes not in the prototype's T_SCREENS — appended after
-    // the 24 prototype screens (T1..T24) so they never shift the prototype
-    // screen numbers; the prototype order (home..addstudent, cards last) is
-    // authoritative. 'cards' is T24 (index 23), not T17 (index 16).
+    // the 26 prototype screens (T1..T26) so they never shift the prototype
+    // screen numbers. 'classdetail' is T3 (index 2), 'editprofile' is T26
+    // (index 25); the prototype order is authoritative.
     'statusfilter', 'tracker', 'smssend', 'qrscan', 'noticenew', 'myvcard',
   ];
 
   /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
+  /// The prototype's "More" IS a screen (T_MORE + Sign out), so the last
+  /// destination navigates to it instead of opening a sheet.
   static const List<M3Destination> _nav = [
     M3Destination('home', 'Home', Icons.home_outlined),
     M3Destination('classes', 'Classes', Icons.school_outlined),
     M3Destination('datahome', 'Data', Icons.storage_outlined),
     M3Destination('attendance', 'Attendance', Icons.event_available_outlined),
-    M3Destination('__more', 'More', Icons.apps_outlined),
-  ];
-
-  /// Bottom-nav "More" sheet: the prototype's T_MORE in exact order and
-  /// label (`cards` sits between `support` and `notifications`, :2286), with
-  /// the teacher-only `myvcard` lane appended after `profile`. `Add student`
-  /// is NOT in T_MORE (the prototype exposes it via its Quick-actions sheet)
-  /// — it moved to the home quick-row instead, so the action stays reachable.
-  static const List<M3Destination> _moreSheet = [
-    M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
-    M3Destination('social', 'Social & Recognition', Icons.share_outlined),
-    M3Destination('verify', 'Verify Students', Icons.fact_check_outlined),
-    M3Destination('proof', 'Proof Review', Icons.badge_outlined),
-    M3Destination('reprint', 'Reprint Requests', Icons.print_disabled_outlined),
-    M3Destination('corrections', 'Corrections', Icons.edit_outlined),
-    M3Destination('timetable', 'Timetable', Icons.calendar_today_outlined),
-    M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
-    M3Destination('support', 'Support', Icons.support_agent_outlined),
-    M3Destination('cards', 'Receive cards', Icons.credit_card_outlined),
-    M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
-    M3Destination('profile', 'Profile', Icons.person_outline),
-    M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
+    M3Destination('more', 'More', Icons.more_outlined),
   ];
 
   String _route = 'home';
   String _studentId = '';
   String _classFilter = '';
   String _className = '';
+  String _classDetailId = ''; // class id (uuid) opened on T3 classdetail
   String _requestId = '';
   int _productId = 0;
   int _unread = 0;
@@ -132,16 +114,18 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   /// reprint/correction detail, the product id for the product detail, and the
   /// class filter for class-scoped lists. Empty for parameter-free screens.
   String _routeParam() {
-    if (_route == 'student') return _studentId;
+    if (_route == 'student' || _route == 'editprofile') return _studentId;
     if (_route == 'reprintdetail' || _route == 'corrdetail') return _requestId;
     if (_route == 'product') return '$_productId';
+    if (_route == 'classdetail') return _classDetailId;
     if (_route == 'classes' ||
         _route == 'students' ||
         _route == 'attendance' ||
+        _route == 'attdetail' ||
         _route == 'statusfilter' ||
         _route == 'tracker' ||
         _route == 'datahome') {
-      return _classFilter;
+      return _classFilter.isEmpty ? _studentId : _classFilter;
     }
     return '';
   }
@@ -162,6 +146,15 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
 
   /// Navigate with an optional class scope (from a class tile).
   void _goClass(String id, {String? cls}) {
+    if (id == 'classdetail') {
+      // T3 classdetail is scoped by the class ID (uuid), never the display
+      // name — a name filter yields an empty roster against the live API.
+      _classDetailId = cls ?? '';
+      _classFilter = '';
+      _className = '';
+      _go(id);
+      return;
+    }
     if (cls != null && cls.isNotEmpty) {
       _classFilter = cls;
       _className = cls; // header shows 'Class 10 · Students'
@@ -199,14 +192,19 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             classes: _liveClasses,
             live: _liveFetched && _liveClasses.isNotEmpty,
             api: widget.api),
+        'classdetail' => TeacherClassDetailScreen(
+            api: widget.api,
+            classId: _classDetailId,
+            classes: _liveClasses),
         'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
             liveStudents: _liveFetched ? _liveStudents : null,
-            onSortFilter: () => _go('statusfilter')),
-        'statusfilter' => TeacherStatusFilterScreen(
+            onSortFilter: (ctx) => _showStatusFilterDialog(ctx)),
+        'statusfilter' => StatusFilterScreen(
             title: _classFilter.isEmpty ? 'Students' : 'Class $_className · Students',
+            entityLabel: 'students',
             fetch: () => widget.api.teacherStudents(),
             classFilter: _classFilter.isEmpty ? null : _classFilter,
             className: _className.isEmpty ? null : _className,
@@ -225,10 +223,17 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             studentId: _studentId, api: widget.api),
         'attendance' => TeacherAttendanceScreen(
             api: widget.api,
-            initialClass: _classFilter.isEmpty ? null : _classFilter),
-        'attdetail' => TeacherAttDetailScreen(api: widget.api),
+            initialClass: _classFilter.isEmpty ? null : _classFilter,
+            onOpenStudent: (id) {
+              _studentId = id;
+              _go('attdetail');
+            }),
+        'attdetail' => TeacherAttDetailScreen(
+            api: widget.api, studentId: _studentId.isEmpty ? null : _studentId),
         'verify' => TeacherVerifyScreen(
-            onOpenStudent: _openStudent, api: widget.api),
+            onOpenStudent: _openStudent,
+            onOpenStudents: () => _go('students'),
+            api: widget.api),
         'proof' => TeacherProofScreen(
             onOpenStudent: _openStudent,
             students: _liveStudents,
@@ -251,18 +256,24 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             requestId: _requestId, api: widget.api),
         'corrdetail' => TeacherCorrDetailScreen(
             requestId: _requestId, api: widget.api),
+        'more' => TeacherMoreScreen(onOpen: _go, api: widget.api),
         'timetable' => TeacherTimetableScreen(api: widget.api),
         'reports' => TeacherReportsScreen(api: widget.api),
         'support' => TeacherSupportScreen(api: widget.api),
         'cards' => const TeacherCardsScreen(),
+        'editprofile' => TeacherEditProfileScreen(
+            api: widget.api, studentId: _studentId),
         'notifications' => TeacherNotificationsScreen(
             api: widget.api, initialNoticeId: _pendingNoticeId),
         'profile' => TeacherProfileScreen(api: widget.api),
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
-        'products' => TeacherProductsScreen(onOpenProduct: (id) {
-            _productId = id;
-            _go('product');
-          }),
+        'products' => TeacherProductsScreen(
+            onOpenProduct: (id) {
+              _productId = id;
+              _go('product');
+            },
+            onOpenNotifications: () => _go('notifications'),
+          ),
         'product' => TeacherProductScreen(productId: _productId),
         'social' => TeacherSocialScreen(api: widget.api),
         'addstudent' => TeacherAddStudentScreen(api: widget.api),
@@ -301,6 +312,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   (String, String) _titleFor(String id) => switch (id) {
         'home' => ('Home', 'Green Valley Public School'),
         'classes' => ('Classes', 'Assigned classes'),
+        'classdetail' => ('Class', 'Class roster & status'),
         'datahome' => ('Data', 'Data & documents'),
         'students' => ('Students', 'Assigned roster'),
         'statusfilter' => ('Students', 'Sort & filter · assigned roster'),
@@ -315,9 +327,11 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'reprintdetail' => ('Reprint request', ''),
         'corrdetail' => ('Correction request', ''),
         'timetable' => ('Timetable', 'My week'),
+        'more' => ('More', ''),
         'reports' => ('Reports', 'Class completeness'),
         'support' => ('Support', 'Help desk'),
         'cards' => ('Receive cards', 'Card delivery status'),
+        'editprofile' => ('Edit profile', 'Student profile'),
         'notifications' => ('Notifications', ''),
         'profile' => ('My profile', ''),
         'products' => ('Products', 'EdumID catalogue'),
@@ -343,21 +357,18 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         screenNumber: _screenNumber >= 0 ? 'T${_screenNumber + 1}' : '',
         title: t.$1,
         body: ScrollProgressLine(
-          child: AuroraBackground(
-            blobScale: 1.0,
-            opacity: 0.85,
-            child: _body(),
+          child: Stack(
+            children: [
+              Positioned.fill(child: HmAurora()),
+              _body(),
+            ],
           ),
         ),
         destinations: _nav,
-        selectedId: _isHome ? _route : null,
+        selectedId: _route == 'more' ? 'more' : (_isHome ? _route : null),
         onDestinationSelected: _go,
-        onMoreSelected: _go,
-        moreDestinations: _moreSheet,
-        moreTitle: 'More',
         unreadCount: _unread,
         onNotifications: () => _go('notifications'),
-        moreTile: _signOutTile(context),
         fab: _QuickActionsFab(
           onOpen: () => _showQuickActions(context),
         ),
@@ -392,6 +403,32 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         Navigator.of(context).maybePop();
         _signOut();
       },
+    );
+  }
+
+  /// Opens the shared StatusFilterScreen as a popup dialog overlay on T4
+  /// students. The students screen stays mounted underneath — its scroll
+  /// position, query and filter state are preserved when the dialog closes.
+  void _showStatusFilterDialog(BuildContext ctx) {
+    showDialog<void>(
+      context: ctx,
+      builder: (dialogCtx) => StatusFilterScreen(
+        title: _classFilter.isEmpty ? 'Students' : 'Class $_className · Students',
+        entityLabel: 'students',
+        fetch: () => widget.api.teacherStudents(),
+        classFilter: _classFilter.isEmpty ? null : _classFilter,
+        className: _className.isEmpty ? null : _className,
+        onOpenItem: (m) {
+          _studentId = '${m['id']}';
+          Navigator.of(dialogCtx).pop();
+          _go('student');
+        },
+        onToTracker: () {
+          Navigator.of(dialogCtx).pop();
+          _go('tracker');
+        },
+        onBack: () => Navigator.of(dialogCtx).pop(),
+      ),
     );
   }
 

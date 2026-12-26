@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/icon_motion.dart';
+import '../core/widgets/hermes_cards.dart';
+import '../core/motion/edumid_pressable.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -21,352 +23,394 @@ import '../principal/principal_extras.dart' show pickAndUploadStudentPhoto;
 import '../principal/principal_widgets.dart';
 import 'teacher_data.dart';
 
-/// Product-gallery card gradient — the Hermes bundle's own accents
-/// (`hermes_theme.dart:53`), cycled by card index. The old per-product brand
-/// hexes lived in `teacher_data.dart`; a catalogue swatch is not a school
-/// colour, so it follows the theme instead of a hard-coded gradient.
-LinearGradient _productGradient(int i) {
-  const a = [HermesExt.cyan, HermesExt.violet, HermesExt.pink, HermesExt.mint];
-  final c = a[i % a.length];
-  return LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [c, c.withOpacity(.55)],
-  );
-}
 
-/// Attendance detail — per-assigned-class summary + the attendance helpers
-/// (§23.9 Gap C).
+/// Attendance detail — student monthly attendance + profile (T7 / attdetail).
 ///
-/// The class list and roster are REAL (GET /school/classes, GET
-/// /attendance/roster/:classId). Each helper maps honestly to its backend
-/// contract:
-///  • `att-all`        → REAL [Api.bulkAttendance] (POST /attendance/bulk,
-///                       @RequireScope('client')) marking every rostered student
-///                       `present` for today. Same contract as the attendance
-///                       screen's submit; the upsert is idempotent.
-///  • `att-draft`      → HONEST-BLOCK: there is no draft/unsubmitted endpoint in
-///                       the attendance contract (only POST /attendance/bulk
-///                       which persists final marks). Not invented.
-///  • `att-reset`      → HONEST-BLOCK: there is no bulk-clear/unmark endpoint;
-///                       marks are only ever persisted via /attendance/bulk.
-///  • `att-correction` → HONEST-BLOCK: the only correction path is
-///                       PATCH /attendance/:id/override, but override authority
-///                       is gated server-side by `canOverride` (Principal /
-///                       director, or a VP holding `attendance.override` /
-///                       delegation) — a teacher role is rejected with 403
-///                       OVERRIDE_NOT_PERMITTED (C16). The teacher flags a
-///                       correction through the Principal instead.
+/// Prototype `T_screenStudentAtt` (`teacher_app_prototype.html:3090-3128`):
+/// one student's monthly record — avatar, name, class · section · Roll · Adm,
+/// the data-status pill, the profile field grid (DOB / Gender / Blood /
+/// Father / Mother / Phone / Address / Class Teacher), month navigation and
+/// the daily record grid.
+///
+/// Data: the roster comes from GET /teacher/students (assigned classes only).
+/// Day-wise marks are per class + date (GET /attendance/records?class_id=&att_date=);
+/// the teacher contract has no monthly read, so days without a record render
+/// `—` honestly and today's live mark is shown when the class is known.
 class TeacherAttDetailScreen extends StatefulWidget {
-  const TeacherAttDetailScreen({super.key, this.api});
-  final Api? api;
+  const TeacherAttDetailScreen({
+    super.key,
+    required this.api,
+    this.studentId,
+  });
+  final Api api;
+
+  /// The student whose monthly record to show. Null → honest empty state.
+  final String? studentId;
 
   @override
   State<TeacherAttDetailScreen> createState() => _TeacherAttDetailScreenState();
 }
 
 class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
-  List<dynamic> _classes = const [];
+  Map<String, dynamic>? _student;
   String? _classId;
-  List<Map<String, dynamic>> _roster = const [];
-  bool _loadingRoster = false;
-  bool _busy = false;
-  String? _status;
+  bool _loading = true;
+  String? _error;
+  DateTime _month = DateTime.now();
+  String? _todayMark; // 'present'|'absent'|'late'|'' for today
 
   @override
   void initState() {
     super.initState();
-    _loadClasses();
+    _load();
   }
 
-  Future<void> _loadClasses() async {
-    final api = widget.api;
-    if (api == null) return;
-    try {
-      final list = await api.teacherClasses();
-      if (!mounted) return;
-      setState(() {
-        _classes = list;
-        if (_classId == null && list.isNotEmpty) {
-          _classId = '${(list.first as Map)['id']}';
-        }
+  Future<void> _load() async {
+    if (widget.studentId == null || widget.studentId!.isEmpty) {
+      if (mounted) setState(() {
+        _loading = false;
+        _student = null;
       });
-      if (_classId != null) _loadRoster();
-    } catch (_) {
-      // Best-effort; the helper card degrades to its honest-block helpers.
-    }
-  }
-
-  Future<void> _loadRoster() async {
-    final api = widget.api;
-    final cid = _classId;
-    if (api == null || cid == null || cid.isEmpty) return;
-    setState(() => _loadingRoster = true);
-    try {
-      final list = await api.attendanceRoster(cid);
-      if (!mounted) return;
-      setState(() {
-        _roster = [
-          for (final r in list)
-            if (r is Map) Map<String, dynamic>.from(r),
-        ];
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'Could not load roster: $e');
-    } finally {
-      if (mounted) setState(() => _loadingRoster = false);
-    }
-  }
-
-  String _studentId(Map<String, dynamic> r) =>
-      '${r['id'] ?? r['studentId'] ?? r['student_id'] ?? ''}';
-
-  String _today() {
-    final n = DateTime.now();
-    final two = (int v) => v.toString().padLeft(2, '0');
-    return '${n.year}-${two(n.month)}-${two(n.day)}';
-  }
-
-  /// REAL mark-all-present: POST /attendance/bulk with every rostered student
-  /// marked `present` for today (daily; period omitted). The roster is the
-  /// caller's own assigned class (C16); success/error are surfaced honestly.
-  Future<void> _markAllPresent() async {
-    final api = widget.api;
-    final cid = _classId;
-    if (api == null || cid == null || cid.isEmpty) {
-      await showBlockedDialog(context, 'Mark all present',
-          'No class is selected, so there is no roster to mark.');
       return;
     }
-    if (_roster.isEmpty) {
-      await showBlockedDialog(context, 'Mark all present',
-          'The roster for this class is empty, so there is nothing to mark.');
-      return;
-    }
-    if (_busy) return;
     setState(() {
-      _busy = true;
-      _status = null;
+      _loading = true;
+      _error = null;
+      _todayMark = null;
     });
     try {
-      await api.bulkAttendance({
-        'class_id': cid,
-        'att_date': _today(),
-        'marks': [
-          for (final r in _roster)
-            {'student_id': _studentId(r), 'status': 'present'},
-        ],
-      });
+      final roster = await widget.api.teacherStudents();
+      Map<String, dynamic>? found;
+      for (final r in roster) {
+        if (r is Map && '${r['id']}' == widget.studentId) {
+          found = Map<String, dynamic>.from(r);
+          break;
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _status = 'All ${_roster.length} students marked present';
-        _roster = [
-          for (final r in _roster) ...[
-            r..['status'] = 'present',
-          ],
-        ];
+        _student = found;
+        _classId = found == null
+            ? null
+            : '${found['classId'] ?? found['class_id'] ?? ''}';
+        _loading = false;
       });
+      if (_classId != null && _classId!.isNotEmpty) _loadTodayMark();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _status = 'Could not mark all present: $e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the roster: $e';
+      });
     }
   }
 
-  /// HONEST-BLOCK: no draft endpoint exists in the attendance contract.
-  Future<void> _saveDraft() => showBlockedDialog(
-      context,
-      'Save as draft',
-      'No attendance draft endpoint exists. The attendance contract only has '
-          'POST /attendance/bulk, which persists final marks immediately — '
-          'there is no unsubmitted/draft state to save, so it is not invented.');
+  /// Today's live mark for this student (one class + date read). Catches the
+  /// 403/404 so the profile still renders — the day grid stays honest `—`.
+  Future<void> _loadTodayMark() async {
+    final cid = _classId;
+    if (cid == null || cid.isEmpty) return;
+    try {
+      final rows = await widget.api.attendanceRecords(
+          classId: cid, attDate: _fmtDate(DateTime.now()));
+      final today = rows.whereType<Map<dynamic, dynamic>>().firstWhere(
+        (r) => '${r['studentId']}' == widget.studentId,
+        orElse: () => <String, dynamic>{},
+      );
+      if (!mounted) return;
+      setState(() => _todayMark = '${today['status'] ?? ''}');
+    } catch (_) {
+      // today's mark is a bonus; the roster/profile is the record.
+    }
+  }
 
-  /// HONEST-BLOCK: no bulk-clear/unmark endpoint exists.
-  Future<void> _resetMarks() => showBlockedDialog(
-      context,
-      'Reset marks',
-      'No attendance reset/unmark endpoint exists. Marks are only ever '
-          'persisted via POST /attendance/bulk (an idempotent upsert); there is '
-          'no way to bulk-clear them server-side, so the reset is not faked.');
+  static String _fmtDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
-  /// HONEST-BLOCK: override is Principal/delegated-only (403 for a teacher).
-  Future<void> _flagCorrection() => showBlockedDialog(
-      context,
-      'Flag attendance correction',
-      'Attendance correction is a Principal audited override '
-          '(PATCH /attendance/:id/override). Override authority is gated '
-          'server-side (C16): only the Principal / a director, or a '
-          'vice_principal holding `attendance.override` or an active '
-          'delegation, may override — a teacher is rejected with 403 '
-          'OVERRIDE_NOT_PERMITTED. Flag the correction to the Principal '
-          'instead; the override is not wired for the teacher scope.');
+  String _monthLabel(DateTime m) =>
+      '${_monthName(m)} ${m.year}';
+  String _monthName(DateTime m) =>
+      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m.month - 1];
+
+  /// ISO dates of this month's days; null = weekend (shaded off in the grid).
+  List<String?> _monthDays(DateTime m) {
+    final first = DateTime(m.year, m.month, 1);
+    final last = DateTime(m.year, m.month + 1, 0);
+    final out = <String?>[];
+    for (var i = 0; i < first.weekday - 1; i++) out.add(null);
+    for (var d = 1; d <= last.day; d++) {
+      final dd = DateTime(m.year, m.month, d);
+      out.add(dd.weekday == 6 || dd.weekday == 7 ? null : _fmtDate(dd));
+    }
+    return out;
+  }
+
+  String get _todayIso => _fmtDate(DateTime.now());
+
+  /// One profile field row (label + value, `—` when the roster never recorded it).
+  Widget _pf(BuildContext context, String k, String v) {
+    final cs = Theme.of(context).colorScheme;
+    final empty = v.isEmpty || v == '\u2014';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 96,
+              child: Text(k, style: TextStyle(fontSize: M3Type.tiny,
+                  color: cs.onSurfaceVariant))),
+          Expanded(
+              child: Text(empty ? '\u2014' : v,
+                  style: TextStyle(fontSize: M3Type.tiny,
+                      fontWeight: FontWeight.w600,
+                      color: empty ? cs.onSurfaceVariant : cs.onSurface))),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCell(BuildContext context, String? iso) {
+    final cs = Theme.of(context).colorScheme;
+    if (iso == null) {
+      return Container(
+          width: 26, height: 26,
+          decoration: BoxDecoration(color: cs.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(8)),
+          alignment: Alignment.center,
+          child: const Text('·', style: TextStyle(fontSize: 12)));
+    }
+    final marked = iso == _todayIso && _todayMark != null && _todayMark!.isNotEmpty;
+    final (bg, fg) = switch (_todayMark ?? '') {
+      'present' => (const Color(0xFFDCFCE7), const Color(0xFF166534)),
+      'absent' => (const Color(0xFFFEE2E2), const Color(0xFF991B1B)),
+      'late' => (const Color(0xFFFEF3C7), const Color(0xFF92400E)),
+      _ => (Colors.transparent, cs.onSurfaceVariant),
+    };
+    return Container(
+        width: 26, height: 26,
+        decoration: BoxDecoration(color: marked ? bg : null,
+            border: Border.all(color: marked ? fg : cs.outlineVariant),
+            borderRadius: BorderRadius.circular(8)),
+        alignment: Alignment.center,
+        child: Text(marked ? _todayMark!.toUpperCase() : '\u2014',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                color: marked ? fg : cs.onSurfaceVariant)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final summary = _attSummary();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          SectionHead('Attendance Detail',
-            trailing: StatusChip('Today', dot: true)),
-        Text('Per-class attendance summary for your assigned classes.',
+      children: [
+        SectionHead('Attendance Record'),
+        Text('Monthly attendance and profile for the selected student. '
+            'Only students in your assigned classes appear here (BR-046).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (var i = 0; i < summary.length; i++) ...[
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: M3Vibrant.container(cs, i),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(Icons.school_outlined,
-                        color: M3Vibrant.onContainer(cs, i)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(summary[i].$1,
-                            style: TextStyle(
-                                fontSize: M3Type.listTitle,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                        Text('${summary[i].$3} students',
-                            style: TextStyle(
-                                fontSize: M3Type.listSub,
-                                color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                  PrPill(summary[i].$2),
-                ],
-              ),
-              const SizedBox(height: 12),
-              PrProgress(value: summary[i].$4.toDouble()),
-              const SizedBox(height: 8),
-              Text('Marked today ${summary[i].$5} of ${summary[i].$3} students',
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
-        SectionHead('Attendance helpers', marginTop: 16),
+        if (_loading) const PrSkeletonList(rows: 2)
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_student == null)
+          PrEmpty(
+            icon: Icons.person_off_outlined,
+            title: 'No student selected',
+            sub: 'Open a student from your attendance roster to view their '
+                'monthly record.',
+          )
+        else ...[ _studentRecord(context, _student!) ],
+      ],
+    );
+  }
+
+  /// The student's monthly record card (prototype T_screenStudentAtt).
+  /// [_student] is non-null here because the caller checks `_student == null`.
+  Widget _studentRecord(BuildContext context, Map<String, dynamic> s) {
+    final cs = Theme.of(context).colorScheme;
+    final name = '${s['fullName'] ?? s['name'] ?? '\u2014'}';
+    final cls = '${s['cls'] ?? s['className'] ?? '\u2014'}'
+        .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+    final roll = '${s['rollNo'] ?? s['roll'] ?? '\u2014'}';
+    final adm = '${s['admissionNo'] ?? s['adm'] ?? '\u2014'}';
+    final dataStatus = '${s['dataStatus'] ?? '\u2014'}';
+    // Father / Mother / Class Teacher are not projected by GET /teacher/students
+    // — honest `—`.
+    const father = '\u2014';
+    const mother = '\u2014';
+    const classTeacher = '\u2014';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // card flat: avatar + name + class line + data-status pill
         SectionCard(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           children: [
-            DropdownButtonFormField<String>(
-              value: _classId,
-              decoration: const InputDecoration(
-                labelText: 'Class',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final c in _classes)
-                  DropdownMenuItem<String>(
-                    value: '${c['id']}',
-                    child: Text('${c['name'] ?? c['classScope'] ?? c['id']}'),
+            Row(
+              children: [
+                Container(
+                  width: 44, height: 44, alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: cs.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: Text(name.isEmpty || name == '\u2014' ? '?'
+                      : name.split(' ').map((w) => w.isNotEmpty ? w[0] : '')
+                          .take(2).join().toUpperCase(),
+                      style: const TextStyle(fontSize: 16,
+                          fontWeight: FontWeight.w700, color: Colors.white)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: TextStyle(fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600, color: cs.onSurface)),
+                      Text('$cls · Roll $roll · $adm',
+                          style: TextStyle(fontSize: M3Type.tiny,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                PrPill(dataStatus == '\u2014' || dataStatus.isEmpty
+                    ? '\u2014' : dataStatus),
               ],
-              onChanged: (v) {
-                setState(() {
-                  _classId = v;
-                  _roster = const [];
-                  _status = null;
-                });
-                _loadRoster();
-              },
+            ),
+            const SizedBox(height: 12),
+            // profile field grid
+            _pf(context, 'Date of Birth', '${s['dob'] ?? ''}'),
+            _pf(context, 'Gender', '${s['gender'] ?? ''}'),
+            _pf(context, 'Blood', '${s['bloodGroup'] ?? s['blood'] ?? ''}'),
+            _pf(context, 'Father', father),
+            _pf(context, 'Mother', mother),
+            _pf(context, 'Phone', '${s['parentMobile'] ?? s['mob'] ?? ''}'),
+            _pf(context, 'Address', '${s['address'] ?? s['addr'] ?? ''}'),
+            _pf(context, 'Class Teacher', classTeacher),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // month navigation
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(_monthLabel(_month),
+                style: TextStyle(fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600, color: cs.onSurface)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrActionChip('Previous month', icon: Icons.chevron_left,
+                    onTap: () => setState(() {
+                      _month = DateTime(_month.year, _month.month - 1);
+                      _todayMark = null;
+                    })),
+                PrActionChip('Next month', icon: Icons.chevron_right,
+                    onTap: () => setState(() {
+                      _month = DateTime(_month.year, _month.month + 1);
+                      _todayMark = null;
+                    })),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // today's mark + honest note
+        SectionCard(
+          padding: const EdgeInsets.all(14),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34, height: 34, alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _todayMark == null || _todayMark!.isEmpty
+                        ? cs.surfaceContainerLow : cs.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text((_todayMark == null || _todayMark!.isEmpty)
+                      ? '\u2014' : _todayMark!.substring(0, 1).toUpperCase(),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                          color: _todayMark == null || _todayMark!.isEmpty
+                              ? cs.onSurfaceVariant : cs.onPrimary)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Today\u2019s mark',
+                          style: TextStyle(fontSize: M3Type.tiny,
+                              color: cs.onSurfaceVariant)),
+                      Text(_todayMark == null || _todayMark!.isEmpty
+                          ? '\u2014 no mark recorded'
+                          : _todayMark![0].toUpperCase() +
+                              _todayMark!.substring(1),
+                          style: TextStyle(fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
-            Text(_loadingRoster
-                ? 'Loading roster\u2026'
-                : '${_roster.length} students in this class',
-                style: TextStyle(
-                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            PrButton('Mark all present',
-                icon: Icons.done_all, onTap: _busy ? null : _markAllPresent),
-            const SizedBox(height: 12),
-            _helperTile(context, Icons.save_as_outlined, 'Save as draft',
-                'No draft endpoint — not invented', _saveDraft),
-            _helperTile(context, Icons.restart_alt_outlined, 'Reset marks',
-                'No bulk-clear endpoint', _resetMarks),
-            _helperTile(context, Icons.flag_outlined, 'Flag correction',
-                'Override is Principal-only (403 for teacher)', _flagCorrection),
-            if (_status != null) ...[
-              const SizedBox(height: 12),
-              Text(_status!,
-                  style: TextStyle(
-                      fontSize: M3Type.small,
-                      fontWeight: FontWeight.w600,
-                      color: _status!.startsWith('Could not')
-                          ? cs.error
-                          : cs.primary)),
-            ],
+            Text('Day-wise marks come from per-class attendance records; '
+                'the teacher contract has no monthly read, so unmarked days '
+                'render \u2014.',
+                style: TextStyle(fontSize: M3Type.tiny,
+                    color: cs.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // daily record grid
+        SectionCard(
+          padding: const EdgeInsets.all(14),
+          children: [
+            Text('Daily record',
+                style: TextStyle(fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w600, color: cs.onSurface)),
+            const SizedBox(height: 8),
+            ..._dayHeaders(context),
+            const SizedBox(height: 6),
+            ..._dayGrid(context),
           ],
         ),
       ],
     );
   }
 
-  Widget _helperTile(BuildContext context, IconData icon, String title,
-      String sub, Future<void> Function() onTap) {
+  List<Widget> _dayHeaders(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(icon, color: cs.primary),
-        title: Text(title,
-            style: TextStyle(
-                fontSize: M3Type.listSub, fontWeight: FontWeight.w600)),
-        subtitle: Text(sub,
-            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: _busy ? null : () => onTap(),
-      ),
-    );
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d) => Expanded(
+        child: Text(d, style: TextStyle(fontSize: M3Type.tiny,
+            color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+            textAlign: TextAlign.center))).toList();
   }
 
-  List<(String, String, int, int, int)> _attSummary() {
-    // (class, status, total, pct, markedToday) — LIVE from GET /teacher/classes
-    // (name / students / markedToday). Present/absent/late splits are NOT
-    // projected by that endpoint, so the row states the marked count instead of
-    // inventing an 85/10/5 split from the old TData sample.
-    return [
-      for (final c in _classes)
-        () {
-          final total = int.tryParse('${c['students'] ?? 0}') ?? 0;
-          final marked = int.tryParse('${c['markedToday'] ?? 0}') ?? 0;
-          final done = marked > 0;
-          final name = '${c['name'] ?? c['classScope'] ?? c['id'] ?? '\u2014'}'
-              .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
-          return (
-            'Class $name',
-            done ? 'Completed' : 'Pending',
-            total,
-            done ? 100 : 0,
-            marked,
-          );
-        }(),
-    ];
+  List<Widget> _dayGrid(BuildContext context) {
+    final days = _monthDays(_month);
+    final cells = <Widget>[];
+    var week = <Widget>[];
+    for (final iso in days) {
+      week.add(_dayCell(context, iso));
+      if (week.length == 5) {
+        cells.add(Row(children: week));
+        week = <Widget>[];
+      }
+    }
+    if (week.isNotEmpty) cells.add(Row(children: week));
+    return cells;
   }
 }
+
+/// ─────────────────────────────────────────────────────────────────────────────
+
+/// ─────────────────────────────────────────────────────────────────────────────
+
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Reprints (class-scoped · PRS §15.2)
@@ -384,6 +428,9 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
+
+  int get _pending => _items.where((r) =>
+      '${r['status'] ?? ''}'.toLowerCase() == 'pending').length;
 
   @override
   void initState() {
@@ -437,9 +484,9 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Reprint Requests',
-            trailing: StatusChip('${_items.length} total', dot: true)),
-        Text('Class-scoped (PRS §15.2): reprint requests for your classes '
-            'only. Final decision is the Principal\u2019s (C25).',
+            trailing: StatusChip('$_pending pending', tone: PillTone.warn, dot: true)),
+        Text('Class-scoped reprint requests (PRS §15.2 · C25). Raised by '
+            'students/parents; action stays within your assigned classes.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         if (_error != null) ...[
@@ -470,75 +517,97 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
 
   Widget _reprintCard(BuildContext context, Map<String, dynamic> r, int i) {
     final cs = Theme.of(context).colorScheme;
-    return SectionCard(
-      flat: false,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: M3Vibrant.container(cs, i),
-                borderRadius: BorderRadius.circular(12),
+    final status = '${r['status'] ?? '\u2014'}';
+    final pending = status.toLowerCase() == 'pending';
+    final requestId = '${r['id'] ?? r['orderId'] ?? ''}';
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onOpenDetail(requestId),
+      child: SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.refresh,
+                    color: cs.onSecondaryContainer, size: 20),
               ),
-              child: Icon(Icons.content_copy_outlined,
-                  color: M3Vibrant.onContainer(cs, i)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('${r['id'] ?? r['orderId'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: M3Type.small,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurfaceVariant)),
-                      const SizedBox(width: 8),
-                      PrPill('${r['status'] ?? '\u2014'}'),
-                    ],
-                  ),
-                  Text(_studentLabel(r),
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  Text('${r['reason'] ?? '\u2014'} \u00b7 '
-                      '${r['quantity'] ?? '\u2014'} copy(s)',
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
-                      style: TextStyle(
-                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(requestId,
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurfaceVariant)),
+                        const SizedBox(width: 8),
+                        PrPill(status),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(_studentLabel(r),
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        if (_studentLabel(r) != '\u2014') ...[
+                          const SizedBox(width: 6),
+                          Text('· Adm ${r['admissionNo'] ?? r['adm'] ?? ''}',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('${r['reason'] ?? '\u2014'} \u00b7 '
+                        '${r['quantity'] ?? '\u2014'} copy(s)',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 4),
+                    Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
+                        style: TextStyle(
+                            fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                  ],
+                ),
               ),
+            ],
+          ),
+          if (pending) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                PrButton('Approve',
+                    icon: Icons.check, expanded: false,
+                    onTap: () => showBlockedDialog(context, 'Approve reprint',
+                        'R-4: reprint approval is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no approve authority.')),
+                PrButton('Reject',
+                    icon: Icons.close, outlined: true, expanded: false,
+                    onTap: () => showBlockedDialog(context, 'Reject reprint',
+                        'R-4: reprint rejection is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no reject authority.')),
+              ],
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            PrActionChip('Open',
-                icon: Icons.open_in_new,
-                onTap: () => widget.onOpenDetail('${r['id'] ?? r['orderId'] ?? ''}')),
-            PrButton('Approve',
-                icon: Icons.check, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Approve reprint',
-                    'R-4: reprint approval is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no approve authority.')),
-            PrButton('Reject',
-                icon: Icons.close, outlined: true, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Reject reprint',
-                    'R-4: reprint rejection is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no reject authority.')),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -642,7 +711,7 @@ class _TeacherReprintDetailScreenState extends State<TeacherReprintDetailScreen>
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          SectionHead('${widget.requestId}', trailing: PrPill('—')),
           PrError(message: _error!, onRetry: _load),
         ],
       );
@@ -652,53 +721,176 @@ class _TeacherReprintDetailScreenState extends State<TeacherReprintDetailScreen>
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          SectionHead('${widget.requestId}', trailing: PrPill('—')),
           PrEmpty(
             icon: Icons.refresh,
             title: 'No reprint request',
-            sub: 'Nothing to show.',
+            sub: 'No reprint request matches id "${widget.requestId}". This '
+                'screen opens from the reprint queue, so an unknown id means '
+                'the request was never raised or is out of your class scope.',
           ),
         ],
       );
     }
+    final status = '${r['status'] ?? '—'}';
+    final pending = status.toLowerCase() == 'pending';
+    final decided = status.toLowerCase() == 'approved' || status.toLowerCase() == 'rejected';
+    final student = _studentLabel(r);
+    final initial = (student.isNotEmpty && student != '—') ? student[0] : '—';
+    final adm = '${r['admissionNo'] ?? r['adm'] ?? ''}';
+    final cls = '${r['className'] ?? r['cls'] ?? ''}';
+    final scope = <String>[];
+    if (cls.isNotEmpty) scope.add(cls);
+    if (adm.isNotEmpty) scope.add('Adm $adm');
+    final scopeText = scope.isNotEmpty ? scope.join(' · ') : '—';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('${r['id'] ?? widget.requestId}',
-            trailing: PrPill('${r['status'] ?? '\u2014'}')),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _kv(context, 'Student', _studentLabel(r)),
-            _kv(context, 'Reason', '${r['reason'] ?? '\u2014'}'),
-            _kv(context, 'Copies', '${r['quantity'] ?? '\u2014'}'),
-            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
-            _kv(context, 'Status', '${r['status'] ?? '\u2014'}'),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: M3Vibrant.container(cs, 0),
+                  child: Text(initial,
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 0))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(student == '—' ? 'Student' : student,
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      if (scopeText != '—')
+                        Text(scopeText,
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                PrPill(status),
+              ],
+            ),
           ],
-        ),
-        SectionHead('Decision', marginTop: 16),
-        PrBanner(
-          icon: Icons.gavel_outlined,
-          child: Text(
-              'R-4: reprint approval is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request (no approve/reject authority).'),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        SectionHead('Request', marginTop: 0),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
           children: [
-            PrButton('Approve',
-                icon: Icons.check, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Approve reprint',
-                    'R-4: reprint approval is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no approve authority.')),
-            PrButton('Reject',
-                icon: Icons.close, outlined: true, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Reject reprint',
-                    'R-4: reprint rejection is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no reject authority.')),
+            _kv(context, 'Request ID', '${r['id'] ?? widget.requestId}'),
+            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
+            _kv(context, 'Reason', '${r['reason'] ?? '—'}'),
+            _kv(context, 'Copies', '${r['quantity'] ?? '—'}'),
+            _kv(context, 'Scope', scopeText),
           ],
         ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Status timeline',
+                style: TextStyle(
+                    fontSize: M3Type.sectionHead,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            const SizedBox(height: 10),
+            _flowStep(context, Icons.history, 'Request raised',
+                '${_fmt('${r['createdAt'] ?? ''}')} · ${student == '—' ? '—' : student}', 'done'),
+            _flowStep(context, Icons.refresh, 'Teacher review', 'Class-scoped · C25',
+                pending ? 'cur' : (decided ? 'done' : '')),
+            _flowStep(context, Icons.check, 'Decision',
+                pending ? 'Pending — awaiting decision' : '$status — no further action',
+                decided ? 'done' : ''),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: Text(
+              'The teacher records the reason and forwards the request. The final decision is '
+              'the vendor-side approver / Super Admin (R-4 · C38/C57) — no approve/reject authority.'),
+        ),
+        const SizedBox(height: 12),
+        if (pending) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              PrButton('Approve',
+                  icon: Icons.check, expanded: true,
+                  onTap: () => showBlockedDialog(context, 'Approve reprint',
+                      'R-4: reprint approval is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no approve authority.')),
+              PrButton('Reject',
+                  icon: Icons.close, outlined: true, expanded: true,
+                  onTap: () => showBlockedDialog(context, 'Reject reprint',
+                      'R-4: reprint rejection is the vendor-side approver / Super Admin per C38/C57. The teacher records the reason and forwards the request — no reject authority.')),
+            ],
+          ),
+        ] else
+          PrPill('$status — no further action', tone: PillTone.ok),
       ],
+    );
+  }
+
+  Widget _flowStep(BuildContext context, IconData icon, String label,
+      String sub, String state) {
+    final cs = Theme.of(context).colorScheme;
+    final done = state == 'done';
+    final cur = state == 'cur';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: cur
+                  ? cs.primaryContainer
+                  : (done ? cs.surfaceContainerHighest : null),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon,
+                size: 16,
+                color: cur
+                    ? cs.onPrimaryContainer
+                    : (done ? cs.onSurfaceVariant
+                        : cs.onSurfaceVariant.withOpacity(0.4))),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text(sub,
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -748,6 +940,11 @@ class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
   bool _loading = true;
   String? _error;
   String? _busyId;
+
+  int get _open => _items.where((r) {
+    final s = '${r['status'] ?? ''}'.toLowerCase();
+    return s == 'pending' || s == 'open';
+  }).length;
 
   @override
   void initState() {
@@ -882,9 +1079,9 @@ class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Correction Requests',
-            trailing: StatusChip('${_items.length} open', dot: true)),
-        Text('Data-correction requests raised for your classes. The teacher '
-            'endorses; final approval is the Principal\u2019s (C36).',
+            trailing: StatusChip('$_open open', tone: PillTone.warn, dot: true)),
+        Text('Endorse corrections raised on student data (two-tier flow: '
+            'Teacher endorse → Principal/approver sign-off · PRS §15.3).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         if (_error != null) ...[
@@ -907,86 +1104,93 @@ class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
 
   Widget _corrCard(BuildContext context, Map<String, dynamic> r, int i) {
     final cs = Theme.of(context).colorScheme;
-    final status = '${r['status'] ?? '\u2014'}';
-    final pending = status == 'pending' || status == 'open';
+    final status = '${r['status'] ?? '—'}';
+    final pending = status.toLowerCase() == 'pending' || status.toLowerCase() == 'open';
     final busy = _busyId != null && _busyId == '${r['id']}';
-    return SectionCard(
-      flat: false,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: M3Vibrant.container(cs, i),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(Icons.edit_outlined,
-                  color: M3Vibrant.onContainer(cs, i)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('${r['id'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: M3Type.small,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurfaceVariant)),
-                      const SizedBox(width: 8),
-                      PrPill(status),
-                    ],
-                  ),
-                  Text('Student \u2014', // C28: name not returned by the queue.
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  Text('${r['field'] ?? '\u2014'} \u00b7 '
-                      '${_change(r)}',
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
-                      style: TextStyle(
-                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (busy)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Center(
-                child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2))),
-          )
-        else
-          Wrap(
-            spacing: 8,
+    final requestId = '${r['id'] ?? ''}';
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onOpenDetail(requestId),
+      child: SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PrActionChip('Open',
-                  icon: Icons.open_in_new,
-                  onTap: () => widget.onOpenDetail('${r['id'] ?? ''}')),
-              PrButton('Endorse',
-                  icon: Icons.check, expanded: false,
-                  onTap: pending ? () => _endorse(r) : null),
-              PrButton('Reject',
-                  icon: Icons.close, outlined: true, expanded: false,
-                  onTap: pending ? () => _reject(r) : null),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.edit_outlined,
+                    color: cs.onTertiaryContainer, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(requestId,
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurfaceVariant)),
+                        const SizedBox(width: 8),
+                        PrPill(status),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text('Student —',
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        const SizedBox(width: 6),
+                        Text('· ${r['field'] ?? '—'}',
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('${_change(r)}',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 4),
+                    Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
+                        style: TextStyle(
+                            fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
             ],
           ),
-      ],
+          if (pending) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                PrButton('Endorse',
+                    icon: Icons.check, expanded: false,
+                    onTap: busy ? null : () => _endorse(r)),
+                PrButton('Reject',
+                    icon: Icons.close, outlined: true, expanded: false,
+                    onTap: busy ? null : () => _reject(r)),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1174,7 +1378,7 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          SectionHead('${widget.requestId}', trailing: PrPill('—')),
           PrError(message: _error!, onRetry: _load),
         ],
       );
@@ -1184,65 +1388,175 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          SectionHead('${widget.requestId}', trailing: PrPill('—')),
           PrEmpty(
             icon: Icons.assignment_outlined,
             title: 'No correction',
-            sub: 'Nothing to show.',
+            sub: 'No correction request matches id "${widget.requestId}". This '
+                'screen opens from the corrections queue, so an unknown id '
+                'means the request was never raised or is out of your class '
+                'scope.',
           ),
         ],
       );
     }
-    final status = '${r['status'] ?? '\u2014'}';
-    final pending = status == 'pending' || status == 'open';
+    final status = '${r['status'] ?? '—'}';
+    final pending = status.toLowerCase() == 'pending' || status.toLowerCase() == 'open';
+    final endorsed = status.toLowerCase() == 'endorsed';
+    final rejected = status.toLowerCase() == 'rejected';
+    final decided = endorsed || rejected;
+    final scope = <String>[];
+    final adm = '${r['admissionNo'] ?? r['adm'] ?? ''}';
+    final cls = '${r['className'] ?? r['cls'] ?? ''}';
+    if (cls.isNotEmpty) scope.add(cls);
+    if (adm.isNotEmpty) scope.add('Adm $adm');
+    final scopeText = scope.isNotEmpty ? scope.join(' · ') : '—';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('${r['id'] ?? widget.requestId}',
-            trailing: PrPill(status)),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _kv(context, 'Student', '\u2014'), // C28: name not returned.
-            _kv(context, 'Field', '${r['field'] ?? '\u2014'}'),
-            _kv(context, 'Change', _change(r)),
-            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
-            _kv(context, 'Status', status),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: M3Vibrant.container(cs, 1),
+                  child: Text('—',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 1))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Correction',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      if (scopeText != '—')
+                        Text(scopeText,
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                PrPill(status),
+              ],
+            ),
           ],
         ),
-        SectionHead('Endorsement', marginTop: 16),
+        const SizedBox(height: 12),
+        SectionHead('Correction', marginTop: 0),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            _kv(context, 'Request ID', '${r['id'] ?? widget.requestId}'),
+            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
+            _kv(context, 'Field', '${r['field'] ?? '—'}'),
+            _kv(context, 'Detail', '${r['detail'] ?? '—'}'),
+            _kv(context, 'Scope', scopeText),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Endorsement timeline',
+                style: TextStyle(
+                    fontSize: M3Type.sectionHead,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            const SizedBox(height: 10),
+            _corrFlowStep(context, Icons.assignment, 'Correction raised',
+                '${_fmt('${r['createdAt'] ?? ''}')} · —', 'done'),
+            _corrFlowStep(context, Icons.history, 'Teacher endorsement',
+                'Two-tier flow · C36', pending ? 'cur' : (decided ? 'done' : '')),
+            _corrFlowStep(context, Icons.check, 'Principal / approver sign-off',
+                'Final approval (C36)', endorsed ? 'done' : ''),
+          ],
+        ),
+        const SizedBox(height: 16),
         PrBanner(
-          icon: Icons.gavel_outlined,
+          icon: Icons.info_outline,
           child: Text(
               'C36: the teacher endorses a correction; the Principal (or a '
               'delegated approver) gives final approval. The correction is '
               'applied and the ID-card record is regenerated.'),
         ),
         const SizedBox(height: 12),
-        if (_busy)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Center(
-                child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2))),
-          )
-        else
+        if (pending) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               PrButton('Endorse',
                   icon: Icons.check, expanded: true,
-                  onTap: pending ? _endorse : null),
+                  onTap: _endorse),
               PrButton('Reject',
                   icon: Icons.close, outlined: true, expanded: true,
-                  onTap: pending ? _reject : null),
+                  onTap: _reject),
             ],
           ),
+        ] else
+          PrPill('$status — routed for sign-off', tone: PillTone.ok),
       ],
+    );
+  }
+
+  Widget _corrFlowStep(BuildContext context, IconData icon, String label,
+      String sub, String state) {
+    final cs = Theme.of(context).colorScheme;
+    final done = state == 'done';
+    final cur = state == 'cur';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: cur
+                  ? cs.primaryContainer
+                  : (done ? cs.surfaceContainerHighest : null),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon,
+                size: 16,
+                color: cur
+                    ? cs.onPrimaryContainer
+                    : (done ? cs.onSurfaceVariant
+                        : cs.onSurfaceVariant.withOpacity(0.4))),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text(sub,
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1393,7 +1707,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Reports',
-            trailing: StatusChip('${perClass.length} classes', dot: true)),
+            trailing: PrActionChip('Export',
+                icon: Icons.download_outlined,
+                onTap: _exporting ? null : _export)),
         Text('Class-level reports for your assigned classes only.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
@@ -1401,20 +1717,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           PrError(message: _error!, onRetry: _load),
           const SizedBox(height: 12),
         ],
-        SectionCard(
-          children: [
-            PrButton('Export CSV',
-                icon: Icons.download_outlined,
-                onTap: _export),
-            if (_exportMsg != null) ...[
-              const SizedBox(height: 10),
-              Text(_exportMsg!,
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.primary)),
-            ],
-          ],
-        ),
-        const SizedBox(height: 12),
+        if (_exportMsg != null) ...[
+          Text(_exportMsg!,
+              style: TextStyle(fontSize: M3Type.small, color: cs.primary)),
+          const SizedBox(height: 12),
+        ],
         _reportCard(context, Icons.groups_outlined, 'Students in scope',
             n('studentsInScope'), 'Assigned classes only'),
         _reportCard(context, Icons.photo_camera_outlined, 'Missing photos',
@@ -1629,6 +1936,18 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
   /// list from GET /teacher/tickets. A ticket raised via POST /complaints is
   /// inserted at the top so it is visible without a refetch.
   final List<Map<String, dynamic>> _tickets = <Map<String, dynamic>>[];
+  final _subjectCtrl = TextEditingController();
+  final _detailCtrl = TextEditingController();
+  String? _topic;
+  bool _raising = false;
+  String? _raiseError;
+
+  static const List<String> _topics = [
+    'Data correction',
+    'Attendance',
+    'Photo / capture',
+    'App / system issue',
+  ];
 
   @override
   void initState() {
@@ -1653,6 +1972,8 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
     }
   }
 
+  /// Raise a ticket → POST /complaints (teacherRaiseTicket). The backend sets
+  /// status='open' and raises it against the caller's own school (C37).
   Future<void> _raiseTicket() async {
     final api = widget.api;
     if (api == null) {
@@ -1661,37 +1982,100 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
           'cannot be raised.');
       return;
     }
-    final created = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (ctx) => _TicketComposerDialog(api: api),
-    );
-    if (created == null || !mounted) return;
-    setState(() => _tickets.insert(0, created));
+    final subject = _subjectCtrl.text.trim();
+    if (subject.isEmpty) {
+      setState(() => _raiseError = 'Add a subject for the ticket');
+      return;
+    }
+    setState(() {
+      _raising = true;
+      _raiseError = null;
+    });
+    try {
+      final data = await api.teacherRaiseTicket({
+        'subject': subject,
+        if (_topic != null && _topic!.isNotEmpty) 'topic': _topic,
+        'detail': _detailCtrl.text.trim(),
+      });
+      if (!mounted) return;
+      _subjectCtrl.clear();
+      _detailCtrl.clear();
+      setState(() {
+        _topic = null;
+        _tickets.insert(0, Map<String, dynamic>.from(data as Map));
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Ticket raised.'),
+        ));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _raiseError = 'Could not raise ticket: $e');
+    } finally {
+      if (mounted) setState(() => _raising = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Support',
-            trailing: StatusChip('Help', dot: true)),
+            trailing: PrPill('${_tickets.length} ticket(s)')),
+        Text('Raise a ticket against a class, student or system issue. '
+            'You see your own tickets (C73).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _row(context, Icons.support_agent_outlined, 'Help desk',
-                'Mon\u2013Sat, 9am\u20136pm', 'Raise a ticket',
-                onTap: _raiseTicket),
-            _row(context, Icons.chat_outlined, 'Live chat',
-                'Typical reply < 5 min', 'Chat now'),
-            _row(context, Icons.call_outlined, 'Call support',
-                '+91 80 4712 0000', 'Call'),
-            _row(context, Icons.mail_outline, 'Email',
-                'support@edumid.app', 'Email'),
+            DropdownButtonFormField<String>(
+              value: _topic,
+              isExpanded: true,
+              items: _topics
+                  .map((t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(t),
+                      ))
+                  .toList(),
+              onChanged: (v) => setState(() => _topic = v),
+              decoration: const InputDecoration(
+                labelText: 'Topic',
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _detailCtrl,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Details',
+                hintText: 'Describe the issue...',
+                isDense: true,
+              ),
+            ),
+            if (_raiseError != null) ...[
+              const SizedBox(height: 10),
+              Text(_raiseError!,
+                  style: TextStyle(fontSize: M3Type.small, color: cs.error)),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: PrButton(
+                'Raise ticket',
+                icon: Icons.send_outlined,
+                onTap: _raising ? null : _raiseTicket,
+              ),
+            ),
           ],
         ),
-        SectionHead('My tickets', marginTop: 16),
+        const SizedBox(height: 16),
+        SectionHead('My tickets', marginTop: 0),
         SectionCard(
           children: [
             if (_tickets.isEmpty)
@@ -1706,41 +2090,10 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
               for (final t in _tickets) _ticketRow(context, t),
           ],
         ),
+        const SizedBox(height: 12),
+        Text('Tickets route to the school support desk; escalation follows SLA rules.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
-    );
-  }
-
-  Widget _row(BuildContext context, IconData icon, String title, String sub,
-      String action,
-      {Future<void> Function()? onTap}) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 22, color: cs.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-                Text(sub,
-                    style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          PrActionChip(action, onTap: onTap),
-        ],
-      ),
     );
   }
 
@@ -1753,33 +2106,28 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
       ),
       child: Row(
         children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: cs.secondaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.mail_outline,
+                size: 20, color: cs.onSecondaryContainer),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text('${t['id']}',
-                        style: TextStyle(
-                            fontSize: M3Type.tiny,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurfaceVariant)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text('${t['topic'] ?? t['subject'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface)),
-                    ),
-                  ],
-                ),
-                Text('${t['body'] ?? t['detail'] ?? ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                Text('${t['topic'] ?? t['subject'] ?? ''}',
                     style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${t['time'] ?? t['created_at'] ?? ''}',
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${t['id']} · ${t['time'] ?? t['created_at'] ?? ''}',
                     style: TextStyle(
                         fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
@@ -1791,109 +2139,21 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
     );
   }
 }
-
-/// Raise-a-ticket composer → [Api.teacherRaiseTicket] (POST /complaints).
-/// `subject` is required server-side (400 otherwise); success returns the
-/// created complaint which the caller appends to its list. Nothing is faked.
-class _TicketComposerDialog extends StatefulWidget {
-  const _TicketComposerDialog({required this.api});
-  final Api api;
-
-  @override
-  State<_TicketComposerDialog> createState() => _TicketComposerDialogState();
-}
-
-class _TicketComposerDialogState extends State<_TicketComposerDialog> {
-  final _subjectCtrl = TextEditingController();
-  final _detailCtrl = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _subjectCtrl.dispose();
-    _detailCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final subject = _subjectCtrl.text.trim();
-    if (subject.isEmpty || _busy) {
-      setState(() => _error =
-          subject.isEmpty ? 'Add a subject for the ticket' : null);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final data = await widget.api.teacherRaiseTicket({
-        'subject': subject,
-        'detail': _detailCtrl.text.trim(),
-      });
-      if (!mounted) return;
-      Navigator.pop(context, data);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _error = 'Could not raise ticket: $e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: const Text('New support ticket'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _subjectCtrl,
-            maxLength: 200,
-            decoration: const InputDecoration(
-              labelText: 'Subject',
-              hintText: 'What do you need help with?',
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _detailCtrl,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Details',
-              hintText: 'Describe the issue...',
-              isDense: true,
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: cs.error)),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(
-            onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel')),
-        FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: Text(_busy ? 'Raising\u2026' : 'Raise ticket')),
-      ],
-    );
-  }
-}
-
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Products (gallery · order enquiry)
 /// ─────────────────────────────────────────────────────────────────────────────
+/// Product gallery — GET /teacher/products is NOT in the teacher contract
+/// (backend ask), so the gallery renders an honest empty state: zero product
+/// cards, never a sample. The 'Suggested to you' chip opens the real
+/// Notifications screen.
 class TeacherProductsScreen extends StatelessWidget {
-  const TeacherProductsScreen({super.key, required this.onOpenProduct});
+  const TeacherProductsScreen({
+    super.key,
+    required this.onOpenProduct,
+    required this.onOpenNotifications,
+  });
   final void Function(int id) onOpenProduct;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -1902,100 +2162,33 @@ class TeacherProductsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Product Gallery',
-            trailing: StatusChip('0 SKUs', dot: true)),
-        Text('Browse EdumID products for your students and raise an order '
-            'enquiry.',
+            trailing: EdumidPressable(
+              onTap: onOpenNotifications,
+              child: StatusChip('0 SKUs', dot: true),
+            )),
+        Text('Browse published EdumID products · view, order or recommend a '
+            'product to a colleague.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        PrBanner(
+        PrEmpty(
           icon: Icons.storefront_outlined,
-          child: Text(
-              'No product catalogue endpoint exists yet for the teacher scope '
-              '(backend ask: GET /products). Nothing is listed, so no sample '
-              'product can be mistaken for a real one.'),
+          title: 'No products yet',
+          sub: 'The teacher product catalogue (GET /teacher/products) is not '
+              'available for this scope yet — backend ask. Products are '
+              'published by the Super Admin (Main Vendor); nothing is listed, '
+              'so no product card can be mistaken for a real one.',
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: Text('Products are published by the Super Admin (Main Vendor). You can view, order and '
+              'recommend a product to individual colleagues — a suggestion is an '
+              'explicit opt-in per person and is never broadcast.'),
         ),
       ],
     );
   }
 
-  Widget _productCard(BuildContext context, Map<String, dynamic> p, int i) {
-    final cs = Theme.of(context).colorScheme;
-    return SectionCard(
-      flat: false,
-      padding: EdgeInsets.zero,
-      children: [
-        Container(
-          height: 96,
-          decoration: BoxDecoration(
-            gradient: _productGradient(i),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Stack(
-            children: [
-              Center(
-                child: Text('${p['emoji']}', style: const TextStyle(fontSize: 44)),
-              ),
-              if (p['isNew'] == true)
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: cs.error,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text('NEW',
-                        style: TextStyle(
-                            fontSize: M3Type.tiny,
-                            fontWeight: FontWeight.w800,
-                            color: cs.onError)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('${p['name']}',
-                        style: TextStyle(
-                            fontSize: M3Type.listTitle,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface)),
-                  ),
-                  PrPill('${p['price']}'),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text('${p['desc']}',
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final f in (p['features'] as List))
-                    M3Chip('$f', selected: false),
-                ],
-              ),
-              const SizedBox(height: 12),
-              PrButton('Order enquiry',
-                  icon: Icons.storefront_outlined,
-                  onTap: () => onOpenProduct((p['id'] as num).toInt()),
-                  expanded: false),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
@@ -2005,113 +2198,20 @@ class TeacherProductScreen extends StatelessWidget {
   const TeacherProductScreen({super.key, required this.productId});
   final int productId;
 
-  /// No product catalogue endpoint exists (backend ask: GET /products), so an
-  /// unknown id resolves to null and the screen says so — the old code silently
-  /// fell back to the first SAMPLE product.
-  Map<String, dynamic>? get _p {
-    for (final p in TData.products) {
-      if (p['id'] == productId) return p;
-    }
-    return null;
-  }
-
+  /// Product detail — GET /teacher/products/:id is NOT in the teacher
+  /// contract (backend ask), so no product can ever be loaded: an honest
+  /// not-available state with the reason, never a sample product.
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final p = _p;
-    if (p == null) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          PrEmpty(
-            icon: Icons.storefront_outlined,
-            title: 'Product not available',
-            sub: 'No product catalogue endpoint exists yet (backend ask: '
-                'GET /products), so this product cannot be loaded.',
-          ),
-        ],
-      );
-    }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        SectionCard(
-          flat: false,
-          padding: EdgeInsets.zero,
-          children: [
-            Container(
-              height: 140,
-              decoration: BoxDecoration(
-                gradient: _productGradient(productId - 1),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Center(
-                child:
-                    Text('${p['emoji']}', style: const TextStyle(fontSize: 60)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('${p['name']}',
-                            style: TextStyle(
-                                fontSize: M3Type.heroName,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                      ),
-                      PrPill('${p['price']}'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text('${p['desc']}',
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          color: cs.onSurfaceVariant)),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final f in (p['features'] as List))
-                        M3Chip('$f', selected: true),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        SectionHead('Raise an enquiry', marginTop: 16),
-        SectionCard(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Enquiry for your assigned classes (no count is projected by '
-                'the teacher contract).',
-                style: TextStyle(
-                    fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            TextField(
-              decoration: InputDecoration(
-                labelText: 'Quantity',
-                hintText: 'e.g. 12',
-                isDense: true,
-                filled: true,
-                fillColor: cs.surfaceContainerLow,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            PrButton('Send enquiry', icon: Icons.send_outlined,
-                onTap: () => showBlockedDialog(context, 'Send enquiry',
-                    'No product-enquiry endpoint exists; product enquiries are a vendor/Sales flow (sample-data screen) — not a teacher action.')),
-          ],
+        PrEmpty(
+          icon: Icons.storefront_outlined,
+          title: 'Product not available',
+          sub: 'Product $productId cannot be loaded — the teacher product '
+              'detail route (GET /teacher/products/:id) is not available for '
+              'this scope yet — backend ask: GET /teacher/products/:id.',
         ),
       ],
     );
@@ -2196,6 +2296,19 @@ class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
             trailing: StatusChip('$count cards', dot: true)),
         Text('Share achievements and recognition with your class.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        // Prototype :3584-3585 — soc-kpi: 3 KPI cards. No share-log endpoint
+        // exists for the teacher scope, so Shares / reach stay '—' (never a
+        // fabricated figure); class count is not tracked on this screen either.
+        Row(
+          children: [
+            Expanded(child: EdumidKpiTile(value: '\\u2014', label: 'Shares')),
+            const SizedBox(width: 10),
+            Expanded(child: EdumidKpiTile(value: '\\u2014', label: 'Est. reach')),
+            const SizedBox(width: 10),
+            Expanded(child: EdumidKpiTile(value: '\\u2014', label: 'My classes')),
+          ],
+        ),
         const SizedBox(height: 12),
         // Prototype :3586-3587 — consent toggle before any sharing.
         SectionCard(
@@ -2729,20 +2842,6 @@ class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            PrButton('Generate link',
-                icon: Icons.link, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Generate link',
-                    'No enrollment-invite link endpoint exists; the guardian enrollment link is generated by the admissions/enrollment flow, not the teacher app (no backend contract).')),
-            PrButton('Send SMS',
-                icon: Icons.sms_outlined, outlined: true, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Send SMS',
-                    'SMS sending is vendor-scoped (clients/:clientId/...); no teacher SMS endpoint exists.')),
-          ],
-        ),
         const SizedBox(height: 8),
         PrBanner(
           icon: Icons.info_outline,

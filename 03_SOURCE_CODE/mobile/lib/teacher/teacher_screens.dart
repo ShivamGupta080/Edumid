@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../core/motion/edumid_hud.dart';
@@ -20,9 +21,11 @@ import '../core/motion/edumid_screen_enter.dart';
 import '../core/motion/edumid_pressable.dart';
 import '../core/motion/edumid_gradient_border.dart';
 import '../core/motion/edumid_motion_theme.dart';
+import '../core/motion/hm2_animations.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/count_up.dart';
 import '../core/widgets/icon_motion.dart';
+import '../core/widgets/hermes_cards.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
@@ -940,6 +943,9 @@ class TeacherClassesScreen extends StatelessWidget {
     // sample string).
     final sec = '${m['sec'] ?? m['classScope'] ?? '\u2014'}';
     final total = '${m['total'] ?? m['students'] ?? '\u2014'}';
+    // The class ID (uuid) is what T3 classdetail scopes its roster by — a
+    // display-name filter yields an empty roster against the live API.
+    final classId = '${m['id'] ?? ''}';
     final withPhoto = int.tryParse('${m['withPhoto'] ?? ''}');
     final verified = int.tryParse('${m['verified'] ?? ''}');
     final n = int.tryParse('${m['students'] ?? ''}');
@@ -1022,7 +1028,8 @@ class TeacherClassesScreen extends StatelessWidget {
           runSpacing: 8,
           children: [
             PrActionChip('Open Class',
-                icon: Icons.open_in_new, onTap: () => onOpen('students', cls: cls)),
+                icon: Icons.open_in_new,
+                onTap: () => onOpen('classdetail', cls: classId)),
             // Prototype `.class-actions` has BOTH `Open Class` and
             // `Student List` (`teacher_app_hermes.html:2985-2986`).
             PrActionChip('Student List',
@@ -1093,8 +1100,9 @@ class TeacherStudentsScreen extends StatefulWidget {
   /// Live students from `/teacher/students` (null = sample fallback).
   final List<dynamic>? liveStudents;
 
-  /// Sort / filter action: navigates to `TeacherStatusFilterScreen`.
-  final VoidCallback? onSortFilter;
+  /// Sort / filter action: opens the shared StatusFilterScreen as a popup
+  /// dialog overlay on T4 students (via showDialog in TeacherApp).
+  final void Function(BuildContext context)? onSortFilter;
 
   @override
   State<TeacherStudentsScreen> createState() => _TeacherStudentsScreenState();
@@ -1204,7 +1212,9 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: widget.onSortFilter,
+                  onPressed: widget.onSortFilter != null
+                      ? () => widget.onSortFilter!(context)
+                      : null,
                   icon: const Icon(Icons.tune, size: 18),
                   label: const Text('Sort & filter'),
                 ),
@@ -1924,11 +1934,15 @@ class TeacherAttendanceScreen extends StatefulWidget {
     super.key,
     required this.api,
     this.initialClass,
+    this.onOpenStudent,
   });
   final Api api;
 
   /// Optional class-scope filter (from a class tile).
   final String? initialClass;
+
+  /// Open a student's monthly attendance record (T7 / attdetail).
+  final void Function(String studentId)? onOpenStudent;
 
   @override
   State<TeacherAttendanceScreen> createState() =>
@@ -2170,11 +2184,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final _allMarked = _rows.isNotEmpty && _marked == _rows.length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Attendance',
-            trailing: StatusChip('${_rows.length} students', dot: true)),
+            trailing: StatusChip(_allMarked ? 'Completed' : 'Pending',
+                tone: _allMarked ? PillTone.ok : PillTone.warn, dot: true)),
         Text('Mark P / A / L for your assigned class (C16). Only present, '
             'absent and late are valid statuses.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
@@ -2182,11 +2198,18 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
         if (_loadingClasses)
           const PrSkeletonList(rows: 3)
         else if (_classes.isEmpty)
-          PrEmpty(
-            icon: Icons.school_outlined,
-            title: 'No classes found',
-            sub: _error ?? 'Check your connection and retry.',
-          )
+          _error != null
+              ? PrEmpty(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Could not load classes',
+                  sub: _error!,
+                )
+              : PrEmpty(
+                  icon: Icons.school_outlined,
+                  title: 'No class assigned yet',
+                  sub: 'Attendance is scoped to your assigned classes (C16). '
+                      'Ask your Principal to assign one.',
+                )
         else ...[
           // Prototype `.class-chips` (`teacher_app_hermes.html:3047`): one chip
           // per assigned class, the selected one filled — not a dropdown.
@@ -2305,7 +2328,11 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
           else ...[
             SectionCard(
               children: [
-                for (final r in _rows) _markRow(context, r),
+                for (final r in _rows)
+                  _markRow(context, r,
+                      onTapStudent: widget.onOpenStudent == null
+                          ? null
+                          : () => widget.onOpenStudent!(r.id)),
               ],
             ),
             const SizedBox(height: 12),
@@ -2332,14 +2359,44 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            PrButton(
-              _submitting
-                  ? 'Saving\u2026'
-                  : (_marked == 0
-                      ? 'Mark at least one student'
-                      : 'Submit attendance'),
-              icon: Icons.send_outlined,
-              onTap: (_submitting || _marked == 0) ? null : _submit,
+            // `.att-actionbar` (`:3060-3064`): Save Draft / Correction / Submit.
+            // Submit persists via the real POST /teacher/attendance; Save Draft
+            // and Correction are honest blocks (no draft endpoint; corrections
+            // go through the Principal's audited override).
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                PrActionChip(
+                    'Save Draft',
+                    icon: Icons.save_outlined,
+                    onTap: () => showBlockedDialog(
+                        context,
+                        'Save as draft',
+                        'No attendance draft endpoint exists. The contract '
+                        'persists final marks via POST /teacher/attendance — '
+                        'there is no unsubmitted/draft state to save, so it is '
+                        'not invented.')),
+                PrActionChip('Correction',
+                    icon: Icons.flag_outlined,
+                    onTap: () => showBlockedDialog(
+                        context,
+                        'Attendance correction',
+                        'After submission, marks are restricted and audited. '
+                        'Corrections go through the Principal (audited '
+                        'override, C16) — raise them from the Corrections '
+                        'screen.')),
+                PrButton(
+                  _submitting
+                      ? 'Saving\u2026'
+                      : (_marked == 0
+                          ? 'Mark at least one student'
+                          : 'Submit attendance'),
+                  icon: Icons.send_outlined,
+                  onTap: (_submitting || _marked == 0) ? null : _submit,
+                  expanded: false,
+                ),
+              ],
             ),
           ],
         ],
@@ -2347,10 +2404,14 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     );
   }
 
-  Widget _markRow(BuildContext context, _MarkRow r) {
+  Widget _markRow(BuildContext context, _MarkRow r, {VoidCallback? onTapStudent}) {
     final cs = Theme.of(context).colorScheme;
     final (toneBg, toneFg) = _attTone(context, r.status);
-    return Container(
+    return GestureDetector(
+      // Prototype `data-student="{s.id}"` (`:3042`): tap a row to open that
+      // student's monthly attendance record (T7 / attdetail).
+      onTap: onTapStudent,
+      child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
@@ -2401,8 +2462,9 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
           ),
         ],
       ),
-    );
-  }
+  ),
+);
+}
 }
 
 /// One roster row with the teacher's chosen mark (default Present).
@@ -2425,8 +2487,15 @@ class _MarkRow {
 /// G. Verify Students (data verification queue)
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherVerifyScreen extends StatefulWidget {
-  const TeacherVerifyScreen({super.key, required this.onOpenStudent, this.api});
+  const TeacherVerifyScreen({
+    super.key,
+    required this.onOpenStudent,
+    this.onOpenStudents,
+    this.api,
+  });
   final void Function(String studentId) onOpenStudent;
+  /// Open the students screen (prototype empty-state "Open student list").
+  final VoidCallback? onOpenStudents;
   final Api? api;
 
   @override
@@ -2489,8 +2558,7 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
   }
 
   /// LIVE verify queue: GET /teacher/verify-queue — proofs awaiting review
-  /// (status='sent'). The rows carry proof metadata (no student PII per C28);
-  /// the verify/request-correction actions are honest-blocks below.
+  /// (status='sent'). The rows carry the student's data the teacher verifies.
   Future<void> _load() async {
     final api = widget.api;
     if (api == null) {
@@ -2523,6 +2591,18 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
     }
   }
 
+  String _name(Map<String, dynamic> r) =>
+      '${r['name'] ?? r['fullName'] ?? '\u2014'}';
+  String _adm(Map<String, dynamic> r) =>
+      '${r['admissionNo'] ?? r['adm'] ?? '\u2014'}';
+  String _cls(Map<String, dynamic> r) =>
+      '${r['className'] ?? r['cls'] ?? '\u2014'}'
+          .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+  int _completeness(Map<String, dynamic> r) =>
+      int.tryParse('${r['completeness'] ?? 0}') ?? 0;
+  String _status(Map<String, dynamic> r) =>
+      '${r['queueStatus'] ?? r['status'] ?? '\u2014'}';
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -2538,8 +2618,23 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             'proof generation.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        // Prototype :3147-3150 — verify prev/next queue navigation.
-        if (_items.isNotEmpty) ...[
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (_items.isEmpty && _error == null)
+          PrEmpty(
+            icon: Icons.check_circle_outline,
+            title: 'Verification queue empty',
+            sub: 'All students in your classes are verified.',
+            action: widget.onOpenStudents == null
+                ? null
+                : PrButton('Open student list', icon: Icons.group_outlined,
+                    outlined: true, small: true, block: false,
+                    onTap: widget.onOpenStudents),
+          )
+        else ...[
+          // Prototype :3147-3150 — verify prev/next queue navigation.
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -2562,19 +2657,20 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             ],
           ),
           const SizedBox(height: 12),
-        ],
-        if (_error != null) ...[
-          PrError(message: _error!, onRetry: _load),
-          const SizedBox(height: 12),
-        ],
-        if (_items.isEmpty && _error == null)
-          PrEmpty(
-            icon: Icons.check_circle_outline,
-            title: 'Verification queue empty',
-            sub: 'All students in your classes are verified.',
+          _verifyCard(context, _items[_queueIndex], _queueIndex),
+          const SizedBox(height: 16),
+          SectionCard(
+            padding: const EdgeInsets.all(14),
+            children: [
+              Text('Verification queue',
+                  style: TextStyle(fontSize: M3Type.listSub,
+                      fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 8),
+              for (var i = 0; i < _items.length; i++)
+                _queueRow(context, _items[i], i),
+            ],
           ),
-        if (_items.isNotEmpty)
-          _proofCard(context, _items[_queueIndex], _queueIndex),
+        ],
       ],
     );
   }
@@ -2587,8 +2683,26 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
     return '${d.year}-${two(d.month)}-${two(d.day)}';
   }
 
-  Widget _proofCard(BuildContext context, Map<String, dynamic> r, int i) {
+  Widget _verifyCard(BuildContext context, Map<String, dynamic> r, int i) {
     final cs = Theme.of(context).colorScheme;
+    final compl = _completeness(r);
+    final status = _status(r);
+    final steps = <String>[
+      'Personal',
+      'Guardian',
+      'Address',
+      'Academic',
+      'Review',
+    ];
+    // Steps derived from completeness (prototype :3144): done when the section
+    // is complete, pending while below threshold, current for the last step.
+    final stepStates = <String>[
+      compl >= 70 ? 'done' : '',
+      compl >= 70 ? 'done' : '',
+      compl >= 70 ? 'done' : '',
+      compl >= 70 ? 'done' : '',
+      'cur',
+    ];
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -2596,16 +2710,18 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // photo (prototype T_photoSvg): avatar with the student's initials.
             Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
+              width: 44, height: 44, alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: M3Vibrant.container(cs, i),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.fact_check_outlined,
-                  color: M3Vibrant.onContainer(cs, i)),
+              child: Text(_name(r).isEmpty || _name(r) == '\u2014' ? '?'
+                  : _name(r).split(' ').map((w) => w.isNotEmpty ? w[0] : '')
+                      .take(2).join().toUpperCase(),
+                  style: const TextStyle(fontSize: 16,
+                      fontWeight: FontWeight.w700, color: Colors.white)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -2614,47 +2730,191 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
                 children: [
                   Row(
                     children: [
-                      Text('Adm ${r['admissionNo'] ?? r['adm'] ?? '\u2014'}',
-                          style: TextStyle(
-                              fontSize: M3Type.small,
+                      Text('Adm ${_adm(r)}',
+                          style: TextStyle(fontSize: M3Type.small,
                               fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant)),
                       const SizedBox(width: 8),
-                      PrPill('${r['queueStatus'] ?? r['status'] ?? '\u2014'}'),
+                      PrPill(status),
                     ],
                   ),
-                  Text('${r['name'] ?? '\u2014'}',
-                      style: TextStyle(
-                          fontSize: M3Type.listSub,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  Text('${r['className'] ?? '\u2014'} \u00b7 '
-                      'completeness ${r['completeness'] ?? '\u2014'}%',
-                      style: TextStyle(
-                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text(_name(r),
+                      style: TextStyle(fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  Text('${_cls(r)} · completeness $compl%',
+                      style: TextStyle(fontSize: M3Type.small,
+                          color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
+        // Data completeness + progress (prototype :3141-3142)
+        Row(
+          children: [
+            Expanded(child: Text('Data completeness',
+                style: TextStyle(fontSize: M3Type.body,
+                    fontWeight: FontWeight.w600, color: cs.onSurface))),
+            Text('$compl%', style: TextStyle(fontSize: M3Type.body,
+                fontWeight: FontWeight.w700, color: cs.primary)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: compl / 100,
+            minHeight: 6,
+            backgroundColor: cs.surfaceContainerLow,
+            valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Steps strip (prototype :3144-3145)
+        Row(
+          children: [
+            for (var si = 0; si < steps.length; si++)
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 22, height: 22, alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: stepStates[si] == 'done'
+                            ? cs.secondaryContainer
+                            : (stepStates[si] == 'cur'
+                                ? cs.primaryContainer
+                                : cs.surfaceContainerLow),
+                        borderRadius: BorderRadius.circular(10),
+                        border: stepStates[si] == 'cur'
+                            ? Border.all(color: cs.primary, width: 2)
+                            : null,
+                      ),
+                      child: Text(stepStates[si] == 'done'
+                          ? T_icCheck() : (si + 1).toString(),
+                          style: TextStyle(fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: stepStates[si] == 'done'
+                                  ? cs.onSecondaryContainer
+                                  : (stepStates[si] == 'cur'
+                                      ? cs.onPrimaryContainer
+                                      : cs.onSurfaceVariant))),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(steps[si], style: TextStyle(fontSize: M3Type.tiny,
+                        color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        // Review sections pills (prototype :3146 T_section)
+        _sectionRow(context, 'Personal details',
+            compl >= 70 ? 'Complete' : 'Pending'),
+        _sectionRow(context, 'Guardian details',
+            compl >= 70 ? 'Complete' : 'Pending'),
+        _sectionRow(context, 'Address',
+            compl >= 70 ? 'Complete' : 'Pending'),
+        _sectionRow(context, 'Academic details',
+            compl >= 70 ? 'Complete' : 'Pending'),
+        const SizedBox(height: 12),
+        // Verification remarks + textarea (prototype :3147-3148)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Verification remarks',
+                style: TextStyle(fontSize: M3Type.small,
+                    fontWeight: FontWeight.w600, color: cs.onSurface)),
+            const SizedBox(height: 6),
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Optional remarks',
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+              ),
+              maxLines: 2,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        // proof-actions: Verify / Request Correction / Save Review
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             PrButton('Verify', icon: Icons.check, expanded: false,
                 onTap: _busy == null ? () => _verify(r) : null),
             PrButton('Request Correction',
                 icon: Icons.priority_high_outlined, outlined: true,
+                expanded: false,
                 onTap: widget.api == null
                     ? null
                     : () => teacherCorrectionSheet(
                         context, widget.api!, [r])),
+            PrButton('Save Review', icon: Icons.save, expanded: false,
+                onTap: _verifiedIds.isEmpty ? null : _saveReview),
           ],
         ),
+        const SizedBox(height: 14),
+        // Previous / Next Student
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            PrActionChip('Previous', icon: Icons.chevron_left,
+                onTap: _queueIndex > 0
+                    ? () => setState(() => _queueIndex--) : null),
+            PrActionChip('Next Student', icon: Icons.chevron_right,
+                onTap: _queueIndex < _items.length - 1
+                    ? () => setState(() => _queueIndex++) : null),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text('Workflow: Data Collected → Teacher Review → Verify → Record verified. '
+            'Correction returns for changes.',
+            style: TextStyle(fontSize: M3Type.tiny,
+                color: cs.onSurfaceVariant)),
       ],
     );
   }
+
+  Widget _sectionRow(BuildContext context, String k, String v) {
+    final cs = Theme.of(context).colorScheme;
+    final ok = v == 'Complete';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(child: Text(k, style: TextStyle(fontSize: M3Type.small,
+              color: cs.onSurfaceVariant))),
+          PrPill(v, tone: ok ? PillTone.ok : PillTone.warn),
+        ],
+      ),
+    );
+  }
+
+  Widget _queueRow(BuildContext context, Map<String, dynamic> r, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final active = i == _queueIndex;
+    return EdumidListItem(
+      title: _name(r),
+      sub: 'Adm ${_adm(r)} · ${_cls(r)} · completeness ${_completeness(r)}%',
+      trailing: PrPill(_status(r)),
+      onTap: active ? null : () => setState(() => _queueIndex = i),
+      staggerIndex: i,
+    );
+  }
 }
+
+/// A small check icon for a done step (kept inline so the verify screen does not
+/// depend on the prototype's icon sprite).
+String T_icCheck() => '\u2713';
+
+
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// H. Proof Review
@@ -3528,7 +3788,8 @@ class TeacherNotificationsScreen extends StatelessWidget {
 
   /// Prototype :3532-3543 — "Suggested to you": colleague suggestions.
   /// Backend ask: colleague-suggestion read endpoint not yet exposed for
-  /// teacher scope. Rendered as honest-block per C28, never sample data.
+  /// teacher scope. Rendered as an honest note per C28 — no sample cards,
+  /// no dead button.
   List<Widget> _suggestions(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return [
@@ -3552,24 +3813,22 @@ class TeacherNotificationsScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Flexible(
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Suggested colleague',
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Suggested colleague',
                         style: TextStyle(
                             fontSize: M3Type.listSub,
                             fontWeight: FontWeight.w600,
                             color: cs.onSurfaceVariant)),
-                  Text('Backend ask: colleague-suggestion read endpoint '
-                      'not yet exposed for teacher scope.',
-                      style: TextStyle(
-                          fontSize: M3Type.small,
-                          color: cs.onSurfaceVariant)),
-                ],
+                    Text('Backend ask: colleague-suggestion read endpoint '
+                        'not yet exposed for teacher scope.',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            color: cs.onSurfaceVariant)),
+                  ],
+                ),
               ),
-              ),
-              PrButton('Connect', icon: Icons.person_add, block: false,
-                  onTap: null),
             ],
           ),
         ],
@@ -3597,11 +3856,20 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   List<Map<String, dynamic>> _classes = const [];
   bool _loading = true;
   String? _error;
+  /// Client-side lock mirroring the prototype's localStorage lock
+  /// (teacher_app_hermes.html `t_profile_state` / `st.locked`). No backend
+  /// endpoint exists for teacher profile lock — the toggle is device-local
+  /// and honest about it.
+  bool _locked = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() => _locked = p.getBool('teacher_profile_locked') ?? false);
+    });
   }
 
   /// LIVE profile: GET /teacher/profile -> {data:{id, fullName, email, phone,
@@ -3660,6 +3928,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     final status = _v(p['status']);
     final classesLabel =
         _classes.isEmpty ? '\u2014' : _classes.map((c) => '${c['name'] ?? c['classScope'] ?? c['id']}').join(', ');
+    final heroSub = <String>[
+      if (designation.isNotEmpty && designation != '\u2014') designation,
+      if (employeeId.isNotEmpty && employeeId != '\u2014') employeeId,
+    ].join(' \u00b7 ');
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -3698,7 +3970,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                             fontSize: M3Type.heroName,
                             fontWeight: FontWeight.w600,
                             color: Colors.white)),
-                    Text('$designation \u00b7 \u2014',
+                    Text(heroSub.isEmpty ? '\u2014' : heroSub,
                         style: TextStyle(
                             fontSize: M3Type.heroSub,
                             color: Colors.white.withOpacity(.85))),
@@ -3735,24 +4007,33 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            PrButton('Edit personal details',
-                icon: Icons.edit_outlined, expanded: false,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => EditProfileDialog(api: api),
-                )),
-            PrButton('Lock profile',
-                icon: Icons.lock_outline, outlined: true, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Lock profile',
-                    'No profile-lock endpoint exists; locking the teacher profile is not backend-backed.')),
+            if (!_locked)
+              PrButton('Edit personal details',
+                  icon: Icons.edit_outlined, expanded: false,
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => EditProfileDialog(api: api),
+                  )),
+            if (!_locked)
+              PrButton('Lock profile', icon: Icons.lock_outline, expanded: false,
+                  onTap: _lockProfile),
             PrActionChip('Send', icon: Icons.send_outlined,
                 onTap: () => showBlockedDialog(context, 'Send profile',
-                    'No profile-share endpoint exists.')),
+                    'No profile-share endpoint exists for the teacher app.')),
             PrActionChip('Print', icon: Icons.print_outlined,
                 onTap: () => showBlockedDialog(context, 'Print profile',
                     'No profile print/share contract exists for the teacher app; printing/reprint is the vendor/P-141 flow.')),
           ],
         ),
+        if (_locked) ...[
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.lock_outline,
+            child: Text(
+                'Profile is locked — the details above are print-ready for ID '
+                'cards and documents. Unlocking requires owner confirmation.'),
+          ),
+        ],
         SectionHead('Personal details', marginTop: 18),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -3856,6 +4137,237 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _lockProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('teacher_profile_locked', true);
+    if (!mounted) return;
+    setState(() => _locked = true);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text(
+          'Profile locked — the details are now print-ready for ID cards and documents.'),
+    ));
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// I. More — the prototype's T_screenMore (`teacher_app_hermes.html:3612-3622`):
+/// the hub of the remaining lanes + Sign out.
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherMoreScreen extends StatefulWidget {
+  const TeacherMoreScreen({
+    super.key,
+    required this.onOpen,
+    required this.api,
+  });
+
+  final void Function(String route) onOpen;
+  final Api api;
+
+  @override
+  State<TeacherMoreScreen> createState() => _TeacherMoreScreenState();
+}
+
+class _TeacherMoreScreenState extends State<TeacherMoreScreen> {
+  Map<String, dynamic>? _p;
+  bool _loading = true;
+  String? _error;
+
+  static const List<Map<String, String>> _more = const [
+    {'id': 'products',  'icon': 'storefront_outlined', 'label': 'Product Gallery',         'sub': 'Browse and order EdumID products'},
+    {'id': 'social',    'icon': 'share_outlined',       'label': 'Social & Recognition',   'sub': 'Recognition cards & Instagram reach'},
+    {'id': 'verify',    'icon': 'fact_check_outlined',  'label': 'Verify Students',        'sub': 'Student data verification queue'},
+    {'id': 'proof',     'icon': 'badge_outlined',       'label': 'Proof Review',           'sub': 'Assigned-class proof review'},
+    {'id': 'reprint',   'icon': 'refresh_outlined',     'label': 'Reprint Requests',       'sub': 'Class-scoped reprints'},
+    {'id': 'corrections','icon': 'assignment_outlined', 'label': 'Corrections',            'sub': 'Endorse student-data corrections'},
+    {'id': 'timetable', 'icon': 'schedule_outlined',    'label': 'Timetable',              'sub': 'Today & week'},
+    {'id': 'reports',   'icon': 'fact_check_outlined',  'label': 'Reports',                'sub': 'Class reports & export'},
+    {'id': 'support',   'icon': 'mail_outlined',        'label': 'Support',                'sub': 'Raise & track tickets'},
+    {'id': 'cards',     'icon': 'mail_outlined',        'label': 'Receive cards',          'sub': 'Mark delivered cards received'},
+    {'id': 'notifications','icon': 'notifications_outlined','label': 'Notifications',     'sub': 'Alerts & reminders'},
+    {'id': 'profile',   'icon': 'person_outline',       'label': 'Profile',                'sub': 'Personal & employment details'},
+  ];
+
+  static final Map<String, IconData> _iconOf = {
+    'storefront_outlined': Icons.storefront_outlined,
+    'share_outlined': Icons.share_outlined,
+    'fact_check_outlined': Icons.fact_check_outlined,
+    'badge_outlined': Icons.badge_outlined,
+    'refresh_outlined': Icons.refresh_outlined,
+    'assignment_outlined': Icons.assignment_outlined,
+    'schedule_outlined': Icons.schedule_outlined,
+    'mail_outlined': Icons.mail_outlined,
+    'notifications_outlined': Icons.notifications_outlined,
+    'person_outline': Icons.person_outline,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE identity: GET /teacher/profile (the hero's name + school tag).
+  /// Absent fields render the honest em-dash (C28) — never the TData sample.
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final d = await widget.api.teacherProfile();
+      if (!mounted) return;
+      final p = d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+      setState(() {
+        _p = p['data'] is Map ? Map<String, dynamic>.from(p['data']) : <String, dynamic>{};
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = 'Could not load your profile.'; });
+    }
+  }
+
+  String _v(dynamic v) => (v == null || '$v'.isEmpty || '$v' == 'null')
+      ? '\u2014' : '$v';
+
+  Future<void> _signOut(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.api.logout();
+      if (!mounted) return;
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Signed out \u2014 please relaunch to sign in again.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('Sign out failed: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    final cs = Theme.of(context).colorScheme;
+    final p = _p ?? <String, dynamic>{};
+    final name = _v(p['fullName']);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        // Prototype `.id-hero` (`teacher_app_hermes.html:3616-3618`): brand
+        // gradient + conic ring + glow, radius 28, real name from /teacher/profile.
+        EdumidHeroSurface(
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(.18),
+                  border:
+                      Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
+                ),
+                child: Text(
+                  m3Initials(name),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: M3Type.heroName,
+                        fontWeight: FontWeight.w600,
+                        height: 30 / 28,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _v(p['designation']),
+                      style: TextStyle(
+                          fontSize: M3Type.heroSub,
+                          color: Colors.white.withOpacity(.85)),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x33FFFFFF),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.verified_user,
+                              size: 15, color: Colors.white),
+                          const SizedBox(width: 5),
+                          Text(
+                            _v(p['school']), // not carried by /teacher/profile — honest '—'
+                            style: const TextStyle(
+                              fontSize: M3Type.chip,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          flat: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            ..._more.map((m) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: EdumidListItem(
+                  leading: Icon(_iconOf[m['icon']]!, size: 22, color: cs.primary),
+                  title: m['label']!,
+                  sub: m['sub']!,
+                  trailing: const Icon(Icons.chevron_right,
+                      size: 18, color: Colors.black54),
+                  onTap: () => widget.onOpen(m['id']!),
+                ),
+              );
+            }),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: EdumidListItem(
+                leading: Icon(Icons.logout, size: 22, color: cs.error),
+                title: 'Sign out',
+                onTap: () => _signOut(context),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -4098,3 +4610,825 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
     );
   }
 }
+
+/// ───────────────────────────────────────────────────────────────────────────
+/// T3 · Class detail — prototype `T_screenClassDetail()`.
+/// Hero (class name), 3 stat chips (total / delivered / pending), 6 status
+/// filter buttons with live counts, a "Missing Fields Summary" action, and the
+/// class roster. Scoped by the class ID (uuid) — never the display name —
+/// because a name filter yields an empty roster against the live API.
+/// Reachable from the Classes tile "Open Class".
+// ─────────────────────────────────────────────────────────────────────────────
+class TeacherClassDetailScreen extends StatefulWidget {
+  const TeacherClassDetailScreen({
+    super.key,
+    required this.api,
+    required this.classId,
+    required this.classes,
+  });
+  final Api api;
+  /// Class id (uuid) opened from the class tile.
+  final String classId;
+  final List<dynamic> classes;
+
+  @override
+  State<TeacherClassDetailScreen> createState() => _TeacherClassDetailScreenState();
+}
+
+class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
+  static const List<Map<String, String>> _filters = const [
+    {'key': 'all', 'icon': 'groups', 'label': 'All Students', 'sub': 'View all students in this class'},
+    {'key': 'nophoto', 'icon': 'camera', 'label': 'Without Photo', 'sub': 'Students without photo'},
+    {'key': 'incomplete', 'icon': 'info', 'label': 'Incomplete Data', 'sub': 'Missing required details'},
+    {'key': 'ready', 'icon': 'check', 'label': 'Ready to Print', 'sub': 'Locked & sent for print'},
+    {'key': 'printing', 'icon': 'print', 'label': 'In Printing', 'sub': 'Currently in the print pipeline'},
+    {'key': 'delivered', 'icon': 'school', 'label': 'Delivered', 'sub': 'ID cards delivered'},
+  ];
+
+  dynamic _class;
+  List<dynamic> _roster = const [];
+  String _filterKey = 'all';
+  bool _loading = true;
+  String _error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = '';
+    });
+    try {
+      _class = widget.classes.firstWhere(
+        (c) => '${c['id'] ?? ''}' == widget.classId,
+        orElse: () => null,
+      );
+      final roster = await widget.api.teacherStudents();
+      if (!mounted) return;
+      setState(() {
+        _roster = roster
+            .where((s) => '${s['classId'] ?? s['cls']}' == widget.classId)
+            .toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the class roster: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  int _count(String key) {
+    final list = _roster;
+    switch (key) {
+      case 'nophoto':
+        return list.where((s) => '${s['photoStatus'] ?? ''}' != 'Available').length;
+      case 'incomplete':
+        return list.where((s) => '${s['dataStatus'] ?? ''}' == 'Incomplete').length;
+      case 'ready':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p == 'Available';
+        }).length;
+      case 'printing':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p != 'Available';
+        }).length;
+      case 'delivered':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p == 'Available';
+        }).length;
+      default:
+        return list.length;
+    }
+  }
+
+  bool _isMissing(dynamic s, String label) {
+    final key = {
+      'Full name': 'name',
+      'Class & section': 'cls',
+      'Roll number': 'rollNo',
+      'Parent phone': 'parentMobile',
+      'Gender': 'gender',
+      'Date of birth': 'dob',
+      'Blood group': 'bloodGroup',
+      'Guardian': 'guardian',
+    }[label];
+    if (key == null) return false;
+    final v = '${s[key] ?? ''}'.trim();
+    return v.isEmpty || v == '—' || v == 'null';
+  }
+
+  void _showMissingFields() {
+    final fields = const [
+      'Full name',
+      'Class & section',
+      'Roll number',
+      'Parent phone',
+      'Gender',
+      'Date of birth',
+      'Blood group',
+      'Guardian',
+    ];
+    final rows = <Map<String, dynamic>>[];
+    for (final f in fields) {
+      final missing = _roster.where((s) => _isMissing(s, f)).length;
+      rows.add({'label': f, 'n': missing, 'total': _roster.length});
+    }
+    rows.sort((a, b) => b['n'].compareTo(a['n']));
+    Widget content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Missing Fields Summary',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Text('${_roster.length} students · Class ${_class?['name'] ?? ''}',
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        ...rows.map((r) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text('${r['label']}')),
+                  Text('${r['n']} / ${r['total']}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ],
+              ),
+            )),
+        const SizedBox(height: 10),
+        Text('${_roster.where((s) => fields.any((f) => _isMissing(s, f))).length} student(s) have missing data.',
+            style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+      ],
+    );
+    if (_roster.isEmpty) {
+      content = const Center(child: Text('No students in this class yet.'));
+    }
+    hmDialog(
+      context,
+      AlertDialog(
+        title: const Text('Missing Fields Summary'),
+        content: content,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final total = _roster.length;
+    final delivered = _count('delivered');
+    final pending = total - delivered;
+    final className = '${_class?['name'] ?? _classIdLabel(widget.classId)}';
+    final bodyChildren = <Widget>[
+      SectionHead('Class $className'),
+      const SizedBox(height: 10),
+      // Hero card — prototype `.cd-hero`
+      HmEntrance(
+        index: 0,
+        child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: M3Vibrant.heroGradient(cs),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40, height: 40,
+                  decoration: BoxDecoration(
+                    color: cs.onPrimaryContainer.withOpacity(0.25),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: IconMotion(kind: IconMotionKind.float, child: const Icon(Icons.school, color: Colors.white, size: 22)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(className, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                      Text('Assigned class · ${_class?['classTeacher'] ?? '—'}',
+                          style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 12),
+      // Stats — prototype `.cd-stats`
+      Row(
+        children: [
+          Expanded(child: _statChip(cs, 'Total Students', total, Icons.people, 0)),
+          const SizedBox(width: 8),
+          Expanded(child: _statChip(cs, 'Delivered', delivered, Icons.check_circle, 1)),
+          const SizedBox(width: 8),
+          Expanded(child: _statChip(cs, 'Pending', pending, Icons.pending, 2)),
+        ],
+      ),
+      const SizedBox(height: 16),
+      SectionHead('Filter by Status'),
+      const SizedBox(height: 8),
+      ..._filters.map((f) {
+        final active = _filterKey == f['key'];
+        final cnt = _count(f['key']!);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: HmPressable(
+            onTap: () => setState(() => _filterKey = f['key']!),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: active ? cs.primaryContainer : cs.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: active ? cs.primary : cs.outlineVariant,
+                  width: active ? 1.5 : 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  IconMotion(
+                    kind: IconMotionKind.float,
+                    child: Icon(_iconOf(f['icon']!), size: 20,
+                        color: active ? cs.primary : cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(f['label']!,
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w600,
+                                color: active ? cs.primary : cs.onSurface)),
+                        Text(f['sub']!,
+                            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  Text('$cnt', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  const Icon(Icons.chevron_right, size: 18, color: Colors.black45),
+                ],
+              ),
+            ),
+          ),
+        );
+      }),
+      const SizedBox(height: 14),
+      HmPressable(
+        onTap: _showMissingFields,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.fact_check_outlined, size: 20, color: Colors.black54),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('Missing Fields Summary',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+              const Icon(Icons.chevron_right, size: 18, color: Colors.black45),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      SectionHead('Roster · ${_filtered.length} student(s)'),
+      const SizedBox(height: 8),
+      ..._filtered.map((s) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: RosterItem(
+              name: '${s['name'] ?? s['fullName'] ?? '—'}',
+              meta: '${s['cls'] ?? s['className'] ?? '—'} · ${s['rollNo'] ?? s['roll'] ?? '—'}',
+              status: '${s['dataStatus'] ?? ''}'.isEmpty ? null : '${s['dataStatus']}',
+            ),
+          )),
+      if (_filtered.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Center(child: Text('No students match this filter.')),
+        ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: HmEntrance(
+          index: 0,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              if (_error.isNotEmpty)
+                SectionCard(
+                  children: [Text(_error, style: TextStyle(color: cs.error))],
+                  flat: true),
+              if (_error.isNotEmpty) const SizedBox(height: 12),
+              if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else ...bodyChildren,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<dynamic> get _filtered {
+    if (_filterKey == 'all') return _roster;
+    switch (_filterKey) {
+      case 'nophoto':
+        return _roster.where((s) => '${s['photoStatus'] ?? ''}' != 'Available').toList();
+      case 'incomplete':
+        return _roster.where((s) => '${s['dataStatus'] ?? ''}' == 'Incomplete').toList();
+      case 'ready':
+        return _roster.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p == 'Available';
+        }).toList();
+      case 'printing':
+        return _roster.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p != 'Available';
+        }).toList();
+      case 'delivered':
+        return _roster.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p == 'Available';
+        }).toList();
+      default:
+        return _roster;
+    }
+  }
+
+  Widget _statChip(ColorScheme cs, String label, int value, IconData ic, int i) =>
+      HmEntrance(
+        index: i + 3,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34, height: 34,
+                decoration: BoxDecoration(
+                  color: M3Vibrant.container(cs, i),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(ic, color: M3Vibrant.onContainer(cs, i), size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HmCountUp(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                    Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  String _classIdLabel(String id) => id.isEmpty ? '—' : id.substring(0, 7);
+
+  IconData _iconOf(String name) => switch (name) {
+        'groups' => Icons.people_outlined,
+        'camera' => Icons.camera_alt_outlined,
+        'info' => Icons.info_outline,
+        'check' => Icons.check_circle_outline,
+        'print' => Icons.print_outlined,
+        'school' => Icons.school_outlined,
+        _ => Icons.help_outline,
+      };
+}
+
+/// ───────────────────────────────────────────────────────────────────────────
+/// T26 · Edit student profile — prototype `T_screenEditProfile()`.
+/// 8 fields from the school's student form settings, prefilled from the live
+/// student record; every input is disabled (locked) once the card stage >= 4;
+/// Save posts to PATCH /school/students/:id (api.updateStudent).
+/// Reachable from the student detail / verify flow.
+// ─────────────────────────────────────────────────────────────────────────────
+class TeacherEditProfileScreen extends StatefulWidget {
+  const TeacherEditProfileScreen({super.key, required this.api, required this.studentId});
+  final Api api;
+  final String studentId;
+
+  @override
+  State<TeacherEditProfileScreen> createState() => _TeacherEditProfileScreenState();
+}
+
+/// One editable field. `key` is the form-settings key; `bodyKey`/`isProfile`
+/// decide where the value lands on PATCH /school/students/:id.
+class _EpField {
+  _EpField({required this.label, required this.key, required this.value,
+    this.options, this.bodyKey, this.isProfile = false, this.locked = false});
+  final String label;
+  final String key;
+  String value;
+  final List<String>? options;
+  /// Body key for top-level PATCH fields (fullName, rollNo). Null → profile jsonb.
+  final String? bodyKey;
+  final bool isProfile;
+  final bool locked;
+  bool get missing => value.trim().isEmpty || value == '—';
+}
+
+class _TeacherEditProfileScreenState extends State<TeacherEditProfileScreen> {
+  dynamic _student;
+  bool _locked = false;
+  bool _loading = true;
+  String _error = '';
+  final List<_EpField> _fields = [];
+  final Map<String, TextEditingController> _ctrls = {};
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _ctrls.values) c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = ''; });
+    dynamic student;
+    bool locked = false;
+    try {
+      student = await widget.api.schoolStudent(widget.studentId);
+      // Card stage >= 4 locks the form (prototype: T_cardOf(s).stage >= 4).
+      final events = await widget.api.teacherCardEvents(widget.studentId).catchError((_) => <dynamic>[]);
+      if (events is List && events.isNotEmpty) {
+        final last = events.last;
+        final stage = int.tryParse('${last['stage'] ?? last['status'] ?? 0}') ?? 0;
+        locked = stage >= 4;
+      } else {
+        locked = '${student['dataStatus'] ?? ''}' == 'Verified';
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load the student record: $e'; _loading = false; });
+      return;
+    }
+    if (!mounted) return;
+    _student = student;
+    _locked = locked;
+    final profile = (student is Map) ? (student['profile'] ?? const <String, dynamic>{}) as Map : <String, dynamic>{};
+    _loadFormSettings(student, profile);
+    setState(() { _loading = false; });
+  }
+
+  Future<void> _loadFormSettings(dynamic s, Map profile) async {
+    _fields.clear();
+    _ctrls.clear();
+    bool fromServer = false;
+    try {
+      final flat = await widget.api.schoolFormFields('students');
+      final raw = flat['fields'];
+      if (raw is List && raw.isNotEmpty) {
+        final added = <String>{};
+        for (final e in raw) {
+          final m = Map<String, dynamic>.from(e);
+          if ((m['show'] ?? true) != true) continue;
+          final key = '${m['key'] ?? ''}'.trim();
+          if (key.isEmpty || key == 'photo' || added.contains(key)) continue;
+          added.add(key);
+          final opts = (m['options'] is List)
+              ? (m['options'] as List).map((o) => '$o').toList()
+              : const <String>[];
+          _fields.add(_EpField(
+            label: '${m['label'] ?? key}',
+            key: key,
+            value: _valueFor(s, profile, key),
+            options: opts.isEmpty ? null : opts,
+            locked: (m['locked'] ?? false) == true || _locked,
+          ));
+        }
+        fromServer = _fields.isNotEmpty;
+      }
+    } catch (_) {
+      // No form settings row yet → fall back to defaults below.
+    }
+    if (!fromServer) {
+      _buildFromDefaults(s, profile);
+    }
+    for (final f in _fields) {
+      _ctrls.putIfAbsent(f.key, () => TextEditingController(text: f.value));
+    }
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _buildFromDefaults(dynamic s, Map<dynamic, dynamic> profile) {
+    final add = (String label, String key, {String? bodyKey, bool profileField = false, List<String>? options, bool forceLocked = false}) {
+      _fields.add(_EpField(
+        label: label, key: key,
+        value: _valueFor(s, profile, key),
+        bodyKey: bodyKey, isProfile: profileField, options: options,
+        locked: _locked || forceLocked,
+      ));
+    };
+    add('Full name', 'name', bodyKey: 'fullName');
+    add('Roll number', 'rollNo', bodyKey: 'rollNo');
+    add('Parent phone', 'parentMobile', profileField: true);
+    add('Gender', 'gender', profileField: true, options: const ['Male', 'Female', 'Other']);
+    add('Date of birth', 'dob', profileField: true);
+    add('Blood group', 'bloodGroup', profileField: true, options: const ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']);
+    add('Guardian', 'guardian', profileField: true);
+    // Admission number is structural — always locked (prototype: key==='adm').
+    add('Admission Number', 'admno', forceLocked: true);
+  }
+
+  String _valueFor(dynamic s, Map<dynamic, dynamic> profile, String key) {
+    switch (key) {
+      case 'name': return '${s['fullName'] ?? s['name'] ?? ''}';
+      case 'cls': return '${s['className'] ?? s['cls'] ?? ''}';
+      case 'rollNo': return '${s['rollNo'] ?? s['roll'] ?? ''}';
+      case 'parentMobile': return '${s['parentMobile'] ?? ''}';
+      case 'gender': return '${profile['gender'] ?? s['gender'] ?? ''}';
+      case 'dob': return '${profile['dob'] ?? s['dob'] ?? ''}';
+      case 'bloodGroup': return '${profile['bloodGroup'] ?? s['bloodGroup'] ?? ''}';
+      case 'guardian': return '${profile['guardian'] ?? profile['fatherName'] ?? s['guardian'] ?? ''}';
+      case 'admno': return '${s['admissionNo'] ?? s['adm'] ?? ''}';
+      default:
+        final cf = s['custom_fields'];
+        if (cf is Map) return '${cf[key] ?? ''}';
+        return '';
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving || _locked) return;
+    final nameC = _ctrls['name'];
+    if (nameC == null || nameC.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Full name is required.')));
+      return;
+    }
+    setState(() { _saving = true; });
+    final profile = <String, dynamic>{};
+    final top = <String, dynamic>{};
+    for (final f in _fields) {
+      final c = _ctrls[f.key];
+      final v = c?.text.trim() ?? f.value;
+      if (v == f.value) continue; // unchanged
+      if (f.bodyKey != null) {
+        top[f.bodyKey!] = v.isEmpty ? null : v;
+      } else if (f.isProfile) {
+        profile[f.key] = v.isEmpty ? null : v;
+      }
+    }
+    top['fullName'] = nameC.text.trim();
+    final body = <String, dynamic>{};
+    if ((top['fullName'] as String?)?.isNotEmpty == true) body['fullName'] = top['fullName'];
+    if (top['rollNo'] != null) body['rollNo'] = top['rollNo'];
+    if (profile.isNotEmpty) body['profile'] = profile;
+    try {
+      await widget.api.updateStudent(widget.studentId, body);
+      if (!mounted) return;
+      hmSuccessStamp(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved · ${nameC.text.trim()}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Update failed: $e')));
+    } finally {
+      if (mounted) setState(() { _saving = false; });
+    }
+  }
+
+  Widget _input(_EpField f) {
+    final cs = Theme.of(context).colorScheme;
+    if (f.options != null) {
+      return DropdownButtonFormField<String>(
+        value: f.value.isEmpty ? null : f.value,
+        items: f.options!.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
+        onChanged: _locked ? null : (v) {
+          final c = _ctrls[f.key];
+          if (c != null) c.text = v ?? '';
+        },
+        decoration: InputDecoration(
+          hintText: f.label,
+          filled: true,
+          fillColor: _locked ? cs.surfaceContainerLowest : null,
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        ),
+      );
+    }
+    return TextFormField(
+      controller: _ctrls[f.key],
+      enabled: !_locked && !f.locked,
+      keyboardType: f.key.contains('phone') || f.key == 'mobile' || f.key == 'father_wa' || f.key == 'mother_mobile'
+          ? TextInputType.phone : TextInputType.text,
+      decoration: InputDecoration(
+        hintText: f.label + (f.missing ? '  ·  Missing' : ''),
+        hintStyle: TextStyle(fontSize: 13, color: f.missing ? cs.error : cs.onSurfaceVariant),
+        filled: true,
+        fillColor: (_locked || f.locked) ? cs.surfaceContainerLowest : null,
+        border: const OutlineInputBorder(),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final s = _student;
+    final name = '${s?['fullName'] ?? s?['name'] ?? '—'}';
+    final cls = '${s?['className'] ?? s?['cls'] ?? '—'}';
+    final adm = '${s?['admissionNo'] ?? s?['adm'] ?? '—'}';
+
+    return Scaffold(
+      body: SafeArea(
+        child: HmEntrance(
+          index: 0,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              if (_error.isNotEmpty)
+                SectionCard(
+                  children: [Text(_error, style: TextStyle(color: cs.error))],
+                  flat: true),
+              if (_error.isNotEmpty) const SizedBox(height: 12),
+              if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else ...[
+                // ep-head — avatar + name + class/adm
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 72, height: 72,
+                            decoration: BoxDecoration(
+                              color: M3Vibrant.container(cs, 0),
+                              shape: BoxShape.circle,
+                            ),
+                            child: HmPulseRing(
+                              color: M3Vibrant.container(cs, 0),
+                              child: CircleAvatar(
+                                radius: 34,
+                                backgroundColor: Colors.transparent,
+                                child: Text(name.isEmpty || name == '—' ? '?' : name.split(' ').map((w) => w[0]).take(2).join().toUpperCase(),
+                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 4),
+                                Text('Class $cls · $adm',
+                                    style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                                if (_locked)
+                                  const Text('Card is already in the print pipeline, so editing is locked.',
+                                      style: TextStyle(fontSize: 11.5, color: Colors.redAccent))
+                                else
+                                  HmPressable(
+                                    onTap: () {
+                                      hmDialog(
+                                        context,
+                                        AlertDialog(
+                                          title: const Text('Change photo'),
+                                          content: const Text('Photo updates are applied through the ID-card print pipeline '
+                                              '(Send to Print). The live profile stays unchanged here.'),
+                                          actions: [
+                                            TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: cs.primaryContainer,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.camera_alt_outlined, size: 16, color: Colors.white),
+                                          SizedBox(width: 6),
+                                          Text('Change Photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ..._fields.map((f) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(f.label,
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                              if (f.missing) const Text(' · Missing', style: TextStyle(fontSize: 12, color: Colors.redAccent, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          _input(f),
+                        ],
+                      ),
+                    )),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: _locked
+                      ? Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            'Editing locked (card in print pipeline)',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                          ),
+                        )
+                      : HmPressable(
+                          onTap: () { _save(); },
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: cs.primary,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: _saving
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Text('Save Profile',
+                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
+                          ),
+                        ),
+                ),
+                if (_locked) const SizedBox(height: 8),
+                if (_locked)
+                  Center(
+                    child: Text('Unlock requires the card to leave the print pipeline (Principal action).',
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+

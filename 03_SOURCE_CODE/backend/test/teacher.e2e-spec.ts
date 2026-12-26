@@ -129,6 +129,7 @@ describe('Teacher console (e2e) — D-74', () => {
   let proofB = '';
   let correctionA = '';
   let complaintA = '';
+  let teacherC: { token: string; userId: string };
 
   beforeAll(async () => {
     const vendor = await seedVendor();
@@ -137,6 +138,8 @@ describe('Teacher console (e2e) — D-74', () => {
 
     teacherA = await seedUser(schoolA.id, 'teacher');
     const teacherB = await seedUser(schoolB.id, 'teacher');
+    // teacherC has NO user_classes — proves class scoping, not an open roster.
+    teacherC = await seedUser(schoolA.id, 'teacher');
     studentA = await seedUser(schoolA.id, 'student');
     parentA = await seedUser(schoolA.id, 'parent');
 
@@ -282,6 +285,35 @@ describe('Teacher console (e2e) — D-74', () => {
     const res = await get('/reprint-queue', teacherA.token);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data)).toBe(true);
+  });
+
+  // ── New routes: attendance/classes + products ──
+  it('GET /teacher/attendance/classes lists the teacher’s own assignable classes', async () => {
+    const res = await get('/attendance/classes', teacherA.token);
+    expect(res.status).toBe(200);
+    const ids = (res.body.data as Array<{ id: string }>).map((c) => c.id);
+    expect(ids).toContain(classA);
+    expect(ids).not.toContain(classB);
+    expect((res.body.data as any[]).every((c) => typeof c.status === 'string')).toBe(true);
+  });
+
+  it('GET /teacher/attendance/classes is 200 + [] when the teacher has no assigned class', async () => {
+    const res = await get('/attendance/classes', teacherC.token);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('GET /teacher/products answers 200 with the honest empty shape', async () => {
+    const res = await get('/products', teacherA.token);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta).toEqual({ available: false, reason: 'no-products-table' });
+  });
+
+  it('GET /teacher/students is 200 + [] for a teacher with no assigned class — no roster leak', async () => {
+    const res = await get('/students', teacherC.token);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
   });
 
   it('GET /teacher/notifications answers the caller’s own inbox envelope', async () => {

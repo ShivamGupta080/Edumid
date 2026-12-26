@@ -61,6 +61,15 @@ export class TeacherController {
     return this.teacher.markAttendance(req.user, body ?? {});
   }
 
+  /** GET /api/teacher/attendance/classes — the caller's assigned classes that
+   * can be marked today, with today's mark status per class. */
+  @Get('attendance/classes')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async attendanceClasses(@Req() req: any) {
+    return this.teacher.attendanceClasses(req.user);
+  }
+
   /** POST /api/teacher/marks — 501 until an exam_marks table exists (honest). */
   @Post('marks')
   @HttpCode(HttpStatus.OK)
@@ -109,6 +118,15 @@ export class TeacherController {
   @RequirePermission('student.view')
   async subjects() {
     return this.teacher.subjects();
+  }
+
+  /** GET /api/teacher/products — published products list; honest empty when
+   * none exist (no products table yet). */
+  @Get('products')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async products() {
+    return this.teacher.products();
   }
 
   /** GET /api/teacher/timetable — the caller's own week (class_timetable). */

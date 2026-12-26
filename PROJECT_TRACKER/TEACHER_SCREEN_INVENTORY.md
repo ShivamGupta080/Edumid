@@ -1,0 +1,109 @@
+# Teacher app — screen inventory (one by one)
+
+Prototype: `02_DESIGN/Mobile_Design/teacher_app_hermes.html` (920,799 B, 26 Dec 2026 16:12).
+Measured live from the prototype's own dispatcher (`T_screenFor(id)`) on :8190.
+
+**26 screens · 114 cards · 144 buttons · 218 per-screen animation entries.**
+
+| # | Screen | Cards | Buttons | Fields | Animations | Status |
+|---|---|---|---|---|---|---|
+| T1 | home | 14 | 10 | 0 | 21 | BUILT |
+| T2 | classes | 2 | 8 | 0 | 8 | BUILT |
+| T3 | classdetail | 0 | 7 | 0 | 2 | **NOT BUILT** |
+| T4 | datahome | 2 | 2 | 0 | 2 | BUILT |
+| T5 | students | 0 | 0 | 0 | 0 | IFRAME (tracker) |
+| T6 | student | 0 | 0 | 0 | 0 | IFRAME (tracker) |
+| T7 | attendance | 0 | 6 | 0 | 5 | BUILT |
+| T8 | attdetail | 0 | 0 | 0 | 2 | BUILT |
+| T9 | verify | 7 | 9 | 1 | 9 | BUILT |
+| T10 | proof | 6 | 12 | 0 | 16 | BUILT |
+| T11 | reprint | 8 | 8 | 0 | 16 | BUILT |
+| T12 | corrections | 6 | 7 | 0 | 14 | BUILT |
+| T13 | reprintdetail | 6 | 2 | 0 | 14 | BUILT |
+| T14 | corrdetail | 6 | 2 | 0 | 12 | BUILT |
+| T15 | timetable | 5 | 5 | 0 | 7 | BUILT |
+| T16 | reports | 10 | 1 | 0 | 12 | BUILT |
+| T17 | support | 4 | 1 | 2 | 15 | BUILT |
+| T18 | notifications | 2 | 8 | 0 | 4 | BUILT |
+| T19 | profile | 5 | 5 | 0 | 10 | BUILT |
+| T20 | more | 14 | 13 | 0 | 17 | BUILT |
+| T21 | products | 0 | 11 | 0 | 5 | IFRAME (tracker) |
+| T22 | product | 0 | 11 | 0 | 5 | IFRAME (tracker) |
+| T23 | social | 9 | 9 | 0 | 7 | BUILT |
+| T24 | addstudent | 7 | 4 | 39 | 7 | BUILT |
+| T25 | cards | 1 | 1 | 0 | 6 | BUILT |
+| T26 | editprofile | 0 | 2 | 8 | 2 | **NOT BUILT** |
+
+## Not built yet
+
+### T3 · classdetail — NOT BUILT
+- heading: Filter by Status
+- cards: none
+- buttons (7): All StudentsView all students in this class1[cd-filter] · Without PhotoStudents without photo4[cd-filter] · Incomplete DataMissing required details4[cd-filter] · Ready to PrintLocked & sent for print0[cd-filter] · In PrintingCurrently in the print pipeline1[cd-filter] · DeliveredID cards delivered2[cd-filter] · Missing Fields Summary[cd-missing]
+- fields: 0
+- animations: screenIn×1, exprRise×1
+
+### T26 · editprofile — NOT BUILT
+- heading: —
+- cards: none
+- buttons (2): Change Photo[ep-photo] · Save Profile[ep-save]
+- fields: 8
+- animations: screenIn×1, exprRise×1
+
+## App-only screens (no prototype row)
+
+myvcard, noticenew, qrscan, smssend, statusfilter, tracker
+
+---
+
+## Owner's per-screen animation docs — round 2 (added 26 Dec 2026, 19:31)
+
+Prototype re-synced: `teacher_app_hermes.html` **938,698 B** md5 `ab39589806354616` (was 920,799 B `b1e426bd63e0`). Same **26 T-screens + 5 auth** screens; `@keyframes` still **77**, animation rules **123** — the growth is markup/styling, not new keyframes.
+
+New source of truth for animation detail: the owner's **37 browser-sampled docs** (`teacher_app_animations/`: `00_README`, `01_global`, `02_keyframes`, `03_flutter_guide`, `10_login`…`42_cards`). They give duration / delay / repeats / easing per element plus hover-press-focus state — measured in headless Chromium 390×844 light theme, sampled to 4.2 s. Kept at `_visual_audit/teacher_md_inventory.json`; rendered page `_visual_audit/TEACHER_SCREENS_ONE_BY_ONE.html` (**211,146 B**).
+
+**Totals from the docs: 514 buttons/cards/fields · 705 animation entries · 47 unique animation keys** (previous CSS-parse audit said 114 cards / 144 buttons / 218 entries — the docs count every labelled element and every matching rule, hence the jump).
+
+| T | screen | items | page anims | per-item anims | total | unique keys | looping | one-time ends |
+|---|---|---|---|---|---|---|---|---|
+| T1 | 01_global | 9 | 26 | 11 | 37 | 17 | — | — |
+| A1 | login | 7 | 3 | 3 | 6 | 6 | 4 | 1.46s |
+| A2 | forgot | 4 | 3 | 2 | 5 | 5 | 4 | 1.46s |
+| A3 | signup | 6 | 3 | 2 | 5 | 5 | 4 | 1.46s |
+| A4 | otp | 8 | 3 | 2 | 5 | 5 | 4 | 1.22s |
+| A5 | resetpass | 5 | 3 | 3 | 6 | 6 | 4 | 1.46s |
+| T2 | home | 20 | 12 | 42 | 54 | 28 | 74 | 2.9s |
+| T3 | classes | 17 | 14 | 17 | 31 | 20 | 16 | 1.46s |
+| T4 | classdetail | 16 | 8 | 8 | 16 | 13 | 9 | 1.46s |
+| T5 | datahome | 9 | 8 | 8 | 16 | 13 | 9 | 1.46s |
+| T6 | students | 6 | 8 | 8 | 16 | 13 | 10 | 1.46s |
+| T7 | student | 7 | 12 | 9 | 21 | 17 | 10 | 1.5s |
+| T8 | attendance | 13 | 13 | 18 | 31 | 18 | 12 | 1.46s |
+| T9 | attendance-scan | 14 | 15 | 14 | 29 | 19 | 14 | 1.46s |
+| T10 | attendance-manual | 54 | 13 | 17 | 30 | 17 | 33 | 1.46s |
+| T11 | attdetail | 12 | 13 | 9 | 22 | 17 | 7 | 1.5s |
+| T12 | verify | 28 | 13 | 11 | 24 | 16 | 11 | 1.48s |
+| T13 | proof | 14 | 13 | 5 | 18 | 15 | 9 | 1.5s |
+| T14 | reprint | 14 | 14 | 11 | 25 | 16 | 14 | 1.57s |
+| T15 | reprintdetail | 15 | 14 | 9 | 23 | 17 | 15 | 1.75s |
+| T16 | corrections | 13 | 14 | 7 | 21 | 16 | 10 | 1.48s |
+| T17 | corrdetail | 15 | 14 | 9 | 23 | 17 | 14 | 1.75s |
+| T18 | timetable | 12 | 14 | 5 | 19 | 16 | 10 | 1.46s |
+| T19 | reports | 13 | 12 | 5 | 17 | 14 | 9 | 1.75s |
+| T20 | support | 11 | 14 | 8 | 22 | 17 | 12 | 1.46s |
+| T21 | notifications | 17 | 9 | 6 | 15 | 12 | 7 | 1.46s |
+| T22 | profile | 9 | 9 | 5 | 14 | 11 | 8 | 1.66s |
+| T23 | editprofile | 16 | 9 | 5 | 14 | 10 | 7 | 1.46s |
+| T24 | addstudent | 55 | 9 | 22 | 31 | 14 | 16 | 1.84s |
+| T25 | more | 21 | 9 | 31 | 40 | 27 | 65 | 2.02s |
+| T26 | products | 16 | 13 | 6 | 19 | 15 | 10 | 1.46s |
+| T27 | product | 13 | 10 | 9 | 19 | 12 | 10 | 1.46s |
+| T28 | social | 17 | 10 | 5 | 15 | 13 | 12 | 1.46s |
+| T29 | cards | 8 | 12 | 4 | 16 | 14 | 9 | 1.46s |
+
+**New in this round (not in the earlier audit):**
+- `22_attendance-scan` (14 items) and `23_attendance-manual` (54 items) — Attendance has **two documented modes**; treat them as states of T7, not new T-screens.
+- Animation modes: **Full / Lite / Ultra / system reduce-motion**. The prototype downgrades itself below **42 fps → Lite**, below **24 fps → Ultra**. Lite keeps icon loops but drops heavy background/card loops; Ultra drops motion, blur and shadow.
+- Flutter surface named by the docs: `MotionScope(mode:)`, `ScreenEnter`, `RiseIn`, `CardEnter(index:)`, `Pressable`.
+- Explicitly **not ported** to Flutter (docs' own list): aurora canvas, mouse tilt + spotlight, gradient text shimmer, scroll progress line, FPS-based mode switching. Shine sweeps, flow lines and splash logo are approximations; the embedded Students tracker keeps its own animations.
+- Dark theme is **not** documented by the docs — many effects exist only in light theme.
