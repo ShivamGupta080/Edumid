@@ -1165,32 +1165,44 @@ class TeacherClassesScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final list = classes;
     final count = list.length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Assigned Classes',
-            trailing: StatusChip('$count classes', dot: true)),
-        Text('Only your assigned classes appear here (BR-046). Class actions '
-            'respect your permissions.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        if (list.isEmpty)
-          SectionCard(
-            children: [
-              Text(
-                'No class is assigned to you yet. Ask the school admin to '
-                'assign a class — only assigned classes appear here (BR-046).',
-                style: TextStyle(
-                    fontSize: M3Type.small, color: cs.onSurfaceVariant),
+    // hmScreen: whole screen fades/slides in (600 ms) —
+    // teacher_app_hermes.html `classes` page-level animation. hmRise on the
+    // section head (550 ms); hmSpring on each class tile (700 ms, 60 ms
+    // staggered per tile index).
+    return HmEntrance(
+        duration: const Duration(milliseconds: 600),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            RiseIn(
+                child: SectionHead('Assigned Classes',
+                    trailing: StatusChip('$count classes', dot: true))),
+            Text('Only your assigned classes appear here (BR-046). Class actions '
+                'respect your permissions.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            if (list.isEmpty)
+              SectionCard(
+                children: [
+                  Text(
+                    'No class is assigned to you yet. Ask the school admin to '
+                    'assign a class — only assigned classes appear here (BR-046).',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                  ),
+                ],
               ),
+            for (var i = 0; i < list.length; i++) ...[
+              HmEntrance(
+                index: i,
+                duration: const Duration(milliseconds: 700),
+                curve: hmSpring,
+                child: _classTile(context, list[i], i),
+              ),
+              const SizedBox(height: 10),
             ],
-          ),
-        for (var i = 0; i < list.length; i++) ...[
-          _classTile(context, list[i], i),
-          const SizedBox(height: 10),
-        ],
-      ],
-    );
+          ],
+        ));
   }
 
   Widget _classTile(BuildContext context, dynamic c, int i) {
@@ -1435,15 +1447,20 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final rows = _filtered;
-    return Column(
+    // hmScreen: whole screen fades/slides in (600 ms); hmRise on the section
+    // head (550 ms).
+    return HmEntrance(
+        duration: const Duration(milliseconds: 600),
+        child: Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Column(
             children: [
-              SectionHead('Student List',
+              RiseIn(
+                child: SectionHead('Student List',
                   trailing:
-                      StatusChip('${rows.length} students', dot: true)),
+                      StatusChip('${rows.length} students', dot: true))),
               if (widget.classFilter != null)
                 Text('Class ${widget.classFilter} \u00b7 assigned scope (BR-046)',
                     style: TextStyle(
@@ -1513,7 +1530,7 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
                 ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -1593,6 +1610,7 @@ class _TeacherStudentDetailScreenState
       await api.teacherVerifyStudent(_id);
       messenger.showSnackBar(const SnackBar(
           content: Text('Student data marked as verified.')));
+      hmSuccessStamp(context);
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Verify failed: $e')));
@@ -4712,9 +4730,14 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
       return const Padding(
           padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
+    // hmScreen: whole screen fades/slides in (600 ms) —
+    // teacher_app_hermes.html `datahome` page-level animation; card icons
+    // wiggle once on enter (240 ms Classes, 400 ms Students).
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
+      child: HmEntrance(
+        duration: const Duration(milliseconds: 600),
+        child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         // Prototype `.dh-hero` (`teacher_app_prototype.html:1301-1309`): the
@@ -4744,10 +4767,13 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
                       color: Colors.white.withOpacity(.22),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const IconMotion(
-                      kind: IconMotionKind.float,
-                      child:
-                          Icon(Icons.school_outlined, size: 30, color: Colors.white),
+                    child: IconWiggleOnce(
+                      delay: const Duration(milliseconds: 80),
+                      child: const IconMotion(
+                        kind: IconMotionKind.float,
+                        child:
+                            Icon(Icons.school_outlined, size: 30, color: Colors.white),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -4787,13 +4813,16 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
             ],
           ),
         ),
-        SectionHead('Data Sections', marginTop: 18),
+        RiseIn(
+          child: SectionHead('Data Sections', marginTop: 18)),
         const SizedBox(height: 6),
         _card(context, 'classes', Icons.school_outlined, 'Classes', '$nClasses',
-            () => widget.onOpen('classes')),
+            () => widget.onOpen('classes'),
+            iconDelay: const Duration(milliseconds: 240)),
         const SizedBox(height: 10),
         _card(context, 'students', Icons.groups_outlined, 'Students',
-            '$nStudents', () => widget.onOpen('students')),
+            '$nStudents', () => widget.onOpen('students'),
+            iconDelay: const Duration(milliseconds: 400)),
         Text(
             'Assigned-classes scope only (C24 \u00b7 BR-047) \u00b7 students of your '
             'classes \u00b7 C28 privacy fields hidden.',
@@ -4801,7 +4830,7 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
                 fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
       ),
-    );
+    ));
   }
 
   Widget _stat(BuildContext context, String v, String l) {
@@ -4823,7 +4852,8 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
   }
 
   Widget _card(BuildContext context, String route, IconData icon, String title,
-      String count, VoidCallback onTap) {
+      String count, VoidCallback onTap,
+      {Duration iconDelay = Duration.zero}) {
     final cs = Theme.of(context).colorScheme;
     return M3Pressable(
       pressedScale: 0.97,
@@ -4841,15 +4871,18 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: M3Vibrant.container(cs, 0),
-                    borderRadius: BorderRadius.circular(12),
+                IconWiggleOnce(
+                  delay: iconDelay,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: M3Vibrant.container(cs, 0),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: M3Vibrant.onContainer(cs, 0)),
                   ),
-                  child: Icon(icon, color: M3Vibrant.onContainer(cs, 0)),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -4886,11 +4919,14 @@ class TeacherClassDetailScreen extends StatefulWidget {
     required this.api,
     required this.classId,
     required this.classes,
+    this.onStudentTap,
   });
   final Api api;
   /// Class id (uuid) opened from the class tile.
   final String classId;
   final List<dynamic> classes;
+  /// Optional row tap: opens the student detail (T6) for the tapped roster row.
+  final void Function(String studentId)? onStudentTap;
 
   @override
   State<TeacherClassDetailScreen> createState() => _TeacherClassDetailScreenState();
@@ -5107,9 +5143,12 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
       const SizedBox(height: 16),
       SectionHead('Filter by Status'),
       const SizedBox(height: 8),
-      ..._filters.map((f) {
-        final active = _filterKey == f['key'];
+      ..._filters.asMap().entries.map((e) {
+        final i = e.key;
+        final f = e.value;
+        final active = _filterKey == f['key']!;
         final cnt = _count(f['key']!);
+        final wiggle = Duration(milliseconds: 80 * i);
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: HmPressable(
@@ -5127,10 +5166,13 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
               ),
               child: Row(
                 children: [
-                  IconMotion(
-                    kind: IconMotionKind.float,
-                    child: Icon(_iconOf(f['icon']!), size: 20,
-                        color: active ? cs.primary : cs.onSurfaceVariant),
+                  IconWiggleOnce(
+                    delay: wiggle,
+                    child: IconMotion(
+                      kind: IconMotionKind.float,
+                      child: Icon(_iconOf(f['icon']!), size: 20,
+                          color: active ? cs.primary : cs.onSurfaceVariant),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -5148,7 +5190,10 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
                     ),
                   ),
                   Text('$cnt', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  const Icon(Icons.chevron_right, size: 18, color: Colors.black45),
+                  IconWiggleOnce(
+                    delay: wiggle + const Duration(milliseconds: 80),
+                    child: const Icon(Icons.chevron_right, size: 18, color: Colors.black45),
+                  ),
                 ],
               ),
             ),
@@ -5168,7 +5213,10 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.fact_check_outlined, size: 20, color: Colors.black54),
+              IconWiggleOnce(
+                delay: Duration.zero,
+                child: const Icon(Icons.fact_check_outlined, size: 20, color: Colors.black54),
+              ),
               const SizedBox(width: 10),
               const Expanded(child: Text('Missing Fields Summary',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
@@ -5186,6 +5234,9 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
               name: '${s['name'] ?? s['fullName'] ?? '—'}',
               meta: '${s['cls'] ?? s['className'] ?? '—'} · ${s['rollNo'] ?? s['roll'] ?? '—'}',
               status: '${s['dataStatus'] ?? ''}'.isEmpty ? null : '${s['dataStatus']}',
+              onTap: widget.onStudentTap != null
+                  ? () => widget.onStudentTap!('${s['id']}')
+                  : null,
             ),
           )),
       if (_filtered.isEmpty)
@@ -5199,6 +5250,7 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
       body: SafeArea(
         child: HmEntrance(
           index: 0,
+          duration: const Duration(milliseconds: 600),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [
@@ -5544,6 +5596,7 @@ class _TeacherEditProfileScreenState extends State<TeacherEditProfileScreen> {
       body: SafeArea(
         child: HmEntrance(
           index: 0,
+          duration: const Duration(milliseconds: 600),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [

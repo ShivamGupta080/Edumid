@@ -196,7 +196,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'classdetail' => TeacherClassDetailScreen(
             api: widget.api,
             classId: _classDetailId,
-            classes: _liveClasses),
+            classes: _liveClasses,
+            onStudentTap: _openStudent),
         'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
@@ -724,6 +725,13 @@ class _QuickActionsFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final cs = Theme.of(context).colorScheme;
+    // hmxFab: pulse ring around FAB (3.2 s). Dark: GlowPulse halo (§2.13, §4).
+    // hmxOnce: add icon wiggle once (900 ms, 320 ms delay); light theme adds
+    // hmShine sweep (3.6 s) across the FAB (dark runs GlowPulse instead).
+    final icon = IconWiggleOnce(
+      delay: const Duration(milliseconds: 320),
+      child: Icon(Icons.add, size: 26, color: cs.onPrimary),
+    );
     final fab = Material(
       color: cs.primary,
       elevation: 6,
@@ -735,12 +743,12 @@ class _QuickActionsFab extends StatelessWidget {
         child: SizedBox(
           width: 56,
           height: 56,
-          child: Icon(Icons.add, size: 26, color: cs.onPrimary),
+          child: icon,
         ),
       ),
     );
-    // hmxFab: pulse ring around FAB (3.2 s). Dark: GlowPulse halo (§2.13, §4).
     Widget animated = HmPulseRing(duration: const Duration(milliseconds: 3200), child: fab);
+    if (!dark) animated = HmShine(child: animated);
     if (dark) animated = GlowPulse(child: animated);
     return animated;
   }
