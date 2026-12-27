@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -1155,9 +1158,6 @@ class _VendorSchoolsScreenViewState extends State<VendorSchoolsScreenView> {
               'accessible (C35).',
               style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
             ),
-            const DemoBanner(
-                message: 'GET /clients returns {id, school_code, name} — per-school '
-                    'project/session/progress metadata is sample only'),
             const SizedBox(height: 4),
             SearchField(
               hint: 'Search school name or code',
@@ -1559,8 +1559,6 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
             const SizedBox(height: 6),
             Text('${widget.project} · ${widget.pending} pending of ${widget.assigned} · deadline ${widget.deadline}',
                 style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-            const DemoBanner(message: 'Roster is LIVE (GET /clients/:id/students); '
-                'photo/data/sync collection-status pills are sample fields'),
             const SizedBox(height: 4),
             SearchField(hint: 'Search name or admission number', onChanged: (v) => setState(() => _q = v)),
             const SizedBox(height: 10),
@@ -1934,20 +1932,72 @@ class _VendorCollectScreenState extends State<VendorCollectScreen> {
 }
 
 // ───────────────────────── CAPTURE (V_screenCapture) ──────────────────────────
-/// SAMPLE-DATA: the mock viewfinder + AI quality checks (face/blur/brightness/
-/// background) are faithful design stubs. "Save & upload" is honest-blocked —
-/// POST /clients/:clientId/photos exists (`@RequireScope('vendor')`) but needs a
-/// real captured image + photo-review pipeline the mock produces none of.
-class VendorCaptureScreen extends StatelessWidget {
+/// LIVE upload: "Save & upload" / "Gallery" pick a REAL image file (FilePicker),
+/// encode to base64 and POST `POST /clients/:clientId/photos`
+/// (`@RequireScope('vendor')`, RegisterPhotoDto {data_base64, mime, filename,
+/// student_id}) — a real, confirmed vendor-scoped endpoint. The AI quality
+/// checks (face/blur/brightness/background) are NOT computed by the client — the
+/// backend runs the async photo AI-review pipeline, so each row honestly renders
+/// the marker `—` (C28) instead of a fake pass. A 4xx/5xx surfaces the real
+/// reason + Retry; a successful register shows the returned photo id. The
+/// prototype viewfinder is still a design stub (no live camera in the web build),
+/// but the upload action is real.
+class VendorCaptureScreen extends StatefulWidget {
   const VendorCaptureScreen({
     super.key,
+    required this.api,
+    required this.clientId,
     required this.student,
     required this.onBack,
-    required this.onBlocked,
+    required this.onUploaded,
   });
+  final Api api;
+  final String clientId;
   final Map<String, dynamic> student;
   final VoidCallback onBack;
-  final void Function(String, String) onBlocked;
+  final VoidCallback onUploaded;
+
+  @override
+  State<VendorCaptureScreen> createState() => _VendorCaptureScreenState();
+}
+
+class _VendorCaptureScreenState extends State<VendorCaptureScreen> {
+  bool _busy = false;
+
+  /// C43: pick a real image file, base64-encode it, and register it via the
+  /// vendor-scoped photo endpoint. Never fakes a success — the server's photo
+  /// id + status come back verbatim; a failure surfaces the real reason.
+  Future<void> _uploadPhoto() async {
+    if (_busy) return;
+    try {
+      final res = await FilePicker.platform.pickFiles(
+          type: FileType.image, withData: true);
+      if (res == null ||
+          res.files.isEmpty ||
+          res.files.first.bytes == null) {
+        return;
+      }
+      final f = res.files.first;
+      final b64 = base64Encode(f.bytes!);
+      setState(() => _busy = true);
+      final out = await widget.api.vendorPhotoRegister(widget.clientId, {
+        'data_base64': b64,
+        'mime': f.extension != null ? 'image/${f.extension}' : 'image/jpeg',
+        'filename': f.name,
+        'student_id': '${widget.student['id'] ?? widget.student['student_id'] ?? ''}',
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Photo registered · id ${out['id'] ?? out['photo_id'] ?? 'ok'}')));
+      widget.onUploaded();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1958,11 +2008,6 @@ class VendorCaptureScreen extends StatelessWidget {
       ('bright', 'Brightness'),
       ('bg', 'Background check'),
     ];
-    void blockUpload() => onBlocked('Save & upload',
-        'No confirmed upload for this mock capture. POST '
-        '/clients/:clientId/photos is vendor-scoped but requires a real captured '
-        'image + the photo AI-review pipeline; the prototype viewfinder is a '
-        'design stub that produces no image (C43 / PRS §15.4).');
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1975,14 +2020,13 @@ class VendorCaptureScreen extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 8),
-        Text('${student['full_name'] ?? ''} · ${student['admission_no'] ?? ''}',
+        Text('${widget.student['full_name'] ?? ''} · ${widget.student['admission_no'] ?? ''}',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-        const DemoBanner(message: 'Design stub — camera + AI checks are mock'),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           IconButton(tooltip: 'Flip camera', onPressed: null, icon: const Icon(Icons.refresh)),
-          _shutter(context, blockUpload),
+          _shutter(context, _busy ? null : _uploadPhoto),
           IconButton(tooltip: 'Flash', onPressed: null, icon: const Icon(Icons.warning_amber_rounded)),
         ]),
         SectionTitle('Photo quality',
@@ -2001,21 +2045,25 @@ class VendorCaptureScreen extends StatelessWidget {
           title: Text(
             'Crop is fixed to 1:1 with face positioning. AI processing is '
             'asynchronous; the original photo is never modified and an AI-enhanced '
-            'photo is reviewed before it is applied (PRS §15.4 / C28).',
+            'photo is reviewed before it is applied (PRS §15.4 / C28). Quality '
+            'checks are computed by the backend pipeline, not by the client — the '
+            'marker above is honest (C28).',
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.35),
           ),
         )),
         const SizedBox(height: 16),
-        PrButton('Save & upload', icon: Icons.sync, onTap: blockUpload),
+        PrButton(_busy ? 'Uploading…' : 'Save & upload', icon: Icons.sync,
+            onTap: _busy ? null : _uploadPhoto),
         const SizedBox(height: 8),
-        PrButton('Back to form', icon: Icons.arrow_back, outlined: true, onTap: onBack),
+        PrButton('Back to form', icon: Icons.arrow_back, outlined: true, onTap: widget.onBack),
         const SizedBox(height: 8),
-        PrButton('Gallery (if permitted)', icon: Icons.image_outlined, outlined: true, onTap: blockUpload),
+        PrButton('Gallery (if permitted)', icon: Icons.image_outlined, outlined: true,
+            onTap: _busy ? null : _uploadPhoto),
       ],
     );
   }
 
-  Widget _shutter(BuildContext context, VoidCallback onTap) {
+  Widget _shutter(BuildContext context, VoidCallback? onTap) {
     final cs = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
@@ -2818,32 +2866,121 @@ class _VendorPrintJobsScreenState extends State<VendorPrintJobsScreen> {
 /// the per-student journey are NOT columns on print_orders → null → the honest
 /// marker `—` (C28), never an invented student. The stage timeline is derived
 /// from the REAL order timestamps (created / confirmed / released) + status.
-/// Stage-advance is honest-blocked: the dispatch WRITE endpoints exist but this
-/// lane wires the GET read surface only — advancing is a separate owner-approved
-/// write flow. "Received at School" is school-side (unchanged).
-class VendorPrintJobScreen extends StatelessWidget {
+/// Stage-advance is WIRED: "Mark Dispatched" → POST /orders/:id/ready-for-dispatch
+/// (dispatch.mark_ready) and "Mark Delivered" → POST /orders/:id/dispatch
+/// (dispatch.record_courier). Both are vendor-scoped; the demo vendor_admin
+/// account does NOT hold the permission keys (migration 0059 grants them to
+/// vendor_staff / production_manager), so a demo tap returns the honest 403 —
+/// never a fake success. "Received at School" is school-side (unchanged).
+class VendorPrintJobScreen extends StatefulWidget {
   const VendorPrintJobScreen({
     super.key,
+    required this.api,
     required this.job,
     required this.schoolName,
     required this.onBack,
     required this.onBlocked,
   });
+  final Api api;
   final Map<String, dynamic> job;
   final String schoolName;
   final VoidCallback onBack;
   final void Function(String, String) onBlocked;
 
-  void _blockAdvance(String label) => onBlocked(label,
-      'Dispatch writes exist (POST /orders/:id/ready-for-dispatch = '
-      'dispatch.mark_ready; POST /orders/:id/dispatch = dispatch.record_courier; '
-      'held by production_manager per migration 0010) but this lane only wires '
-      'the GET read surface. Advancing the journey is a separate owner-approved '
-      'write flow (R-1) — this screen reads the real order state only.');
+  @override
+  State<VendorPrintJobScreen> createState() => _VendorPrintJobScreenState();
+}
+
+class _VendorPrintJobScreenState extends State<VendorPrintJobScreen> {
+  bool _busy = false;
+
+  /// C46 step 1: mark the order Ready for Dispatch (dispatch.mark_ready).
+  Future<void> _markDispatched() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final res = await widget.api
+          .markOrderReadyForDispatch('${widget.job['order_id']}');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Order marked ready for dispatch · ${res['status']}')));
+      widget.onBack();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Mark dispatched failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// C46 step 2: record courier + tracking (dispatch.record_courier).
+  /// Collects courier/tracking via a dialog, then POSTs the real dispatch.
+  Future<void> _markDelivered() async {
+    if (_busy) return;
+    final courier = TextEditingController();
+    final tracking = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Record dispatch'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: courier,
+              decoration: const InputDecoration(
+                  labelText: 'Courier name', hintText: 'Blue Dart / DTDC'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: tracking,
+              decoration: const InputDecoration(
+                  labelText: 'Tracking no', hintText: 'BD-...'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Dispatch')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final res = await widget.api.recordOrderDispatch(
+        '${widget.job['order_id']}',
+        {
+          'channel': 'manual',
+          if (courier.text.trim().isNotEmpty)
+            'carrier_name': courier.text.trim(),
+          if (tracking.text.trim().isNotEmpty)
+            'tracking_no': tracking.text.trim(),
+          'qty': int.tryParse('${widget.job['job_count'] ?? 1}') ?? 1,
+        },
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Dispatch recorded · ${res['status'] ?? 'dispatched'}')));
+      widget.onBack();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Dispatch failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final job = widget.job;
     final orderNo = job['order_no']?.toString() ?? _dash;
     final status = job['status']?.toString() ?? _dash;
     final projectName = job['project_name']?.toString() ?? _dash;
@@ -2859,6 +2996,18 @@ class VendorPrintJobScreen extends StatelessWidget {
       if (released != null) ('Released to print', released),
       ('Current status', status),
     ];
+    // Vendor-owned advance, driven by the REAL order status:
+    //   confirmed/released/printing → "Mark Dispatched" (ready-for-dispatch)
+    //   ready_for_dispatch        → "Mark Delivered" (record courier)
+    //   dispatched/...            → in transit (read-only)
+    //   delivered/closed          → delivered (read-only)
+    final st = status.toLowerCase();
+    final canMarkReady = ['confirmed', 'released', 'printing', 'qc',
+            'in_production']
+        .contains(st);
+    final canDispatch = ['ready_for_dispatch', 'dispatched', 'partially_dispatched']
+        .contains(st);
+    final delivered = ['delivered', 'closed'].contains(st);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -2900,9 +3049,24 @@ class VendorPrintJobScreen extends StatelessWidget {
           ]),
         )),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: Pill('Advance is a separate write flow', tone: PillTone.warn, icon: Icons.route)),
-        ]),
+        // Real stage-advance buttons (wired, not blocked).
+        if (canMarkReady) ...[
+          PrButton(_busy ? 'Working…' : 'Mark Dispatched',
+              icon: Icons.inventory_2_outlined, block: true,
+              onTap: _busy ? null : _markDispatched),
+          const SizedBox(height: 8),
+        ],
+        if (canDispatch) ...[
+          PrButton(_busy ? 'Working…' : 'Mark Delivered',
+              icon: Icons.local_shipping_outlined, block: true,
+              onTap: _busy ? null : _markDelivered),
+          const SizedBox(height: 8),
+        ],
+        if (delivered)
+          Row(children: [
+            Expanded(child: Pill('Delivered · awaiting school receipt',
+                tone: PillTone.ok, icon: Icons.check_circle_outline)),
+          ]),
         const SizedBox(height: 12),
         SectionTitle('Order details'),
         _vCard(context, child: Column(children: [
@@ -2928,7 +3092,7 @@ class VendorPrintJobScreen extends StatelessWidget {
           ),
         )),
         const SizedBox(height: 12),
-        PrButton('Back to print jobs', icon: Icons.arrow_back, outlined: true, onTap: onBack),
+        PrButton('Back to print jobs', icon: Icons.arrow_back, outlined: true, onTap: widget.onBack),
       ],
     );
   }

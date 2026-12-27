@@ -215,7 +215,12 @@ class _VendorAppState extends State<VendorApp> {
                 onBlocked: _blocked),
         'capture' => _student == null
             ? _pickSchool()
-            : VendorCaptureScreen(student: _student!, onBack: _back, onBlocked: _blocked),
+            : VendorCaptureScreen(
+                api: widget.api,
+                clientId: '${_client?['id'] ?? ''}',
+                student: _student!,
+                onBack: _back,
+                onUploaded: () => _go('complete')),
         'complete' => _student == null
             ? _pickSchool()
             : VendorCompleteScreen(
@@ -241,6 +246,7 @@ class _VendorAppState extends State<VendorApp> {
                 schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onOpenJob: _openJob)
             : VendorPrintJobScreen(
+                api: widget.api,
                 job: _job!, schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onBack: _back, onBlocked: _blocked),
         _ => VendorHomeScreen(api: widget.api, schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),

@@ -1974,6 +1974,72 @@ class Api {
   Future<Map<String, dynamic>> vendorPrintJobs() =>
       _vendorEnvelope('/vendor/print-jobs');
 
+  /// POST /orders/:orderId/ready-for-dispatch — C46 step 1 (dispatch.mark_ready).
+  /// Vendor marks a print order Ready for Dispatch. Body = MarkReadyDto
+  /// {packed_qty?, dispatch_docs?}. Returns `{data:{print_order_id, status}}`.
+  /// Permission `dispatch.mark_ready` (granted to vendor_staff per migration
+  /// 0059); a role without it gets 403, surfaced as the error + Retry — never a
+  /// fake success. The demo vendor_admin account does NOT hold this key (the
+  /// grant is on vendor_staff / production_manager), so a demo tap returns the
+  /// honest 403 — the wiring is real, the role is the gate (R-1).
+  Future<Map<String, dynamic>> markOrderReadyForDispatch(
+    String orderId, {
+    int? packedQty,
+    Map<String, dynamic>? dispatchDocs,
+  }) async {
+    final r = await _post('/orders/$orderId/ready-for-dispatch', {
+      if (packedQty != null) 'packed_qty': packedQty,
+      if (dispatchDocs != null) 'dispatch_docs': dispatchDocs,
+    });
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception(
+        'markOrderReadyForDispatch $orderId ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /orders/:orderId/dispatch — C46 step 2 (dispatch.record_courier).
+  /// Records courier/tracking/date/parcel/qty and creates a shipment row.
+  /// Body = DispatchDto {channel, carrier_name?, tracking_no?, awb_no?, qty?,
+  /// receiver_type?, student_id?, recipient?, parcel?, parcel_details?, note?}.
+  /// Returns `{data:{...}}`. Permission `dispatch.record_courier` (granted to
+  /// vendor_staff per migration 0059); a role without it gets 403 — surfaced
+  /// honestly, never a fake success.
+  Future<Map<String, dynamic>> recordOrderDispatch(
+    String orderId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await _post('/orders/$orderId/dispatch', body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('recordOrderDispatch $orderId ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /clients/:clientId/photos — register a captured photo (M4, vendor
+  /// scope). Body = RegisterPhotoDto {data_base64?, mime?, filename?,
+  /// student_id?, source?, match_key?}. Returns `{data:{...}}`. `@RequireScope
+  /// ('vendor')` — any vendor-role caller with the vendor claim may register.
+  Future<Map<String, dynamic>> vendorPhotoRegister(
+    String clientId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await _post('/clients/$clientId/photos', body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('vendorPhotoRegister $clientId ${r.statusCode} ${_errText(r)}');
+  }
+
   // ─── Vendor client/project WRITE (Phase B §3.1 · migration 0038) ────────────
   //
   // These map to the owner-applied vendor WRITE routes (verified against the
@@ -2447,6 +2513,12 @@ class Api {
   /// `deadlines`). `meta.deadlinesAvailable:false` means no deadline table
   /// exists yet — the screen says so instead of inventing deadlines.
   Future<Map<String, dynamic>> teacherReports() => _sectionMap('/teacher/reports');
+
+  /// GET /teacher/products — published products list (`teacher.service.ts`
+  /// `products`). No products table exists yet → honest empty
+  /// `{data:[], meta:{available:false, reason:'no-products-table'}}`; the
+  /// gallery names that reason instead of a sample catalogue.
+  Future<Map<String, dynamic>> teacherProducts() => _sectionMap('/teacher/products');
 
   /// GET /teacher/proofs/:id — ONE class-scoped proof + its review trail.
   /// A proof outside the caller's classes 404s (`PROOF_NOT_FOUND`).
