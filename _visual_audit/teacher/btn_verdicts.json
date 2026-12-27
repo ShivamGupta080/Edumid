@@ -1,0 +1,21 @@
+{
+ "home": {
+  "T1-01": { "v": "MATCH", "note": "'See all' -> T18 Notifications (live)", "ev": "w4b_seeall.png 206,376 B" },
+  "T1-02": { "v": "MATCH", "note": "Hero card real data: 'Good morning Mr. Rajesh Kumar — Munni Devi Adarsh Public School'", "ev": "lead_w4c_home.png 248,978 B" },
+  "T1-03": { "v": "MATCH", "note": "-> T7 Attendance; count ab 2 (4C fix)", "ev": "w4b_classes3.png" },
+  "T1-04": { "v": "MATCH", "note": "-> T5 Students — 95 students", "ev": "btn_t1-04.png" },
+  "T1-05": { "v": "MATCH", "note": "4C me wapas aaya: tile home par + -> T9 Verify (95 pending)", "ev": "lead_w4c_verify.png 254,983 B" },
+  "T1-06": { "v": "MATCH", "note": "4C me wapas aaya: -> T21 Products (0 SKUs, server honest)", "ev": "lead_w4c_products.png 232,361 B" },
+  "T1-07": { "v": "MATCH", "note": "4C me wapas aaya: -> T23 Recognition (0 cards)", "ev": "lead_w4c_social.png 210,832 B" },
+  "T1-08": { "v": "MATCH", "note": "'Full' chip -> T15 Timetable (live)", "ev": "w4b_fullchip.png 201,474 B" },
+  "T1-09": { "v": "DIFF", "note": "Card hai, par data nahi: 'No timetable configured for today' — class_timetable me rows hi nahi (server honest, demo data gap)", "ev": "lead_w4c_nodemap.json y=1013/1054" },
+  "T1-10": { "v": "MATCH", "note": "4C fix: real pending classes — 'Class 6-A · Class 6-B attendance for today is still pending' (fake 10A gaya)", "ev": "lead_w4c_nodemap.json y=258" },
+  "T1-11": { "v": "MATCH", "note": "Bottom nav Home (Tab 1 of 5)", "ev": "lead_w4c_nodemap.json y=2520" },
+  "T1-12": { "v": "MATCH", "note": "Bottom nav Classes (Tab 2 of 5)", "ev": "lead_w4c_nodemap.json y=2520" },
+  "T1-13": { "v": "MATCH", "note": "Button -> bottom sheet (Dismiss / Add student / Full admission form)", "ev": "w4b_quick2.png 200,404 B" }
+ },
+ "_extras_in_app": ["2 Today's classes / 95 Assigned students / 0 Correction requests / 95 Missing photos (stat grid)", "Today's timetable + Full chip", "Notifications + See all"],
+ "_anim": { "light": "276,922 B vs 278,461 B (0.6s) -> ANIMATING (lane) · 248,978 B lead", "dark": "proof_w4c_home_dark.png 277,861 B" },
+ "_build": { "bundle": "5,275,551 B @00:42:38", "api": "127.0.0.1:3000/api/v1 (prod 0)", "login": "fresh-state PASS", "analyze": "0 errors" },
+ "_summary": { "verified": 12, "open": 1, "total_home_items": 13 }
+}
