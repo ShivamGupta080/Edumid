@@ -31,6 +31,24 @@ class _StubApi implements Api {
     return driver ?? _realDriver;
   }
 
+  @override
+  Future<Map<String, dynamic>> driverIncidents() async {
+    calls.add('driverIncidents');
+    return {
+      'data': const [],
+      'meta': {'available': false, 'reason': 'no-driver-incidents-table'},
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> driverRecognitionCards() async {
+    calls.add('driverRecognitionCards');
+    return {
+      'data': const [],
+      'meta': {'available': false, 'reason': 'no-recognition-cards-table'},
+    };
+  }
+
   // Mirrors TransportService.driverMe() row shape.
   static final Map<String, dynamic> _realDriver = {
     'id': 'drv-real-1',
@@ -177,8 +195,8 @@ void main() {
     final reasons = {
       'Trip': 'POST /transport/trips/start',
       'Students': 'student-roster',
-      'Incident': 'incident-submission endpoint',
-      'Social': 'recognition/share endpoint',
+      'Incident': 'POST /driver/incidents',
+      'Social': 'share endpoint',
     };
     for (final entry in reasons.entries) {
       await goScreen(tester, entry.key);
@@ -188,5 +206,38 @@ void main() {
               'instead of denying the driver scope.');
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Incident history is LIVE — calls GET /driver/incidents and '
+      'renders the honest empty state, never the sample seeds', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api
+        ..calls.clear());
+    await goScreen(tester, 'Incident');
+
+    expect(api.calls, contains('driverIncidents'),
+        reason: 'Incident screen must fetch GET /driver/incidents on open');
+    // Honest empty (meta.available:false) — NOT the 2 sample DriverData seeds.
+    expect(find.textContaining('No incident history yet'), findsWidgets,
+        reason: 'no incident table -> honest empty state, never sample data');
+    expect(find.textContaining('INC-2026-0119'), findsNothing,
+        reason: 'sample DriverData.incidents must not render as real history');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Social cards are LIVE — calls GET /driver/recognition-cards and '
+      'renders the honest empty state, never the sample seeds', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api
+        ..calls.clear());
+    await goScreen(tester, 'Social');
+
+    expect(api.calls, contains('driverRecognitionCards'),
+        reason: 'Social screen must fetch GET /driver/recognition-cards on open');
+    expect(find.textContaining('No recognition cards yet'), findsWidgets,
+        reason: 'no recognition-cards table -> honest empty state');
+    expect(find.textContaining('Safe-Trip Milestone'), findsNothing,
+        reason: 'sample DriverData.recognitionCards must not render as real');
+    expect(tester.takeException(), isNull);
   });
 }

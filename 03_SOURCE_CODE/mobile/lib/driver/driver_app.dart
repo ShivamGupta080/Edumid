@@ -289,10 +289,13 @@ class _DriverAppState extends State<DriverApp> {
             onBlocked: _blocked,
           ),
         'incident' => DriverIncidentScreen(
+            api: widget.api,
             students: _students,
             emergencyFlag: _emergencyFlag,
             onToggleFlag: () => setState(() => _emergencyFlag = !_emergencyFlag),
             onBlocked: _blocked,
+            driver: _driver,
+            driverLoaded: _driverLoaded,
           ),
         'vehicle' => DriverVehicleScreen(
             onBlocked: _blocked,
@@ -333,6 +336,7 @@ class _DriverAppState extends State<DriverApp> {
             )),
           ),
         'social' => DriverSocialScreen(
+            api: widget.api,
             consent: _socConsent,
             onConsent: () => setState(() {
               _socConsent = !_socConsent;

@@ -270,6 +270,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'profile' => TeacherProfileScreen(api: widget.api),
         'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'products' => TeacherProductsScreen(
+            api: widget.api,
             onOpenProduct: (id) {
               _productId = id;
               _go('product');

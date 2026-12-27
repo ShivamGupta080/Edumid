@@ -1303,4 +1303,26 @@ Bundle source of truth: `02_DESIGN/Hermes_UI_Handoff/HERMES_UI_HANDOFF.md` + `fl
 
 **Backend/env gaps found on :3100 (code is fine, DB is behind):** `GET /parent/notices` → 500 `column n.attachments does not exist` (migration 0062), `GET /parent/wards/:id/verification` → 500 `relation "parent_verifications" does not exist` (0076), plus `relation "push_subscriptions" does not exist` (0080) and `column c.lat does not exist` in another module. Migrations exist in `backend/migrations_chain` — the :5433 dev DB has not applied them.
 
+## 19. Transport Driver app (D4A wave) — live-wiring of incident history + recognition cards
+
+Prototype: `02_DESIGN/Mobile_Design/driver_app_hermes.html` (D_screenHome :2385 · Route :2444 · Trip :2483 · Students :2552 · Incident :2578 · Vehicle :2847 · Notifications :2874 · Social :2909 · More :2947 · Profile :2802).
+Built: `03_SOURCE_CODE/mobile/lib/driver/` (`driver_app.dart` routing · `driver_screens.dart` screens · `driver_live_map.dart` · `trip/` lifecycle).
+
+| Screen | Prototype | Built | API method + path | Status | Evidence |
+|---|---|---|---|---|---|
+| Home | `D_screenHome` :2385 | `DriverHomeScreen` :74 | `transportDriverMe` GET /transport/driver/me · `notifications` GET /notifications · `startTransportTrip`/`endTransportTrip`/`transportReportFix` (trip lifecycle) | DONE (wired) | live row + trip controls + live GPS readout; `flutter analyze` 0 · build web OK |
+| Route | `D_screenRoute` :2444 | `DriverRouteScreen` :334 | `transportDriverMe` (assigned route/vehicle) + live map | DONE (wired) | route/vehicle from the live registry row; stops stay the prototype's design sample (no stop endpoint) |
+| Trip | `D_screenTrip` :2483 | `DriverTripScreen` :454 | `startTransportTrip` POST /transport/trips/start · `endTransportTrip` POST /transport/trips/:id/end · `transportReportFix` POST /transport/locations (15 s) | DONE (wired) | full live lifecycle; pause/resume honest-blocked (no endpoint) |
+| Students | `D_screenStudents` :2552 | `DriverStudentsScreen` :603 | roster is the prototype's design sample; `busManifest` GET /staff/bus-manifest/:routeId exists but needs a **class UUID** (route→class proxy) which the driver's registry row does not carry (`route` is a text label) | UI ONLY (honest sample note) | boarding write = honest-blocked (bus-manifest is GET-only) — reported |
+| Incident | `D_screenIncident` :2578 | `DriverIncidentScreen` :769 | **`driverIncidents` GET /driver/incidents (history, newly wired)** · form fields now real (Student select + Description TextField) | DONE (wired) | history now LIVE honest-empty (no incident table); submit honest-blocked (no POST /driver/incidents — driver module is read-only) |
+| Vehicle | `D_screenVehicle` :2847 | `DriverVehicleScreen` :914 | `transportDriverMe` (vehicle/route) + live GPS row | DONE (wired) | plate/route live; type/capacity/status stay sample (not in registry row) |
+| Notifications | `D_screenNotifications` :2874 | `DriverNotificationsScreen` :995 | `notifications` GET /notifications · `markNotificationRead` POST /notifications/:id/read · `notificationsMarkAllRead` | DONE (wired) | live rows + mark-read/all |
+| Profile | `D_screenProfile` :2802 | `DriverProfileScreen` :1126 | `transportDriverMe` (name/code/mobile live) | DONE (wired) | live identity; edit/send/print honest-blocked (no endpoint) |
+| More | `D_screenMore` :2947 | `DriverMoreScreen` :1266 | `logout` POST /auth/logout · NotificationPrefsScreen | DONE (wired) | sign-out live; prefs local |
+| Social | `D_screenSocial` :2909 | `DriverSocialScreen` :1370 | **`driverRecognitionCards` GET /driver/recognition-cards (newly wired)** | DONE (wired) | cards now LIVE honest-empty (no recognition table); share honest-blocked (no endpoint) |
+
+**D4A code proof:** `git diff --stat -- 03_SOURCE_CODE/mobile/lib/driver` → `driver_app.dart +4` · `driver_screens.dart 287 (+/-)` (232 insertions, 59 deletions). `flutter analyze lib/driver lib/core test/driver_wiring_test.dart` → **0 errors**. `flutter build web --release --dart-define=API_BASE_URL=http://192.168.29.233:3000/api/v1` → **OK**. `flutter test` driver suite → **35/35 pass**, incl. new `driver_wiring_test.dart` cases: *Incident history is LIVE — calls GET /driver/incidents and renders the honest empty state, never the sample seeds* + *Social cards are LIVE — calls GET /driver/recognition-cards …*.
+
+**LIVE-PROOF BLOCKER (reported, owner approval needed for a DB write):** the demo DB has **ZERO `driver`-role users and ZERO `transport_drivers` rows** (direct query `SELECT … JOIN user_roles JOIN roles WHERE r.key='driver'` → count 0; `SELECT … FROM transport_drivers` → count 0). No login can resolve role=driver, so **DriverApp is unreachable live** — the same blocker the Staff wave hit. Until a demo driver user + linked `transport_drivers` row exist (a DB write), live screenshots of the driver screens cannot be captured. The 35 widget tests (mock Api honest-empty envelopes) are the test evidence; screens are code-verified, not live-verified.
+
 

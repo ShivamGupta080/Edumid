@@ -2204,38 +2204,92 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
 /// (backend ask), so the gallery renders an honest empty state: zero product
 /// cards, never a sample. The 'Suggested to you' chip opens the real
 /// Notifications screen.
-class TeacherProductsScreen extends StatelessWidget {
+class TeacherProductsScreen extends StatefulWidget {
   const TeacherProductsScreen({
     super.key,
     required this.onOpenProduct,
     required this.onOpenNotifications,
+    this.api,
   });
   final void Function(int id) onOpenProduct;
   final VoidCallback onOpenNotifications;
+  final Api? api;
+
+  @override
+  State<TeacherProductsScreen> createState() => _TeacherProductsScreenState();
+}
+
+class _TeacherProductsScreenState extends State<TeacherProductsScreen> {
+  /// Live published products from `GET /teacher/products`. null = loading;
+  /// empty = honest empty (backend has no products table yet); non-empty =
+  /// real rows (rendered as the prototype's 2-column gallery grid).
+  List<dynamic>? _products;
+  String? _reason;
+  bool _error = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _error = false;
+      _reason = null;
+    });
+    try {
+      final body = await widget.api?.teacherProducts();
+      if (!mounted) return;
+      final data = body?['data'];
+      final meta = body?['meta'];
+      setState(() {
+        _products = data is List ? data : const <dynamic>[];
+        _reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = true;
+        _products = const <dynamic>[];
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final products = _products;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Product Gallery',
             trailing: EdumidPressable(
-              onTap: onOpenNotifications,
-              child: StatusChip('0 SKUs', dot: true),
+              onTap: widget.onOpenNotifications,
+              child: StatusChip(
+                  '${products == null ? '…' : products.length} SKU(s)',
+                  dot: true),
             )),
         Text('Browse published EdumID products · view, order or recommend a '
             'product to a colleague.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        PrEmpty(
-          icon: Icons.storefront_outlined,
-          title: 'No products yet',
-          sub: 'The teacher product catalogue (GET /teacher/products) is not '
-              'available for this scope yet — backend ask. Products are '
-              'published by the Super Admin (Main Vendor); nothing is listed, '
-              'so no product card can be mistaken for a real one.',
-        ),
+        if (products == null)
+          const Padding(padding: EdgeInsets.all(8), child: PrSkeletonList())
+        else if (_error)
+          PrError(message: 'Could not load products.', onRetry: _load)
+        else if (products.isEmpty)
+          PrEmpty(
+            icon: Icons.storefront_outlined,
+            title: 'No products yet',
+            sub: _reason == 'no-products-table'
+                ? 'The product catalogue is not published yet (no products '
+                    'table). Products are published by the Super Admin '
+                    '(Main Vendor).'
+                : 'No published products for this scope right now.',
+          )
+        else
+          _galleryGrid(context, products),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.info_outline,
@@ -2247,6 +2301,82 @@ class TeacherProductsScreen extends StatelessWidget {
     );
   }
 
+  /// Prototype `T_galleryCard` 2-column grid (`teacher_app_hermes.html:3793`).
+  Widget _galleryGrid(BuildContext context, List<dynamic> products) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 0.78,
+      children: [
+        for (final p in products) _productCard(context, p),
+      ],
+    );
+  }
+
+  Widget _productCard(BuildContext context, dynamic p) {
+    final cs = Theme.of(context).colorScheme;
+    final m = p is Map ? Map<String, dynamic>.from(p) : <String, dynamic>{};
+    final id = int.tryParse('${m['id'] ?? 0}') ?? 0;
+    final name = '${m['name'] ?? m['productName'] ?? '—'}';
+    final price = '${m['price'] ?? ''}';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [cs.primaryContainer, cs.tertiaryContainer],
+                ),
+              ),
+              child: Text(
+                '${m['emoji'] ?? '🪪'}',
+                style: const TextStyle(fontSize: 44),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: M3Type.listTitle,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(price.isEmpty ? '—' : price,
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: EdumidPressable(
+                        onTap: () => widget.onOpenProduct(id),
+                        child: StatusChip('View', dot: true),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────

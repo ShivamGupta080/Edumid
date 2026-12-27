@@ -769,16 +769,23 @@ class DriverStudentsScreen extends StatelessWidget {
 class DriverIncidentScreen extends StatefulWidget {
   const DriverIncidentScreen({
     super.key,
+    required this.api,
     required this.students,
     required this.emergencyFlag,
     required this.onToggleFlag,
     required this.onBlocked,
+    this.driver,
+    this.driverLoaded = false,
   });
 
+  final Api api;
   final List<DriverStudent> students;
   final bool emergencyFlag;
   final VoidCallback onToggleFlag;
   final DriverBlocked onBlocked;
+  /// LIVE: the signed-in driver's own registry row (GET /transport/driver/me).
+  final Map<String, dynamic>? driver;
+  final bool driverLoaded;
 
   @override
   State<DriverIncidentScreen> createState() => _DriverIncidentScreenState();
@@ -786,22 +793,50 @@ class DriverIncidentScreen extends StatefulWidget {
 
 class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
   String _type = DriverData.incidentTypes.first;
+  /// Selected student admission no. ('' = none) — real select, per prototype.
+  String _studentAdm = '';
+  final TextEditingController _desc = TextEditingController();
+
+  /// LIVE history: GET /driver/incidents (honest-empty until a table exists).
+  late Future<Map<String, dynamic>> _incidents;
+
+  @override
+  void initState() {
+    super.initState();
+    _incidents = widget.api.driverIncidents();
+  }
+
+  void _reload() => setState(() => _incidents = widget.api.driverIncidents());
+
+  @override
+  void dispose() {
+    _desc.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final d = widget.driver;
+    final live = widget.driverLoaded && d != null;
+    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
+    final vehicleNo = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         HermesNote(
           icon: Icons.report_problem_outlined,
           tone: HermesNoteTone.warn,
-          message: 'Sample data — reporting an incident honest-blocks: there '
-              'is no incident-submission endpoint for the driver role yet, so '
-              'nothing is sent or persisted.',
+          message: live
+              ? 'Incident HISTORY is LIVE (GET /driver/incidents). Submit stays '
+                  'honest-blocked: no POST /driver/incidents endpoint exists, so '
+                  'nothing is persisted.'
+              : 'Incident history is LIVE (GET /driver/incidents); submit '
+                  'honest-blocks (no POST endpoint). Driver row '
+                  '(GET /transport/driver/me) abhi load nahi hua.',
         ),
         SectionHead('Report incident', marginTop: 0,
-            trailing: StatusChip('Submitted by ${DriverData.driverFirst}', tone: PillTone.neutral)),
+            trailing: StatusChip('Submitted by ${live ? '${d['name'] ?? ''}' : DriverData.driverFirst}', tone: PillTone.neutral)),
         const SizedBox(height: 12),
         SectionCard(
           padding: const EdgeInsets.all(16),
@@ -815,14 +850,33 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
                   onChanged: (v) => setState(() => _type = v ?? _type),
                 )),
             _field(context, 'Incident date & time', Icons.calendar_today,
-                const Text('2026-11-22 08:15', style: TextStyle(fontSize: 14))),
-            _field(context, 'Route', Icons.route, Text(DriverData.routeName, style: const TextStyle(fontSize: 14))),
-            _field(context, 'Vehicle', Icons.directions_bus, Text(DriverData.vehicleNo, style: const TextStyle(fontSize: 14))),
+                Text(_nowStamp(), style: const TextStyle(fontSize: 14))),
+            _field(context, 'Route', Icons.route, Text(routeName, style: const TextStyle(fontSize: 14))),
+            _field(context, 'Vehicle', Icons.directions_bus, Text(vehicleNo, style: const TextStyle(fontSize: 14))),
             _field(context, 'Student (optional)', Icons.person,
-                Text('— None —  (${widget.students.length} on route)', style: const TextStyle(fontSize: 14))),
+                DropdownButton<String>(
+                  value: _studentAdm,
+                  isExpanded: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('— None —')),
+                    for (final st in widget.students)
+                      DropdownMenuItem(value: st.adm, child: Text('${st.name} (${st.adm})')),
+                  ],
+                  onChanged: (v) => setState(() => _studentAdm = v ?? ''),
+                )),
             _field(context, 'Description', Icons.info_outline,
-                const Text('Describe what happened and any action taken',
-                    style: TextStyle(fontSize: 13, color: Colors.grey))),
+                TextField(
+                  controller: _desc,
+                  maxLines: 3,
+                  minLines: 2,
+                  style: const TextStyle(fontSize: 13),
+                  decoration: const InputDecoration(
+                    hintText: 'Describe what happened and any action taken',
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
+                )),
             _field(context, 'Photo (optional)', Icons.camera_alt, PrActionChip('Attach photo', icon: Icons.camera_alt,
                 onTap: () => widget.onBlocked('Attach photo',
                     'Photo attachment is captured in the real app with the device '
@@ -860,31 +914,90 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
         const SizedBox(height: 16),
         PrButton('Submit report', icon: Icons.upload, onTap: () => widget.onBlocked(
             'Submit incident report',
-            'No incident-report endpoint is confirmed for the driver role. The '
-            'prototype stores incidents in local demo state only (D_incidents); '
-            'nothing is persisted to the backend, so submit is honest-blocked '
-            'rather than faked.'), expanded: true),
+            'No POST /driver/incidents endpoint exists (backend driver module is '
+            'read-only — GET /driver/incidents only). The prototype stores '
+            'incidents in local demo state (D_incidents); nothing is persisted, '
+            'so submit is honest-blocked rather than faked.'),
+            expanded: true),
         const SizedBox(height: 20),
-        SectionHead('History', trailing: StatusChip('${DriverData.incidents.length} reports', tone: PillTone.ok)),
+        SectionHead('History',
+            trailing: FutureBuilder<Map<String, dynamic>>(
+              future: _incidents,
+              builder: (context, snap) {
+                final n = ((snap.data?['data'] as List?) ?? const []).length;
+                return StatusChip('$n reports', tone: PillTone.ok);
+              },
+            )),
         const SizedBox(height: 8),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            for (final inc in DriverData.incidents)
-              ListTile(
-                leading: Icon(inc.emergency ? Icons.warning : Icons.report,
-                    color: inc.emergency ? cs.error : cs.primary),
-                title: Text('${inc.type} · ${inc.date}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                subtitle: Text('${inc.desc}\n${inc.id} · GPS ${inc.gps}',
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                isThreeLine: true,
-                trailing: StatusChip(inc.status,
-                    tone: inc.status == 'Reviewed' ? PillTone.ok : PillTone.warn),
-              ),
-          ],
+        FutureBuilder<Map<String, dynamic>>(
+          future: _incidents,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const PrSkeletonList();
+            }
+            if (snap.hasError) {
+              return PrError(message: 'Incident history load nahi hua: ${snap.error}', onRetry: _reload);
+            }
+            final data = snap.data ?? const <String, dynamic>{};
+            final meta = data['meta'];
+            final available = meta is Map ? (meta['available'] as bool? ?? true) : true;
+            final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
+            final rows = (data['data'] as List? ?? const []);
+            if (!available) {
+              return PrEmpty(
+                icon: Icons.task_alt,
+                title: 'No incident history yet',
+                sub: 'Backend driver-incidents table abhi nahi hai ($reason) — '
+                    'a clean record is worth celebrating.',
+              );
+            }
+            if (rows.isEmpty) {
+              return PrEmpty(
+                icon: Icons.task_alt,
+                title: 'No incidents reported yet',
+                sub: 'A clean record is worth celebrating — share a safety '
+                    'milestone instead.',
+              );
+            }
+            return SectionCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              children: [for (final r in rows) _incidentRow(context, r)],
+            );
+          },
         ),
       ],
     );
+  }
+
+  /// One live incident row (generic key→value, honest '—' for a missing key).
+  Widget _incidentRow(BuildContext context, Object raw) {
+    final cs = Theme.of(context).colorScheme;
+    final m = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final emergency = (m['emergency'] == true) || '${m['type'] ?? ''}'.toLowerCase().contains('medical');
+    final type = '${m['type'] ?? '—'}';
+    final date = '${m['date'] ?? m['created_at'] ?? '—'}';
+    final desc = '${m['description'] ?? m['desc'] ?? '—'}';
+    final id = '${m['id'] ?? '—'}';
+    final gps = '${m['gps'] ?? m['location'] ?? '—'}';
+    final status = '${m['status'] ?? 'Submitted'}';
+    return ListTile(
+      leading: Icon(emergency ? Icons.warning : Icons.report,
+          color: emergency ? cs.error : cs.primary),
+      title: Text('$type · $date', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      subtitle: Text('$desc\n$id · GPS $gps',
+          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+      isThreeLine: true,
+      trailing: StatusChip(status,
+          tone: status == 'Reviewed' ? PillTone.ok : PillTone.warn),
+    );
+  }
+
+  /// Honest local timestamp for the incident form's date/time field (the
+  /// prototype seeds a fixed mock value; we never present that as "now").
+  String _nowStamp() {
+    final n = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${n.year}-${two(n.month)}-${two(n.day)} ${two(n.hour)}:${two(n.minute)}';
   }
 
   Widget _field(BuildContext context, String label, IconData icon, Widget value) {
@@ -1367,17 +1480,35 @@ class DriverMoreScreen extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Social / Recognition — D_screenSocial (C28 consent-gated)
 // ─────────────────────────────────────────────────────────────────────────────
-class DriverSocialScreen extends StatelessWidget {
+class DriverSocialScreen extends StatefulWidget {
   const DriverSocialScreen({
     super.key,
+    required this.api,
     required this.consent,
     required this.onConsent,
     required this.onBlocked,
   });
 
+  final Api api;
   final bool consent;
   final VoidCallback onConsent;
   final DriverBlocked onBlocked;
+
+  @override
+  State<DriverSocialScreen> createState() => _DriverSocialScreenState();
+}
+
+class _DriverSocialScreenState extends State<DriverSocialScreen> {
+  /// LIVE cards: GET /driver/recognition-cards (honest-empty until a table).
+  late Future<Map<String, dynamic>> _cards;
+
+  @override
+  void initState() {
+    super.initState();
+    _cards = widget.api.driverRecognitionCards();
+  }
+
+  void _reload() => setState(() => _cards = widget.api.driverRecognitionCards());
 
   @override
   Widget build(BuildContext context) {
@@ -1391,13 +1522,13 @@ class DriverSocialScreen extends StatelessWidget {
         HermesNote(
           icon: Icons.share_outlined,
           tone: HermesNoteTone.warn,
-          message: 'Sample data — recognition metrics are prototype values; '
-              'there is no driver recognition/share endpoint yet. Share stays '
-              'consent-gated (C28).',
+          message: 'Recognition cards are LIVE (GET /driver/recognition-cards). '
+              'Share stays consent-gated (C28); no share endpoint is confirmed '
+              'for the driver role.',
         ),
         SectionHead('Recognition', marginTop: 4,
-            trailing: StatusChip(consent ? 'Consent on' : 'Shareable',
-                tone: consent ? PillTone.ok : PillTone.neutral, icon: Icons.verified)),
+            trailing: StatusChip(widget.consent ? 'Consent on' : 'Shareable',
+                tone: widget.consent ? PillTone.ok : PillTone.neutral, icon: Icons.verified)),
         const SizedBox(height: 6),
         const Text(
           'Celebrate your transport-safety record and share it to Instagram — '
@@ -1427,34 +1558,72 @@ class DriverSocialScreen extends StatelessWidget {
           child: Row(children: [
             Expanded(child: Text('Share consent — I agree to publish these recognition cards (name + role + achievement only).',
                 style: const TextStyle(fontSize: 13))),
-            Switch(value: consent, onChanged: (_) => onConsent()),
+            Switch(value: widget.consent, onChanged: (_) => widget.onConsent()),
           ]),
         ),
-        SectionHead('Recognition cards', trailing: Text('${DriverData.recognitionCards.length}',
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+        SectionHead('Recognition cards',
+            trailing: FutureBuilder<Map<String, dynamic>>(
+              future: _cards,
+              builder: (context, snap) {
+                final n = ((snap.data?['data'] as List?) ?? const []).length;
+                return Text('$n',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant));
+              },
+            )),
         const SizedBox(height: 8),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          children: [
-            for (final c in DriverData.recognitionCards)
-              ListTile(
-                leading: Text(c.emoji, style: const TextStyle(fontSize: 22)),
-                title: Text(c.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                subtitle: Text('${DriverData.driverName} · ${c.sub}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                trailing: const Icon(Icons.share, size: 18),
-                onTap: () => onBlocked(
-                    'Share to Instagram',
-                    consent
-                        ? 'No social-share endpoint is confirmed for the driver '
-                            'role (the prototype logs a mock reach only). Sharing '
-                            'to Instagram is honest-blocked rather than faked.'
-                        : 'Consent is OFF — turn on Share consent (C28) before '
-                            'sharing. Even with consent, no share endpoint is '
-                            'confirmed for the driver role.'),
-              ),
-          ],
+        FutureBuilder<Map<String, dynamic>>(
+          future: _cards,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const PrSkeletonList();
+            }
+            if (snap.hasError) {
+              return PrError(message: 'Recognition cards load nahi hue: ${snap.error}', onRetry: _reload);
+            }
+            final data = snap.data ?? const <String, dynamic>{};
+            final meta = data['meta'];
+            final available = meta is Map ? (meta['available'] as bool? ?? true) : true;
+            final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
+            final rows = (data['data'] as List? ?? const []);
+            if (!available || rows.isEmpty) {
+              return PrEmpty(
+                icon: Icons.emoji_events_outlined,
+                title: 'No recognition cards yet',
+                sub: available
+                    ? 'Aapka transport-safety record abhi koi card generate nahi karta.'
+                    : 'Backend recognition-cards table abhi nahi hai ($reason).',
+              );
+            }
+            return SectionCard(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              children: [for (final r in rows) _cardRow(context, r)],
+            );
+          },
         ),
       ],
+    );
+  }
+
+  Widget _cardRow(BuildContext context, Object raw) {
+    final m = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final emoji = '${m['emoji'] ?? m['icon'] ?? '🏅'}';
+    final title = '${m['title'] ?? m['name'] ?? '—'}';
+    final sub = '${m['sub'] ?? m['achievement'] ?? m['subtitle'] ?? '—'}';
+    final who = '${m['who'] ?? DriverData.driverName}';
+    return ListTile(
+      leading: Text(emoji, style: const TextStyle(fontSize: 22)),
+      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      subtitle: Text('$who · $sub', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      trailing: const Icon(Icons.share, size: 18),
+      onTap: () => widget.onBlocked(
+          'Share to Instagram',
+          widget.consent
+              ? 'No social-share endpoint is confirmed for the driver role '
+                  '(the prototype logs a mock reach only). Sharing to Instagram '
+                  'is honest-blocked rather than faked.'
+              : 'Consent is OFF — turn on Share consent (C28) before sharing. '
+                  'Even with consent, no share endpoint is confirmed for the '
+                  'driver role.'),
     );
   }
 }
