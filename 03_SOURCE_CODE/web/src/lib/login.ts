@@ -44,6 +44,10 @@ export function routeAfterLogin(result: LoginResult): string {
   const active = result.memberships.filter((m) => (m.status ?? 'active') !== 'pending');
   if (result.contextRequired || active.length > 1) return '/select-context';
   const role = result.role || active[0]?.role || 'dashboard';
+  // A sub-vendor account carries role 'vendor_admin' (no dedicated role key),
+  // so route on the vendor kind the backend now returns in the login payload.
+  if (result.vendorKind === 'sub_vendor') return '/sub-vendor';
+  if (result.vendorKind === 'main_vendor') return '/vendor';
   return ROLE_DASHBOARD[role] ?? '/dashboard';
 }
 

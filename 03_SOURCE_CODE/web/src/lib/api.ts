@@ -2172,15 +2172,15 @@ export const svFinanceApi = {
 
   /** GET /commission/rules — platform + own vendor rules (C71). */
   commissionRules: (token: string) =>
-    request<{ data: SvCommissionRule[] }>('/commission/rules', { headers: auth(token) }),
+    request<{ data: SvCommissionRule[]; meta?: { reason?: string } }>('/commission/rules', { headers: auth(token) }),
 
   /** GET /commission/report — earnings, commissions, payouts, settlements (C71). */
   commissionReport: (token: string) =>
-    request<{ data: SvCommissionReport }>('/commission/report', { headers: auth(token) }),
+    request<{ data: SvCommissionReport; meta?: { reason?: string } }>('/commission/report', { headers: auth(token) }),
 
   /** GET /commission/sales-persons — vendor → own only (C72). */
   salesPersons: (token: string) =>
-    request<{ data: SvSalesPerson[] }>('/commission/sales-persons', { headers: auth(token) }),
+    request<{ data: SvSalesPerson[]; meta?: { reason?: string } }>('/commission/sales-persons', { headers: auth(token) }),
 
   /** GET /finance/docs — C81 documents in scope. */
   docs: (token: string) =>

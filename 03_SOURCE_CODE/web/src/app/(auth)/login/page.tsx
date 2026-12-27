@@ -20,6 +20,8 @@ export default function LoginPage() {
   const [schoolCode, setSchoolCode] = useState('');
   const [admissionNo, setAdmissionNo] = useState('');
   const [showSchool, setShowSchool] = useState(false);
+  const [showVendor, setShowVendor] = useState(false);
+  const [vendorCode, setVendorCode] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
@@ -49,6 +51,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (showVendor && !vendorCode.trim()) {
+      setError('Please enter your Vendor Code.');
+      return;
+    }
+
     setBusy(true);
     try {
       // §4.2 — the backend resolves role/context from the identifier; never a
@@ -60,6 +67,7 @@ export default function LoginPage() {
         password,
         ...(showSchool && schoolCode.trim() ? { schoolCode: schoolCode.trim().toUpperCase() } : {}),
         ...(showSchool && admissionNo.trim() ? { admissionNo: admissionNo.trim() } : {}),
+        ...(showVendor && vendorCode.trim() ? { vendorCode: vendorCode.trim().toUpperCase() } : {}),
       });
       const result = normalizeLogin(res);
       window.sessionStorage.setItem('edumid.token', result.accessToken);
@@ -150,6 +158,30 @@ export default function LoginPage() {
           </>
         )}
 
+        {/* Vendor Code — §D-021 vendor authenticator: vendor_admin / vendor_staff
+            accounts MUST send the code that matches their vendor. Optional for
+            every other role; the backend ignores it for non-vendor accounts. */}
+        {showVendor && (
+          <div>
+            <label className="auth-label" htmlFor="vendorCode">
+              Vendor Code
+            </label>
+            <input
+              id="vendorCode"
+              className="auth-input uppercase"
+              placeholder="Enter Vendor Code (e.g. mID1008)"
+              autoComplete="off"
+              value={vendorCode}
+              onChange={(e) => setVendorCode(e.target.value.toUpperCase())}
+              maxLength={24}
+              aria-invalid={error?.includes('Vendor Code') ? 'true' : 'false'}
+            />
+            <p className="auth-hint mt-1">
+              Required for vendor-admin / vendor-staff accounts. The code must match the vendor that owns the account.
+            </p>
+          </div>
+        )}
+
         {/* Mobile / User ID — §4.1 auto-detect */}
         <div>
           <label className="auth-label" htmlFor="identifier">
@@ -220,6 +252,13 @@ export default function LoginPage() {
             onClick={() => setShowSchool((v) => !v)}
           >
             {showSchool ? 'Hide School Code' : 'School login?'}
+          </button>
+          <button
+            type="button"
+            className="auth-btn-text text-sm ml-3"
+            onClick={() => setShowVendor((v) => !v)}
+          >
+            {showVendor ? 'Hide Vendor Code' : 'Vendor login?'}
           </button>
         </div>
 

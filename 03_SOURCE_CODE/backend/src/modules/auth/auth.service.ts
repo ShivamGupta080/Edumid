@@ -491,12 +491,29 @@ export class AuthService {
     );
 
     const { refreshToken, ttlSeconds } = await this.createSession(user.id, meta, dto.persistentLogin === true);
+    // Vendor kind + code so the console can route sub-vendors to /sub-vendor
+    // (a sub-vendor account carries role vendor_admin — role alone can't tell
+    // it apart from a main-vendor admin). Null when not vendor-scoped.
+    let vendorKind: string | null = null;
+    let vendorCode: string | null = null;
+    if (user.owner_vendor_id) {
+      const vres = await this.pool.query(
+        'SELECT kind, vendor_code FROM vendors WHERE id = $1 AND deleted_at IS NULL',
+        [user.owner_vendor_id],
+      );
+      if (vres.rows[0]) {
+        vendorKind = vres.rows[0].kind;
+        vendorCode = vres.rows[0].vendor_code;
+      }
+    }
     return {
       accessToken,
       refreshToken,
       role: roleKey,
       userId: user.id,
       clientId: user.client_id,
+      vendorKind,
+      vendorCode,
       // C61 — honest "remember me": real refresh-token lifetime, not a no-op.
       persistentLogin: dto.persistentLogin === true,
       refreshExpiresIn: ttlSeconds,

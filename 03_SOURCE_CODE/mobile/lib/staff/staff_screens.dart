@@ -15,14 +15,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../core/widgets/hermes_cards.dart';
 import '../core/widgets/aurora_background.dart';
-import '../core/widgets/count_up.dart';
-import '../core/widgets/icon_motion.dart';
-import '../core/widgets/press_scale.dart';
-import '../core/motion/edumid_glass_card.dart';
-import '../core/motion/edumid_gradient_border.dart';
-import '../core/motion/edumid_screen_enter.dart';
-import '../core/motion/edumid_pressable.dart';
-import '../core/motion/edumid_motion_theme.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -30,15 +22,6 @@ import '../principal/principal_widgets.dart';
 import 'staff_data.dart';
 import 'staff_me.dart';
 
-String _inr(num n) {
-  final s = n.toInt().toString();
-  final buf = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-    buf.write(s[i]);
-  }
-  return '\u20b9$buf';
-}
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A. Dashboard / Home
@@ -61,6 +44,16 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   int? _taskTotal;
   int? _taskPending;
 
+  /// Live students-in-scope count (GET /school/overview → counts.students).
+  /// Null until the read resolves; honest '—' on failure (never sample).
+  int? _overviewStudents;
+
+  /// Live unread notification count (GET /school/notices — no readAt).
+  int? _unreadNotices;
+
+  /// Live notices for the home Notifications strip (GET /school/notices).
+  List<Map<String, dynamic>> _notices = [];
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +61,8 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
     _me.addListener(_onMe);
     _me.load();
     _loadTasks();
+    _loadOverview();
+    _loadNotices();
   }
 
   Future<void> _loadTasks() async {
@@ -85,6 +80,37 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
       if (!mounted) return;
       // Honest failure: keep counts null so tiles render '—'.
       setState(() {});
+    }
+  }
+
+  Future<void> _loadOverview() async {
+    try {
+      final overview = await widget.api.schoolOverview();
+      if (!mounted) return;
+      final counts = overview['counts'];
+      final students = counts is Map ? counts['students'] : null;
+      setState(() {
+        _overviewStudents = students is num ? students.toInt() : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _overviewStudents = null);
+    }
+  }
+
+  Future<void> _loadNotices() async {
+    try {
+      final rows = await widget.api.schoolNotices();
+      if (!mounted) return;
+      setState(() {
+        _notices = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _unreadNotices = _notices
+            .where((n) => n['readAt'] == null && n['read_at'] == null && n['isRead'] != true)
+            .length;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _unreadNotices = null);
     }
   }
 
@@ -150,7 +176,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
               if (SData.hasPerm('students'))
                 PrStatCard(
                   icon: Icons.groups_outlined,
-                  value: '${SData.studentsInScope}',
+                  value: _countLabel(_overviewStudents),
                   label: 'Students in scope',
                   tone: 2,
                   onTap: () => onOpen('students'),
@@ -158,7 +184,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
               if (SData.hasPerm('invoices'))
                 PrStatCard(
                   icon: Icons.receipt_long_outlined,
-                  value: '${SData.pendingInvoices}',
+                  value: kStaffEmpty,
                   label: 'Invoices pending',
                   tone: 0,
                   onTap: () => onOpen('invoices'),
@@ -166,14 +192,14 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
               if (SData.hasPerm('routes') || SData.hasPerm('manifest'))
                 PrStatCard(
                   icon: Icons.directions_bus_outlined,
-                  value: '${SData.activeRoutes}',
+                  value: kStaffEmpty,
                   label: 'Active routes',
                   tone: 1,
                   onTap: () => onOpen('routes'),
                 ),
               PrStatCard(
                 icon: Icons.notifications_none_outlined,
-                value: '${SData.unreadAll}',
+                value: _countLabel(_unreadNotices),
                 label: 'Notifications',
                 tone: 3,
                 onTap: () => onOpen('notifications'),
@@ -184,18 +210,21 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
         SectionHead('Quick actions', marginTop: 22),
         const SizedBox(height: 6),
         _quickRow(context),
-        SectionHead('Today\u2019s schedule', marginTop: 20),
+        SectionHead('Today’s schedule', marginTop: 20),
         const SizedBox(height: 6),
         SectionCard(
           children: [
-            for (final r in SData.todaySchedule) _ttRow(context, r),
+            _ttEmpty(context),
           ],
         ),
         SectionHead('Notifications', marginTop: 18),
         const SizedBox(height: 6),
         SectionCard(
           children: [
-            for (final n in SData.notifs.take(3)) _notifRow(context, n),
+            if (_notices.isEmpty)
+              _notifEmpty(context)
+            else
+              for (final n in _notices.take(3)) _notifRow(context, n),
           ],
         ),
       ],
@@ -351,6 +380,15 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
 
   Widget _notifRow(BuildContext context, Map<String, dynamic> n) {
     final cs = Theme.of(context).colorScheme;
+    // API notices (GET /school/notices) carry cat/createdAt; SData rows carry
+    // type/time. Read whichever is present — an absent field is honest '—'.
+    final kind = n['type'] ?? n['cat'] ?? '';
+    final rawTime = n['time'] ?? n['createdAt'] ?? n['created_at'];
+    String when = kStaffEmpty;
+    if (rawTime != null && '$rawTime'.isNotEmpty) {
+      final d = DateTime.tryParse('$rawTime');
+      when = d != null ? '${d.day}/${d.month}/${d.year}' : '$rawTime';
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
@@ -359,7 +397,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(_iconForType('${n['type']}'),
+          Icon(_iconForType('$kind'),
               size: 20,
               color: n['unread'] == true ? cs.primary : cs.onSurfaceVariant),
           const SizedBox(width: 12),
@@ -367,18 +405,67 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${n['title']}',
+                Text(_txtSafe(n, 'title'),
                     style: TextStyle(
                         fontSize: M3Type.listSub,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
-                Text('${n['body']}',
+                Text(_txtSafe(n, 'body'),
                     style: TextStyle(
                         fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${n['time']}',
+                Text(when,
                     style: TextStyle(
                         fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Reads a map value honestly — null/empty/'null' render '—'.
+  static String _txtSafe(Map<String, dynamic> m, String k) {
+    final v = m[k];
+    if (v == null) return kStaffEmpty;
+    final s = '$v'.trim();
+    if (s.isEmpty || s == 'null') return kStaffEmpty;
+    return s;
+  }
+  /// Honest schedule empty state — no staff schedule endpoint exists, so the
+  /// prototype's sample table is never rendered as real data.
+  Widget _ttEmpty(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Icon(Icons.event_busy_outlined, size: 18, color: cs.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'No live schedule available yet (no staff schedule endpoint).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Honest notifications empty state — no live notices returned yet.
+  Widget _notifEmpty(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Icon(Icons.notifications_none_outlined, size: 18, color: cs.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'No notifications yet.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
             ),
           ),
         ],
@@ -1795,6 +1882,7 @@ class StaffScheduleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1802,7 +1890,25 @@ class StaffScheduleScreen extends StatelessWidget {
         const SizedBox(height: 6),
         SectionCard(
           children: [
-            for (final r in SData.schedule) _row(context, r),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.event_busy_outlined,
+                      size: 18, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                        'No live schedule endpoint exists yet (no staff '
+                        'timetable route), so your assigned shifts are not '
+                        'available. Check back later.',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            color: cs.onSurfaceVariant)),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),

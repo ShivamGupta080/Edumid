@@ -430,7 +430,6 @@ class _StaffRoutesScreenState extends State<StaffRoutesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }

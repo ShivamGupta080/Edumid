@@ -37,6 +37,7 @@ class _StubApi implements Api {
   List<dynamic> corrections = [];
   List<dynamic> reprints = [];
   List<dynamic> verify = [];
+  List<dynamic> roster = [];
   Map<String, dynamic> notifData = {'data': {'unread': 0, 'notifications': []}};
   Map<String, dynamic> profile = {};
   List<dynamic> classes = [];
@@ -48,6 +49,7 @@ class _StubApi implements Api {
   bool throwOnNotifications = false;
   bool throwOnProfile = false;
   bool throwOnTimetable = false;
+  bool throwOnStudents = false;
 
   final List<String> calls = [];
   final List<String> endorseIds = [];
@@ -70,6 +72,13 @@ class _StubApi implements Api {
     calls.add('teacherReprintQueue');
     if (throwOnReprints) throw Exception('network down');
     return reprints;
+  }
+
+  @override
+  Future<List<dynamic>> teacherStudents() async {
+    calls.add('teacherStudents');
+    if (throwOnStudents) throw Exception('network down');
+    return roster;
   }
 
   @override
@@ -143,6 +152,9 @@ void main() {
       {
         'id': 'COR-LIVE-1',
         'studentId': 'stu-7',
+        'studentName': 'Anaya Desai',
+        'admissionNo': 'ADM-007',
+        'className': 'Class 10-A',
         'classId': 'cls-10a',
         'field': 'Photo',
         'oldValue': 'blurry',
@@ -162,6 +174,10 @@ void main() {
           reason: 'the list must come from GET /teacher/corrections');
       expect(find.text('COR-LIVE-1'), findsOneWidget,
           reason: 'the real correction id must render');
+      expect(find.text('Anaya Desai'), findsOneWidget,
+          reason: 'the real student name must render (never Student —)');
+      expect(find.textContaining('Adm ADM-007'), findsOneWidget,
+          reason: 'the real admission no must render in the scope meta');
       expect(find.textContaining('blurry \u2192 recapture'), findsOneWidget,
           reason: 'the real field change must render');
       expect(find.text('COR-2211'), findsNothing,
@@ -248,6 +264,9 @@ void main() {
         'id': 'RPR-LIVE-9',
         'orderId': 'ORD-9',
         'originalStudentId': 'stu-12',
+        'studentName': 'Kabir Mehta',
+        'admissionNo': 'ADM-012',
+        'className': 'Class 10-B',
         'reason': 'Damaged at delivery',
         'quantity': 2,
         'status': 'pending',
@@ -264,6 +283,14 @@ void main() {
       expect(api.calls, contains('teacherReprintQueue'),
           reason: 'the list must come from GET /teacher/reprint-queue');
       expect(find.text('RPR-LIVE-9'), findsOneWidget);
+      expect(find.text('Kabir Mehta'), findsOneWidget,
+          reason: 'the real student name must render (never Student #id)');
+      expect(find.textContaining('Adm ADM-012'), findsOneWidget,
+          reason: 'the real admission no must render in the meta');
+      expect(find.textContaining('Class 10-B'), findsOneWidget,
+          reason: 'the real class must render in the meta');
+      expect(find.text('Student #stu-12'), findsNothing,
+          reason: 'a fabricated Student #id label must never render');
       expect(find.textContaining('Damaged at delivery'), findsOneWidget);
       expect(find.textContaining('2 copy(s)'), findsOneWidget);
       expect(find.text('RPR-1043'), findsNothing,
@@ -455,6 +482,89 @@ void main() {
 
       expect(api.calls.where((c) => c == 'teacherProfile').length, 2);
       expect(find.text('Meera Nair'), findsWidgets);
+    });
+  });
+
+  group('Cards / Receive cards — live roster + honest empty', () {
+    testWidgets('loads the real class roster and shows the live scope count',
+        (tester) async {
+      final api = _StubApi()
+        ..roster = [
+          {
+            'id': 'stu-1',
+            'name': 'Aarav Joshi',
+            'admissionNo': 'ADM-001',
+            'className': 'Class 10-A',
+          },
+          {
+            'id': 'stu-2',
+            'name': 'Isha Kapoor',
+            'admissionNo': 'ADM-002',
+            'className': 'Class 10-B',
+          },
+        ];
+      await pump(tester, TeacherCardsScreen(api: api));
+
+      expect(api.calls, contains('teacherStudents'),
+          reason: 'the roster must come from GET /teacher/students');
+      expect(find.text('2 student(s) in your assigned classes'), findsOneWidget,
+          reason: 'the real class-scoped count must render');
+      expect(find.text('No cards sent to print yet'), findsOneWidget,
+          reason: 'honest empty — no fabricated card');
+    });
+
+    testWidgets('honest empty: zero students shows the empty state',
+        (tester) async {
+      final api = _StubApi()..roster = [];
+      await pump(tester, TeacherCardsScreen(api: api));
+
+      expect(find.text('0 student(s) in your assigned classes'), findsOneWidget);
+      expect(find.text('No cards sent to print yet'), findsOneWidget);
+    });
+
+    testWidgets('error + Retry re-issues the roster', (tester) async {
+      final api = _StubApi()..throwOnStudents = true;
+      await pump(tester, TeacherCardsScreen(api: api));
+
+      expect(find.text('Retry'), findsOneWidget);
+      api.throwOnStudents = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(api.calls.where((c) => c == 'teacherStudents').length, 2);
+    });
+  });
+
+  group('Correction detail — live name + honest detail', () {
+    testWidgets('renders the real student name and the old→new detail',
+        (tester) async {
+      final api = _StubApi()
+        ..corrections = [
+          {
+            'id': 'COR-DET-3',
+            'studentId': 'stu-9',
+            'studentName': 'Vihaan Rao',
+            'admissionNo': 'ADM-009',
+            'className': 'Class 10-A',
+            'field': 'Guardian',
+            'oldValue': 'Old Guardian',
+            'newValue': 'New Guardian',
+            'note': null,
+            'status': 'pending',
+            'createdAt': '2026-12-03T11:00:00Z',
+          },
+        ];
+      await pump(tester, TeacherCorrDetailScreen(requestId: 'COR-DET-3', api: api));
+
+      expect(api.calls, contains('teacherCorrections'),
+          reason: 'the detail row must come from GET /teacher/corrections');
+      expect(find.text('Vihaan Rao'), findsOneWidget,
+          reason: 'the real student name must render (never "Correction")');
+      expect(find.textContaining('Adm ADM-009'), findsWidgets,
+          reason: 'the real adm must render in the scope meta (header + Scope row)');
+      expect(find.textContaining('Old Guardian \u2192 New Guardian'),
+          findsOneWidget,
+          reason: 'the honest old→new detail must render (no absent detail field)');
     });
   });
 
