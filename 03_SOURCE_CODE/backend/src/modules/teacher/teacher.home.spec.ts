@@ -82,12 +82,12 @@ describe('TeacherService (home · notices · attendance · marks)', () => {
   });
 
   describe('notices', () => {
-    it('reads full-school + OWN-class notices only (assigned classes as params)', async () => {
+    it('reads the own-school broadcast only (client-scoped, no per-class target columns)', async () => {
       const pool = mockPool([
         (sql) => (sql.includes('FROM user_classes') ? { rows: [{ class_id: CLASS_A }, { class_id: CLASS_B }] } : undefined),
         (sql) =>
           sql.includes('FROM notices')
-            ? { rows: [{ id: 'nt1', title: 'Annual Day', target_scope: 'full_school', target_ids: null }] }
+            ? { rows: [{ id: 'nt1', title: 'Annual Day', body: 'b', created_at: '2026-12-20T09:00:00Z' }] }
             : undefined,
       ]);
       const { svc } = build(pool);
@@ -95,11 +95,16 @@ describe('TeacherService (home · notices · attendance · marks)', () => {
       const res: any = await svc.notices(teacher);
 
       const noticesCall = pool.calls.find((c) => c.sql.includes('FROM notices'))!;
-      expect(noticesCall.sql).toContain("n.target_scope = 'class' AND n.target_ids && $2::text[]");
+      // The `notices` table has NO target_scope/target_ids columns — the query
+      // must be the real-schema own-school broadcast, never the 500-causing
+      // per-class overlap that referenced missing columns.
+      expect(noticesCall.sql).not.toContain('target_scope');
       expect(noticesCall.sql).toContain('n.client_id = $1');
+      expect(noticesCall.sql).toContain('n.deleted_at IS NULL');
       expect(noticesCall.params[0]).toBe('client-1');
-      expect(noticesCall.params[1]).toEqual([CLASS_A, CLASS_B]);
+      expect(noticesCall.params.length).toBe(1);
       expect(res.data[0].title).toBe('Annual Day');
+      expect(res.data[0].targetScope).toBe('full_school');
       expect(res.data[0].targetIds).toEqual([]);
     });
   });

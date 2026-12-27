@@ -13,9 +13,12 @@ import { TeacherService } from './teacher.service';
  *
  * Real: profile (users), classes (user_classes⋈classes), students (roster in
  * the teacher's assigned classes), verify/proof queues (proofs⋈projects,
- * client-scoped), reprint queue (reprint_requests⋈projects), corrections
+ * client-scoped), reprint queue (reprint_requests⋈projects) + the class-scoped
+ * reprint decision (C25, POST reprint-requests/:id/decision), corrections
  * (correction_requests), notifications (reused NotificationsService), tickets
- * (complaints). Honest-empty: subjects, timetable, deadlines, social-cards.
+ * (complaints), notices (own-school broadcast), timetable (class_timetable,
+ * seeded for the demo school, C24), card-deliveries (card_events-derived,
+ * C26). Honest-empty: subjects, deadlines, social-cards.
  */
 @Module({
   imports: [DbModule, NotificationsModule, AttendanceModule],

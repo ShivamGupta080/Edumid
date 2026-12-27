@@ -905,17 +905,17 @@ export class TeacherService {
    * targeted at another class/student is never returned (C24 scope).
    */
   async notices(user: AuthedUser) {
-    const classIds = await this.assignedClassIds(user);
+    // The `notices` table carries no per-class target columns (only
+    // client_id/title/body/created_by/read_at), so the teacher's broadcast is
+    // every non-deleted notice of the caller's own school (C24 · own-school
+    // scope). The old query referenced n.target_scope / n.target_ids, which do
+    // not exist → Postgres "column does not exist" → 500. Real schema only.
     const r = await this.pool.query(
-      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.read_at,
-              n.target_scope, n.target_ids
+      `SELECT n.id, n.title, n.body, n.created_by, n.created_at, n.read_at
          FROM notices n
         WHERE n.client_id = $1 AND n.deleted_at IS NULL
-          AND (n.target_scope IS NULL
-               OR n.target_scope = 'full_school'
-               OR (n.target_scope = 'class' AND n.target_ids && $2::text[]))
         ORDER BY n.created_at DESC`,
-      [user.client, classIds],
+      [user.client],
     );
     return {
       data: r.rows.map((n: any) => ({
@@ -925,10 +925,10 @@ export class TeacherService {
         createdBy: n.created_by,
         createdAt: n.created_at,
         readAt: n.read_at ?? null,
-        targetScope: n.target_scope ?? 'full_school',
-        targetIds: n.target_ids ?? [],
+        targetScope: 'full_school',
+        targetIds: [],
       })),
-      meta: { available: r.rows.length > 0, scope: 'full-school-and-own-classes' },
+      meta: { available: r.rows.length > 0, scope: 'own-school-broadcast' },
     };
   }
 
