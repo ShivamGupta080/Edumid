@@ -262,7 +262,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'timetable' => TeacherTimetableScreen(api: widget.api),
         'reports' => TeacherReportsScreen(api: widget.api),
         'support' => TeacherSupportScreen(api: widget.api),
-        'cards' => const TeacherCardsScreen(),
+        'cards' => TeacherCardsScreen(api: widget.api),
         'editprofile' => TeacherEditProfileScreen(
             api: widget.api, studentId: _studentId),
         'notifications' => TeacherNotificationsScreen(

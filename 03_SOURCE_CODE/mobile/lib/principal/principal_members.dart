@@ -3,11 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
+import '../hm_animations.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
 import 'principal_transport_flows.dart';
 import 'principal_live_tracking.dart';
+
+/// Motion parity (anim docs 31-42): the screen fades/slides in (`hmScreen`) and
+/// each card springs/rises in with a stagger. Light theme uses the spring
+/// entrance, dark the rise — exactly the anim-doc split.
+Widget _scrEnter(Widget w) => w.hmScreen();
+Widget _cardEnter(BuildContext context, Widget w, int i) =>
+    Theme.of(context).brightness == Brightness.dark ? w.hmRise(i) : w.hmSpring(i);
 
 /// Honest blocked-state dialog (P-113): a control whose backend/business rule is
 /// genuinely unresolved shows a clear reason — never a fake success, never a
@@ -1282,7 +1290,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ('idcard', 'ID card reports', 'Production, dispatch & delivery',
           _roster.isEmpty ? '—' : '${_roster.length}', Icons.badge_outlined),
     ];
-    return ListView(
+    return _scrEnter(ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('School reports',
@@ -1304,7 +1312,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: PrBanner(icon: Icons.error_outline, child: Text(_error!)),
           ),
         for (var i = 0; i < groups.length; i++) ...[
-          SectionCard(
+          _cardEnter(context, SectionCard(
             flat: false,
             padding: const EdgeInsets.all(16),
             children: [
@@ -1352,7 +1360,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
             ],
-          ),
+          ), i),
           const SizedBox(height: 10),
         ],
         PrBanner(
@@ -1362,7 +1370,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -1446,7 +1454,7 @@ class _ReportDrillScreenState extends State<ReportDrillScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: _scrEnter(ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           Text(
@@ -1464,7 +1472,7 @@ class _ReportDrillScreenState extends State<ReportDrillScreen> {
                   : 'No rows returned for this report yet. Nothing is sampled here — the table stays empty until the school has data.'),
             )
           else
-            SectionCard(
+            _cardEnter(context, SectionCard(
               flat: false,
               padding: const EdgeInsets.all(12),
               children: [
@@ -1506,10 +1514,10 @@ class _ReportDrillScreenState extends State<ReportDrillScreen> {
                   ],
                 ),
               ],
-            ),
+            ), 0),
           if (showTotal && rows.isNotEmpty) ...[
             const SizedBox(height: 10),
-            SectionCard(
+            _cardEnter(context, SectionCard(
               flat: false,
               padding: const EdgeInsets.all(14),
               children: [
@@ -1525,7 +1533,7 @@ class _ReportDrillScreenState extends State<ReportDrillScreen> {
                   ],
                 ),
               ],
-            ),
+            ), 1),
           ],
           const SizedBox(height: 12),
           PrBanner(
@@ -1538,7 +1546,7 @@ class _ReportDrillScreenState extends State<ReportDrillScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   List<String> _header() {

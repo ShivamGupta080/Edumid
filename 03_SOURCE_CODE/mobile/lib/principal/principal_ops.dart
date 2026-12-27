@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../hm_animations.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'notice_compose.dart';
@@ -1807,8 +1808,12 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
 
 /// NOTICES: `GET /school/notices`, live-wired.
 class NoticesScreen extends StatefulWidget {
-  const NoticesScreen({super.key, required this.api});
+  const NoticesScreen({super.key, required this.api, this.onOpen});
   final Api api;
+
+  /// Prototype's "Suggested to you & product updates" card routes to the
+  /// Product Updates screen (`pupdates`) — threaded from the app shell.
+  final void Function(String screen)? onOpen;
 
   @override
   State<NoticesScreen> createState() => _NoticesScreenState();
@@ -1896,6 +1901,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
           Text('GET/POST /school/notices · announcements broadcast to all roles.',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
+          _suggestedCard(context, cs),
           PrAsync(
             loading: _loading,
             error: _error,
@@ -1905,19 +1911,119 @@ class _NoticesScreenState extends State<NoticesScreen> {
             emptyTitle: 'No notices yet',
             emptySub: 'Publish the first announcement to your school.',
             emptyAction: PrButton('New notice', icon: Icons.add_outlined, onTap: _compose),
-            builder: (context, items) => SectionCard(
-              flat: true,
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: cs.outlineVariant),
-                  _noticeRow(context, items[i]),
+            builder: (context, items) => _grouped(context, items),
+          ),
+        ],
+      ),
+    ).hmScreen();
+  }
+
+  /// Prototype `screenNotices()` "Suggested to you & product updates" card —
+  /// routes to the Product Updates screen (`pupdates`). The unread-suggestion
+  /// count lives in the prototype's local state (no backend read), so the
+  /// subtitle is honest copy, never a fabricated count.
+  Widget _suggestedCard(BuildContext context, ColorScheme cs) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: SectionCard(
+        flat: true,
+        padding: EdgeInsets.zero,
+        children: [
+          InkWell(
+            onTap: () => widget.onOpen?.call('pupdates'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: cs.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child:
+                        Icon(Icons.lightbulb_outline, color: cs.onSecondaryContainer),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Suggested to you & product updates',
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text(
+                            'Recommendations from colleagues and new EdumID products.',
+                            style: TextStyle(
+                                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
                 ],
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Prototype day-grouping (`noticeDay`) — a day label above each day's cards.
+  Widget _grouped(BuildContext context, List<dynamic> items) {
+    final cs = Theme.of(context).colorScheme;
+    final groups = <String, List<dynamic>>{};
+    for (final n in items) {
+      final m = (n as Map).cast<String, dynamic>();
+      final iso = '${m['createdAt'] ?? ''}';
+      final day = iso.length >= 10 ? iso.substring(0, 10) : iso;
+      groups.putIfAbsent(day, () => []).add(n);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in groups.entries) ...[
+          if (entry.key.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 6),
+              child: Text(_dayLabel(entry.key),
+                  style: TextStyle(
+                      fontSize: M3Type.tiny,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurfaceVariant)),
+            ),
+          SectionCard(
+            flat: true,
+            children: [
+              for (var i = 0; i < entry.value.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: cs.outlineVariant),
+                _noticeRow(context, entry.value[i]),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _dayLabel(String iso) {
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final that = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(that).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
   Widget _noticeRow(BuildContext context, dynamic n) {

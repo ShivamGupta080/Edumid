@@ -56,13 +56,39 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   /// Live identity (GET /staff/me) replacing the prototype's sample hero.
   late final StaffMeController _me;
 
+  /// Live task counts (GET /tasks). Null until the read resolves; honest '—'
+  /// on failure (never a fabricated sample count).
+  int? _taskTotal;
+  int? _taskPending;
+
   @override
   void initState() {
     super.initState();
     _me = StaffMeController(widget.api);
     _me.addListener(_onMe);
     _me.load();
+    _loadTasks();
   }
+
+  Future<void> _loadTasks() async {
+    try {
+      final rows = await widget.api.tasksList();
+      if (!mounted) return;
+      final pending = rows
+          .where((t) => '${t['status']}' != 'done' && '${t['status']}' != 'Completed')
+          .length;
+      setState(() {
+        _taskTotal = rows.length;
+        _taskPending = pending;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // Honest failure: keep counts null so tiles render '—'.
+      setState(() {});
+    }
+  }
+
+  String _countLabel(int? n) => n == null ? kStaffEmpty : '$n';
 
   void _onMe() => setState(() {});
 
@@ -109,14 +135,14 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
             cards: [
               PrStatCard(
                 icon: Icons.assignment_outlined,
-                value: '${SData.tasks.length}',
+                value: _countLabel(_taskTotal),
                 label: 'Assigned tasks',
                 tone: 0,
                 onTap: () => onOpen('tasks'),
               ),
               PrStatCard(
                 icon: Icons.task_alt_outlined,
-                value: '${SData.pendingTasks}',
+                value: _countLabel(_taskPending),
                 label: 'Pending tasks',
                 tone: 1,
                 onTap: () => onOpen('tasks'),
@@ -225,7 +251,8 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
     if (SData.hasPerm('notices')) {
       qa.add(('notices', Icons.school_outlined, 'Notices', 'School announcements'));
     }
-    qa.add(('tasks', Icons.assignment_outlined, 'My Tasks', '${SData.pendingTasks} pending'));
+    qa.add(('tasks', Icons.assignment_outlined, 'My Tasks',
+        _taskPending == null ? 'Tasks' : '$_taskPending pending'));
     qa.add(('staffid', Icons.badge_outlined, 'Staff ID', 'Digital identity'));
     final shown = qa.take(4).toList();
 
@@ -621,16 +648,87 @@ class _StaffDataHomeScreenState extends State<StaffDataHomeScreen> {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// E. Tasks (assigned to me · audited per §14.12)
+/// E. Tasks (assigned to me · audited per PRS 14.12)
+/// LIVE list: GET /tasks (C51 client_visible — a school caller sees only its
+/// own client-visible milestones, notes stripped server-side). Start /
+/// Complete / Submit report / History stay honest-blocked: PATCH /tasks/:id is
+/// Super Admin / creator / assigned-vendor only (C51) — a school staff caller
+/// has no task write authority.
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffTasksScreen extends StatelessWidget {
-  const StaffTasksScreen({super.key, required this.onBlocked});
+class StaffTasksScreen extends StatefulWidget {
+  const StaffTasksScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StaffTasksScreen> createState() => _StaffTasksScreenState();
+}
+
+class _StaffTasksScreenState extends State<StaffTasksScreen> {
+  List<Map<String, dynamic>> _tasks = [];
+  bool _loading = true;
+  String? _error;
+
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.tasksList();
+      if (!mounted) return;
+      setState(() {
+        _tasks = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load tasks. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  int get _pendingCount =>
+      _tasks.where((t) => '${t['status']}' != 'done' && '${t['status']}' != 'Completed').length;
+
+  String _txt(Map<String, dynamic> t, String k) {
+    final v = t[k];
+    if (v == null) return kStaffEmpty;
+    final s = '$v'.trim();
+    return s.isEmpty ? kStaffEmpty : s;
+  }
+
+  String _due(Map<String, dynamic> t) {
+    final raw = t['deadline'];
+    if (raw is! String || raw.isEmpty) return kStaffEmpty;
+    final d = DateTime.tryParse(raw);
+    if (d == null) return raw;
+    return '${d.day}/${d.month}/${d.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tasks = SData.tasks;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    final tasks = _tasks;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -650,8 +748,8 @@ class StaffTasksScreen extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
                       Text(
-                          '${SData.pendingTasks} pending \u00b7 ${tasks.length} total \u00b7 '
-                          'status updates are audited (PRS \u00a714.12)',
+                          '${_pendingCount} pending - ${tasks.length} total - '
+                          'live from GET /tasks (C51 client-visible)',
                           style: TextStyle(
                               fontSize: M3Type.small,
                               color: cs.onSurfaceVariant)),
@@ -677,17 +775,28 @@ class StaffTasksScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        for (var i = 0; i < tasks.length; i++) ...[
-          _taskCard(context, tasks[i]),
-          const SizedBox(height: 12),
-        ],
+        if (tasks.isEmpty)
+          PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No tasks assigned',
+            sub: 'GET /tasks returned an empty list for this school (C51 '
+                'client_visible scope).',
+            action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+          )
+        else
+          for (var i = 0; i < tasks.length; i++) ...[
+            _taskCard(context, tasks[i]),
+            const SizedBox(height: 12),
+          ],
         PrBanner(
           icon: Icons.lock_outline,
           child: Text(
               'Tasks are assigned by authorised school / vendor users within a '
-              'project (PRS \u00a714.12). A staff member updates only their own '
-              'assigned tasks. Start / complete / report have no staff '
-              'endpoint yet — status updates are honest blocked-state.'),
+              'project (PRS 14.12). A staff member updates only their own '
+              'assigned tasks, but PATCH /tasks/:id is Super Admin / creator / '
+              'assigned-vendor only — so a school staff caller has no task '
+              'write authority. Start / complete / report / history are honest '
+              'blocked-state.'),
         ),
       ],
     );
@@ -695,11 +804,11 @@ class StaffTasksScreen extends StatelessWidget {
 
   Widget _taskCard(BuildContext context, Map<String, dynamic> t) {
     final cs = Theme.of(context).colorScheme;
-    final prio = '${t['prio']}';
-    final done = t['status'] == 'Completed';
+    final prio = '${t['priority'] ?? t['prio'] ?? ''}'.toLowerCase();
+    final done = '${t['status']}' == 'done' || '${t['status']}' == 'Completed';
     final prioColor = prio == 'high'
         ? cs.error
-        : prio == 'med'
+        : prio == 'med' || prio == 'medium'
             ? cs.tertiary
             : cs.secondary;
     return SectionCard(
@@ -725,7 +834,7 @@ class StaffTasksScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('${t['title']}',
+                  Text(_txt(t, 'title'),
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
@@ -733,23 +842,25 @@ class StaffTasksScreen extends StatelessWidget {
                 ],
               ),
             ),
-            PrPill('${t['status']}'),
+            PrPill(_txt(t, 'status')),
           ],
         ),
         const SizedBox(height: 6),
-        Text('${t['desc']}',
+        Text(_txt(t, 'detail'),
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 14,
           runSpacing: 6,
           children: [
-            _meta(context, Icons.calendar_today_outlined, '${t['due']}'),
-            _meta(context, Icons.person_outline, '${t['assignee']}'),
-            _meta(context, Icons.badge_outlined, '${t['module']}'),
+            _meta(context, Icons.calendar_today_outlined, _due(t)),
+            _meta(context, Icons.person_outline,
+                t['assigned_to_vendor_id'] != null ? 'Vendor assigned' : kStaffEmpty),
+            _meta(context, Icons.badge_outlined,
+                t['is_blocker'] == true ? 'Blocker' : kStaffEmpty),
           ],
         ),
-        if (t['report'] != null && '${t['report']}'.isNotEmpty) ...[
+        if (t['notes'] != null && '${t['notes']}'.isNotEmpty) ...[
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
@@ -764,7 +875,7 @@ class StaffTasksScreen extends StatelessWidget {
                     size: 16, color: cs.primary),
                 const SizedBox(width: 6),
                 Expanded(
-                    child: Text('Report: ${t['report']}',
+                    child: Text('Note: ${t['notes']}',
                         style: TextStyle(
                             fontSize: M3Type.small, color: cs.onSurfaceVariant))),
               ],
@@ -780,20 +891,20 @@ class StaffTasksScreen extends StatelessWidget {
               PrActionChip('Start',
                   icon: Icons.play_arrow_outlined,
                   onTap: () => onBlocked('Start task',
-                      'No POST /staff/tasks/:id/start endpoint exists; task status updates are not backend-backed (honest blocked-state).')),
+                      'PATCH /tasks/:id is Super Admin / creator / assigned-vendor only (C51). A school staff caller has no task write authority.')),
               PrActionChip('Mark completed',
                   icon: Icons.task_alt_outlined,
                   onTap: () => onBlocked('Mark task completed',
-                      'No POST /staff/tasks/:id/complete endpoint exists; task status updates are not backend-backed (honest blocked-state).')),
+                      'PATCH /tasks/:id is Super Admin / creator / assigned-vendor only (C51). A school staff caller has no task write authority.')),
               PrActionChip('Submit report',
                   icon: Icons.send_outlined,
                   onTap: () => onBlocked('Submit report',
-                      'No POST /staff/tasks/:id/report endpoint exists; task reports are not backend-backed (honest blocked-state).')),
+                      'No staff task-report endpoint exists; task reports are not backend-backed (honest blocked-state).')),
             ],
             PrActionChip('History',
                 icon: Icons.history_outlined,
                 onTap: () => onBlocked('Task history',
-                    'No GET /staff/tasks/:id/history endpoint exists; task history is not backend-backed (honest blocked-state).')),
+                    'No GET /tasks/:id/history endpoint exists; task history is not backend-backed (honest blocked-state).')),
           ],
         ),
       ],
@@ -1280,16 +1391,86 @@ class _StaffStudentDetailScreenState extends State<StaffStudentDetailScreen> {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// E. Office clerk — corrections (§14.13)
-/// ─────────────────────────────────────────────────────────────────────────────
-class StaffCorrectionsScreen extends StatelessWidget {
-  const StaffCorrectionsScreen({super.key, required this.onBlocked});
+/// E. Office clerk — corrections (PRS 14.13)
+/// LIVE list: GET /corrections (client-scoped, staff may list its own school's
+/// requests). Approve / Return stay honest-blocked — the sign-off set is
+/// {Principal, Super Principal, Owner} only (CorrectionsService.SIGN_OFF_ROLES),
+/// so a staff caller has NO authority to approve or return (two-tier workflow).
+class StaffCorrectionsScreen extends StatefulWidget {
+  const StaffCorrectionsScreen({
+    super.key,
+    required this.api,
+    required this.onBlocked,
+  });
+  final Api api;
   final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StaffCorrectionsScreen> createState() => _StaffCorrectionsScreenState();
+}
+
+class _StaffCorrectionsScreenState extends State<StaffCorrectionsScreen> {
+  List<Map<String, dynamic>> _list = [];
+  bool _loading = true;
+  String? _error;
+
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.schoolCorrections();
+      if (!mounted) return;
+      setState(() {
+        _list = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load correction requests. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _txt(Map<String, dynamic> c, String k) {
+    final v = c[k];
+    if (v == null) return kStaffEmpty;
+    final s = '$v'.trim();
+    return s.isEmpty ? kStaffEmpty : s;
+  }
+
+  String _when(Map<String, dynamic> c) {
+    final raw = c['created_at'];
+    if (raw is! String || raw.isEmpty) return kStaffEmpty;
+    final d = DateTime.tryParse(raw);
+    if (d == null) return raw;
+    return '${d.day}/${d.month}/${d.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = SData.corrections;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    final list = _list;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1303,20 +1484,33 @@ class StaffCorrectionsScreen extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: cs.onSurface)),
             Text('Office clerks review corrections, capture / replace photos, '
-                'verify delivery receipts (\u00a714.13)',
+                'verify delivery receipts (PRS 14.13) - '
+                '${list.length} request${list.length == 1 ? '' : 's'} - live '
+                'from GET /corrections',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           ],
         ),
         const SizedBox(height: 12),
-        for (var i = 0; i < list.length; i++) ...[
-          _corrCard(context, list[i]),
-          const SizedBox(height: 12),
-        ],
+        if (list.isEmpty)
+          PrEmpty(
+            icon: Icons.history_outlined,
+            title: 'No correction requests',
+            sub: 'GET /corrections returned an empty list for this school '
+                '(client-scoped, empty-not-leak).',
+            action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+          )
+        else
+          for (var i = 0; i < list.length; i++) ...[
+            _corrCard(context, list[i]),
+            const SizedBox(height: 12),
+          ],
         PrBanner(
           icon: Icons.lock_outline,
           child: Text(
-              'Approve / Return have no staff endpoint; corrections sync to the '
-              'school record through the two-tier workflow (PRS \u00a715.3).'),
+              'Approve / Return require the two-tier sign-off authority '
+              '(Principal / Super Principal / Owner only) - a staff caller has '
+              'no such endpoint, so they honestly block. Live from '
+              'GET /corrections.'),
         ),
       ],
     );
@@ -1324,7 +1518,9 @@ class StaffCorrectionsScreen extends StatelessWidget {
 
   Widget _corrCard(BuildContext context, Map<String, dynamic> c) {
     final cs = Theme.of(context).colorScheme;
-    final pending = c['status'] == 'Pending';
+    final pending = '${c['status']}' == 'pending' ||
+        '${c['status']}' == 'Pending' ||
+        '${c['status']}' == 'open';
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -1336,31 +1532,31 @@ class StaffCorrectionsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${c['id']} \u00b7 ${c['field']}',
+                  Text('${_txt(c, 'field')} - ${_txt(c, 'id')}',
                       style: TextStyle(
                           fontSize: M3Type.tiny,
                           fontWeight: FontWeight.w700,
                           color: cs.onSurfaceVariant)),
                   const SizedBox(height: 2),
-                  Text('${c['student']}',
+                  Text(_txt(c, 'student_name'),
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
                   const SizedBox(height: 4),
-                  Text('${c['from']} \u2192 ${c['to']}',
+                  Text('${_txt(c, 'old_value')} to ${_txt(c, 'new_value')}',
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('${c['reason']}',
+                  Text(_txt(c, 'note'),
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('${c['requestedBy']}',
+                  Text('${_txt(c, 'raised_by_role')} - ${_when(c)}',
                       style: TextStyle(
                           fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
-            PrPill('${c['status']}'),
+            PrPill(_txt(c, 'status')),
           ],
         ),
         if (pending) ...[
@@ -1371,13 +1567,14 @@ class StaffCorrectionsScreen extends StatelessWidget {
               PrActionChip('Approve',
                   icon: Icons.check_outlined,
                   onTap: () => onBlocked('Approve correction',
-                      'No POST /staff/corrections/:id/approve endpoint exists; '
-                      'corrections sync through the two-tier workflow (PRS \u00a715.3).')),
+                      'Sign-off is Principal / Super Principal / Owner only '
+                      '(two-tier workflow). A staff caller has no '
+                      'POST /corrections/:id/sign-off authority.')),
               PrActionChip('Return',
                   icon: Icons.replay_outlined,
                   onTap: () => onBlocked('Return correction',
-                      'No POST /staff/corrections/:id/return endpoint exists; '
-                      'corrections sync through the two-tier workflow (PRS \u00a715.3).')),
+                      'Reject/return is a teacher/Principal authority; a staff '
+                      'caller has no POST /corrections/:id/reject authority.')),
             ],
           ),
         ],

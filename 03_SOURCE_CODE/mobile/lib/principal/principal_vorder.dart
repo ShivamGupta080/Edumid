@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../hm_animations.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_forms.dart';
@@ -125,11 +126,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
             sub: 'The catalogue read (GET /public/catalog) returned no products.',
           ),
         for (final p in catalog) ...[
-          _product(context, p),
+          _product(context, p).hmSpring(catalog.indexOf(p)),
           const SizedBox(height: 10),
         ],
       ],
-    );
+    ).hmScreen();
   }
 
   Widget _product(BuildContext context, Map<String, Object> p) {
@@ -273,7 +274,7 @@ class _ProductScreenState extends State<ProductScreen> {
             name: _s(p['name']),
             subtitle: '${_s(p['category'])} · ${_s(p['line'])}',
             tag: p['rate'] == null ? '—' : '₹${p['rate']} ${_s(p['unit'])}',
-          ),
+          ).hmRise(0),
           const SizedBox(height: 16),
           if ((p['desc'] ?? '').toString().trim().isNotEmpty) ...[
             Text(_s(p['desc']),
@@ -300,7 +301,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 MapEntry('Purchasable', p['purchasable'] == true ? 'Yes' : 'No'),
               ]),
             ],
-          ),
+          ).hmRise(1),
           const SizedBox(height: 12),
           SectionCard(
             flat: false,
@@ -344,7 +345,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                   ),
             ],
-          ),
+          ).hmRise(2),
           PrBanner(
             icon: Icons.info_outline,
             child: const Text(
@@ -356,7 +357,7 @@ class _ProductScreenState extends State<ProductScreen> {
               icon: Icons.shopping_cart_outlined, onTap: widget.onCheckout),
         ],
       ],
-    );
+    ).hmScreen();
   }
 }
 
@@ -415,7 +416,7 @@ class PupdatesScreen extends StatelessWidget {
               'yet, so there are no updates to show.',
         ),
       ],
-    );
+    ).hmScreen();
   }
 }
 

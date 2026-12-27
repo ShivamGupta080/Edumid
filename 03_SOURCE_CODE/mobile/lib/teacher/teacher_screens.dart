@@ -3735,12 +3735,65 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
 /// There is no card-delivery endpoint in the teacher contract, so the screen
 /// renders the prototype structure with an honest empty state — no sample
 /// cards are ever shown.
-class TeacherCardsScreen extends StatelessWidget {
-  const TeacherCardsScreen({super.key});
+class TeacherCardsScreen extends StatefulWidget {
+  const TeacherCardsScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherCardsScreen> createState() => _TeacherCardsScreenState();
+}
+
+class _TeacherCardsScreenState extends State<TeacherCardsScreen> {
+  List<dynamic> _roster = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE class-scoped roster: GET /teacher/students. The teacher's assigned
+  /// students are the cards they may receive; the backend has NO card-delivery
+  /// list endpoint for the teacher yet (send-print is POST /school/students/:id/
+  /// send-print only), so the card status is an honest state — never fabricated.
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherStudents();
+      if (!mounted) return;
+      setState(() {
+        _roster = rows;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load your class roster.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    final inScope = _roster.length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -3750,17 +3803,44 @@ class TeacherCardsScreen extends StatelessWidget {
             'it is handed over.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            PrEmpty(
-              icon: Icons.credit_card_outlined,
-              title: 'No cards sent to print yet',
-              sub: 'Received cards appear here once delivered.',
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (_error == null) ...[
+          // Live scope fact: the real assigned-class roster (C24), never a guess.
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
             ),
-          ],
-        ),
+            child: Row(
+              children: [
+                Icon(Icons.groups_outlined,
+                    size: 16, color: cs.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Text('$inScope student(s) in your assigned classes',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              PrEmpty(
+                icon: Icons.credit_card_outlined,
+                title: 'No cards sent to print yet',
+                sub: 'Card delivery status is not available for your classes '
+                    'yet. Received cards appear here once the school card '
+                    'delivery list is live (backend ask).',
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -3955,6 +4035,30 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (isNow) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 2),
+                    margin: const EdgeInsets.only(bottom: 3),
+                    decoration: BoxDecoration(
+                      color: cs.primary,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule,
+                            size: 11, color: cs.onPrimary),
+                        const SizedBox(width: 3),
+                        Text('Now',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onPrimary)),
+                      ],
+                    ),
+                  ),
+                ],
                 Text(isFree ? 'Free period' : parts[4],
                     style: TextStyle(
                         fontSize: M3Type.listSub,

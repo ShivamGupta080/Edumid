@@ -138,7 +138,7 @@ class _StaffAppState extends State<StaffApp> {
   Widget _body() => switch (_route) {
         'home' => StaffHomeScreen(api: widget.api, onOpen: _go),
         'datahome' => StaffDataHomeScreen(api: widget.api, onOpen: _go),
-        'tasks' => StaffTasksScreen(onBlocked: _blocked),
+        'tasks' => StaffTasksScreen(api: widget.api, onBlocked: _blocked),
         'students' =>
           StaffStudentsScreen(api: widget.api, onOpenStudent: _openStudent),
         'student' => StaffStudentDetailScreen(
@@ -154,16 +154,18 @@ class _StaffAppState extends State<StaffApp> {
             onBlocked: _blocked),
         'invoice' => StaffInvoiceScreen(invoiceId: _invoiceId, onBlocked: _blocked),
         'routes' => StaffRoutesScreen(
+            api: widget.api,
             onOpenRoute: (id) {
               _routeId = id;
               _go('route');
             },
             onBlocked: _blocked),
         'route' => StaffRouteScreen(
+            api: widget.api,
             routeId: _routeId,
             onOpenManifest: () => _go('manifest'),
             onBlocked: _blocked),
-        'corrections' => StaffCorrectionsScreen(onBlocked: _blocked),
+        'corrections' => StaffCorrectionsScreen(api: widget.api, onBlocked: _blocked),
         'notices' => StaffNoticesScreen(api: widget.api, onBlocked: _blocked),
         'schedule' => const StaffScheduleScreen(),
         'staffid' => StaffStaffIdScreen(

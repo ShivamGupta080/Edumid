@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../hm_animations.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
@@ -123,7 +124,7 @@ class _SocialScreenState extends State<SocialScreen> {
               ],
             ),
           ],
-        ),
+        ).hmRise(0),
         const SizedBox(height: 18),
         SectionHead('Recognition cards',
             trailing: StatusChip(
@@ -148,7 +149,7 @@ class _SocialScreenState extends State<SocialScreen> {
                 icon: Icons.refresh, outlined: true, small: true, onTap: _load),
           )
         else
-          for (final c in _cards) _card(cs, c),
+          for (final (i, c) in _cards.indexed) _card(cs, c).hmRise(i),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.info_outline,
@@ -164,7 +165,7 @@ class _SocialScreenState extends State<SocialScreen> {
           ),
         ),
       ],
-    );
+    ).hmScreen();
   }
 
   Widget _card(ColorScheme cs, Map<String, dynamic> c) {

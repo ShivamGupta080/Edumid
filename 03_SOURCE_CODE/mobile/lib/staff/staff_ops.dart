@@ -353,33 +353,118 @@ class StaffInvoiceScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// D \u00b7 Transport — routes (sample + honest-blocked actions)
+/// D · Transport — routes (LIVE: GET /transport/routes)
+/// The endpoint returns `{data:[{name, code, drivers[], vehicles[],
+/// student_count}], meta:{available,count,reason}}` — route NAME + student
+/// count + assigned drivers are live. Stops / boarding / status are NOT in the
+/// transport routes projection (a class-keyed boarding manifest is a separate
+/// endpoint), so they render the honest empty marker '—', never a fabricated
+/// count.
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffRoutesScreen extends StatelessWidget {
+class StaffRoutesScreen extends StatefulWidget {
   const StaffRoutesScreen({
     super.key,
+    required this.api,
     required this.onOpenRoute,
     required this.onBlocked,
   });
+  final Api api;
   final void Function(String id) onOpenRoute;
   final void Function(String title, String reason) onBlocked;
 
   @override
+  State<StaffRoutesScreen> createState() => _StaffRoutesScreenState();
+}
+
+class _StaffRoutesScreenState extends State<StaffRoutesScreen> {
+  List<Map<String, dynamic>> _routes = [];
+  bool _loading = true;
+  String? _error;
+
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final env = await widget.api.transportRoutesEnvelope();
+      if (!mounted) return;
+      final rows = env['data'];
+      setState(() {
+        _routes = rows is List
+            ? rows.map((e) => Map<String, dynamic>.from(e as Map)).toList()
+            : [];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load routes. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _driverNames(Map<String, dynamic> r) {
+    final d = r['drivers'];
+    if (d is! List || d.isEmpty) return kStaffEmpty;
+    return d
+        .map((x) => x is Map ? ('${x['name'] ?? ''}') : '')
+        .where((s) => s.isNotEmpty)
+        .join(', ');
+  }
+
+  String _vehicle(Map<String, dynamic> r) {
+    final v = r['vehicles'];
+    if (v is! List || v.isEmpty) return kStaffEmpty;
+    return v.join(', ');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    final routes = _routes;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        for (var i = 0; i < SData.routes.length; i++) ...[
-          _routeCard(context, SData.routes[i]),
-          const SizedBox(height: 12),
-        ],
+        if (routes.isEmpty)
+          PrEmpty(
+            icon: Icons.route_outlined,
+            title: 'No routes recorded',
+            sub: 'GET /transport/routes returned an empty list — no route label '
+                'is recorded on this school\'s drivers or student transport '
+                'assignments yet (meta.reason: no_routes).',
+            action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+          )
+        else
+          for (var i = 0; i < routes.length; i++) ...[
+            _routeCard(context, routes[i]),
+            const SizedBox(height: 12),
+          ],
         PrBanner(
           icon: Icons.warning_amber_outlined,
           child: Text(
-              'Route 3 suspended today \u2014 driver unavailable. Affected '
-              'students ride via Route 2 \u2014 parent notifications sent. Tap '
-              'any route for stops and the boarding checklist. No live routes '
-              'endpoint exists for staff.'),
+              'Route stops / boarding status are not part of the transport '
+              'routes projection (the boarding checklist is a separate '
+              'class-keyed endpoint), so they render the honest empty marker. '
+              'Live from GET /transport/routes.'),
         ),
       ],
     );
@@ -387,6 +472,8 @@ class StaffRoutesScreen extends StatelessWidget {
 
   Widget _routeCard(BuildContext context, Map<String, dynamic> r) {
     final cs = Theme.of(context).colorScheme;
+    final students = r['student_count'];
+    final count = students is num ? students.toInt() : 0;
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -409,29 +496,27 @@ class StaffRoutesScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${r['name']}',
+                  Text('${r['name'] ?? kStaffEmpty}',
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('Bus ${r['bus']} \u00b7 ${r['driver']}',
+                  Text(_vehicle(r),
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
-            PrPill('${r['status']}'),
+            PrPill('$count'),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            _stat(context, '${r['students']}', 'Students'),
-            _stat(context, '${(r['stops'] as List).length}', 'Stops'),
-            _stat(context, '${r['boarding']}', 'Boarded'),
-            _stat(context,
-                r['emergency'] == 'None' ? '\u2014' : '${r['emergency']}',
-                'Alert'),
+            _stat(context, '$count', 'Students'),
+            _stat(context, kStaffEmpty, 'Stops'),
+            _stat(context, kStaffEmpty, 'Boarded'),
+            _stat(context, kStaffEmpty, 'Alert'),
           ],
         ),
         const SizedBox(height: 12),
@@ -440,7 +525,7 @@ class StaffRoutesScreen extends StatelessWidget {
           children: [
             PrActionChip('Stops & manifest',
                 icon: Icons.route_outlined,
-                onTap: () => onOpenRoute('${r['id']}')),
+                onTap: () => widget.onOpenRoute('${r['name'] ?? ''}')),
             PrActionChip('Driver',
                 icon: Icons.phone_outlined,
                 onTap: () => onBlocked('Call driver',
@@ -471,25 +556,112 @@ class StaffRoutesScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Route detail
+/// Route detail (LIVE: GET /transport/routes → find by name)
+/// Stops / boarding / driver phone are NOT in the transport routes projection,
+/// so they render the honest empty marker '—' (a class-keyed boarding manifest
+/// is a separate endpoint, opened via [onOpenManifest]).
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffRouteScreen extends StatelessWidget {
+class StaffRouteScreen extends StatefulWidget {
   const StaffRouteScreen({
     super.key,
+    required this.api,
     required this.routeId,
     required this.onOpenManifest,
     required this.onBlocked,
   });
+  final Api api;
   final String routeId;
   final void Function() onOpenManifest;
   final void Function(String title, String reason) onBlocked;
 
-  Map<String, dynamic> get _r => SData.routeById(routeId);
+  @override
+  State<StaffRouteScreen> createState() => _StaffRouteScreenState();
+}
+
+class _StaffRouteScreenState extends State<StaffRouteScreen> {
+  Map<String, dynamic> _r = const {};
+  bool _loading = true;
+  String? _error;
+
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final env = await widget.api.transportRoutesEnvelope();
+      if (!mounted) return;
+      final rows = env['data'];
+      Map<String, dynamic>? found;
+      if (rows is List) {
+        for (final e in rows) {
+          final m = e is Map ? Map<String, dynamic>.from(e) : null;
+          if (m != null && '${m['name']}' == widget.routeId) {
+            found = m;
+            break;
+          }
+        }
+      }
+      setState(() {
+        _r = found ?? const {};
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the route. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _driverNames(Map<String, dynamic> r) {
+    final d = r['drivers'];
+    if (d is! List || d.isEmpty) return kStaffEmpty;
+    return d
+        .map((x) => x is Map ? ('${x['name'] ?? ''}') : '')
+        .where((s) => s.isNotEmpty)
+        .join(', ');
+  }
+
+  String _vehicle(Map<String, dynamic> r) {
+    final v = r['vehicles'];
+    if (v is! List || v.isEmpty) return kStaffEmpty;
+    return v.join(', ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
     final r = _r;
+    if (r.isEmpty) {
+      return PrEmpty(
+        icon: Icons.route_outlined,
+        title: 'Route not found',
+        sub: 'No route named ${widget.routeId} in GET /transport/routes for '
+            'this school.',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+      );
+    }
+    final students = r['student_count'];
+    final count = students is num ? students.toInt() : 0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -497,19 +669,19 @@ class StaffRouteScreen extends StatelessWidget {
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            Text('${r['name']}',
+            Text('${r['name'] ?? kStaffEmpty}',
                 style: TextStyle(
                     fontSize: M3Type.listTitle,
                     fontWeight: FontWeight.w700,
                     color: cs.onSurface)),
-            Text('Bus ${r['bus']} \u00b7 Driver ${r['driver']} \u00b7 ${r['driverPhone']}',
+            Text('${_vehicle(r)} · ${_driverNames(r)}',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             Row(
               children: [
-                _stat(context, '${r['students']}', 'Students'),
-                _stat(context, '${(r['stops'] as List).length}', 'Stops'),
-                _stat(context, '${r['boarding']}', 'Boarded'),
+                _stat(context, '$count', 'Students'),
+                _stat(context, kStaffEmpty, 'Stops'),
+                _stat(context, kStaffEmpty, 'Boarded'),
               ],
             ),
           ],
@@ -517,7 +689,23 @@ class StaffRouteScreen extends StatelessWidget {
         SectionHead('Stops', marginTop: 16),
         SectionCard(
           children: [
-            for (final s in (r['stops'] as List)) _stopRow(context, s),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        'Stops are not part of the transport routes projection '
+                        '— the boarding checklist is a separate class-keyed '
+                        'endpoint. Tap "Boarding checklist" below.',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -527,7 +715,7 @@ class StaffRouteScreen extends StatelessWidget {
               child: PrButton('Boarding checklist',
                   icon: Icons.check_outlined,
                   expanded: true,
-                  onTap: onOpenManifest),
+                  onTap: widget.onOpenManifest),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -557,43 +745,6 @@ class StaffRouteScreen extends StatelessWidget {
                   color: cs.onSurface)),
           Text(l,
               style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-        ],
-      ),
-    );
-  }
-
-  Widget _stopRow(BuildContext context, dynamic s) {
-    final cs = Theme.of(context).colorScheme;
-    final m = s is Map ? s : const <dynamic, dynamic>{};
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.circle, size: 10, color: cs.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${m['name']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w500,
-                        color: cs.onSurface)),
-                Text('Pickup ${m['pickup']} \u00b7 Drop ${m['drop']}',
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          Text('${m['count']}',
-              style: TextStyle(
-                  fontSize: M3Type.small,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurfaceVariant)),
         ],
       ),
     );

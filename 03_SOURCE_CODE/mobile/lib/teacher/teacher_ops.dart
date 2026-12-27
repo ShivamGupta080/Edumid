@@ -508,10 +508,12 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
   }
 
   String _studentLabel(Map<String, dynamic> r) {
-    // C28: the reprint-queue row carries no student name — only the id. The
-    // absent name renders the honest em-dash, never a sample student.
-    final id = '${r['originalStudentId'] ?? r['student_id'] ?? ''}';
-    if (id.isNotEmpty && id != 'null') return 'Student #$id';
+    // LIVE reprint-queue row (teacher.service.reprintQueue) carries the real
+    // student name (full_name → studentName). Prefer the real name; only when
+    // the backend omits it do we render the honest em-dash (C28) — never a
+    // fabricated "Student #id" or a sample name.
+    final name = '${r['studentName'] ?? r['fullName'] ?? r['name'] ?? ''}';
+    if (name.isNotEmpty && name != 'null') return name;
     return '\u2014';
   }
 
@@ -568,7 +570,9 @@ class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
                                 color: cs.onSurface)),
                         if (_studentLabel(r) != '\u2014') ...[
                           const SizedBox(width: 6),
-                          Text('· Adm ${r['admissionNo'] ?? r['adm'] ?? ''}',
+                          Text(
+                              '· Adm ${r['admissionNo'] ?? r['adm'] ?? ''}'
+                              '${(r['className'] ?? r['cls'] ?? '') is String && (r['className'] ?? r['cls'] ?? '').isNotEmpty ? ' · ${r['className'] ?? r['cls']}' : ''}',
                               style: TextStyle(
                                   fontSize: M3Type.small,
                                   color: cs.onSurfaceVariant)),
@@ -688,8 +692,9 @@ class _TeacherReprintDetailScreenState extends State<TeacherReprintDetailScreen>
   }
 
   String _studentLabel(Map<String, dynamic> r) {
-    final id = '${r['originalStudentId'] ?? r['student_id'] ?? ''}';
-    if (id.isNotEmpty && id != 'null') return 'Student #$id';
+    // LIVE row carries the real student name (teacher.service.reprintQueue).
+    final name = '${r['studentName'] ?? r['fullName'] ?? r['name'] ?? ''}';
+    if (name.isNotEmpty && name != 'null') return name;
     return '\u2014';
   }
 
@@ -1149,16 +1154,26 @@ class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text('Student —',
+                        Flexible(
+                          child: Text(
+                            _corrStudentLabel(r),
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontSize: M3Type.listSub,
                                 fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
+                                color: cs.onSurface),
+                          ),
+                        ),
                         const SizedBox(width: 6),
-                        Text('· ${r['field'] ?? '—'}',
+                        Flexible(
+                          child: Text(
+                            '· ${_corrScope(r)}',
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontSize: M3Type.small,
-                                color: cs.onSurfaceVariant)),
+                                color: cs.onSurfaceVariant),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -1200,6 +1215,27 @@ class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
     final n = r['newValue'] ?? r['new_value'];
     if (o == null && n == null) return '\u2014';
     return '${o ?? '\u2014'} \u2192 ${n ?? '\u2014'}';
+  }
+
+  /// Real student name from the LIVE corrections row (teacher.service.corrections
+  /// projects full_name → studentName); honest em-dash (C28) when absent.
+  String _corrStudentLabel(Map<String, dynamic> r) {
+    final name = '${r['studentName'] ?? r['fullName'] ?? r['name'] ?? ''}';
+    if (name.isNotEmpty && name != 'null') return name;
+    return '\u2014';
+  }
+
+  /// Prototype meta: `<b>s.name</b> · Adm s.adm · c.field`. Renders the honest
+  /// adm + class + field scope, '—' for anything the backend omits.
+  String _corrScope(Map<String, dynamic> r) {
+    final parts = <String>[];
+    final adm = '${r['admissionNo'] ?? r['adm'] ?? ''}';
+    if (adm.isNotEmpty && adm != 'null') parts.add('Adm $adm');
+    final cls = '${r['className'] ?? r['cls'] ?? ''}';
+    if (cls.isNotEmpty && cls != 'null') parts.add(cls);
+    final field = '${r['field'] ?? ''}';
+    if (field.isNotEmpty && field != 'null') parts.add(field);
+    return parts.isEmpty ? '\u2014' : parts.join(' · ');
   }
 
   String _fmtDate(String iso) {
@@ -1360,6 +1396,21 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
     return '${o ?? '\u2014'} \u2192 ${n ?? '\u2014'}';
   }
 
+  /// Real student name from the LIVE corrections row; honest '—' (C28).
+  String _corrDetailName(Map<String, dynamic> r) {
+    final name = '${r['studentName'] ?? r['fullName'] ?? r['name'] ?? ''}';
+    if (name.isNotEmpty && name != 'null') return name;
+    return '\u2014';
+  }
+
+  /// Honest detail for a correction: the teacher's note when present, else the
+  /// old→new change, else '—'. The backend has no `detail` column.
+  String _corrDetail(Map<String, dynamic> r) {
+    final note = '${r['note'] ?? ''}';
+    if (note.isNotEmpty && note != 'null') return note;
+    return _change(r);
+  }
+
   String _fmt(String iso) {
     if (iso.isEmpty || iso == 'null') return '\u2014';
     final d = DateTime.tryParse(iso);
@@ -1405,11 +1456,15 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
     final endorsed = status.toLowerCase() == 'endorsed';
     final rejected = status.toLowerCase() == 'rejected';
     final decided = endorsed || rejected;
+    // Prototype meta order: `Adm s.adm · s.cls-s.sec`. LIVE corrections row
+    // carries the real studentName (teacher.service.corrections projects
+    // full_name → studentName); honest em-dash (C28) when the backend omits it.
+    final studentName = _corrDetailName(r);
     final scope = <String>[];
     final adm = '${r['admissionNo'] ?? r['adm'] ?? ''}';
     final cls = '${r['className'] ?? r['cls'] ?? ''}';
-    if (cls.isNotEmpty) scope.add(cls);
-    if (adm.isNotEmpty) scope.add('Adm $adm');
+    if (adm.isNotEmpty && adm != 'null') scope.add('Adm $adm');
+    if (cls.isNotEmpty && cls != 'null') scope.add(cls);
     final scopeText = scope.isNotEmpty ? scope.join(' · ') : '—';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -1423,7 +1478,8 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: M3Vibrant.container(cs, 1),
-                  child: Text('—',
+                  child: Text(
+                      studentName == '—' ? '—' : studentName.characters.first,
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
@@ -1434,7 +1490,7 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Correction',
+                      Text(studentName,
                           style: TextStyle(
                               fontSize: M3Type.listSub,
                               fontWeight: FontWeight.w600,
@@ -1461,7 +1517,9 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
             _kv(context, 'Request ID', '${r['id'] ?? widget.requestId}'),
             _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
             _kv(context, 'Field', '${r['field'] ?? '—'}'),
-            _kv(context, 'Detail', '${r['detail'] ?? '—'}'),
+            // LIVE row has no `detail` column — the honest change (old→new) or
+            // the teacher's note; '—' when neither is returned (C28).
+            _kv(context, 'Detail', _corrDetail(r)),
             _kv(context, 'Scope', scopeText),
           ],
         ),
@@ -1477,7 +1535,7 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
                     color: cs.onSurface)),
             const SizedBox(height: 10),
             _corrFlowStep(context, Icons.assignment, 'Correction raised',
-                '${_fmt('${r['createdAt'] ?? ''}')} · —', 'done'),
+                '${_fmt('${r['createdAt'] ?? ''}')} · $studentName', 'done'),
             _corrFlowStep(context, Icons.history, 'Teacher endorsement',
                 'Two-tier flow · C36', pending ? 'cur' : (decided ? 'done' : '')),
             _corrFlowStep(context, Icons.check, 'Principal / approver sign-off',

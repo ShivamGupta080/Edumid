@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../auth_screens.dart';
 import '../core/widgets/scroll_progress.dart';
+import '../hm_animations.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_scaffold.dart';
@@ -240,7 +241,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'delivery' => DeliveryScreen(api: widget.api),
         'reprints' => ReprintsScreen(api: widget.api),
         'complaints' => ComplaintsScreen(api: widget.api),
-        'notices' => NoticesScreen(api: widget.api),
+        'notices' => NoticesScreen(api: widget.api, onOpen: _go),
         'settings' => SettingsScreen(api: widget.api, onNavigate: _go, onSignOut: _signOut),
         'formset' => FormsetScreen(api: widget.api, onBulk: _openBulk),
         'profile' => ProfileScreen(api: widget.api),
@@ -392,7 +393,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
                 },
               ),
           ],
-        ),
+        ).hmSheet(),
       ),
     );
   }

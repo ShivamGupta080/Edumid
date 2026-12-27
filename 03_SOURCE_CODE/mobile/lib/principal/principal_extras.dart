@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../app_theme_store.dart';
 import '../features/settings/perf_setting_tile.dart';
+import '../hm_animations.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
@@ -6065,7 +6066,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Principal',
           academicYear: (p?['academicYear'] as String?) ?? '—',
           tag: (p?['schoolCode'] as String?) ?? '—',
-        ),
+        ).hmRise(0),
         const SizedBox(height: 16),
         SectionCard(
           flat: false,
@@ -6081,7 +6082,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             else
               PrKvTable(rows: personalRows),
           ],
-        ),
+        ).hmRise(1),
         const SizedBox(height: 12),
         SectionCard(
           flat: false,
@@ -6097,7 +6098,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             else
               PrKvTable(rows: employmentRows),
           ],
-        ),
+        ).hmRise(2),
         const SizedBox(height: 12),
         // ── Security & password (prototype `screenProfile()` block) ──
         SectionCard(
@@ -6124,7 +6125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               label: const Text('Change password'),
             ),
           ],
-        ),
+        ).hmRise(3),
         const SizedBox(height: 12),
         // ── Signatures printed on ID cards ──
         // The prototype renders the Principal's authorised signature + the

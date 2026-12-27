@@ -2690,6 +2690,12 @@ class Api {
   /// GET /staff/wallet — the school's prepaid wallet balance (real `wallets`).
   Future<Map<String, dynamic>> staffWallet() => _sectionMap('/staff/wallet');
 
+  /// GET /tasks — the C51-visible task/milestone list for the caller's scope.
+  /// A client (school) caller sees ONLY `client_visible` tasks (notes stripped
+  /// server-side); a vendor caller sees its assigned internal tasks; Super Admin
+  /// sees all. Returns `{data:[…]}` newest-first. Never `/staff/tasks`.
+  Future<List<dynamic>> tasksList() => _schoolList('/tasks');
+
   // ─────────────────────────── Driver console ───────────────────────────
 
   /// GET /driver/incidents — honest-empty until a driver-incidents table exists.
