@@ -196,6 +196,27 @@ export class TeacherController {
     return this.teacher.reprintQueue(req.user);
   }
 
+  /**
+   * POST /api/teacher/reprint-requests/:id/decision — the class-scoped teacher
+   * reprint decision (C25). Approve/Reject only a reprint whose student is in
+   * one of the caller's assigned classes; any other id 404s before any write.
+   * Body: `{decision: 'approve'|'reject', note?: string}`.
+   */
+  @Post('reprint-requests/:id/decision')
+  @RequireScope('client')
+  @RequirePermission('student.card.send_print')
+  async decideReprint(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.decideReprint(req.user, id, body ?? {});
+  }
+
+  /** GET /api/teacher/card-deliveries — per-student card delivery state (C26). */
+  @Get('card-deliveries')
+  @RequireScope('client')
+  @RequirePermission('student.card.send_print')
+  async cardDeliveries(@Req() req: any) {
+    return this.teacher.cardDeliveries(req.user);
+  }
+
   /** GET /api/teacher/corrections — corrections in the caller's classes. */
   @Get('corrections')
   @RequireScope('client')

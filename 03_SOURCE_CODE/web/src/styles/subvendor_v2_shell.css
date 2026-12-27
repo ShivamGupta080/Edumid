@@ -111,7 +111,7 @@ html[data-theme="dark"] .sv2 .app {
   border-color: var(--primary) !important;
 }
 .sv2 .kpi { cursor: pointer; position: relative; overflow: hidden; }
-.sv2 .kpi::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad); opacity: .85; }
+.sv2 .kpi::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad); opacity: .85; animation: hmFlow 5s linear infinite; }
 .sv2 .kpi-value {
   background: var(--grad);
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -136,7 +136,7 @@ html[data-theme="dark"] .sv2 .app {
 .sv2 .field input, .sv2 .field select, .sv2 .field textarea {
   border-radius: 14px; background: var(--glass); transition: box-shadow .2s, border-color .2s;
 }
-.sv2 #view tbody tr:hover { background: linear-gradient(90deg, rgba(91, 92, 240, .10), rgba(34, 211, 238, .06)); }
+.sv2 #sv2-view tbody tr:hover { background: linear-gradient(90deg, rgba(91, 92, 240, .10), rgba(34, 211, 238, .06)); }
 .sv2 ::-webkit-scrollbar { width: 10px; height: 10px; }
 .sv2 ::-webkit-scrollbar-thumb {
   background: linear-gradient(var(--primary), var(--violet));
@@ -144,11 +144,31 @@ html[data-theme="dark"] .sv2 .app {
 }
 @keyframes svIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes svPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, .5); } 50% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); } }
-.sv2 #view > * { animation: svIn .45s cubic-bezier(.2, .8, .2, 1) both; }
-.sv2 #view > *:nth-child(2) { animation-delay: .05s; }
-.sv2 #view > *:nth-child(3) { animation-delay: .1s; }
-.sv2 #view > *:nth-child(4) { animation-delay: .15s; }
+.sv2 #sv2-view > * { animation: hmRise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.sv2 #sv2-view > *:nth-child(2) { animation-delay: .05s; }
+.sv2 #sv2-view > *:nth-child(3) { animation-delay: .1s; }
+.sv2 #sv2-view > *:nth-child(4) { animation-delay: .15s; }
+.sv2 .sv-dash-row, .sv2 .a11-r { animation: hmSpring 0.5s cubic-bezier(.34, 1.56, .64, 1) both; }
 @media (prefers-reduced-motion: reduce) { .sv2 * { animation: none !important; transition: none !important; } }
+
+/* ---------- hm* motion tokens — animation docs 01/02, exact values ---------- */
+@keyframes hmSpring {
+  0% { opacity: 0; transform: translateY(34px) scale(0.92) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hmRise {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hmPulse {
+  50% { box-shadow: rgba(167, 139, 250, 0.55) 0px 12px 40px, rgba(77, 227, 255, 0) 0px 0px 0px 12px; }
+}
+@keyframes hmFlow {
+  100% { background-position: 300% 0px; }
+}
+@keyframes hmSpin {
+  100% { --hm-ang: 360deg; }
+}
 
 /* ---------- 7616-7619: faint grid + drifting aurora ---------- */
 .sv2 .app::before {
@@ -437,7 +457,7 @@ html[data-theme="dark"] .sv2 .fx-tour-card { background: rgba(18, 22, 50, .97); 
   border-radius: 999px; background: var(--danger); color: #fff; border: 2px solid var(--surface);
   font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; display: none;
 }
-.sv2 .sv-badge-dot.on { display: block; }
+.sv2 .sv-badge-dot.on { display: block; animation: hmPulse 2s infinite; }
 .sv2 .sv-flyout {
   position: fixed; top: calc(var(--topbar-h) + 8px); right: 12px; z-index: 70;
   width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - var(--topbar-h) - 24px);

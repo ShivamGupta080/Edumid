@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Icon from '@/components/Icon';
+import './vendor.css';
 
 /** Main Vendor console shell — ported faithfully from the approved prototype
  *  02_DESIGN/Web_Console/vendor_console.html (M3 sidebar + topbar + content).

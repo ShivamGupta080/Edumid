@@ -462,9 +462,10 @@ export default function SvV2Screen03({
                             type="button"
                             className="btn btn-sm btn-outline"
                             data-a11="1"
-                            disabled={!!nudged[r.id]}
+                            aria-disabled={nudged[r.id] ? true : undefined}
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (nudged[r.id]) return;
                               nudge(r);
                             }}
                           >

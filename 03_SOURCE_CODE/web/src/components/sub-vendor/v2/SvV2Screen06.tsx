@@ -997,10 +997,10 @@ export default function SvV2Screen06({
           </div>
 
           <div className="a11-bulk">
-            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => bulkPhotos(2)}>
+            <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; bulkPhotos(2); }}>
               Approve photos
             </button>
-            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => bulkPhotos(3)}>
+            <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; bulkPhotos(3); }}>
               Reject photos
             </button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => dataStatusGap('complete')}>
@@ -1009,7 +1009,7 @@ export default function SvV2Screen06({
             <button type="button" className="btn btn-outline btn-sm" onClick={() => dataStatusGap('flag')}>
               Flag for review
             </button>
-            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={bulkDelete}>
+            <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; bulkDelete(); }}>
               <Icon name="trash" size={15} /> Delete
             </button>
             <small>
@@ -1229,12 +1229,12 @@ export default function SvV2Screen06({
                         </small>
                         <div className="a11-cb">
                           {r.p !== 2 && (
-                            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void setPhoto(r, 2)}>
+                            <button type="button" className="btn btn-primary btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; void setPhoto(r, 2); }}>
                               Approve
                             </button>
                           )}
                           {r.p !== 3 && (
-                            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void setPhoto(r, 3)}>
+                            <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; void setPhoto(r, 3); }}>
                               Reject
                             </button>
                           )}
@@ -1273,8 +1273,9 @@ export default function SvV2Screen06({
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      disabled={busy}
+                      aria-disabled={busy ? true : undefined}
                       onClick={() => {
+                        if (busy) return;
                         onSheet(
                           'Approve photos',
                           `${cur.length} on this page`,
@@ -1323,7 +1324,7 @@ export default function SvV2Screen06({
           <div className="card-head">
             <div className="card-title">Batches ({fmt(batches.length)})</div>
             <span className="a11-grow" />
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={buildBatches}>
+            <button type="button" className="btn btn-primary btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; buildBatches(); }}>
               <Icon name="layers" size={15} /> Build batches
             </button>
           </div>
@@ -1556,7 +1557,7 @@ export default function SvV2Screen06({
               >
                 <Icon name="download" size={15} /> Download template
               </button>{' '}
-              <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={buildBatches}>
+              <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; buildBatches(); }}>
                 <Icon name="layers" size={15} /> Build batches
               </button>
             </p>
@@ -1763,15 +1764,15 @@ export default function SvV2Screen06({
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                disabled={busy || editor.locked}
-                onClick={() => void saveEdit()}
+                aria-disabled={busy || editor.locked ? true : undefined}
+                onClick={() => { if (busy || editor.locked) return; void saveEdit(); }}
               >
                 Save changes
               </button>
-              <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void setPhoto(editor, 2)}>
+              <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; void setPhoto(editor, 2); }}>
                 Approve photo
               </button>
-              <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void setPhoto(editor, 3)}>
+              <button type="button" className="btn btn-outline btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; void setPhoto(editor, 3); }}>
                 Reject photo
               </button>
               <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
@@ -1856,7 +1857,7 @@ export default function SvV2Screen06({
             </label>
 
             <div className="a11-cb">
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={placeOrder}>
+              <button type="button" className="btn btn-primary btn-sm" aria-disabled={busy ? true : undefined} onClick={() => { if (busy) return; placeOrder(); }}>
                 Place order
               </button>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setOrderBatch(null)}>

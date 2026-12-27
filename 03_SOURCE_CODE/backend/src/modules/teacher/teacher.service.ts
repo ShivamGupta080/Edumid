@@ -833,9 +833,11 @@ export class TeacherService {
     const total = classRows.length;
     const pending = classRows.filter((c) => c.attendance === 'Pending');
     const done = total - pending.length;
-    // class_timetable.day_of_week is a smallint; this API reads it as ISO
-    // (1 = Monday … 7 = Sunday). An empty table yields 0 today with a reason.
-    const todayDow = new Date().getDay() || 7;
+    // class_timetable.day_of_week is a smallint 0=Sun..6=Sat (Postgres EXTRACT(DOW)
+    // semantics — the student service reads the same). An empty table yields 0
+    // today with a reason. NOTE: no `|| 7` here — that would map Sunday to 7 and
+    // never match the stored 0, hiding the Sunday timetable (student side reads 0).
+    const todayDow = new Date().getDay();
     const ttRows = (tt.data ?? []) as any[];
     const todayRows = ttRows.filter((t) => Number(t.dayOfWeek) === todayDow);
     const notifList = ((notif as any)?.data?.notifications ?? []) as any[];
@@ -1031,5 +1033,150 @@ export class TeacherService {
   /** GET /api/teacher/social-cards — no social-cards table yet → honest empty. */
   async socialCards() {
     return { data: [], meta: { available: false, reason: 'no-social-cards-table' } };
+  }
+
+  /**
+   * POST /api/teacher/reprint-requests/:id/decision `{decision:'approve'|'reject', note?}`
+   * — the CLASS-SCOPED teacher reprint decision (C25, prototype line 3627).
+   *
+   * The prototype (teacher_app_hermes.html T_screenReprint / T_screenReprintDetail)
+   * shows an active Approve / Reject pair for a Pending reprint, and its
+   * conn-banner names exactly this route. The teacher decides ONLY a reprint
+   * whose student sits in one of the caller's assigned classes (C24/BR-046) —
+   * a reprint outside that set 404s before any write (no cross-class oracle).
+   *
+   * Approve records the school-side decision (school_approved_by/at) and moves
+   * the status to `approved`; the C38/C57 vendor `resolve` (a different role)
+   * still assigns liability + price afterwards. Reject moves it to `rejected`
+   * with the reason. Both are appended to `reprint_audit` (C25 audit trail).
+   * An already-decided reprint (status !== 'pending') answers 409/400
+   * ALREADY_DECIDED — never a silent re-decision.
+   */
+  async decideReprint(
+    user: AuthedUser,
+    id: string,
+    dto: { decision?: string; note?: string } = {},
+  ) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    }
+    const decision = dto?.decision;
+    if (decision !== 'approve' && decision !== 'reject') {
+      throw new BadRequestException({
+        code: 'INVALID_DECISION',
+        message: "decision must be 'approve' or 'reject'",
+      });
+    }
+    // Class-scoped load: the reprint's student must be in one of the caller's
+    // assigned classes (C24 · BR-046). Foreign / unassigned → 404.
+    const rr = await this.pool.query(
+      `SELECT r.id, r.project_id, r.original_student_id, r.status, r.reason,
+              r.quantity, r.request_channel, r.created_at
+         FROM reprint_requests r
+         JOIN projects pr ON pr.id = r.project_id
+         JOIN students s ON s.id = r.original_student_id
+         JOIN user_classes uc ON uc.class_id = s.class_id
+        WHERE r.id = $1 AND pr.client_id = $2 AND uc.user_id = $3
+        LIMIT 1`,
+      [id, user.client, user.sub],
+    );
+    const row = rr.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (row.status !== 'pending') {
+      throw new BadRequestException({
+        code: 'ALREADY_DECIDED',
+        message: 'This reprint is already decided (C25)',
+      });
+    }
+    const note = dto?.note ?? null;
+    let upd;
+    if (decision === 'approve') {
+      upd = await this.pool.query(
+        `UPDATE reprint_requests
+            SET status = 'approved', school_approved_by = $1, school_approved_at = now()
+          WHERE id = $2 RETURNING *`,
+        [user.sub, id],
+      );
+    } else {
+      const reason =
+        note != null && String(note).trim() !== '' ? String(note).trim() : 'Rejected by class teacher';
+      upd = await this.pool.query(
+        `UPDATE reprint_requests
+            SET status = 'rejected', reject_reason = $1, school_approved_by = $2,
+                school_approved_at = now()
+          WHERE id = $3 RETURNING *`,
+        [reason, user.sub, id],
+      );
+    }
+    // Append-only C25 audit trail (mirrors reprint_audit.action vocabulary).
+    await this.pool.query(
+      `INSERT INTO reprint_audit (reprint_id, action, actor_id, from_status, to_status, detail)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        'teacher.decision',
+        user.sub,
+        row.status,
+        decision === 'approve' ? 'approved' : 'rejected',
+        JSON.stringify({ decision, note }),
+      ],
+    );
+    return {
+      data: {
+        id: upd.rows[0].id,
+        status: upd.rows[0].status,
+        schoolApprovedBy: upd.rows[0].school_approved_by ?? null,
+        schoolApprovedAt: upd.rows[0].school_approved_at ?? null,
+        rejectReason: upd.rows[0].reject_reason ?? null,
+        decision,
+        note,
+      },
+    };
+  }
+
+  /**
+   * GET /api/teacher/card-deliveries — the per-student card delivery state for
+   * the caller's assigned classes (prototype "Receive cards", C26). Derived
+   * honestly from the append-only `card_events` (send_print / receipt-received),
+   * never fabricated: a student with no send_print event is `not_sent`. The
+   * list is bounded by the caller's `user_classes` + own `client_id`.
+   */
+  async cardDeliveries(user: AuthedUser) {
+    const r = await this.pool.query(
+      `SELECT s.id, s.full_name, s.admission_no, s.roll_no, s.class_id,
+              c.name AS class_name,
+              (SELECT MAX(ce.created_at) FROM card_events ce
+                WHERE ce.student_id = s.id AND ce.stage = 'send_print') AS sent_at,
+              (SELECT MAX(ce.created_at) FROM card_events ce
+                WHERE ce.student_id = s.id AND ce.stage = 'receipt'
+                  AND ce.status = 'received') AS received_at
+         FROM students s
+         JOIN user_classes uc ON uc.class_id = s.class_id
+         LEFT JOIN classes c ON c.id = s.class_id
+        WHERE uc.user_id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        ORDER BY c.name, s.roll_no NULLS LAST`,
+      [user.sub, user.client],
+    );
+    return {
+      data: r.rows.map((x: any) => {
+        const sentAt = x.sent_at ?? null;
+        const receivedAt = x.received_at ?? null;
+        return {
+          id: x.id,
+          name: x.full_name,
+          admissionNo: x.admission_no,
+          rollNo: x.roll_no,
+          className: x.class_name,
+          sentAt,
+          receivedAt,
+          deliveryStatus: receivedAt ? 'received' : sentAt ? 'sent' : 'not_sent',
+        };
+      }),
+      meta: {
+        available: r.rows.length > 0,
+        count: r.rows.length,
+        source: 'card_events',
+      },
+    };
   }
 }
