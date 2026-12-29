@@ -569,9 +569,10 @@ export class SchoolDataService {
             AND p.status <> 'approved'`,
         cf.params,
       ),
-      // Caller's own display name — the principal (school_admin) acting on
-      // this client. Never fabricate; null when the user row is missing.
-      this.pool.query(`SELECT full_name FROM users WHERE id = $1`, [user.sub]),
+      // Caller's own display name + profile (designation / employee id) — the
+      // principal (school_admin) acting on this client. Never fabricate; null
+      // when the user row or profile is missing.
+      this.pool.query(`SELECT full_name, profile FROM users WHERE id = $1`, [user.sub]),
     ]);
 
     return {
@@ -581,6 +582,11 @@ export class SchoolDataService {
         // The signed-in principal's display name; null if the user row is
         // missing — never fabricate a fallback like 'Principal'.
         principalName: principal.rows[0]?.full_name ?? null,
+        // Real designation + employee id from the caller's own users.profile
+        // (migration 0053). Honest null when the profile is unset — never a
+        // hardcoded value like 'Senior Teacher' / 'EMP-GVPS-0421'.
+        designation: ((principal.rows[0]?.profile ?? {}) as Record<string, any>)?.designation ?? null,
+        employeeId: ((principal.rows[0]?.profile ?? {}) as Record<string, any>)?.memberId ?? null,
         academicYear: SchoolDataService.currentAcademicYear(),
         counts: {
           students: students.rows[0]?.n ?? 0,

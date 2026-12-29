@@ -187,11 +187,17 @@ class EdumidHeroSurface extends StatelessWidget {
     required this.child,
     this.radius = EdumidHud.radiusHero,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    this.gradient,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
+
+  /// Optional brand gradient override (defaults to [EdumidHud.brandGradient]).
+  /// The teacher home passes the prototype `linear-gradient(120deg,#0A24C8 ->
+  /// #5A1FD8 45% -> #C81874 80% -> #E04A00)`.
+  final Gradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +210,7 @@ class EdumidHeroSurface extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         padding: padding,
         decoration: BoxDecoration(
-          gradient: EdumidHud.brandGradient(dark),
+          gradient: gradient ?? EdumidHud.brandGradient(dark),
           borderRadius: BorderRadius.circular(radius),
           boxShadow: mp.off ? null : EdumidHud.heroGlow(dark),
           // Ultra: no ring, just the hairline (§4 / `:1731`).

@@ -6,6 +6,7 @@ import '../core/motion/hm2_animations.dart';
 import '../core/motion/hm2_dark.dart';
 import '../core/widgets/scroll_progress.dart';
 import '../m3/m3_scaffold.dart';
+import '../m3/m3_components.dart';
 import '../push/notice_deeplink.dart';
 import '../push/push_auto.dart';
 import 'teacher_data.dart';
@@ -79,6 +80,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   String _requestId = '';
   int _productId = 0;
   int _unread = 0;
+  Map<String, dynamic>? _overview;
   final List<String> _stack = [];
 
   /// Push deep link (`?noticeId=<id>`): start on the notification center and
@@ -187,7 +189,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         'home' => _HomeHost(
             api: widget.api,
             onOpen: _go,
-            onLive: _onLive),
+            onLive: _onLive,
+            onOverview: _onOverview),
         'classes' => TeacherClassesScreen(
             onOpen: _goClass,
             classes: _liveClasses,
@@ -197,7 +200,9 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             api: widget.api,
             classId: _classDetailId,
             classes: _liveClasses,
-            onStudentTap: _openStudent),
+            onStudentTap: _openStudent,
+            onEditProfileTap: _openEditProfile,
+            onAddStudent: () => _goClass('addstudent', cls: _classDetailId)),
         'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
@@ -286,7 +291,8 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
         _ => _HomeHost(
             api: widget.api,
             onOpen: _go,
-            onLive: _onLive),
+            onLive: _onLive,
+            onOverview: _onOverview),
       };
     if (idx >= 0) {
       _screenCache[idx] = screen;
@@ -307,9 +313,52 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
     });
   }
 
+  void _onOverview(Map<String, dynamic>? ov) {
+    if (!mounted) return;
+    setState(() => _overview = ov);
+  }
+
+  /// School subtitle for the gradient app bar from live GET /school/overview.
+  String get _barSchool {
+    final s = _overview?['schoolName'];
+    return (s is String && s.trim().isNotEmpty) ? s : '\u2014';
+  }
+
+  /// Caller's own name for the app-bar initials avatar (honest fallback).
+  String get _barName {
+    final n = _overview?['principalName'];
+    return (n is String && n.trim().isNotEmpty) ? n : 'Teacher';
+  }
+
+  /// Trailing initials avatar on the gradient bar (right side, before bell).
+  Widget _barAvatar() {
+    return Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.2),
+      ),
+      child: Text(
+        m3Initials(_barName),
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
   void _openStudent(String id) {
     _studentId = id;
     _go('student');
+  }
+
+  void _openEditProfile(String id) {
+    _studentId = id;
+    _go('editprofile');
   }
 
   (String, String) _titleFor(String id) => switch (id) {
@@ -358,7 +407,10 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
       child: AppScaffold(
         screenId: _route,
         screenNumber: _screenNumber >= 0 ? 'T${_screenNumber + 1}' : '',
-        title: t.$1,
+        title: 'EdumID Teacher',
+        gradientBar: true,
+        barSubtitle: _barSchool,
+        barAvatar: _barAvatar(),
         body: ScrollProgressLine(
           child: Stack(
             children: [
@@ -504,10 +556,12 @@ class _HomeHost extends StatefulWidget {
     required this.api,
     required this.onOpen,
     required this.onLive,
+    required this.onOverview,
   });
   final Api api;
   final ValueChanged<String> onOpen;
   final void Function(List<dynamic>, List<dynamic>, List<dynamic>, int) onLive;
+  final void Function(Map<String, dynamic>?) onOverview;
 
   @override
   State<_HomeHost> createState() => _HomeHostState();
@@ -532,19 +586,6 @@ class _HomeHostState extends State<_HomeHost> {
   int _correctionRequests = 0;
   int _missingPhotos = 0;
   int? _projectDeadlineDays;
-
-  /// Assigned classes (from `GET /teacher/home` `data.classes`, fallback
-  /// `GET /teacher/classes`) whose attendance is still pending — backs the
-  /// home attendance-reminder card instead of any hardcoded class list.
-  List<Map<String, dynamic>> get _pendingClasses {
-    final list = <Map<String, dynamic>>[];
-    for (final c in _classes) {
-      if (c is! Map) continue;
-      final m = Map<String, dynamic>.from(c);
-      if (m['attendance'] == 'Pending') list.add(m);
-    }
-    return list;
-  }
 
   @override
   void initState() {
@@ -685,6 +726,7 @@ class _HomeHostState extends State<_HomeHost> {
       _timetable = tt;
       _students = st;
     });
+    widget.onOverview(ov);
   }
 
   /// Live stat values are set in [_load] from `GET /teacher/home`; they are
@@ -706,7 +748,6 @@ class _HomeHostState extends State<_HomeHost> {
         dayPct: _dayPct,
         attPending: _attPending,
         verifyPending: _verify.length,
-        pendingClasses: _pendingClasses,
         live: _overview != null,
         overview: _overview,
         notifs: _notifs,

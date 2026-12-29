@@ -2322,7 +2322,9 @@ class _TeacherProductsScreenState extends State<TeacherProductsScreen> {
     final id = int.tryParse('${m['id'] ?? 0}') ?? 0;
     final name = '${m['name'] ?? m['productName'] ?? '—'}';
     final price = '${m['price'] ?? ''}';
-    return Card(
+        return GestureDetector(
+          onTap: () => widget.onOpenProduct(id),
+          child: Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
@@ -2375,6 +2377,7 @@ class _TeacherProductsScreenState extends State<TeacherProductsScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

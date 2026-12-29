@@ -1,9 +1,10 @@
-import { Inject, Injectable, ForbiddenException, NotFoundException, BadRequestException, NotImplementedException } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, BadRequestException, NotImplementedException, ConflictException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AttendanceService, BulkMarkDto } from '../attendance/attendance.service';
+import { FormSettingsService } from '../forms/form-settings.service';
 
 /** Profile JSONB keys the teacher data-verification screen scores (BR-045). */
 const VERIFY_FIELDS = ['dob', 'gender', 'address', 'guardian', 'parentMobile', 'bloodGroup'];
@@ -25,6 +26,7 @@ export class TeacherService {
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly notificationsService: NotificationsService,
     private readonly attendance: AttendanceService,
+    private readonly formSettings: FormSettingsService,
   ) {}
 
   /** The caller's assigned, non-deleted class ids (C24 scope primitive). */
@@ -61,7 +63,7 @@ export class TeacherService {
     const r = await this.pool.query(
       `SELECT s.id, s.full_name, s.admission_no, s.roll_no, s.status,
               s.class_id, s.profile, s.photo_asset_id, s.verified_at,
-              c.name AS class_name
+              s.profile_locked_at, c.name AS class_name
          FROM students s
          JOIN user_classes uc ON uc.class_id = s.class_id
          LEFT JOIN classes c ON c.id = s.class_id
@@ -79,12 +81,16 @@ export class TeacherService {
   /** GET /api/teacher/profile — the teacher's own account + role. */
   async profile(user: AuthedUser) {
     const r = await this.pool.query(
-      `SELECT id, full_name, email, phone, status, client_id, created_at
+      `SELECT id, full_name, email, phone, status, client_id, profile, created_at
          FROM users
         WHERE id = $1`,
       [user.sub],
     );
     const u = r.rows[0];
+    // Real employment data from users.profile (migration 0053): `designation`
+    // and `memberId` (Employee ID) — the same keys createRoleUser/roleUsers
+    // store and read. Honest null when the profile is unset; never hardcoded.
+    const prof = (u?.profile ?? {}) as Record<string, any>;
     return {
       data: {
         id: u?.id ?? user.sub,
@@ -95,9 +101,8 @@ export class TeacherService {
         role: user.role ?? null,
         clientId: u?.client_id ?? user.client ?? null,
         createdAt: u?.created_at ?? null,
-        // No distinct designation/employee_id column exists on users — honest null.
-        designation: null,
-        employeeId: null,
+        designation: prof.designation ?? null,
+        employeeId: prof.memberId ?? null,
       },
     };
   }
@@ -188,8 +193,27 @@ export class TeacherService {
     };
   }
 
-  /** GET /api/teacher/students — roster in the teacher's assigned classes. */
-  async students(user: AuthedUser) {
+  /** GET /api/teacher/students — roster in the teacher's assigned classes.
+   * `class_id` optionally restricts the roster to one of the caller's assigned
+   * classes (classdetail screen). A class the caller is not assigned to → 403;
+   * a malformed class_id → 400. Honest empty (`data: []`) when nothing matches. */
+  async students(user: AuthedUser, classId?: string) {
+    const params: any[] = [user.sub, user.client];
+    let classFilter = '';
+    if (classId) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(classId)) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'class_id must be a valid class UUID' });
+      }
+      const a = await this.pool.query(
+        `SELECT 1 FROM user_classes WHERE user_id = $1 AND class_id = $2`,
+        [user.sub, classId],
+      );
+      if (a.rows.length === 0) {
+        throw new ForbiddenException({ code: 'NOT_ASSIGNED_TO_CLASS', message: 'This teacher is not assigned to that class (C24)' });
+      }
+      classFilter = 'AND s.class_id = $3';
+      params.push(classId);
+    }
     const r = await this.pool.query(
       `SELECT s.id, s.full_name, s.admission_no, s.roll_no, s.status,
               s.class_id, s.profile, s.photo_asset_id, s.verified_at,
@@ -197,11 +221,14 @@ export class TeacherService {
          FROM students s
          JOIN user_classes uc ON uc.class_id = s.class_id
          LEFT JOIN classes c ON c.id = s.class_id
-        WHERE uc.user_id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+        WHERE uc.user_id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL ${classFilter}
         ORDER BY c.name, s.roll_no NULLS LAST`,
-      [user.sub, user.client],
+      params,
     );
-    return { data: r.rows.map((s: any) => this.rosterRow(s)) };
+    return {
+      data: r.rows.map((s: any) => this.rosterRow(s)),
+      meta: { classId: classId ?? null, available: r.rows.length > 0 },
+    };
   }
 
   /** One roster row in the shape the teacher app renders (honest nulls). */
@@ -231,16 +258,159 @@ export class TeacherService {
     };
   }
 
+  /** PATCH /api/teacher/students/:id — persist the edit-profile changes (T26).
+   * Writes only whitelisted fields (full_name + whitelisted profile JSONB keys);
+   * refuses locked records (RECORD_LOCKED, 409). Out-of-scope students already
+   * 404 via scopedStudent before any write. */
+  async updateStudentProfile(user: AuthedUser, studentId: string, body: any) {
+    const s = await this.scopedStudent(user, studentId);
+    if (s.profile_locked_at) {
+      throw new ConflictException({
+        code: 'RECORD_LOCKED',
+        message: 'This profile is locked — the card is already in the print pipeline.',
+      });
+    }
+    const sets: string[] = ['updated_at = now()'];
+    const params: any[] = [studentId];
+    let p = 2;
+
+    if (body.full_name != null) {
+      const name = String(body.full_name).trim();
+      if (name === '') {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'name must not be empty' });
+      }
+      sets.push(`full_name = $${p}`);
+      params.push(name);
+      p++;
+    }
+
+    const profile: Record<string, any> = {};
+    const pick = (targetKey: string, sourceKeys: string[]) => {
+      for (const k of sourceKeys) {
+        if (body[k] != null && body[k] !== '') { profile[targetKey] = body[k]; return; }
+      }
+    };
+    pick('father', ['fatherName', 'father', 'guardian']);      // Father name
+    pick('parentMobile', ['parentMobile', 'parentWhatsApp']);  // Parent WhatsApp
+    pick('phone', ['phone']);
+    pick('section', ['section', 'sec']);                       // Section (dropdown A/B/C)
+    pick('transportMode', ['transportMode', 'transport']);     // Transport mode
+    pick('allergies', ['allergies']);
+    pick('notes', ['notes']);
+
+    if (Object.keys(profile).length > 0) {
+      sets.push(`profile = profile || $${p}::jsonb`);
+      params.push(profile);
+      p++;
+    }
+
+    if (sets.length === 1) {
+      // Nothing whitelisted to write → return the current row honestly.
+      return { data: this.rosterRow({ ...s, class_name: s.class_name }) };
+    }
+
+    params.push(user.client);
+    const r = await this.pool.query(
+      `UPDATE students SET ${sets.join(', ')}
+         WHERE id = $1 AND client_id = $${p} AND deleted_at IS NULL
+         RETURNING id, full_name, admission_no, roll_no, status, class_id,
+                   profile, photo_asset_id, verified_at`,
+      params,
+    );
+    const updated = r.rows[0];
+    return { data: this.rosterRow({ ...updated, class_name: s.class_name }) };
+  }
+
+  /** GET /api/teacher/forms/students — Form Settings document for students (T26).
+   * Reads the school's single form_settings row; when the school has saved
+   * nothing, the documented prototype defaults apply — honest defaults, never
+   * a device-local or fake form. */
+  async getStudentFormSettings(user: AuthedUser) {
+    const { doc, updatedAt } = await this.formSettings.entityDoc(user.client ?? '', 'students');
+    return {
+      data: doc,
+      meta: { source: 'form_settings', entity: 'students', updatedAt },
+    };
+  }
+
   /** GET /api/teacher/subjects — no teacher-subject table yet → honest empty. */
   async subjects() {
     return { data: [], meta: { available: false, reason: 'no-teacher-subject-table' } };
   }
 
-  /** GET /api/teacher/products — published products list. No products table
-   * exists in the EdumID schema yet, so this is honest empty (never a sample
-   * catalogue); nothing was published for this scope. */
+  /**
+   * GET /api/teacher/products — the published EdumID product catalogue (T21/T22).
+   * Products are published by the Super Admin (Main Vendor) and are NOT
+   * school-specific, so the list is a real global catalogue read from the
+   * `products` table. Empty = honest (`meta.available:false`), never a sample
+   * catalogue.
+   */
   async products() {
-    return { data: [], meta: { available: false, reason: 'no-products-table' } };
+    const r = await this.pool.query(
+      `SELECT id, name, price, description, features, emoji, is_new, expiry
+         FROM products
+        WHERE published = TRUE
+        ORDER BY id`,
+    );
+    return {
+      data: r.rows.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        productName: p.name,
+        price: p.price,
+        desc: p.description,
+        description: p.description,
+        features: p.features ?? [],
+        emoji: p.emoji,
+        isNew: p.is_new,
+        isNewFlag: p.is_new,
+        expiry: p.expiry,
+      })),
+      meta: { available: r.rows.length > 0, count: r.rows.length, source: 'products' },
+    };
+  }
+
+  /** GET /api/teacher/products/:id — ONE published product by id (detail).
+   * Real catalogue row: name, price, spec (features), description, image.
+   * Unknown or unpublished id → honest NotFound (PRODUCT_NOT_FOUND), never a
+   * sample product. Called only after the route's permission guard, so an
+   * unauthorized caller is 403 before this guard runs. */
+  async productDetail(productId: string) {
+    const id = Number(productId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND' });
+    }
+    const r = await this.pool.query(
+      `SELECT id, name, price, description, features, emoji, is_new, expiry
+         FROM products
+        WHERE id = $1 AND published = TRUE`,
+      [id],
+    );
+    if (r.rows.length === 0) {
+      throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND' });
+    }
+    const p = r.rows[0];
+    const features = p.features ?? [];
+    return {
+      data: {
+        id: p.id,
+        name: p.name,
+        productName: p.name,
+        price: p.price,
+        desc: p.description,
+        description: p.description,
+        spec: features,
+        features,
+        emoji: p.emoji,
+        isNew: p.is_new,
+        isNewFlag: p.is_new,
+        expiry: p.expiry,
+        // No image column exists on `products` yet — honest null, never a
+        // placeholder URL.
+        image: null,
+      },
+      meta: { available: true, source: 'products' },
+    };
   }
 
   /**
@@ -324,16 +494,55 @@ export class TeacherService {
 
   /**
    * POST /api/teacher/students/:id/verify — record the class teacher's data
-   * verification (`students.verified_at`). Class-scoped: a student outside the
-   * caller's classes 404s before any write. Idempotent (re-verify refreshes).
+   * verification verdict (`verified` | `needs_fix` | `rejected`) + optional note.
+   * A MISSING verdict defaults to `verified` — the teacher app's one-tap Verify
+   * button sends an empty body (api.dart `teacherVerifyStudent`), so that real
+   * call persists; an explicit invalid verdict is still rejected.
+   * Class-scoped: a student outside the caller's assigned classes 404s before
+   * any write (no cross-class oracle). Idempotent (re-verify refreshes).
+   * `verified_at` is set only when verdict = 'verified', so the verify-queue
+   * (students where verified_at IS NULL) keeps showing needs_fix/rejected
+   * students until the class teacher marks them verified.
    */
-  async verifyStudent(user: AuthedUser, studentId: string) {
-    const s = await this.scopedStudent(user, studentId);
+  async verifyStudent(
+    user: AuthedUser,
+    studentId: string,
+    dto: { verdict?: string; note?: string } = {},
+  ) {
+    // The teacher app's one-tap "Verify" (api.dart teacherVerifyStudent) sends an
+    // EMPTY body — the button means "mark verified". Default a missing verdict to
+    // 'verified' so that real call persists; an explicit INVALID verdict is still
+    // rejected (never silently coerced to something the teacher did not choose).
+    const verdict = dto?.verdict ?? 'verified';
+    if (!['verified', 'needs_fix', 'rejected'].includes(verdict)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: "verdict must be 'verified' | 'needs_fix' | 'rejected'",
+      });
+    }
+    const note = dto?.note ?? null;
+    if (note != null && String(note).length > 1000) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'note must be 1000 characters or fewer',
+      });
+    }
+    const s = await this.scopedStudent(user, studentId); // 404 if foreign / deleted / unknown
     const r = await this.pool.query(
-      `UPDATE students SET verified_at = now(), updated_at = now()
-        WHERE id = $1 RETURNING id, full_name, verified_at`,
-      [s.id],
+      `UPDATE students
+         SET verification_verdict = $2,
+             verification_note = $3,
+             verification_by = $4,
+             verified_at = CASE WHEN $5 = 'verified' THEN now() ELSE verified_at END,
+             updated_at = now()
+       WHERE id = $1 AND client_id = $6 AND deleted_at IS NULL
+       RETURNING id, full_name, admission_no, roll_no, verified_at,
+                 verification_verdict, verification_note, verification_by`,
+      [studentId, verdict, note, user.sub, verdict, user.client],
     );
+    if (r.rows.length === 0) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
     return { data: r.rows[0] };
   }
 
@@ -1030,9 +1239,31 @@ export class TeacherService {
     return { data: [], meta: { available: false, reason: 'no-deadline-table' } };
   }
 
-  /** GET /api/teacher/social-cards — no social-cards table yet → honest empty. */
-  async socialCards() {
-    return { data: [], meta: { available: false, reason: 'no-social-cards-table' } };
+  /**
+   * GET /api/teacher/social-cards — the caller's school recognition cards
+   * (T23). Real rows from `social_cards`, client-scoped (the caller's own
+   * school, C24); empty = honest (`meta.available:false`), never a sample.
+   */
+  async socialCards(user: AuthedUser) {
+    const r = await this.pool.query(
+      `SELECT id, card_type, title, who, sub, emoji, created_at
+         FROM social_cards
+        WHERE client_id = $1
+        ORDER BY created_at DESC`,
+      [user.client],
+    );
+    return {
+      data: r.rows.map((c: any) => ({
+        id: c.id,
+        cardType: c.card_type,
+        title: c.title,
+        who: c.who,
+        sub: c.sub,
+        emoji: c.emoji,
+        createdAt: c.created_at,
+      })),
+      meta: { available: r.rows.length > 0, count: r.rows.length, source: 'social_cards' },
+    };
   }
 
   /**

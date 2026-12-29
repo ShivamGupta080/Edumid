@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Req, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Query, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 
@@ -87,21 +87,53 @@ export class TeacherController {
     return this.teacher.classes(req.user);
   }
 
-  /** GET /api/teacher/students — roster in the teacher's assigned classes. */
+  /** GET /api/teacher/students — roster in the teacher's assigned classes.
+   * `?class_id=<uuid>` optionally restricts the roster to one of the caller's
+   * assigned classes (classdetail screen). A foreign class_id → 403; a malformed
+   * class_id → 400. Honest empty (`data: []`) when the class has no students. */
   @Get('students')
   @RequireScope('client')
   @RequirePermission('student.view')
-  async students(@Req() req: any) {
-    return this.teacher.students(req.user);
+  async students(@Req() req: any, @Query('class_id') classId?: string) {
+    return this.teacher.students(req.user, classId);
   }
 
-  /** POST /api/teacher/students/:id/verify — record data verification (C24). */
+  /** PATCH /api/teacher/students/:id — persist the edit-profile changes (T26).
+   * Writes only whitelisted fields (full_name + profile JSONB keys) into the
+   * student row; class-scoped so the student must be in one of the caller's
+   * assigned classes, and locked records are refused. */
+  @Patch('students/:id')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.edit')
+  async updateStudentProfile(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.updateStudentProfile(req.user, id, body ?? {});
+  }
+
+  /** GET /api/teacher/forms/students — the school's Form Settings document for
+   * students (T26 field config: labels, types, options, required/locked). Read
+   * from the school's single form_settings row; prototype defaults apply when
+   * the school has not saved one — honest, never a device-local copy. */
+  @Get('forms/students')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async studentFormSettings(@Req() req: any) {
+    return this.teacher.getStudentFormSettings(req.user);
+  }
+
+  /** POST /api/teacher/students/:id/verify — record data verification verdict (C24/P0-7).
+   * Body: `{verdict: 'verified'|'needs_fix'|'rejected', note?: string}`.
+   * `verdict` DEFAULTS to `verified` when omitted — the teacher app's one-tap
+   * Verify button sends an empty body (api.dart `teacherVerifyStudent`), so that
+   * real call persists; an explicit invalid verdict is still rejected (400).
+   * Class-scoped: foreign / soft-deleted / unknown student 404s before any write.
+   */
   @Post('students/:id/verify')
   @HttpCode(HttpStatus.OK)
   @RequireScope('client')
   @RequirePermission('student.edit')
-  async verifyStudent(@Req() req: any, @Param('id') id: string) {
-    return this.teacher.verifyStudent(req.user, id);
+  async verifyStudent(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    return this.teacher.verifyStudent(req.user, id, body ?? {});
   }
 
   /** GET /api/teacher/students/:id/card-events — BW3 card stage history. */
@@ -127,6 +159,20 @@ export class TeacherController {
   @RequirePermission('student.view')
   async products() {
     return this.teacher.products();
+  }
+
+  /** GET /api/teacher/products/:id — ONE published product by id (detail).
+   * Real catalogue row: name, price, spec (features), description, image.
+   * Route is client-scoped (the caller's own school); the catalogue itself is
+   * global (published by the Super Admin / Main Vendor) and identical for
+   * every school. Unknown or unpublished id → honest 404, never a sample
+   * product. The permission guard (403) runs before this id guard, so a
+   * garbage id from an unauthorized caller is 403, not 404. */
+  @Get('products/:id')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async productDetail(@Req() req: any, @Param('id') id: string) {
+    return this.teacher.productDetail(id);
   }
 
   /** GET /api/teacher/timetable — the caller's own week (class_timetable). */
@@ -256,11 +302,11 @@ export class TeacherController {
     return this.teacher.deadlines();
   }
 
-  /** GET /api/teacher/social-cards — honest empty (no social-cards table). */
+  /** GET /api/teacher/social-cards — the caller's school recognition cards. */
   @Get('social-cards')
   @RequireScope('client')
   @RequirePermission('student.view')
-  async socialCards() {
-    return this.teacher.socialCards();
+  async socialCards(@Req() req: any) {
+    return this.teacher.socialCards(req.user);
   }
 }

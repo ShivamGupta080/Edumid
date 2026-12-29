@@ -29,7 +29,8 @@ describe('TeacherService (home · notices · attendance · marks)', () => {
   function build(pool: any, bulkMark: jest.Mock = jest.fn(async () => ({ data: { marked: 1 } }))) {
     const notif = { list: jest.fn(async () => ({ data: { unread: 2, notifications: [{ id: 'n1' }, { id: 'n2' }, { id: 'n3' }, { id: 'n4' }] } })) };
     const attendance = { bulkMark };
-    const svc = new TeacherService(pool as any, notif as any, attendance as any);
+    const formSettings = { entityDoc: jest.fn(async () => ({ doc: { entity: 'students', tab: 'student', admissionMode: 'auto', fields: [], custom: [] }, updatedAt: null })) };
+    const svc = new TeacherService(pool as any, notif as any, attendance as any, formSettings as any);
     return { svc, notif, attendance, bulkMark };
   }
 

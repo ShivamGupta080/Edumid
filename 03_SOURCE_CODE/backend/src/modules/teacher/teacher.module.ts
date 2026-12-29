@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DbModule } from '../db/db.module';
+import { FormsModule } from '../forms/forms.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AttendanceModule } from '../attendance/attendance.module';
 import { TeacherController } from './teacher.controller';
@@ -21,7 +22,7 @@ import { TeacherService } from './teacher.service';
  * C26). Honest-empty: subjects, deadlines, social-cards.
  */
 @Module({
-  imports: [DbModule, NotificationsModule, AttendanceModule],
+  imports: [DbModule, NotificationsModule, AttendanceModule, FormsModule],
   controllers: [TeacherController],
   providers: [TeacherService],
 })

@@ -2540,10 +2540,13 @@ class Api {
       });
 
   /// POST /teacher/students/:id/verify — record the class teacher's data
-  /// verification (`students.verified_at`). Class-scoped; a student outside the
-  /// caller's classes 404s (`STUDENT_NOT_FOUND`).
-  Future<Map<String, dynamic>> teacherVerifyStudent(String id) =>
-      _schoolPost('/teacher/students/$id/verify', <String, dynamic>{});
+  /// verification (`students.verified_at`). Body: {verdict, remarks, marks}.
+  /// Class-scoped; a student outside the caller's classes 404s (`STUDENT_NOT_FOUND`).
+  /// Non-2xx throws with the server's own message so the UI surfaces an honest
+  /// error instead of a fake success.
+  Future<Map<String, dynamic>> teacherVerifyStudent(String id,
+          {Map<String, dynamic> body = const {}}) =>
+      _schoolPost('/teacher/students/$id/verify', body);
 
   /// GET /teacher/students/:id/card-events — the BW3 ID-card stage history of
   /// one student inside the caller's classes (class-scoped; foreign → 404).

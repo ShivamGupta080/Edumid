@@ -39,6 +39,9 @@ class AppScaffold extends StatelessWidget {
     this.onNotifications,
     this.actions,
     this.fab,
+    this.gradientBar = false,
+    this.barSubtitle,
+    this.barAvatar,
   });
 
   /// Current route id (used to key the screen and for the number pill).
@@ -72,6 +75,19 @@ class AppScaffold extends StatelessWidget {
   /// Floating action button (any widget; the principal app passes a
   /// prototype-faithful `.qa-fab` quick-actions FAB).
   final Widget? fab;
+
+  /// Teacher/role shell bar: prototype `.appbar` gradient
+  /// (`teacher_app_hermes.html:1698-1703`) — `linear-gradient(110deg,
+  /// #0A24C8 -> #5A1FD8 42% -> #C81874 80% -> #E04A00)`, 64px, white
+  /// foreground. Off by default so the Principal/other role shells (plain
+  /// surface bar) are untouched.
+  final bool gradientBar;
+
+  /// Small subtitle under the gradient bar title (school name).
+  final String? barSubtitle;
+
+  /// Trailing initials avatar on the gradient bar (right side, before bell).
+  final Widget? barAvatar;
 
   void _openMore(BuildContext context) {
     if (onMoreSelected == null && moreDestinations.isEmpty) return;
@@ -136,36 +152,40 @@ class AppScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: cs.surface,
-      appBar: AppBar(
-        backgroundColor: cs.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: Row(
-          children: [
-            ScreenNumBadge(screenNumber),
-            Expanded(
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: cs.onSurface,
+      appBar: gradientBar
+          ? _gradientAppBar(context)
+          : AppBar(
+              backgroundColor: cs.surface,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              title: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    ScreenNumBadge(screenNumber),
+                    Expanded(
+                      child: Text(
+                        title,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              actions: [
+                ...?actions,
+                EdumidNotificationIcon(
+                  unreadCount: unreadCount,
+                  onTap: onNotifications,
+                  size: 24,
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          ...?actions,
-          EdumidNotificationIcon(
-            unreadCount: unreadCount,
-            onTap: onNotifications,
-            size: 24,
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
       body: AnimatedSwitcher(
         duration: M3Motion.durMd,
         switchInCurve: M3Motion.spring,
@@ -199,6 +219,134 @@ class AppScaffold extends StatelessWidget {
                   ),
               ],
             ),
+    );
+  }
+
+  /// Prototype `.appbar` gradient shell bar (`teacher_app_hermes.html`):
+  /// 64px `linear-gradient(110deg,#0A24C8,#5A1FD8 42%,#C81874 80%,#E04A00)`,
+  /// white foreground, screen-number pill + 'EdumID Teacher' 23px/800 +
+  /// school subtitle 13.5px/800 + bell + initials avatar.
+  PreferredSizeWidget _gradientAppBar(BuildContext context) {
+    return AppBar(
+      toolbarHeight: 64,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color(0xFF0A24C8),
+              Color(0xFF5A1FD8),
+              Color(0xFFC81874),
+              Color(0xFFE04A00),
+            ],
+            stops: [0.0, 0.42, 0.80, 1.0],
+          ),
+        ),
+      ),
+      title: ExcludeSemantics(
+        child: Row(
+          children: [
+            // white screen-number pill
+            Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              height: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              margin: const EdgeInsets.only(right: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                screenNumber,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                  height: 1,
+                  color: Color(0xFF0A24C8),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.1,
+                      height: 1.2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (barSubtitle != null && barSubtitle!.isNotEmpty)
+                    Text(
+                      barSubtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (barAvatar != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: ExcludeSemantics(child: barAvatar!),
+          ),
+        IconButton(
+          onPressed: onNotifications,
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.notifications_none, color: Colors.white),
+              if (unreadCount > 0)
+                Positioned(
+                  top: -3,
+                  right: -4,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 15),
+                    height: 15,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE04A00),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      unreadCount > 9 ? '9+' : '$unreadCount',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 4),
+      ],
     );
   }
 }

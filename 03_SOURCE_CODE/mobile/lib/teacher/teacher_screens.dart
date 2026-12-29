@@ -216,22 +216,18 @@ class TeacherStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     // Prototype `.stat-card` (`teacher_app_hermes.html:797-808`): the glass
-    // sheet + `--hm-grad-soft` icon chip + 26px value, NOT a tonal M3 block.
-    // The tone index still rotates the VALUE colour so six cards stay readable.
-    final valueColor = switch (tone % 4) {
-      0 => cs.primary,
-      1 => cs.tertiary,
-      2 => cs.secondary,
-      _ => cs.onSurface,
-    };
+    // sheet + `--hm-grad-soft` icon chip + value as clipped gradient text
+    // (`.st-val`: 42px light / 48px dark, weight 800, hmFlow 8s), label 15px
+    // (#1B2757 light / #BFF3FF dark).
     return EdumidPressable(
       duration: EdumidMotion.fast,
       onTap: onTap,
       child: EdumidGradientBorderCard(
         radius: 24,
-        fillColor: cs.surfaceContainer,
-        padding: const EdgeInsets.all(16),
+        fillColor: Colors.white,
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -239,8 +235,12 @@ class TeacherStatCard extends StatelessWidget {
             Row(
               children: [
                 EdumidIconChip(
-                  size: 40,
-                  radius: 12,
+                  size: 37,
+                  radius: 18,
+                  gradient: EdumidHud.brandGradient(dark),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x4D3B82F6), blurRadius: 16, offset: Offset(0, 6)),
+                  ],
                   child: IconMotion(
                     kind: motionForKey(label),
                     child: Icon(icon, size: 22),
@@ -249,24 +249,27 @@ class TeacherStatCard extends StatelessWidget {
                 if (onTap != null) const Spacer(),
                 if (onTap != null)
                   Icon(Icons.chevron_right,
-                      size: 18, color: cs.onSurfaceVariant.withOpacity(.7)),
+                      size: 22, color: cs.onSurfaceVariant.withOpacity(.7)),
             ],
           ),
           const SizedBox(height: 12),
-          CountUpText(
+          // `.st-val`: clipped gradient text, 42px light / 48px dark, weight 800.
+          Text(
             value,
             style: TextStyle(
-              fontSize: 26, // `:807` `.st-val{font-size:26px}`
-              fontWeight: FontWeight.w600,
+              fontSize: dark ? 42 : 48,
+              fontWeight: FontWeight.w800,
               height: 1.2,
-              color: valueColor,
+              color: const Color(0xFF0E2D90),
             ),
           ),
           const SizedBox(height: 2),
+          // `.st-label`: 15.5px, #1B2757.
           Text(label,
-              style: TextStyle(
-                  fontSize: 13, // `:808` `.st-label{font-size:13px}`
-                  color: cs.onSurfaceVariant)),
+              style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1B2757))),
           ],
         ),
       ),
@@ -304,6 +307,7 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return EdumidPressable(
       duration: EdumidMotion.fast,
       onTap: () {
@@ -311,16 +315,17 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
         widget.onTap();
       },
       child: EdumidGradientBorderCard(
-        radius: EdumidHud.radiusCard,
-        fillColor: cs.surfaceContainer,
-        padding: const EdgeInsets.all(16),
+        radius: 24,
+        fillColor: Colors.white,
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             EdumidIconChip(
-              size: 44,
-              radius: 12,
+              size: 43,
+              radius: 18,
+              gradient: EdumidHud.brandGradient(dark),
               child: IconMotion(
                 kind: IconMotionKind.wiggle,
                 playToken: _token,
@@ -331,14 +336,14 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
             Text(widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: cs.onSurface)),
+                    color: Color(0xFF050A22))),
             Text(widget.sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Color(0xFF34406E))),
           ],
         ),
       ),
@@ -363,7 +368,6 @@ class TeacherHomeScreen extends StatelessWidget {
     required this.dayPct,
     required this.attPending,
     required this.verifyPending,
-    required this.pendingClasses,
     this.live = false,
     this.overview,
     this.notifs = const [],
@@ -385,11 +389,6 @@ class TeacherHomeScreen extends StatelessWidget {
 
   /// Open verification count for the 'Verify Students' quick card sub-line.
   final int verifyPending;
-
-  /// Assigned classes whose attendance is still pending (live API data from
-  /// `GET /teacher/home` / `GET /teacher/classes`; never the hardcoded
-  /// 10A/10B sample). Backs the attendance-reminder card.
-  final List<Map<String, dynamic>> pendingClasses;
 
   final bool live;
   final Map<String, dynamic>? overview;
@@ -479,22 +478,16 @@ class TeacherHomeScreen extends StatelessWidget {
         // hmScreen: whole screen fades/slides in, 600 ms (hero = first section)
         rise(_hero(context, greet, dateStr), duration: const Duration(milliseconds: 600)),
         const SizedBox(height: 14),
-        rise(_attendanceReminderCard(context, dark, pendingClasses),
-            duration: const Duration(milliseconds: 700)),
+        rise(_dayProgress(context), duration: const Duration(milliseconds: 700)),
         const SizedBox(height: 14),
         _statGrid(context, dark),
         const SizedBox(height: 6),
+        _quickActionsHeading(context, dark),
+        const SizedBox(height: 6),
         rise(_quickRow(context, dark, onOpen), duration: const Duration(milliseconds: 700)),
         const SizedBox(height: 18),
-        rise(_quickActionsButton(context, dark, onOpen), duration: const Duration(milliseconds: 700)),
+        rise(_twoColRow(context, tt, dark, onOpen), duration: const Duration(milliseconds: 700)),
         const SizedBox(height: 18),
-        rise(SectionHead("Today's timetable", marginTop: 0, trailing: _chipAssist(context, 'Full', onOpen, 'timetable'))),
-        const SizedBox(height: 6),
-        _timetableCard(context, tt, dark),
-        const SizedBox(height: 18),
-        rise(SectionHead('Notifications', marginTop: 18, trailing: _chipAssist(context, 'See all', onOpen, 'notifications'))),
-        const SizedBox(height: 6),
-        _notificationsCard(context, dark, onOpen),
       ],
     );
   }
@@ -544,8 +537,22 @@ class TeacherHomeScreen extends StatelessWidget {
       },
       child: avatarRing,
     );
-    return EdumidHeroSurface(
-      child: Row(
+    return ExcludeSemantics(
+      child: EdumidHeroSurface(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0A24C8),
+            Color(0xFF5A1FD8),
+            Color(0xFFC81874),
+            Color(0xFFE04A00),
+          ],
+          stops: [0.0, 0.45, 0.80, 1.0],
+        ),
+        radius: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(
           children: [
             avatarWiggle,
             const SizedBox(width: 14),
@@ -556,26 +563,33 @@ class TeacherHomeScreen extends StatelessWidget {
                 children: [
                   Text(
                     greet,
-                    style: TextStyle(fontSize: 14, color: onHero.withOpacity(.9)),
+                    style: TextStyle(
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                      color: onHero.withOpacity(.9),
+                    ),
                   ),
                   // hero-name: GradientText shimmer in dark, plain in light
                   if (dark)
                     GradientText(
-                      _liveName,
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                      '${_liveName} 👋',
+                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
                       seconds: 6,
                     )
                   else
                     Text(
-                      _liveName,
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                      '${_liveName} 👋',
+                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
                     ),
+                  // Role/EMP line from GET /school/overview (designation +
+                  // employeeId). Absent fields render the honest em-dash (C28).
                   Text(
-                    // designation/employeeId are NOT carried by /school/overview;
-                    // render the honest em-dash rather than the TData sample
-                    // ('Senior Teacher · EMP-GVPS-0421') for every login (C28).
-                    '\u2014',
-                    style: TextStyle(fontSize: M3Type.heroSub, color: onHero.withOpacity(.85)),
+                    _heroSub(overview),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: dark ? const Color(0xFFBFF3FF) : Colors.white,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Container(
@@ -588,7 +602,7 @@ class TeacherHomeScreen extends StatelessWidget {
                         const SizedBox(width: 5),
                         Text(
                           _liveSchool,
-                          style: const TextStyle(fontSize: M3Type.chip, fontWeight: FontWeight.w500, color: onHero),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: onHero),
                         ),
                       ],
                     ),
@@ -598,8 +612,60 @@ class TeacherHomeScreen extends StatelessWidget {
             ),
           ],
         ),
+    ),
     );
   }
+
+  /// Role/EMP sub-line: `designation · employeeId` from GET /school/overview,
+  /// honest em-dash when either field is absent (C28).
+  String _heroSub(Map<String, dynamic>? ov) {
+    if (ov == null) return '\u2014';
+    final desig = '${ov['designation'] ?? ''}';
+    final emp = '${ov['employeeId'] ?? ''}';
+    final parts = <String>[];
+    if (desig.isNotEmpty && desig != '\u2014') parts.add(desig);
+    if (emp.isNotEmpty && emp != '\u2014') parts.add(emp);
+    return parts.isEmpty ? '\u2014' : parts.join(' \u00b7 ');
+  }
+
+  /// Day-progress strip: done/total classes with attendance pending.
+  /// 8px track radius-8 rgba(0,26,102,.3) + #001A66 fill, text 13/600 #34406E.
+  /// Honest em-dash when no timetable data exists.
+  Widget _dayProgress(BuildContext context) {
+    final hasData = dayTotal > 0;
+    if (!hasData) {
+      return const Text(
+        '\u2014',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF34406E)),
+      );
+    }
+    final pct = (dayDone / dayTotal).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: pct,
+            minHeight: 8,
+            backgroundColor: const Color(0x33001A66),
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF001A66)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$dayDone/$dayTotal classes · $attPending attendance pending',
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF34406E),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Prototype stat grid: Today's classes, Assigned students, Correction
   /// requests, Missing photos, (+ Project deadline when the backend returns
   /// days). Light = hmSpring 700 ms; dark = hmRise 550 ms.
@@ -656,7 +722,7 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _emptyTimetable(BuildContext context) => Text(
-        'No timetable configured for today — class_timetable has no row for this weekday in your classes.',
+        'No classes scheduled for today.',
         style: TextStyle(fontSize: M3Type.small, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
 
@@ -668,7 +734,7 @@ class TeacherHomeScreen extends StatelessWidget {
       flat: true,
       padding: const EdgeInsets.all(12),
       children: [
-        for (final r in tt) _ttRow(context, r),
+        for (final r in tt) _ttRowCompact(context, r),
         if (tt.isEmpty) _emptyTimetable(context),
       ],
     );
@@ -717,217 +783,93 @@ class TeacherHomeScreen extends StatelessWidget {
     return EdumidPressable(
       onTap: () => onOpen(route),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: cs.primaryContainer.withOpacity(.35),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: cs.primary.withOpacity(.5), width: 1),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
+          style: const TextStyle(
+            fontSize: 14.5,
             fontWeight: FontWeight.w700,
-            color: cs.primary,
-            letterSpacing: 0.4,
+            color: Color(0xFF050A22),
           ),
         ),
       ),
     );
   }
 
-  /// T1-10 Attendance reminder card — prototype `.card.flat`:
-  /// "Attendance reminder · <pending classes> attendance for today".
-  /// Real data from pending classes (honest empty when none).
-  Widget _attendanceReminderCard(
-      BuildContext context, bool dark, List<Map<String, dynamic>> pending) {
-    final cs = Theme.of(context).colorScheme;
-    final pendingNames = <String>[];
-    for (final c in pending) {
-      // Backend `GET /teacher/classes` projects `name` ("Class 6-A"); older
-      // rows may carry `cls`/`sec`. Never hardcode 10A/10B.
-      String name = '${c['name'] ?? ''}'.trim();
-      if (name.isEmpty) {
-        name = '${c['cls'] ?? ''} ${c['sec'] ?? ''}'.trim();
-      }
-      if (name.isNotEmpty) pendingNames.add(name);
-    }
-    final hasPending = pendingNames.isNotEmpty;
-    final reduced = MotionProfile.of(context).off;
-    Widget card = SectionCard(
-      flat: true,
-      padding: const EdgeInsets.all(14),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cs.errorContainer.withOpacity(.25),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.warning_amber_rounded, size: 20, color: Colors.black87),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Attendance reminder',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    hasPending
-                        ? '${pendingNames.join(' · ')} attendance for today is still pending.'
-                        : 'All classes marked for today.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: cs.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+  /// Prototype `.screen-head .sh-title`: 'Quick actions' gradient heading,
+  /// 40px light / 36px dark, weight 800, hmFlow 9s — sits above the 3 quick cards.
+  Widget _quickActionsHeading(BuildContext context, bool dark) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 4),
+      child: GradientText(
+        'Quick actions',
+        style: TextStyle(
+          fontSize: dark ? 36 : 40,
+          fontWeight: FontWeight.w800,
+          height: 1.1,
         ),
-      ],
-    );
-    if (reduced) return card;
-    return HmOnce(
-      duration: const Duration(milliseconds: 700),
-      delay: const Duration(milliseconds: 60),
-      curve: hmEase,
-      builder: (_, t, ch) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
+        seconds: 9,
       ),
-      child: card,
     );
   }
 
-  /// T1-13 Quick actions — prototype `button` action `quick-actions` → bottom sheet.
-  /// A tappable button (not inline tiles) that opens the quick-actions sheet;
-  /// tiles live inside the sheet with the same actions.
-  Widget _quickActionsButton(BuildContext context, bool dark, void Function(String) onOpen) {
-    final cs = Theme.of(context).colorScheme;
-    final reduced = MotionProfile.of(context).off;
-    Widget button = EdumidPressable(
-      onTap: () {
-        showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          builder: (ctx) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Quick actions',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w700)),
-                      Text('Frequent tasks for your assigned classes',
-                          style: TextStyle(
-                              fontSize: 12, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-                _sheetTile(ctx, Icons.person_add_alt_1_outlined, 'Add student',
-                    'Full admission form · form-settings driven', () {
-                  Navigator.pop(ctx);
-                  onOpen('addstudent');
-                }),
-                _sheetTile(ctx, Icons.edit_note_outlined, 'Add notice',
-                    'Post a notice to your classes', () {
-                  Navigator.pop(ctx);
-                  onOpen('noticenew');
-                }),
-                _sheetTile(ctx, Icons.notifications_outlined, 'View notices',
-                    'School & class notice board', () {
-                  Navigator.pop(ctx);
-                  onOpen('notifications');
-                }),
-                _sheetTile(ctx, Icons.link_outlined, 'Generate direct link',
-                    'Shareable student ID / verification link', () {
-                  Navigator.pop(ctx);
-                  onOpen('students');
-                }),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
-      child: SectionCard(
-        padding: const EdgeInsets.all(14),
+  /// Two-column section head: 40/800 gradient heading + white assist chip.
+  Widget _twoColHead(String title, Widget chip) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: cs.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.add_circle_outline, size: 24, color: cs.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Quick actions',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Frequent tasks for your assigned classes',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant.withOpacity(.7)),
-            ],
+          Expanded(
+            child: GradientText(
+              title,
+              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, height: 1.1),
+              seconds: 9,
+            ),
           ),
+          const SizedBox(width: 8),
+          chip,
         ],
       ),
     );
-    if (reduced) return button;
-    return HmOnce(
-      duration: const Duration(milliseconds: 700),
-      delay: const Duration(milliseconds: 60),
-      curve: hmEase,
-      builder: (_, t, ch) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: Transform.scale(scale: .985 + .015 * t, child: ch)),
-      ),
-      child: button,
+  }
+
+  /// Timetable + notifications side-by-side: two Expanded columns, gap 16,
+  /// compact rows so the ~167px column never overflows.
+  Widget _twoColRow(
+      BuildContext context, List<List<String>> tt, bool dark, void Function(String) onOpen) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _twoColHead("Today's timetable",
+                  _chipAssist(context, 'Full', onOpen, 'timetable')),
+              const SizedBox(height: 6),
+              _timetableCard(context, tt, dark),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _twoColHead('Notifications',
+                  _chipAssist(context, 'See all', onOpen, 'notifications')),
+              const SizedBox(height: 6),
+              _notificationsCard(context, dark, onOpen),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -998,19 +940,19 @@ class TeacherHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _ttRow(BuildContext context, List<String> r) {
+  Widget _ttRowCompact(BuildContext context, List<String> r) {
     final cs = Theme.of(context).colorScheme;
     final isFree = r[2] == '\u2014';
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       child: Row(
         children: [
-          // time left: start<br>end
+          // time left: start<br>end (compact for the ~167px two-col column)
           SizedBox(
-            width: 72,
+            width: 44,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -1018,7 +960,7 @@ class TeacherHomeScreen extends StatelessWidget {
                 Text(
                   r[0],
                   style: TextStyle(
-                    fontSize: M3Type.small,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: cs.onSurface,
                   ),
@@ -1026,14 +968,14 @@ class TeacherHomeScreen extends StatelessWidget {
                 Text(
                   r[1],
                   style: TextStyle(
-                    fontSize: M3Type.tiny,
+                    fontSize: 9,
                     color: cs.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           // subject + class+section middle
           Expanded(
             child: Column(
@@ -1043,18 +985,22 @@ class TeacherHomeScreen extends StatelessWidget {
                 Text(
                   isFree ? 'Free' : r[4],
                   style: TextStyle(
-                    fontSize: M3Type.listSub,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: cs.onSurface,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 if (!isFree)
                   Text(
                     '${r[2]} ${r[3]}'.trim(),
                     style: TextStyle(
-                      fontSize: M3Type.small,
+                      fontSize: 10,
                       color: cs.onSurfaceVariant,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),
@@ -1062,9 +1008,9 @@ class TeacherHomeScreen extends StatelessWidget {
           // room right
           if (!isFree && r[5] != '\u2014')
             Text(
-              'Room ${r[5]}',
+              'R ${r[5]}',
               style: TextStyle(
-                fontSize: M3Type.small,
+                fontSize: 10,
                 color: cs.onSurfaceVariant,
               ),
             ),
@@ -1165,22 +1111,22 @@ class TeacherClassesScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final list = classes;
     final count = list.length;
-    // hmScreen: whole screen fades/slides in (600 ms) —
-    // teacher_app_hermes.html `classes` page-level animation. hmRise on the
-    // section head (550 ms); hmSpring on each class tile (700 ms, 60 ms
-    // staggered per tile index).
-    return HmEntrance(
-        duration: const Duration(milliseconds: 600),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
+    /// hmScreen: whole screen fades/slides in (600 ms) —
+        // teacher_app_hermes.html `classes` page-level animation. hmRise on the
+        // section head (550 ms); hmSpring on each class tile (700 ms, 60 ms
+        // staggered per tile index).
+        return HmEntrance(
+            duration: const Duration(milliseconds: 600),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+              children: [
             RiseIn(
                 child: SectionHead('Assigned Classes',
                     trailing: StatusChip('$count classes', dot: true))),
             Text('Only your assigned classes appear here (BR-046). Class actions '
                 'respect your permissions.',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             if (list.isEmpty)
               SectionCard(
                 children: [
@@ -1199,7 +1145,7 @@ class TeacherClassesScreen extends StatelessWidget {
                 curve: hmSpring,
                 child: _classTile(context, list[i], i),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
             ],
           ],
         ));
@@ -1243,7 +1189,7 @@ class TeacherClassesScreen extends StatelessWidget {
     // Prototype `.class-tile` (`teacher_app_hermes.html:829-830`) is the glass
     // card; the tonal `SectionCard` was the generic look.
     return EdumidHudCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1283,7 +1229,7 @@ class TeacherClassesScreen extends StatelessWidget {
             PrPill(att),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Row(
           children: [
             _miniStat(context, 'Photos', photos),
@@ -1295,14 +1241,19 @@ class TeacherClassesScreen extends StatelessWidget {
         Text(subjectTeacher,
             style:
                 TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
+          runSpacing: 4,
           children: [
             PrActionChip('Open Class',
                 icon: Icons.open_in_new,
                 onTap: () => onOpen('classdetail', cls: classId)),
+            // Prototype `addstudent` screen (T23): entry point from the class
+            // tile — a class-scoped Add Student (form-settings driven).
+            PrActionChip('Add Student',
+                icon: Icons.person_add_alt_1_outlined,
+                onTap: () => onOpen('addstudent', cls: cls)),
             // Prototype `.class-actions` has BOTH `Open Class` and
             // `Student List` (`teacher_app_hermes.html:2985-2986`).
             PrActionChip('Student List',
@@ -1417,31 +1368,31 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
   }
 
   List<Map<String, dynamic>> get _filtered {
-    var list = _students;
-    if (widget.classFilter != null && widget.classFilter!.isNotEmpty) {
-      list = list
-          .where((s) => '${s['cls'] ?? ''}' == widget.classFilter)
-          .toList();
+      var list = _students;
+      if (widget.classFilter != null && widget.classFilter!.isNotEmpty) {
+        list = list
+            .where((s) => '${s['cls'] ?? ''}-${s['sec'] ?? ''}' == widget.classFilter)
+            .toList();
+      }
+      if (_filter != 'All') {
+        list = list
+            .where((s) =>
+                '${s['dataStatus'] ?? ''}' == _filter ||
+                '${s['photoStatus'] ?? ''}' == _filter ||
+                '${s['proofStatus'] ?? ''}' == _filter)
+            .toList();
+      }
+      if (_query.trim().isNotEmpty) {
+        final q = _query.trim().toLowerCase();
+        list = list
+            .where((s) =>
+                '${s['name'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['adm'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['roll'] ?? ''}'.toLowerCase().contains(q))
+            .toList();
+      }
+      return list;
     }
-    if (_filter != 'All') {
-      list = list
-          .where((s) =>
-              '${s['dataStatus'] ?? ''}' == _filter ||
-              '${s['photoStatus'] ?? ''}' == _filter ||
-              '${s['proofStatus'] ?? ''}' == _filter)
-          .toList();
-    }
-    if (_query.trim().isNotEmpty) {
-      final q = _query.trim().toLowerCase();
-      list = list
-          .where((s) =>
-              '${s['name'] ?? ''}'.toLowerCase().contains(q) ||
-              '${s['adm'] ?? ''}'.toLowerCase().contains(q) ||
-              '${s['roll'] ?? ''}'.toLowerCase().contains(q))
-          .toList();
-    }
-    return list;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -2247,6 +2198,14 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     ('L', 'late'),
   ];
 
+  /// Human-readable status name for accessibility (radio labels).
+  static String _statusName(String value) => switch (value) {
+        'present' => 'Present',
+        'absent' => 'Absent',
+        'late' => 'Late',
+        _ => value,
+      };
+
   @override
   void initState() {
     super.initState();
@@ -2266,28 +2225,30 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
       '${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _loadClasses() async {
-    setState(() {
-      _loadingClasses = true;
-      _error = null;
-    });
-    try {
       final classes = await widget.api.teacherClasses();
       if (!mounted) return;
       setState(() {
         _classes = classes;
         _loadingClasses = false;
-        if (_classId == null && classes.isNotEmpty) {
+        // Use initialClass (from a class tile) to select the matching class,
+        // rather than always defaulting to the first class in the list.
+        if (widget.initialClass != null && widget.initialClass!.isNotEmpty) {
+          final target = widget.initialClass!
+              .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+          final found = classes.firstWhere((c) {
+            final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
+            final name =
+                '${m['name'] ?? m['cls'] ?? ''}'
+                    .replaceFirst(RegExp(r'^Class\s+', caseSensitive: false), '');
+            return name == target;
+          }, orElse: () => null);
+          _classId = found != null ? '${found['id']}' : '${classes.first['id']}';
+        } else if (_classId == null && classes.isNotEmpty) {
           _classId = '${classes.first['id']}';
         }
       });
       if (_classId != null) _loadRoster();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingClasses = false;
-        _error = 'Could not load classes: $e';
-      });
-    }
+
   }
 
   Future<void> _loadRoster() async {
@@ -2412,6 +2373,31 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
           r.status = '';
         }
       });
+
+  /// Persist a single student's mark via POST /attendance/bulk.
+  Future<void> _persistMark(String studentId, String status) async {
+    final cid = _classId;
+    if (cid == null || cid.isEmpty || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await widget.api.bulkAttendance({
+        'class_id': cid,
+        'att_date': _fmtDate(_date),
+        'marks': [{'student_id': studentId, 'status': status}],
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Attendance updated')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -2584,10 +2570,66 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
           // Reset. All three are LOCAL edits; Submit persists them.
           Wrap(spacing: 8, runSpacing: 8, children: [
             PrActionChip('Mark All Present',
-                icon: Icons.done_all, onTap: () => _markAll('present')),
+                icon: Icons.done_all, onTap: () async {
+                  _markAll('present');
+                  final cid = _classId;
+                  if (cid != null && cid.isNotEmpty && !_submitting) {
+                    setState(() => _submitting = true);
+                    try {
+                      await widget.api.bulkAttendance({
+                        'class_id': cid,
+                        'att_date': _fmtDate(_date),
+                        'marks': [
+                          for (final r in _rows) {'student_id': r.id, 'status': 'present'},
+                        ],
+                      });
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Attendance saved for this class')),
+                      );
+                      await _loadRoster();
+                      _loadSummary();
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Could not save: $e')),
+                      );
+                    } finally {
+                      if (mounted) setState(() => _submitting = false);
+                    }
+                  }
+                }),
             PrActionChip('Mark All Absent',
                 icon: Icons.person_off_outlined,
-                onTap: () => _markAll('absent')),
+                onTap: () async {
+                  _markAll('absent');
+                  final cid = _classId;
+                  if (cid != null && cid.isNotEmpty && !_submitting) {
+                    setState(() => _submitting = true);
+                    try {
+                      await widget.api.bulkAttendance({
+                        'class_id': cid,
+                        'att_date': _fmtDate(_date),
+                        'marks': [
+                          for (final r in _rows) {'student_id': r.id, 'status': 'absent'},
+                        ],
+                      });
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Attendance saved for this class')),
+                      );
+                      await _loadRoster();
+                      _loadSummary();
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Could not save: $e')),
+                      );
+                    } finally {
+                      if (mounted) setState(() => _submitting = false);
+                    }
+                  }
+                }),
             PrActionChip('Reset', icon: Icons.restart_alt, onTap: _resetMarks),
           ]),
           const SizedBox(height: 12),
@@ -2712,12 +2754,18 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               ],
             ),
           ),
-          SegmentedButton<String>(
+          Semantics(
+            label: 'Attendance status for ${r.name}',
+            container: true,
+            child: SegmentedButton<String>(
             segments: [
               for (final (label, value) in _statusOptions)
                 ButtonSegment<String>(
                   value: value,
-                  label: Text(label),
+                  label: Semantics(
+                    label: '${_statusName(value)} ${r.name}',
+                    child: Text(label),
+                  ),
                 ),
             ],
             selected: {r.status},
@@ -2725,6 +2773,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               if (s.isNotEmpty) {
                 HapticFeedback.selectionClick();
                 setState(() => r.status = s.first);
+                _persistMark(r.id, s.first);
               }
             },
             showSelectedIcon: false,
@@ -2738,6 +2787,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                   st.contains(WidgetState.selected) ? toneFg : cs.onSurfaceVariant),
               side: WidgetStatePropertyAll(BorderSide(color: cs.outlineVariant)),
             ),
+          ),
           ),
         ],
       ),
@@ -2788,6 +2838,22 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
   String? _busy;
   int _queueIndex = 0;
   final Set<String> _verifiedIds = {};
+  /// Per-student review draft, persisted one-by-one to
+  /// POST /teacher/students/:id/verify as {verdict, remarks, marks}.
+  final Map<String, Map<String, dynamic>> _reviews = {};
+  late final TextEditingController _remarksCtrl = TextEditingController();
+
+  Map<String, dynamic> _currentReview() {
+    if (_items.isEmpty || _queueIndex >= _items.length) {
+      return <String, dynamic>{'verdict': 'verified', 'remarks': '', 'marks': ''};
+    }
+    final sid = '${_items[_queueIndex]['id']}';
+    return _reviews.putIfAbsent(sid, () => <String, dynamic>{
+      'verdict': 'verified',
+      'remarks': '',
+      'marks': '',
+    });
+  }
 
   /// POST /teacher/students/:id/verify — real class-scoped verification
   /// (`students.verified_at`); a student outside the caller's classes 404s.
@@ -2812,19 +2878,38 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
     }
   }
 
-  /// Prototype :3147-3150 — verify-save: HONEST BLOCK — each verify/correction
-  /// is persisted individually via the real POST /teacher/students/:id/verify
-  /// endpoint (see _verify). There is no separate batch-save endpoint, so this
-  /// button tells the teacher that reviews are already saved one-by-one.
-  Future<void> _saveReview() async {
+  /// POST /teacher/students/:id/verify with the review payload {verdict, remarks, marks}.
+  /// On 200 → snackbar + move `delta` (+1 next / -1 previous) + reload queue.
+  /// On error → honest error snackbar; queue position is unchanged.
+  Future<void> _saveCurrentReview({required int delta}) async {
+    final api = widget.api;
+    if (api == null) return;
+    if (_items.isEmpty || _queueIndex >= _items.length) return;
+    final current = _items[_queueIndex];
+    if (current is! Map) return;
     final messenger = ScaffoldMessenger.of(context);
-    if (!mounted) return;
-    setState(() => _busy = 'save');
+    final sid = '${current['id']}';
+    final name = _name(current);
+    setState(() => _busy = sid);
+    _reviews[sid] = <String, dynamic>{
+      'verdict': _currentReview()['verdict'] ?? 'verified',
+      'remarks': _remarksCtrl.text.trim(),
+      'marks': _currentReview()['marks'] ?? '',
+      'note': _remarksCtrl.text.trim(),
+    };
     try {
-      await Future.delayed(const Duration(milliseconds: 400));
+      await api.teacherVerifyStudent(sid, body: _reviews[sid]!);
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Each verify/correction is saved individually — no separate save needed.')));
+      messenger.showSnackBar(SnackBar(content: Text('Review saved for $name.')));
+      setState(() {
+        _verifiedIds.add(sid);
+        _queueIndex = (_queueIndex + delta).clamp(0, _items.length - 1);
+      });
+      _remarksCtrl.text = _currentReview()['remarks'] ?? '';
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('Review save failed: $e')));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -2861,6 +2946,15 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
         ];
         _loading = false;
       });
+      // Seed per-student review drafts and show the current student's saved remarks.
+      for (final r in _items) {
+        _reviews.putIfAbsent('${r['id']}', () => <String, dynamic>{
+          'verdict': 'verified',
+          'remarks': '',
+          'marks': '',
+        });
+      }
+      _remarksCtrl.text = _currentReview()['remarks'] ?? '';
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -2918,16 +3012,33 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              PrButton('Prev', icon: Icons.chevron_left, expanded: false,
-                  onTap: _queueIndex > 0
-                      ? () => setState(() => _queueIndex--)
-                      : null),
-              PrButton('Next', icon: Icons.chevron_right, expanded: false,
-                  onTap: _queueIndex < _items.length - 1
-                      ? () => setState(() => _queueIndex++)
-                      : null),
-              PrButton('Save Review', icon: Icons.save, expanded: false,
-                  onTap: _verifiedIds.isEmpty ? null : _saveReview),
+              Semantics(
+                label: 'Previous student',
+                button: true,
+                child: PrButton('Prev', icon: Icons.chevron_left,
+                    expanded: false,
+                    onTap: _queueIndex > 0 && _busy == null
+                        ? () => _saveCurrentReview(delta: -1)
+                        : null),
+              ),
+              Semantics(
+                label: 'Next student',
+                button: true,
+                child: PrButton('Next', icon: Icons.chevron_right,
+                    expanded: false,
+                    onTap: _queueIndex < _items.length - 1 && _busy == null
+                        ? () => _saveCurrentReview(delta: 1)
+                        : null),
+              ),
+              Semantics(
+                label: 'Save review',
+                button: true,
+                child: PrButton('Save Review', icon: Icons.save,
+                    expanded: false,
+                    onTap: _busy == null
+                        ? () => _saveCurrentReview(delta: 1)
+                        : null),
+              ),
               const SizedBox(width: 8),
               Text('${_queueIndex + 1} of ${_items.length}',
                   style: TextStyle(
@@ -3109,6 +3220,7 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
                     fontWeight: FontWeight.w600, color: cs.onSurface)),
             const SizedBox(height: 6),
             TextField(
+              controller: _remarksCtrl,
               decoration: InputDecoration(
                 hintText: 'Optional remarks',
                 border: OutlineInputBorder(),
@@ -3136,7 +3248,7 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
                     : () => teacherCorrectionSheet(
                         context, widget.api!, [r])),
             PrButton('Save Review', icon: Icons.save, expanded: false,
-                onTap: _verifiedIds.isEmpty ? null : _saveReview),
+                onTap: _busy == null ? () => _saveCurrentReview(delta: 1) : null),
           ],
         ),
         const SizedBox(height: 14),
@@ -3145,11 +3257,11 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             PrActionChip('Previous', icon: Icons.chevron_left,
-                onTap: _queueIndex > 0
-                    ? () => setState(() => _queueIndex--) : null),
+                onTap: _queueIndex > 0 && _busy == null
+                    ? () => _saveCurrentReview(delta: -1) : null),
             PrActionChip('Next Student', icon: Icons.chevron_right,
-                onTap: _queueIndex < _items.length - 1
-                    ? () => setState(() => _queueIndex++) : null),
+                onTap: _queueIndex < _items.length - 1 && _busy == null
+                    ? () => _saveCurrentReview(delta: 1) : null),
           ],
         ),
         const SizedBox(height: 10),
@@ -4674,15 +4786,18 @@ class _TeacherMoreScreenState extends State<TeacherMoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontSize: M3Type.heroName,
-                        fontWeight: FontWeight.w600,
-                        height: 30 / 28,
-                        color: Colors.white,
-                      ),
-                    ),
+                    GestureDetector(
+                                          onTap: () => widget.onOpen('profile'),
+                                          child: Text(
+                                            name,
+                                            style: TextStyle(
+                                              fontSize: M3Type.heroName,
+                                              fontWeight: FontWeight.w600,
+                                              height: 30 / 28,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
                     const SizedBox(height: 2),
                     Text(
                       _v(p['designation']),
@@ -5024,6 +5139,8 @@ class TeacherClassDetailScreen extends StatefulWidget {
     required this.classId,
     required this.classes,
     this.onStudentTap,
+    this.onEditProfileTap,
+    this.onAddStudent,
   });
   final Api api;
   /// Class id (uuid) opened from the class tile.
@@ -5031,6 +5148,10 @@ class TeacherClassDetailScreen extends StatefulWidget {
   final List<dynamic> classes;
   /// Optional row tap: opens the student detail (T6) for the tapped roster row.
   final void Function(String studentId)? onStudentTap;
+  /// Optional callback: opens edit profile for a student from Missing Fields.
+  final void Function(String studentId)? onEditProfileTap;
+  /// Optional callback: opens the Add Student screen (T23) scoped to this class.
+  final VoidCallback? onAddStudent;
 
   @override
   State<TeacherClassDetailScreen> createState() => _TeacherClassDetailScreenState();
@@ -5059,31 +5180,43 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = '';
-    });
-    try {
-      _class = widget.classes.firstWhere(
-        (c) => '${c['id'] ?? ''}' == widget.classId,
-        orElse: () => null,
-      );
-      final roster = await widget.api.teacherStudents();
-      if (!mounted) return;
       setState(() {
-        _roster = roster
-            .where((s) => '${s['classId'] ?? s['cls']}' == widget.classId)
-            .toList();
-        _loading = false;
+        _loading = true;
+        _error = '';
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not load the class roster: $e';
-        _loading = false;
-      });
+      try {
+        // Find the class by UUID from the classes list to get its display label
+        _class = widget.classes.firstWhere(
+          (c) => '${c['id'] ?? ''}' == widget.classId,
+          orElse: () => null,
+        );
+        final roster = await widget.api.teacherStudents();
+        if (!mounted) return;
+        // Filter students by the class's UUID (the student rows carry
+        // `classId`) — matching by display label ("6-A") returns 0 students
+        // against the live API because the label includes the "Class " prefix.
+        if (_class != null) {
+          setState(() {
+            _roster = roster
+                .where((s) =>
+                    '${s['classId'] ?? ''}' == widget.classId)
+                .toList();
+            _loading = false;
+          });
+        } else {
+          setState(() {
+            _roster = const [];
+            _loading = false;
+          });
+        }
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _error = 'Could not load the class roster: $e';
+          _loading = false;
+        });
+      }
     }
-  }
 
   int _count(String key) {
     final list = _roster;
@@ -5131,62 +5264,135 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
     return v.isEmpty || v == '—' || v == 'null';
   }
 
+  String _missingFieldLabels(dynamic s) {
+    final missing = <String>[];
+    if (_isMissing(s, 'Full name')) missing.add('name');
+    if (_isMissing(s, 'Class & section')) missing.add('class');
+    if (_isMissing(s, 'Roll number')) missing.add('roll number');
+    if (_isMissing(s, 'Parent phone')) missing.add('parent phone');
+    if (_isMissing(s, 'Gender')) missing.add('gender');
+    if (_isMissing(s, 'Date of birth')) missing.add('DOB');
+    if (_isMissing(s, 'Blood group')) missing.add('blood group');
+    if (_isMissing(s, 'Guardian')) missing.add('guardian');
+    return missing.isNotEmpty ? missing.join(', ') : '—';
+  }
+
   void _showMissingFields() {
-    final fields = const [
-      'Full name',
-      'Class & section',
-      'Roll number',
-      'Parent phone',
-      'Gender',
-      'Date of birth',
-      'Blood group',
-      'Guardian',
-    ];
-    final rows = <Map<String, dynamic>>[];
-    for (final f in fields) {
-      final missing = _roster.where((s) => _isMissing(s, f)).length;
-      rows.add({'label': f, 'n': missing, 'total': _roster.length});
-    }
-    rows.sort((a, b) => b['n'].compareTo(a['n']));
-    Widget content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Missing Fields Summary',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text('${_roster.length} students · Class ${_class?['name'] ?? ''}',
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        ...rows.map((r) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(child: Text('${r['label']}')),
-                  Text('${r['n']} / ${r['total']}',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ],
+      final fields = const [
+        'Full name',
+        'Class & section',
+        'Roll number',
+        'Parent phone',
+        'Gender',
+        'Date of birth',
+        'Blood group',
+        'Guardian',
+      ];
+      final rows = <Map<String, dynamic>>[];
+      for (final f in fields) {
+        final missing = _roster.where((s) => _isMissing(s, f)).length;
+        rows.add({'label': f, 'n': missing, 'total': _roster.length});
+      }
+      rows.sort((a, b) => b['n'].compareTo(a['n']));
+      // Build student rows for the todo list (prototype: T_mfOpen reveals these).
+      final missingStudents = _roster.where((s) {
+        return fields.any((f) => _isMissing(s, f));
+      }).toList();
+      Widget content = SingleChildScrollView(
+        child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Missing Fields Summary',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text('${_roster.length} students · Class ${_class?['name'] ?? ''}',
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          ...rows.map((r) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(child: Text('${r['label']}')),
+                Text('${r['n']} / ${r['total']}',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          )),
+          const SizedBox(height: 10),
+          Text('${_roster.where((s) => fields.any((f) => _isMissing(s, f))).length} student(s) have missing data.',
+              style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+          if (missingStudents.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Students with missing fields:',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.primary)),
+            const SizedBox(height: 6),
+            ...missingStudents.map((s) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: ListTile(
+                title: Text('${s['name'] ?? s['fullName'] ?? '—'}',
+                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text('Missing: ${_missingFieldLabels(s)}',
+                    style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                onTap: () {
+                  if (widget.onEditProfileTap != null) {
+                    widget.onEditProfileTap!('${s['id']}');
+                  }
+                  Navigator.of(context).pop();
+                },
               ),
             )),
-        const SizedBox(height: 10),
-        Text('${_roster.where((s) => fields.any((f) => _isMissing(s, f))).length} student(s) have missing data.',
-            style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
-      ],
-    );
-    if (_roster.isEmpty) {
-      content = const Center(child: Text('No students in this class yet.'));
-    }
-    hmDialog(
-      context,
-      AlertDialog(
-        title: const Text('Missing Fields Summary'),
-        content: content,
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+            const SizedBox(height: 8),
+            HmPressable(
+              onTap: () {
+                              if (missingStudents.isNotEmpty) {
+                                if (widget.onEditProfileTap != null) {
+                                  widget.onEditProfileTap!('${missingStudents.first['id']}');
+                                }
+                                Navigator.of(context).pop();
+                              }
+              },
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.fact_check_outlined, size: 20, color: Colors.black54),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Text('Improve Now',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                    const Icon(Icons.chevron_right, size: 18, color: Colors.black45),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Center(child: Text('No students have missing fields.')),
+            ),
+          ],
         ],
-      ),
-    );
-  }
+        ),
+      );
+      if (_roster.isEmpty) {
+        content = const Center(child: Text('No students in this class yet.'));
+      }
+      hmDialog(
+        context,
+        AlertDialog(
+          title: const Text('Missing Fields Summary'),
+          content: content,
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+          ],
+        ),
+      );
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -5244,6 +5450,12 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
           Expanded(child: _statChip(cs, 'Pending', pending, Icons.pending, 2)),
         ],
       ),
+      const SizedBox(height: 12),
+      if (widget.onAddStudent != null)
+        PrButton('Add Student',
+            icon: Icons.person_add_alt_1_outlined,
+            expanded: true,
+            onTap: widget.onAddStudent!),
       const SizedBox(height: 16),
       SectionHead('Filter by Status'),
       const SizedBox(height: 8),
