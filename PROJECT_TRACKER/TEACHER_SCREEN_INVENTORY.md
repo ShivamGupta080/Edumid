@@ -72,13 +72,18 @@ New source of truth for animation detail: the owner's **37 browser-sampled docs*
 | A3 | signup | 6 | 5 | 2 | 7 | 6 | 4 | 1.46s |
 | A4 | otp | 8 | 4 | 2 | 6 | 6 | 4 | 1.22s |
 | A5 | resetpass | 5 | 5 | 3 | 8 | 6 | 4 | 1.46s |
+<<<<<<< Updated upstream
 | T1 | home | 20 | 15 | 69 | 84 | 34 | 74 | 2.9s |
+=======
+| T1 | home | 20 | 15 | 62 | 77 | 33 | 74 | 2.9s |
+>>>>>>> Stashed changes
 | T2 | classes | 17 | 14 | 19 | 33 | 20 | 16 | 1.46s |
 | T3 | classdetail | 16 | 9 | 11 | 20 | 13 | 9 | 1.46s |
 | T4 | datahome | 9 | 9 | 10 | 19 | 13 | 9 | 1.46s |
 | T5 | students | 6 | 8 | 10 | 18 | 14 | 10 | 1.46s |
 | T6 | student | 7 | 12 | 11 | 23 | 18 | 10 | 1.5s |
 | T7 | attendance | 13 | 13 | 19 | 32 | 18 | 12 | 1.46s |
+<<<<<<< Updated upstream
 | T7 scan | attendance-scan | 14 | 15 | 17 | 32 | 20 | 14 | 1.46s |
 | T7 manual | attendance-manual | 54 | 20 | 21 | 41 | 23 | 33 | 1.46s |
 | T8 | attdetail | 12 | 13 | 15 | 28 | 18 | 7 | 1.5s |
@@ -102,6 +107,31 @@ New source of truth for animation detail: the owner's **37 browser-sampled docs*
 | T25 | cards | 8 | 12 | 6 | 18 | 15 | 9 | 1.46s |
 
 _T numbers follow the prototype dispatcher order (T1 home … T26 editprofile). `attendance-scan` / `attendance-manual` are states of T7, not separate screens; `global`/`keyframes` are app-wide docs. Counts include JavaScript-driven rows labelled `WAAPI hop`._
+=======
+| T7 scan | attendance-scan | 14 | 15 | 16 | 31 | 19 | 14 | 1.46s |
+| T7 manual | attendance-manual | 54 | 20 | 20 | 40 | 22 | 33 | 1.46s |
+| T8 | attdetail | 12 | 13 | 12 | 25 | 17 | 7 | 1.5s |
+| T9 | verify | 28 | 13 | 14 | 27 | 16 | 11 | 1.48s |
+| T10 | proof | 14 | 13 | 8 | 21 | 16 | 9 | 1.5s |
+| T11 | reprint | 14 | 14 | 19 | 33 | 17 | 14 | 1.57s |
+| T13 | reprintdetail | 15 | 14 | 15 | 29 | 19 | 15 | 1.75s |
+| T12 | corrections | 13 | 14 | 14 | 28 | 16 | 10 | 1.48s |
+| T14 | corrdetail | 15 | 14 | 15 | 29 | 19 | 14 | 1.75s |
+| T15 | timetable | 12 | 14 | 7 | 21 | 16 | 10 | 1.46s |
+| T16 | reports | 13 | 12 | 10 | 22 | 16 | 9 | 1.75s |
+| T17 | support | 11 | 14 | 12 | 26 | 17 | 12 | 1.46s |
+| T18 | notifications | 17 | 9 | 7 | 16 | 12 | 7 | 1.46s |
+| T19 | profile | 9 | 9 | 6 | 15 | 11 | 8 | 1.66s |
+| T26 | editprofile | 16 | 9 | 6 | 15 | 10 | 7 | 1.46s |
+| T24 | addstudent | 55 | 9 | 29 | 38 | 14 | 16 | 1.84s |
+| T20 | more | 21 | 9 | 49 | 58 | 30 | 65 | 2.02s |
+| T21 | products | 16 | 14 | 10 | 24 | 15 | 10 | 1.46s |
+| T22 | product | 13 | 12 | 11 | 23 | 13 | 10 | 1.46s |
+| T23 | social | 17 | 15 | 9 | 24 | 17 | 12 | 1.46s |
+| T25 | cards | 8 | 12 | 5 | 17 | 14 | 9 | 1.46s |
+
+_T numbers above follow the prototype dispatcher order (T1 home … T26 editprofile). `attendance-scan` / `attendance-manual` are states of T7, not separate screens; `global`/`keyframes` are app-wide docs._
+>>>>>>> Stashed changes
 
 **New in this round (not in the earlier audit):**
 - `22_attendance-scan` (14 items) and `23_attendance-manual` (54 items) — Attendance has **two documented modes**; treat them as states of T7, not new T-screens.

@@ -331,9 +331,9 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
               radius: 18,
               gradient: EdumidHud.brandGradient(dark),
               child: IconMotion(
-                kind: IconMotionKind.wiggle,
+                kind: IconMotionKind.float,
                 playToken: _token,
-                child: Icon(widget.icon, size: 22),
+                child: Icon(widget.icon, size: 22, color: EdumidHud.softIcon(dark)),
               ),
             ),
             const SizedBox(height: 10),
@@ -513,18 +513,18 @@ class TeacherHomeScreen extends StatelessWidget {
     // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
     // glow (`:1700`), radius 28 (`:1511`).
     const onHero = Colors.white;
-    final avatar = Container(
-      width: 64,
-      height: 64,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withOpacity(.18),
-        border: Border.all(color: Colors.white.withOpacity(.35), width: 1.5),
-      ),
-      child: Text(
-        m3Initials(_liveName),
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: onHero),
+    final avatar = HmPulseRing(
+      color: Color(0xFF4DE3FF),
+      spread: 26,
+      child: Container(
+        width: 72,
+        height: 72,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: EdumidHud.brandGradient(dark),
+        ),
+        child: Icon(Icons.person, size: 32, color: Color(0xFF04101c)),
       ),
     );
     // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
@@ -690,32 +690,32 @@ class TeacherHomeScreen extends StatelessWidget {
       );
     }
     final cards = <Widget>[
-      rise(TeacherStatCard(
+      rise(StatCard(
           icon: Icons.today_outlined,
           value: '$todayClasses',
           label: "Today's classes",
           tone: 0,
           onTap: () => onOpen('attendance')), Duration.zero),
-      rise(TeacherStatCard(
+      rise(StatCard(
           icon: Icons.groups_outlined,
           value: '$assignedStudents',
           label: 'Assigned students',
           tone: 1,
           onTap: () => onOpen('students')), const Duration(milliseconds: 60)),
-      rise(TeacherStatCard(
+      rise(StatCard(
           icon: Icons.fact_check_outlined,
           value: '$correctionRequests',
           label: 'Correction requests',
           tone: 2,
           onTap: () => onOpen('corrections')), const Duration(milliseconds: 120)),
-      rise(TeacherStatCard(
+      rise(StatCard(
           icon: Icons.camera_alt_outlined,
           value: '$missingPhotos',
           label: 'Missing photos',
           tone: 0,
           onTap: () => onOpen('students')), const Duration(milliseconds: 180)),
       if (projectDeadlineDays != null && projectDeadlineDays! > 0)
-        rise(TeacherStatCard(
+        rise(StatCard(
             icon: Icons.schedule_outlined,
             value: '${projectDeadlineDays}d',
             label: 'Project deadline',

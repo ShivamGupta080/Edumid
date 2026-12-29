@@ -93,8 +93,8 @@ class M3Type {
 
   static const double heroName = 31;
   static const double heroSub = 16;
-  static const double kpiNumber = 28;
-  static const double kpiLabel = 14;
+  static const double kpiNumber = 26;
+  static const double kpiLabel = 13;
   static const double statValue = 30;
   static const double statLabel = 15;
   static const double rosterName = 17;

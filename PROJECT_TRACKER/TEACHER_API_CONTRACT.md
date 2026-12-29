@@ -25,7 +25,7 @@ Status column: **LIVE** = built, tested, curl-proven on demo data ·
   "data": {
     "teacher": { "id": "...", "fullName": "Priya Nair", "email": "...", "phone": "...",
                  "status": "active", "role": "teacher", "clientId": "...",
-                 "createdAt": "...", "designation": null, "employeeId": null },
+                 "createdAt": "...", "designation": "...", "employeeId": "..." },
     "dayProgress": { "done": 1, "total": 2, "pct": 50, "attendancePending": 1 },
     "stats": {
       "todayClasses": 0, "assignedStudents": 2, "attendancePending": 1,
@@ -45,6 +45,10 @@ Status column: **LIVE** = built, tested, curl-proven on demo data ·
 ```
 
 - `projectDeadlineDays` is always `null` — there is no deadline table. Render `—`.
+- `designation` / `employeeId` on the `teacher` block (and on `GET /school/overview`)
+  are read from the caller's `users.profile` — keys `designation` and `memberId`
+  (Employee ID), the same keys `createRoleUser`/`roleUsers` store — added by
+  migration 0053. Honest `null` when the school has not set them; never hardcoded.
 - `timetableToday` is `[]` while `class_timetable` has no rows for the teacher;
   `meta.timetableReason` says why (`no-timetable-rows` / `no-classes-today`).
   `day_of_week` is read as ISO (1 = Mon … 7 = Sun).
