@@ -34,6 +34,7 @@ import '../core/widgets/icon_motion.dart';
 import '../core/widgets/hermes_cards.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
+import '../principal/principal_forms.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
@@ -1130,6 +1131,19 @@ class TeacherClassesScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final list = classes;
     final count = list.length;
+    // Prototype `.cd-hero2` (teacher_app_hermes.html:3046/6278): gradient hero
+    // — total students (sum across assigned classes) + classes / attendance
+    // pending summary. Derived from the live `GET /teacher/classes` counts.
+    final totalStudents = list.fold<int>(0, (a, c) {
+      final m = (c is Map) ? c.cast<String, dynamic>() : const <String, dynamic>{};
+      return a + (int.tryParse('${m['students'] ?? m['total'] ?? '0'}') ?? 0);
+    });
+    final pendingAtt = list.where((c) {
+      final m = (c is Map) ? c.cast<String, dynamic>() : const <String, dynamic>{};
+      final att = '${m['attendance'] ?? ''}';
+      if (att.isNotEmpty) return att == 'Pending';
+      return (int.tryParse('${m['markedToday'] ?? ''}') ?? 0) == 0;
+    }).length;
     /// hmScreen: whole screen fades/slides in (600 ms) —
         // teacher_app_hermes.html `classes` page-level animation. hmRise on the
         // section head (550 ms); hmSpring on each class tile (700 ms, 60 ms
@@ -1146,6 +1160,44 @@ class TeacherClassesScreen extends StatelessWidget {
                 'respect your permissions.',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
+            // Prototype `.cd-hero2` — gradient hero with the total-student +
+            // classes/attendance summary (teacher_app_hermes.html:3046/6278).
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(22),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF1746A8), Color(0xFF6B2FC4)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.all(Radius.circular(24)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.school_outlined,
+                      color: Colors.white, size: 52),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$totalStudents students',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Text('$count classes · $pendingAtt attendance pending',
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (list.isEmpty)
               SectionCard(
                 children: [
@@ -2266,6 +2318,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   bool _loadingRoster = false;
   bool _submitting = false;
   String? _error;
+  /// Prototype `T_state.attView`: 'menu' | 'manual' | 'scan' | 'view'.
+  String _attView = 'manual';
   String? _summaryText;
 
   /// UI label -> backend value (C16: only present | absent | late).
@@ -2300,6 +2354,83 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
+
+  /// Prototype `.att-menu` tile (`teacher_app_hermes.html:3272`): icon chip +
+  /// label/sub + chevron, toned `t1..t4`.
+  Widget _attMenuTile(BuildContext context, String mode, IconData icon,
+      String label, String sub, String tone,
+      {bool isLast = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return HmPressable(
+      onTap: () => _attMenuTap(mode),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          border: isLast
+              ? null
+              : Border(bottom: BorderSide(color: cs.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.secondaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: cs.onSecondaryContainer, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 1),
+                  Text(sub,
+                      style: TextStyle(
+                          fontSize: 12, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// `.att-menu` tap: mode switch, or the real CSV export for 'download'.
+  void _attMenuTap(String mode) {
+    if (mode == 'download') {
+      _downloadCsv();
+      return;
+    }
+    if (_attView == mode) return;
+    setState(() => _attView = mode);
+  }
+
+  /// Monthly report CSV — `GET /school/reports/export?format=csv` (C28,
+  /// permission-gated server-side: 403 without report.view_scoped).
+  Future<void> _downloadCsv() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final csv = await widget.api.exportSchoolReportsCsv();
+      final f = File(
+          '${Directory.systemTemp.path}${Platform.pathSeparator}attendance-report.csv');
+      await f.writeAsString(csv, flush: true);
+      messenger.showSnackBar(SnackBar(
+          content:
+              Text('Report saved (${csv.length} bytes) \u2192 ${f.path}')));
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Report export failed: $e')));
+    }
+  }
 
   Future<void> _loadClasses() async {
       final classes = await widget.api.teacherClasses();
@@ -2581,6 +2712,97 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          // `.att-hero` (`teacher_app_hermes.html:3276`) — dial ring + class /
+          // date + present/absent/total summary.
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1746A8), Color(0xFF6B2FC4)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: CircularProgressIndicator(
+                          value: _rows.isEmpty
+                              ? 0
+                              : (_present / _rows.length).clamp(0.0, 1.0),
+                          strokeWidth: 6,
+                          backgroundColor: Colors.white24,
+                          valueColor: const AlwaysStoppedAnimation(
+                              Colors.white),
+                        ),
+                      ),
+                      Text('${_rows.isEmpty ? 0 : (_present * 100 / _rows.length).round()}%',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Class $_classLabel',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(_fmtDate(_date),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 6),
+                      Text(
+                          '$_present present, $_absent absent, ${_rows.length} total',
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // `.att-menu` (`teacher_app_hermes.html:3277`) — 4 mode tiles:
+          // QR / Quick / View / Download. Quick = the manual roster below.
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Column(
+              children: [
+                _attMenuTile(context, 'scan', Icons.qr_code_scanner,
+                    'QR Attendance', 'Scan student ID cards', 't1'),
+                _attMenuTile(context, 'manual', Icons.edit_outlined,
+                    'Quick Attendance', 'Mark from the class list', 't2'),
+                _attMenuTile(context, 'view', Icons.today_outlined,
+                    'View Attendance', 'See each student\u2019s status', 't3'),
+                _attMenuTile(context, 'download', Icons.download_outlined,
+                    'Download Report', 'Monthly report as CSV', 't4',
+                    isLast: true),
+              ],
+            ),
+          ),
           EdumidHudCard(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -3278,6 +3500,36 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
           ],
         ),
         const SizedBox(height: 14),
+        // `.v-data` KV table (prototype `teacher_app_hermes.html:3443-3444`):
+        // Class/Section, Roll, Adm, DOB, Gender, Blood, Father, Mother,
+        // Mobile, Address — honest '—' when the record has none.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              _kvRow(context, 'Class / Section', '${_cls(r)}'),
+              _kvRow(context, 'Roll Number',
+                  '${r['rollNo'] ?? r['roll'] ?? '\u2014'}'),
+              _kvRow(context, 'Admission No.', _adm(r)),
+              _kvRow(context, 'Date of Birth', '${r['dob'] ?? '\u2014'}'),
+              _kvRow(context, 'Gender', '${r['gender'] ?? '\u2014'}'),
+              _kvRow(context, 'Blood Group',
+                  '${r['blood'] ?? r['bloodGroup'] ?? '\u2014'}'),
+              _kvRow(context, 'Father',
+                  '${r['father'] ?? r['guardian'] ?? '\u2014'}'),
+              _kvRow(context, 'Mother', '${r['mother'] ?? '\u2014'}'),
+              _kvRow(context, 'Mobile',
+                  '${r['pphone'] ?? r['parentMobile'] ?? '\u2014'}'),
+              _kvRow(context, 'Address', '${r['address'] ?? '\u2014'}'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         // Review sections pills (prototype :3146 T_section)
         _sectionRow(context, 'Personal details',
             compl >= 70 ? 'Complete' : 'Pending'),
@@ -3347,6 +3599,32 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
             style: TextStyle(fontSize: M3Type.tiny,
                 color: cs.onSurfaceVariant)),
       ],
+    );
+  }
+
+  /// Prototype `.v-data` KV row — label (muted) + value (medium).
+  Widget _kvRow(BuildContext context, String label, String value) {
+    final cs = Theme.of(context).colorScheme;
+    final v = value.trim();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: Text(label,
+                style:
+                    TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          ),
+          Expanded(
+            flex: 6,
+            child: Text(v.isEmpty || v == '\u2014' ? '\u2014' : v,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w500)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -3443,6 +3721,27 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
   /// POST /teacher/proofs/:id/review — real, class-scoped. The backend records
   /// the decision in `proof_reviews` and returns `finalApproval:false`: the
   /// final sign-off is the Principal's / a delegated approver's (C36/C89).
+  /// Download the proof-reading PDF of the batch's class (prototype
+  /// `Download sample PDF / Download full batch PDF`, C24 teacher-scoped).
+  /// `GET /school/students/:classId/id-card-pdf` via [downloadClassProof].
+  Future<void> _downloadPdf(Map<String, dynamic> m) async {
+    final api = widget.api;
+    if (api == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No API connection — cannot download the proof PDF.')));
+      return;
+    }
+    final classId = '${m['classId'] ?? m['class_id'] ?? m['cls'] ?? ''}';
+    if (classId.isEmpty || classId == 'null') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No class id on this proof — cannot download.')));
+      return;
+    }
+    final label = '${m['projectName'] ?? m['name'] ?? 'proof'}';
+    await TeacherClassesScreen.downloadClassProof(
+        context, api, classId, label);
+  }
+
   Future<void> _review(Map<String, dynamic> m, String decision) async {
     final api = widget.api;
     if (api == null) return;
@@ -3756,6 +4055,9 @@ class _TeacherProofScreenState extends State<TeacherProofScreen> {
           children: [
             PrActionChip('Open',
                 icon: Icons.open_in_new, onTap: () => _open(m)),
+            PrActionChip('Download PDF',
+                icon: Icons.download_outlined,
+                onTap: _busy == null ? () => _downloadPdf(m) : null),
             PrButton('Approve',
                 icon: Icons.check,
                 onTap: _busy == null ? () => _review(m, 'approve') : null,
@@ -5449,6 +5751,7 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
             ...missingStudents.map((s) => Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: ListTile(
+                    leading: _studentAvatar(s),
                     title: Text('${s['name'] ?? s['fullName'] ?? '—'}',
                         style: const TextStyle(fontWeight: FontWeight.w500)),
                     subtitle: Text('Missing: ${_missingLabelsFor(s, rows)}',
@@ -5618,6 +5921,33 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
         'guardian' => Icons.supervisor_account_outlined,
         _ => Icons.badge_outlined,
       };
+
+  /// Student avatar in the Missing Fields list — circle with the profile photo
+  /// when available, otherwise the initial letter (prototype `.mf-stu`).
+  Widget _studentAvatar(dynamic s) {
+    final name = '${s['name'] ?? s['fullName'] ?? ''}';
+    final photoUrl = '${s['photoUrl'] ?? ''}'.trim();
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    String? url;
+    if (photoUrl.isNotEmpty) {
+      if (photoUrl.startsWith('http')) {
+        url = photoUrl;
+      } else {
+        final base = widget.api.baseUrl.replaceAll(RegExp(r'/api/v1$'), '');
+        url = '$base/${photoUrl.replaceFirst(RegExp(r'^/'), '')}';
+      }
+    }
+    return CircleAvatar(
+      radius: 20,
+      backgroundColor: const Color(0xFF6D4AEF).withOpacity(0.15),
+      foregroundImage: url != null ? NetworkImage(url) : null,
+      child: Text(initial,
+          style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF6D4AEF))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -6147,163 +6477,31 @@ class _TeacherEditProfileScreenState extends State<TeacherEditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final s = _student;
-    final name = '${s?['fullName'] ?? s?['name'] ?? '—'}';
-    final cls = '${s?['className'] ?? s?['cls'] ?? '—'}';
-    final adm = '${s?['admissionNo'] ?? s?['adm'] ?? '—'}';
-
-    return Scaffold(
-      body: SafeArea(
-        child: HmEntrance(
-          index: 0,
-          duration: const Duration(milliseconds: 600),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-            children: [
-              if (_error.isNotEmpty)
-                SectionCard(
-                  children: [Text(_error, style: TextStyle(color: cs.error))],
-                  flat: true),
-              if (_error.isNotEmpty) const SizedBox(height: 12),
-              if (_loading)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                // ep-head — avatar + name + class/adm
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 72, height: 72,
-                            decoration: BoxDecoration(
-                              color: M3Vibrant.container(cs, 0),
-                              shape: BoxShape.circle,
-                            ),
-                            child: HmPulseRing(
-                              color: M3Vibrant.container(cs, 0),
-                              child: CircleAvatar(
-                                radius: 34,
-                                backgroundColor: Colors.transparent,
-                                child: Text(name.isEmpty || name == '—' ? '?' : name.split(' ').map((w) => w[0]).take(2).join().toUpperCase(),
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 4),
-                                Text('Class $cls · $adm',
-                                    style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                                if (_locked)
-                                  const Text('Card is already in the print pipeline, so editing is locked.',
-                                      style: TextStyle(fontSize: 11.5, color: Colors.redAccent))
-                                else
-                                  HmPressable(
-                                    onTap: () {
-                                      hmDialog(
-                                        context,
-                                        AlertDialog(
-                                          title: const Text('Change photo'),
-                                          content: const Text('Photo updates are applied through the ID-card print pipeline '
-                                              '(Send to Print). The live profile stays unchanged here.'),
-                                          actions: [
-                                            TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
-                                          ],
-                                        ),
-                                      );
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: cs.primaryContainer,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.camera_alt_outlined, size: 16, color: Colors.white),
-                                          SizedBox(width: 6),
-                                          Text('Change Photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ..._fields.map((f) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(f.label,
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                              if (f.missing) const Text(' · Missing', style: TextStyle(fontSize: 12, color: Colors.redAccent, fontWeight: FontWeight.w600)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          _input(f),
-                        ],
-                      ),
-                    )),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: _locked
-                      ? Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Text(
-                            'Editing locked (card in print pipeline)',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
-                          ),
-                        )
-                      : HmPressable(
-                          onTap: () { _save(); },
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: cs.primary,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: _saving
-                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Text('Save Profile',
-                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
-                          ),
-                        ),
-                ),
-                if (_locked) const SizedBox(height: 8),
-                if (_locked)
-                  Center(
-                    child: Text('Unlock requires the card to leave the print pipeline (Principal action).',
-                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
-              ],
-            ],
+    if (_loading) {
+      return const Scaffold(
+          body: Center(child: CircularProgressIndicator()));
+    }
+    if (_error.isNotEmpty) {
+      return Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         ),
-      ),
+      );
+    }
+    // OWNER RULE (PR5 R3): edit reuses the SAME principal Add/Edit builder,
+    // server-first Form Settings driven, PATCH on save (C24 — admno locked).
+    return NewStudentScreen(
+      api: widget.api,
+      isEdit: true,
+      initial: _student,
+      onDone: () => Navigator.of(context).pop(),
     );
   }
 }
+
 
 

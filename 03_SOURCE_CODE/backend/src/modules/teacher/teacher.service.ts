@@ -216,11 +216,13 @@ export class TeacherService {
     }
     const r = await this.pool.query(
       `SELECT s.id, s.full_name, s.admission_no, s.roll_no, s.status,
-              s.class_id, s.profile, s.photo_asset_id, s.verified_at,
-              c.name AS class_name
+              s.class_id, s.profile, s.custom_fields, s.photo_asset_id, s.verified_at,
+              c.name AS class_name,
+              pa.thumbnail_url AS photo_thumb, pa.processed_url AS photo_url
          FROM students s
          JOIN user_classes uc ON uc.class_id = s.class_id
          LEFT JOIN classes c ON c.id = s.class_id
+         LEFT JOIN photo_assets pa ON pa.id = s.photo_asset_id
         WHERE uc.user_id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL ${classFilter}
         ORDER BY c.name, s.roll_no NULLS LAST`,
       params,
@@ -234,25 +236,37 @@ export class TeacherService {
   /** One roster row in the shape the teacher app renders (honest nulls). */
   private rosterRow(s: any) {
     const p = s.profile ?? {};
+    const cf = s.custom_fields ?? {};
     return {
+      // Raw profile + custom CSV keys so the Form Settings field keys
+      // (`admno`, `pphone`, `blood`, `father`, `mother`, `religion`, ...)
+      // resolve against the same object the teacher app reads.
+      ...p,
+      ...cf,
       id: s.id,
       name: s.full_name,
       fullName: s.full_name,
       admissionNo: s.admission_no,
       adm: s.admission_no,
-      rollNo: s.roll_no,
-      roll: s.roll_no,
+      admno: s.admission_no,
+      rollNo: s.roll_no ?? p.rollNo ?? p.roll_number ?? null,
+      roll: s.roll_no ?? p.rollNo ?? p.roll_number ?? null,
       status: s.status,
       classId: s.class_id,
       className: s.class_name,
       cls: s.class_name,
-      dob: p.dob ?? null,
+      dob: p.dob ?? p.dateOfBirth ?? p.date_of_birth ?? null,
       gender: p.gender ?? null,
-      bloodGroup: p.bloodGroup ?? null,
-      guardian: p.guardian ?? null,
+      bloodGroup: p.bloodGroup ?? p.blood_group ?? null,
+      blood: p.blood ?? p.bloodGroup ?? p.blood_group ?? null,
+      guardian: p.father ?? p.mother ?? p.guardian ?? null,
+      father: p.father ?? p.guardian ?? null,
+      mother: p.mother ?? null,
       address: p.address ?? null,
-      parentMobile: p.parentMobile ?? null,
+      parentMobile: p.phone ?? p.parentMobile ?? p.mobile ?? p.pphone ?? null,
+      pphone: p.phone ?? p.pphone ?? p.parentMobile ?? p.mobile ?? null,
       photo: s.photo_asset_id ? 'Available' : 'Pending',
+      photoUrl: s.photo_url ?? s.photo_thumb ?? null,
       verifiedAt: s.verified_at ?? null,
       dataStatus: s.verified_at ? 'Verified' : 'Pending',
     };
