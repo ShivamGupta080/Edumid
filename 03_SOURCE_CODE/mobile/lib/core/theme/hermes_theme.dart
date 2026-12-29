@@ -107,10 +107,10 @@ ThemeData buildHermesTheme(Brightness b, PerfTier tier) {
         headlineLarge: disp(t.headlineLarge), headlineMedium: disp(t.headlineMedium), headlineSmall: disp(t.headlineSmall)),
     pageTransitionsTheme: PageTransitionsTheme(builders: {for (final p in TargetPlatform.values) p: pt}),
     splashFactory: flat ? NoSplash.splashFactory : (tier == PerfTier.full ? InkSparkle.splashFactory : InkRipple.splashFactory),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
         color: cs.surfaceContainerLow, elevation: flat ? 0 : 1, margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: side)),
-    dialogTheme: DialogTheme(
+    dialogTheme: DialogThemeData(
         backgroundColor: cs.surfaceContainerHigh, elevation: flat ? 0 : 6,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: side)),
     bottomSheetTheme: BottomSheetThemeData(

@@ -54,7 +54,7 @@ class VendorTheme {
           letterSpacing: -0.1,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rCard)),

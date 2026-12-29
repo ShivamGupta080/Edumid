@@ -14,6 +14,7 @@ import 'teacher_ops.dart';
 import 'teacher_screens.dart';
 import 'teacher_tracker.dart';
 import '../my_digital_vcard_screen.dart';
+import '../principal/principal_forms.dart';
 
 /// Material You Teacher app — a faithful port of the EdumID
 /// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
@@ -284,7 +285,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
           ),
         'product' => TeacherProductScreen(productId: _productId),
         'social' => TeacherSocialScreen(api: widget.api),
-        'addstudent' => TeacherAddStudentScreen(api: widget.api),
+        'addstudent' => NewStudentScreen(api: widget.api, onDone: () => _back()),
         'smssend' => TeacherSmsSendScreen(api: widget.api),
         'qrscan' => TeacherQrScanScreen(api: widget.api),
         'noticenew' => TeacherNoticeNewScreen(api: widget.api),
