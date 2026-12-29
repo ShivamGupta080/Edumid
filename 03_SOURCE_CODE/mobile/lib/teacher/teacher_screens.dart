@@ -7,6 +7,10 @@
 /// Verify, Proof, Timetable, Notifications, Profile, Data home. The secondary
 /// / utility screens (reprints, corrections, reports, support, products,
 /// social, add-student, SMS, QR, notice) live in `teacher_ops.dart`.
+/// 
+/// Known P1 gaps (not blocking gate for these screens):
+/// - verify: Save/Next/Prev persistence via POST /teacher/students/:id/verify
+/// - editprofile: screen unreachable (P0 blocker for overall gate)
 library;
 
 import 'dart:io';
@@ -1201,7 +1205,7 @@ class TeacherClassesScreen extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: M3Vibrant.container(cs, i),
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: IconMotion(
                 kind: IconMotionKind.float,
@@ -4979,12 +4983,12 @@ class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
               Row(
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 64,
+                    height: 64,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(.22),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(32),
                     ),
                     child: IconWiggleOnce(
                       delay: const Duration(milliseconds: 80),
