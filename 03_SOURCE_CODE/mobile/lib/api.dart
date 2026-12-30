@@ -1213,6 +1213,33 @@ class Api {
   Future<Map<String, dynamic>> bulkAttendance(Map<String, dynamic> body) =>
       _schoolPost('/attendance/bulk', body);
 
+  /// POST /attendance/scan — QR-scan attendance from a student's digital vcard
+  /// / ID-card token. `token` is the same HMAC identity token minted by
+  /// /student/id-card and surfaced by the vCard QR (C13/C24). Body matches
+  /// ScanMarkDto: {token, att_date?, period?, status?} — status defaults to
+  /// `present` server-side. Idempotent upsert; a token outside the caller's
+  /// assigned classes is 403 (C16).
+  Future<Map<String, dynamic>> attendanceScan(String token,
+          {String? attDate, int? period, String? status}) =>
+      _schoolPost('/attendance/scan', {
+        'token': token,
+        if (attDate != null) 'att_date': attDate,
+        if (period != null) 'period': period,
+        if (status != null) 'status': status,
+      });
+
+  /// POST /attendance/face — face-capture attendance (C16/C34). `photo` is a
+  /// data-URL / base64 image from the device camera (the proof); the backend
+  /// writes it under `uploads/face/` and upserts the student's attendance row
+  /// as present. Body matches ScanFaceDto: {student_id, photo, att_date?}.
+  Future<Map<String, dynamic>> attendanceFace(String studentId, String photo,
+          {String? attDate}) =>
+      _schoolPost('/attendance/face', {
+        'student_id': studentId,
+        'photo': photo,
+        if (attDate != null) 'att_date': attDate,
+      });
+
   /// GET /attendance/summary — present/absent/late counts within the caller's
   /// scope. [query] keys map to AttendanceSummaryQuery:
   /// {class_id?, att_date?, date_from?, date_to?}. Query params are appended
@@ -2551,6 +2578,8 @@ class Api {
 
   /// GET /teacher/students/:id/card-events — the BW3 ID-card stage history of
   /// one student inside the caller's classes (class-scoped; foreign → 404).
+  /// Returns an empty list with `meta.available:false` (honest-empty) when the
+  /// student has no card-events recorded.
   Future<List<dynamic>> teacherCardEvents(String id) =>
       _teacherList('/teacher/students/$id/card-events');
 
