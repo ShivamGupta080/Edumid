@@ -53,3 +53,31 @@ export class OverrideAttendanceDto {
   @IsIn(ATTENDANCE_STATUSES) status!: AttendanceStatus;
   @IsString() @IsNotEmpty() override_reason!: string;
 }
+
+/**
+ * POST /attendance/scan — QR-scan attendance (digital vcard / ID-card token).
+ * `token` is the same HMAC-signed identity token minted by /student/id-card and
+ * surfaced by the vCard QR (C13/C24). `att_date` defaults to today (IST);
+ * `status` defaults to `present`; `period` (C34) is optional. The student is
+ * resolved server-side from the VERIFIED token — never a body-supplied id.
+ */
+export class ScanMarkDto {
+  @IsString() @IsNotEmpty() token!: string;
+  @IsOptional() @IsString() att_date?: string; // YYYY-MM-DD (default today)
+  @IsOptional() @IsInt() @Min(1) @Max(12) period?: number | null;
+  @IsOptional() @IsIn(ATTENDANCE_STATUSES) status?: AttendanceStatus;
+}
+
+/**
+ * POST /attendance/face — face-capture attendance (C16/C34). `student_id` is
+ * the student the teacher is marking (the face photo is the proof — the
+ * attendance row is upserted present). `photo` is a data-URL / base64 image
+ * captured from the device camera; it is written to `uploads/face/` and the
+ * resulting URL is returned. The student must be in the caller's OWN school
+ * and in a class they are assigned to (C16).
+ */
+export class ScanFaceDto {
+  @IsUUID() student_id!: string;
+  @IsString() @IsNotEmpty() photo!: string; // data URL or base64
+  @IsOptional() @IsString() att_date?: string; // YYYY-MM-DD (default today)
+}

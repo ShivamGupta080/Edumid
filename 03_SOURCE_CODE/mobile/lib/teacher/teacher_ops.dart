@@ -10,6 +10,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'dart:convert' show base64Encode, base64Decode;
 
 import '../api.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
@@ -758,8 +761,8 @@ class _TeacherReprintDetailScreenState extends State<TeacherReprintDetailScreen>
             Row(
               children: [
                 CircleAvatar(
-                  radius: 20,
-                  backgroundColor: M3Vibrant.container(cs, 0),
+                                  radius: 22,
+                                  backgroundColor: M3Vibrant.container(cs, 0),
                   child: Text(initial,
                       style: TextStyle(
                           fontSize: M3Type.listSub,
@@ -1476,9 +1479,9 @@ class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
             Row(
               children: [
                 CircleAvatar(
-                  radius: 20,
-                  backgroundColor: M3Vibrant.container(cs, 1),
-                  child: Text(
+                                  radius: 22,
+                                  backgroundColor: M3Vibrant.container(cs, 1),
+                                  child: Text(
                       studentName == '—' ? '—' : studentName.characters.first,
                       style: TextStyle(
                           fontSize: M3Type.listSub,
@@ -3121,20 +3124,93 @@ class TeacherSmsSendScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// QR scan (verify)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherQrScanScreen extends StatelessWidget {
-  const TeacherQrScanScreen({super.key, this.api});
+class TeacherQrScanScreen extends StatefulWidget {
+  const TeacherQrScanScreen({super.key, this.api, this.attendance = false});
   final Api? api;
 
+  /// When true the QR token is used to MARK ATTENDANCE (POST /attendance/scan
+  /// — C16/C34) instead of gate verification. The student is resolved
+  /// server-side from the token and their attendance row is upserted.
+  final bool attendance;
+
+  @override
+  State<TeacherQrScanScreen> createState() => _TeacherQrScanScreenState();
+}
+
+class _TeacherQrScanScreenState extends State<TeacherQrScanScreen> {
+  MobileScannerController? _cam;
+  bool _handled = false;
+  String? _lastResult;
+  String? _lastError;
+
+  bool get attendance => widget.attendance;
+  Api? get api => widget.api;
+
+  @override
+  void dispose() {
+    _cam?.dispose();
+    super.dispose();
+  }
+
   /// REAL server resolve (C24): the ID-card QR carries a signed verification
-  /// token minted by /api/student/id-card. POST /staff/gate-scan
-  /// (@RequireScope('client'), staff.service `gateScan`) verifies that token
-  /// server-side, resolves the student in the caller's OWN school and audits
-  /// the scan (C16) — exactly the "resolves the record server-side" contract
-  /// this screen advertises. A camera scanner is a later batch; until then the
-  /// token is entered/pasted by hand and the resolve is fully real.
+  /// token minted by /api/student/id-card. In `attendance` mode the token is
+  /// passed to POST /attendance/scan (present upsert); otherwise it goes to
+  /// POST /staff/gate-scan (verify + audit). A camera scanner (mobile_scanner)
+  /// runs on Android AND Flutter web; the token can also be pasted by hand.
+  Future<void> _resolve(String token) async {
+    final a = api;
+    if (a == null) {
+      if (mounted) {
+        setState(() => _lastError =
+            'No API connection — the token cannot be verified server-side.');
+      }
+      return;
+    }
+    setState(() {
+      _lastResult = null;
+      _lastError = null;
+    });
+    try {
+      if (attendance) {
+        final r = await a.attendanceScan(token);
+        final data = (r['data'] as Map?) ?? const {};
+        final st = (data['student'] as Map?) ?? const {};
+        if (!mounted) return;
+        setState(() {
+          _lastResult = 'Present marked: ${st['name'] ?? 'student'}'
+              '${st['admission_no'] != null ? ' · ${st['admission_no']}' : ''}'
+              ' · ${data['att_date'] ?? ''}';
+        });
+      } else {
+        final r = await a.gateScan({'qr_token': token});
+        final data = (r['data'] as Map?) ?? const {};
+        if (!mounted) return;
+        setState(() {
+          _lastResult = 'Verified: ${data['studentName'] ?? data['full_name'] ?? 'student'}'
+              '${data['admissionNo'] != null ? ' · ${data['admissionNo']}' : ''}';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _lastError =
+          '${attendance ? 'Could not mark attendance' : 'Could not verify token'}: $e');
+    } finally {
+      // Allow the next scan after a short settle.
+      if (mounted) setState(() => _handled = false);
+    }
+  }
+
+  Future<void> _onDetect(BarcodeCapture cap) async {
+    if (_handled) return;
+    final code = cap.barcodes.isEmpty ? null : cap.barcodes.first.rawValue;
+    if (code == null || code.isEmpty) return;
+    _handled = true;
+    await _resolve(code);
+  }
+
   Future<void> _startScan(BuildContext context) async {
-    final api = this.api;
-    if (api == null) {
+    final a = api;
+    if (a == null) {
       await showBlockedDialog(context, 'Start scan',
           'No API connection is available for this screen, so the QR token '
           'cannot be verified server-side.');
@@ -3142,8 +3218,9 @@ class TeacherQrScanScreen extends StatelessWidget {
     }
     await showDialog<void>(
       context: context,
-      builder: (ctx) => _QrResolveDialog(api: api),
+      builder: (ctx) => _QrResolveDialog(api: a, attendance: attendance),
     );
+    if (mounted) setState(() => _handled = false);
   }
 
   @override
@@ -3152,27 +3229,62 @@ class TeacherQrScanScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('Scan QR',
-            trailing: StatusChip('Verify', dot: true)),
-        Text('Scan a student\u2019s ID-card QR to verify it is valid and '
-            'matches the record.',
+        SectionHead(attendance ? 'Scan QR · Attendance' : 'Scan QR',
+            trailing: StatusChip(attendance ? 'Mark present' : 'Verify', dot: true)),
+        Text(
+            attendance
+                ? 'Scan a student\\u2019s ID-card / digital vcard QR to mark '
+                    'their attendance for today (POST /attendance/scan).'
+                : 'Scan a student\\u2019s ID-card QR to verify it is valid and '
+                    'matches the record.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            Container(
-              height: 220,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 240,
+                child: MobileScanner(
+                  controller: _cam ??= MobileScannerController(),
+                  onDetect: _onDetect,
+                  errorBuilder: (context, error, child) => Container(
+                    height: 240,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.qr_code_scanner, size: 64, color: cs.primary),
+                        const SizedBox(height: 8),
+                        Text('Camera not available — paste the token below',
+                            style: TextStyle(
+                                fontSize: M3Type.small,
+                                color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              child: Icon(Icons.qr_code_scanner, size: 72, color: cs.primary),
             ),
+            if (_lastResult != null) ...[
+              const SizedBox(height: 12),
+              Text(_lastResult!,
+                  style: TextStyle(
+                      color: cs.primary, fontWeight: FontWeight.w600)),
+            ],
+            if (_lastError != null) ...[
+              const SizedBox(height: 12),
+              Text(_lastError!,
+                  style: TextStyle(color: cs.error, fontSize: M3Type.small)),
+            ],
             const SizedBox(height: 12),
-            PrButton('Start scan',
+            PrButton(attendance ? 'Start attendance scan' : 'Start scan',
                 icon: Icons.center_focus_strong,
                 onTap: () => _startScan(context)),
           ],
@@ -3181,19 +3293,27 @@ class TeacherQrScanScreen extends StatelessWidget {
         PrBanner(
           icon: Icons.lock_outline,
           child: Text(
-              'Only students in your assigned classes can be verified '
-              '(C24 scope). The scan resolves the record server-side.'),
+              attendance
+                  ? 'Only students in your assigned classes can be marked '
+                      '(C16 scope). The scan resolves the record server-side '
+                      'and writes the attendance row.'
+                  : 'Only students in your assigned classes can be verified '
+                      '(C24 scope). The scan resolves the record server-side.'),
         ),
         const SizedBox(height: 8),
         SectionCard(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('No camera? Paste the ID-card QR token to resolve it on the '
-                'server (POST /staff/gate-scan).',
+            Text(
+                attendance
+                    ? 'No camera? Paste the ID-card QR token to mark '
+                        'attendance on the server (POST /attendance/scan).'
+                    : 'No camera? Paste the ID-card QR token to resolve it on '
+                        'the server (POST /staff/gate-scan).',
                 style: TextStyle(
                     fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 10),
-            PrButton('Enter QR token',
+            PrButton(attendance ? 'Enter QR token' : 'Enter QR token',
                 icon: Icons.keyboard_alt_outlined,
                 outlined: true,
                 onTap: () => _startScan(context)),
@@ -3204,13 +3324,285 @@ class TeacherQrScanScreen extends StatelessWidget {
   }
 }
 
+/// Face-capture attendance (C16/C34). The teacher picks the class + student
+/// from the real roster, captures the student's face with the device camera
+/// (image_picker — Android AND Flutter web) and marks attendance present;
+/// the backend writes the face photo under `uploads/face/` and upserts the
+/// attendance row. The student must be in the caller's assigned classes (C16).
+class TeacherFaceAttendanceScreen extends StatefulWidget {
+  const TeacherFaceAttendanceScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherFaceAttendanceScreen> createState() =>
+      _TeacherFaceAttendanceScreenState();
+}
+
+class _TeacherFaceAttendanceScreenState
+    extends State<TeacherFaceAttendanceScreen> {
+  List<dynamic> _classes = const [];
+  List<dynamic> _students = const [];
+  String? _classId;
+  String? _studentId;
+  String? _photo;
+  bool _loading = false;
+  bool _busy = false;
+  String? _result;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  Future<void> _loadClasses() async {
+    final a = widget.api;
+    if (a == null) return;
+    setState(() => _loading = true);
+    try {
+      final r = await a.teacherClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = (r is List) ? r : const [];
+        if (_classes.isNotEmpty) {
+          final c0 = _classes.first;
+          _classId = c0 is Map ? '${c0['id']}' : null;
+        }
+      });
+      if (_classId != null) await _loadStudents();
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load classes: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadStudents() async {
+    final a = widget.api;
+    final cid = _classId;
+    if (a == null || cid == null || cid.isEmpty) return;
+    try {
+      final r = await a.teacherStudents();
+      if (!mounted) return;
+      setState(() {
+        // GET /teacher/students returns the whole school roster scoped to the
+        // teacher; narrow to the selected class here (no class_id param).
+        _students = (r is List)
+            ? r.where((s) => s is Map && '${s['classId']}' == cid).toList()
+            : const [];
+        if (_students.isNotEmpty) {
+          final s0 = _students.first;
+          _studentId = s0 is Map ? '${s0['id']}' : null;
+        }
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load students: $e');
+    }
+  }
+
+  Future<void> _capture() async {
+    try {
+      final img = await ImagePicker()
+          .pickImage(source: ImageSource.camera, maxWidth: 640, imageQuality: 70);
+      if (img == null || !mounted) return;
+      final bytes = await img.readAsBytes();
+      if (!mounted) return;
+      setState(() => _photo = 'data:image/jpeg;base64,${base64Encode(bytes)}');
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not capture face: $e');
+    }
+  }
+
+  Future<void> _mark() async {
+    final a = widget.api;
+    final sid = _studentId;
+    final photo = _photo;
+    if (a == null || sid == null || photo == null) return;
+    setState(() {
+      _busy = true;
+      _result = null;
+      _error = null;
+    });
+    try {
+      final r = await a.attendanceFace(sid, photo);
+      final data = (r['data'] as Map?) ?? const {};
+      final st = (data['student'] as Map?) ?? const {};
+      if (!mounted) return;
+      setState(() {
+        _result = 'Present marked: ${st['name'] ?? 'student'}'
+            '${st['admission_no'] != null ? ' · ${st['admission_no']}' : ''}'
+            ' · ${data['att_date'] ?? ''}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not mark attendance: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Face Attendance',
+            trailing: StatusChip('Mark present', dot: true)),
+        Text(
+            'Capture the student\\u2019s face to mark attendance for today '
+            '(POST /attendance/face). The photo is the proof.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        if (_loading)
+          const PrSkeletonList(rows: 3)
+        else if (_classes.isEmpty)
+          PrEmpty(
+            icon: Icons.school_outlined,
+            title: 'No class assigned yet',
+            sub: 'Face attendance is scoped to your assigned classes (C16). '
+                'Ask your Principal to assign one.',
+          )
+        else ...[
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _classes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final c = _classes[i];
+                final m = c is Map ? c : const <String, dynamic>{};
+                final id = '${m['id']}';
+                final label =
+                    '${m['name'] ?? m['classScope'] ?? id}'.replaceFirst(
+                        RegExp(r'^Class\s+', caseSensitive: false), '');
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: id == _classId,
+                  onSelected: (_) {
+                    if (id == _classId) return;
+                    setState(() {
+                      _classId = id;
+                      _studentId = null;
+                      _photo = null;
+                      _result = null;
+                      _error = null;
+                    });
+                    _loadStudents();
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_students.isEmpty)
+            PrEmpty(
+              icon: Icons.people_outline,
+              title: 'No students in this class',
+              sub: 'Add students to this class before marking attendance.',
+            )
+          else ...[
+            DropdownButtonFormField<String>(
+              value: _studentId,
+              decoration: const InputDecoration(
+                labelText: 'Student',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: [
+                for (final s in _students)
+                  DropdownMenuItem(
+                    value: s is Map ? '${s['id']}' : null,
+                    child: Text(
+                        '${s is Map ? s['name'] ?? s['fullName'] ?? s['admission_no'] ?? 'student' : 'student'}'),
+                  ),
+              ],
+              onChanged: (v) => setState(() {
+                _studentId = v;
+                _photo = null;
+                _result = null;
+                _error = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              flat: false,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Container(
+                  height: 200,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                    image: _photo != null
+                        ? DecorationImage(
+                            image: MemoryImage(
+                                base64Decode(_photo!.split(',').last)),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                  child: _photo == null
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.face_retouching_natural,
+                                size: 64, color: cs.primary),
+                            const SizedBox(height: 8),
+                            Text('No face captured yet',
+                                style: TextStyle(
+                                    fontSize: M3Type.small,
+                                    color: cs.onSurfaceVariant)),
+                          ],
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                PrButton(_photo == null ? 'Capture face' : 'Recapture face',
+                    icon: Icons.photo_camera_outlined,
+                    onTap: _capture),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_result != null) ...[
+              Text(_result!,
+                  style: TextStyle(
+                      color: cs.primary, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+            ],
+            if (_error != null) ...[
+              Text(_error!,
+                  style: TextStyle(color: cs.error, fontSize: M3Type.small)),
+              const SizedBox(height: 8),
+            ],
+            PrButton(
+              _busy
+                  ? 'Marking…'
+                  : (_photo == null
+                      ? 'Capture face first'
+                      : 'Mark present'),
+              icon: Icons.check_circle_outline,
+              onTap: (_busy || _photo == null) ? null : _mark,
+              expanded: false,
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
 /// Server-side QR resolve dialog: takes the scanned/entered ID-card QR token
 /// and calls [Api.gateScan] (POST /staff/gate-scan). The student is resolved
 /// from the token's signature + the caller's own school — nothing is faked
 /// client-side; the backend's verdict (or its real error) is shown verbatim.
 class _QrResolveDialog extends StatefulWidget {
-  const _QrResolveDialog({required this.api});
+  const _QrResolveDialog({required this.api, this.attendance = false});
   final Api api;
+  final bool attendance;
 
   @override
   State<_QrResolveDialog> createState() => _QrResolveDialogState();
@@ -3237,16 +3629,32 @@ class _QrResolveDialogState extends State<_QrResolveDialog> {
       _error = null;
     });
     try {
-      final r = await widget.api.gateScan({'qr_token': token});
-      final data = (r['data'] as Map?) ?? const {};
-      if (!mounted) return;
-      setState(() {
-        _result = 'Verified: ${data['studentName'] ?? data['full_name'] ?? 'student'}'
-            '${data['admissionNo'] != null ? ' · ${data['admissionNo']}' : ''}';
-      });
+      if (widget.attendance) {
+        // QR-scan attendance (C16/C34): POST /attendance/scan upserts the
+        // student's attendance row (present default). The student is resolved
+        // server-side from the VERIFIED token — never a body-supplied id.
+        final r = await widget.api.attendanceScan(token);
+        final data = (r['data'] as Map?) ?? const {};
+        final st = (data['student'] as Map?) ?? const {};
+        if (!mounted) return;
+        setState(() {
+          _result = 'Present marked: ${st['name'] ?? 'student'}'
+              '${st['admission_no'] != null ? ' · ${st['admission_no']}' : ''}'
+              ' · ${data['att_date'] ?? ''}';
+        });
+      } else {
+        final r = await widget.api.gateScan({'qr_token': token});
+        final data = (r['data'] as Map?) ?? const {};
+        if (!mounted) return;
+        setState(() {
+          _result = 'Verified: ${data['studentName'] ?? data['full_name'] ?? 'student'}'
+              '${data['admissionNo'] != null ? ' · ${data['admissionNo']}' : ''}';
+        });
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not verify token: $e');
+      setState(() => _error =
+          '${widget.attendance ? 'Could not mark attendance' : 'Could not verify token'}: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -3256,16 +3664,18 @@ class _QrResolveDialogState extends State<_QrResolveDialog> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: const Text('Verify ID-card QR'),
+      title: Text(widget.attendance ? 'Mark attendance (QR)' : 'Verify ID-card QR'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             controller: _tokenCtrl,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'QR token',
-              hintText: 'Paste the token from the ID-card QR',
+              hintText: widget.attendance
+                  ? 'Paste the token from the student\\u2019s vcard / ID-card QR'
+                  : 'Paste the token from the ID-card QR',
               isDense: true,
             ),
           ),
@@ -3287,7 +3697,9 @@ class _QrResolveDialogState extends State<_QrResolveDialog> {
             child: const Text('Close')),
         FilledButton(
             onPressed: _busy ? null : _resolve,
-            child: Text(_busy ? 'Verifying…' : 'Verify token')),
+            child: Text(_busy
+                ? (widget.attendance ? 'Marking…' : 'Verifying…')
+                : (widget.attendance ? 'Mark present' : 'Verify token'))),
       ],
     );
   }

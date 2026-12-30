@@ -8,7 +8,12 @@ import {
   AttendanceSummaryQuery,
   BulkMarkDto,
   OverrideAttendanceDto,
+  ScanMarkDto,
+  ScanFaceDto,
 } from './attendance.dto';
+import { verifyCardToken } from '../student-identity/card-token';
+import * as fs from 'fs';
+import * as path from 'path';
 
 /**
  * Roles holding school-wide (Principal-level) attendance authority (C16/C34):
@@ -334,6 +339,149 @@ export class AttendanceService {
         records: result.rows.map((r) => ({ id: r.id, student_id: r.student_id, status: r.status })),
       },
     };
+  }
+
+  /**
+   * POST /attendance/scan — a Class Teacher QR-scans a student's digital vcard
+   * / ID-card token and the attendance row is written (C16/C34). Same idempotent
+   * upsert as bulkMark, single student. The token is the SAME HMAC identity token
+   * minted by /student/id-card and surfaced by the vCard QR (C13/C24); it is
+   * verified server-side, so a body-supplied student id is never trusted. A
+   * cross-school, expired or tampered token is 400/403; a student outside the
+   * caller's assigned classes is 403 (C16).
+   */
+  async scanMark(user: AuthedUser, dto: ScanMarkDto) {
+    this.assertAttendanceReader(user);
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const payload = verifyCardToken(dto.token);
+    if (!payload || payload.kind !== 'student') {
+      throw new BadRequestException({
+        code: 'INVALID_TOKEN',
+        message: 'Invalid or expired card token',
+      });
+    }
+    // A token minted for another school is never trusted (tenant isolation).
+    if (payload.cid !== clientId) {
+      throw new ForbiddenException({ code: 'OUT_OF_SCOPE', message: 'Token belongs to another school' });
+    }
+
+    const s = await this.pool.query(
+      `SELECT id, class_id, admission_no, full_name FROM students
+        WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [payload.sid, clientId],
+    );
+    const student = s.rows[0];
+    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    // C16 — server-side assigned-class enforcement (never trust the token alone).
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.has(student.class_id)) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: "You are not assigned to this student's class (C16)",
+      });
+    }
+
+    const attDate = dto.att_date ?? new Date().toISOString().slice(0, 10);
+    const status: AttendanceStatus = dto.status ?? 'present';
+    const period = dto.period ?? null;
+
+    // Single-statement idempotent upsert (same conflict target as bulkMark).
+    const result = await this.pool.query(
+      `INSERT INTO attendance
+         (client_id, student_id, class_id, att_date, period, status, marked_by, marked_at)
+       VALUES ($1,$2,$3,$4::date,$5,$6,$7,now())
+       ON CONFLICT (student_id, att_date, COALESCE(period, -1)) WHERE deleted_at IS NULL DO UPDATE
+         SET status = EXCLUDED.status,
+             marked_by = EXCLUDED.marked_by,
+             marked_at = now(),
+             updated_at = now()
+       RETURNING id, student_id, status`,
+      [clientId, student.id, student.class_id, attDate, period, status, user.sub],
+    );
+
+    return {
+      data: {
+        accepted: true,
+        student: { id: student.id, name: student.full_name, admission_no: student.admission_no },
+        class_id: student.class_id,
+        att_date: attDate,
+        period,
+        status: result.rows[0]?.status ?? status,
+        marked_at: new Date().toISOString(),
+      },
+    };
+  }
+
+  /**
+   * POST /attendance/face — face-capture attendance (C16/C34). The teacher
+   * captures the student's face from the device camera; the photo (proof) is
+   * written under `uploads/face/` and the attendance row is upserted present.
+   * The student must be in the caller's OWN school and in a class they are
+   * assigned to (C16) — the same server-side scope as scanMark.
+   */
+  async faceMark(user: AuthedUser, dto: ScanFaceDto) {
+    this.assertAttendanceReader(user);
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const s = await this.pool.query(
+      `SELECT id, class_id, admission_no, full_name FROM students
+        WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [dto.student_id, clientId],
+    );
+    const student = s.rows[0];
+    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.has(student.class_id)) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: "You are not assigned to this student's class (C16)",
+      });
+    }
+
+    const photoUrl = await this.storeFacePhoto(dto.photo, student.id);
+    const attDate = dto.att_date ?? new Date().toISOString().slice(0, 10);
+    const result = await this.pool.query(
+      `INSERT INTO attendance
+         (client_id, student_id, class_id, att_date, period, status, marked_by, marked_at)
+       VALUES ($1,$2,$3,$4::date,NULL,'present',$5,now())
+       ON CONFLICT (student_id, att_date, COALESCE(period, -1)) WHERE deleted_at IS NULL DO UPDATE
+         SET status = 'present',
+             marked_by = EXCLUDED.marked_by,
+             marked_at = now(),
+             updated_at = now()
+       RETURNING id, student_id, status`,
+      [clientId, student.id, student.class_id, attDate, user.sub],
+    );
+
+    return {
+      data: {
+        accepted: true,
+        student: { id: student.id, name: student.full_name, admission_no: student.admission_no },
+        class_id: student.class_id,
+        att_date: attDate,
+        status: result.rows[0]?.status ?? 'present',
+        photo_url: photoUrl,
+        marked_at: new Date().toISOString(),
+      },
+    };
+  }
+
+  /** Writes a data-URL / base64 face photo under `uploads/face/` and returns
+   * the relative URL (the same convention used by the id-card photo pipeline). */
+  private async storeFacePhoto(photo: string, studentId: string): Promise<string> {
+    const m = /^data:image\/([a-z0-9+]+);base64,(.+)$/i.exec(photo);
+    const ext = m ? (m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase()) : 'png';
+    const data = m ? m[2] : photo.replace(/^data:[^,]+,/, '');
+    const dir = path.join(process.cwd(), 'uploads', 'face');
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${studentId}-${Date.now()}.${ext}`;
+    fs.writeFileSync(path.join(dir, name), Buffer.from(data, 'base64'));
+    return `uploads/face/${name}`;
   }
 
   /**

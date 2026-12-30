@@ -5,6 +5,7 @@ import {
   AttendanceSummaryQuery,
   OverrideAttendanceDto,
 } from './attendance.service';
+import { ScanMarkDto, ScanFaceDto } from './attendance.dto';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
@@ -33,6 +34,22 @@ export class AttendanceController {
   @RequireScope('client')
   async bulk(@Req() req: any, @Body() dto: BulkMarkDto) {
     return this.attendance.bulkMark(req.user as AuthedUser, dto);
+  }
+
+  /** POST /attendance/scan — QR-scan attendance from a digital vcard / ID-card token (C16/C34). */
+  @Post('scan')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async scan(@Req() req: any, @Body() dto: ScanMarkDto) {
+    return this.attendance.scanMark(req.user as AuthedUser, dto);
+  }
+
+  /** POST /attendance/face — face-capture attendance from a student's face photo (C16/C34). */
+  @Post('face')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async face(@Req() req: any, @Body() dto: ScanFaceDto) {
+    return this.attendance.faceMark(req.user as AuthedUser, dto);
   }
 
   /** GET /attendance/summary — present/absent/late counts within the caller's scope. */

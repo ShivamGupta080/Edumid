@@ -35,6 +35,8 @@ import '../core/widgets/hermes_cards.dart';
 import '../features/settings/perf_setting_tile.dart';
 import '../m3/m3_components.dart';
 import '../principal/principal_forms.dart';
+import '../principal/principal_extras.dart';
+import 'teacher_ops.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
@@ -1739,7 +1741,10 @@ class _TeacherStudentDetailScreenState
             ? 'Student $_id was not found in the live school roster.'
             : null;
       });
-      if (found != null) await _loadEvents();
+      if (found != null) {
+        await _loadEvents();
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openPopup());
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -1747,6 +1752,43 @@ class _TeacherStudentDetailScreenState
         _error = 'Could not load the student. Check your connection and retry.';
       });
     }
+  }
+
+  /// Principal PR5 (`StudentDetailPopup`) — the teacher's T5 student card.
+  /// Copies the principal card with the teacher's own logic: Edit Profile
+  /// (stage < 4, `student.edit`), Send for Print (owner rule 2 — a teacher
+  /// cannot release an incomplete record), refresh from the teacher roster.
+  /// `role: 'teacher'` drives the send-to-print authority gate.
+  Future<void> _openPopup() async {
+    final api = widget.api;
+    final s = _s;
+    if (api == null || s == null || !mounted) return;
+    await StudentDetailPopup.show(
+      context,
+      api: api,
+      student: s,
+      canEdit: true,
+      role: 'teacher',
+      onChanged: () => _load(),
+      refreshStudent: _refreshTeacher,
+    );
+  }
+
+  /// Re-reads this one student from the TEACHER roster (`GET /teacher/students`)
+  /// so the popup shows the server's post-write state — never an optimistic
+  /// local guess.
+  Future<Map<String, dynamic>?> _refreshTeacher(String id) async {
+    final api = widget.api;
+    if (api == null) return null;
+    try {
+      final rows = await api.teacherStudents();
+      for (final r in rows) {
+        if (r is Map && '${r['id']}' == id) {
+          return Map<String, dynamic>.from(r);
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> _loadEvents() async {
@@ -2073,8 +2115,10 @@ class _TeacherStudentDetailScreenState
         children: [PrError(message: _error!, onRetry: _load)],
       );
     }
-    final s = _s ?? const <String, dynamic>{};
-    return RefreshIndicator(
+    // The principal PR5 card (`StudentDetailPopup`) opens from `_load`; the
+    // detail route stays a quiet scaffold behind it.
+    return const SizedBox.shrink();
+    /* principal PR5 popup replaces the old full detail body (kept as reference)
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -2218,6 +2262,7 @@ class _TeacherStudentDetailScreenState
         ],
       ),
     );
+    */ 
   }
 
   Widget _kv(BuildContext context, String k, String v, {bool readOnly = false}) {
@@ -2668,7 +2713,11 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             'absent and late are valid statuses.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        if (_loadingClasses)
+        if (_attView == 'scan')
+          TeacherQrScanScreen(api: widget.api, attendance: true)
+        else if (_attView == 'face')
+          TeacherFaceAttendanceScreen(api: widget.api)
+        else if (_loadingClasses)
           const PrSkeletonList(rows: 3)
         else if (_classes.isEmpty)
           _error != null
@@ -2793,6 +2842,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               children: [
                 _attMenuTile(context, 'scan', Icons.qr_code_scanner,
                     'QR Attendance', 'Scan student ID cards', 't1'),
+                _attMenuTile(context, 'face', Icons.face_retouching_natural,
+                    'Face Attendance', 'Capture face to mark present', 't5'),
                 _attMenuTile(context, 'manual', Icons.edit_outlined,
                     'Quick Attendance', 'Mark from the class list', 't2'),
                 _attMenuTile(context, 'view', Icons.today_outlined,
@@ -5938,13 +5989,13 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
       }
     }
     return CircleAvatar(
-      radius: 20,
+      radius: 22,
       backgroundColor: const Color(0xFF6D4AEF).withOpacity(0.15),
       foregroundImage: url != null ? NetworkImage(url) : null,
       child: Text(initial,
-          style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+          style: TextStyle(
+              fontSize: M3Type.rosterName, // 15px matches prototype
+              fontWeight: FontWeight.w500, // matches prototype
               color: Color(0xFF6D4AEF))),
     );
   }

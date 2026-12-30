@@ -793,24 +793,24 @@ class RosterItem extends StatelessWidget {
             ),
           ),
           child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: M3Vibrant.container(cs, tone),
-                ),
-                child: Text(
-                  m3Initials(name),
-                  style: TextStyle(
-                    fontSize: M3Type.rosterName,
-                    fontWeight: FontWeight.w600,
-                    color: M3Vibrant.onContainer(cs, tone),
-                  ),
-                ),
-              ),
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: M3Vibrant.container(cs, tone),
+                          ),
+                          child: Text(
+                            m3Initials(name),
+                            style: TextStyle(
+                              fontSize: M3Type.rosterName, // 15px matches prototype
+                              fontWeight: FontWeight.w500, // matches prototype
+                              color: M3Vibrant.onContainer(cs, tone),
+                            ),
+                          ),
+                        ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
