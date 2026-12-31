@@ -1,0 +1,33 @@
+{
+  "P1-2_stat_node": null,
+  "P1-2_screen": "Munni Devi Adarsh Public School",
+  "P1-2_empty": null,
+  "P1-2_has95": true,
+  "P1-2_nodes": [
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95"
+  ],
+  "P0-7_screen": "Verify Students",
+  "P0-7_merged": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 844,
+    "t": "Verify Students\n91 pendingAs"
+  },
+  "P0-7_prev_tap": {
+    "api": [],
+    "changed": false,
+    "before": "Verify Students",
+    "after": "Verify Students"
+  },
+  "P0-7_next_tap": {
+    "api": [],
+    "changed": false,
+    "before": "Verify Students",
+    "after": "Verify Students"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "bell_notifications": {
+    "screen": "T18"
+  },
+  "stat_todays_classes": {
+    "screen": "T7"
+  },
+  "stat_assigned_students": {
+    "screen": "T5"
+  },
+  "fab_quick_actions": {
+    "screen": "unknown"
+  },
+  "stat_corrections": {
+    "screen": "T31"
+  },
+  "stat_missing_photos": {
+    "screen": "T1"
+  }
+}

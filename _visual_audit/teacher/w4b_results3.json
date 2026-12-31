@@ -1,0 +1,24 @@
+{
+ "out": [
+  [
+   "T1-01 See all",
+   "DEAD (no change)"
+  ],
+  [
+   "T1-08 Full chip",
+   "DEAD (no change)"
+  ],
+  [
+   "T1-03 Today's classes",
+   "OPENS -> T7 AttendanceAttendance PendingMark P / A / L fo"
+  ],
+  [
+   "T1-05 Verify Students",
+   "NOT FOUND"
+  ],
+  [
+   "T1-10 Reminder card",
+   "DEAD (no change)"
+  ]
+ ]
+}

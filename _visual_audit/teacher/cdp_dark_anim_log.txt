@@ -1,0 +1,9 @@
+[2026-12-26T21:22:53.712Z] TAP bottom nav Home at (39,812)
+[2026-12-26T21:22:54.847Z] SHOT home_light.png md5=915caf12b601a1d0057a15206a27a09c bytes=194303
+[2026-12-26T21:22:55.910Z] SHOT home_light_0p6s.png md5=e5204ae858376c092498254901baa41d bytes=193563
+[2026-12-26T21:22:55.911Z] ANIMATION pair md5 equal=false (different => motion frames differ)
+[2026-12-26T21:22:55.916Z] dark theme stored, reload issued
+[2026-12-26T21:23:01.037Z] SHOT home_dark.png md5=d99d656aa4fd1f024d27b68af79f75b6 bytes=201417
+[2026-12-26T21:23:01.050Z] light theme restored, reload issued
+[2026-12-26T21:23:07.428Z] SHOT home_light_restored.png md5=16be257f3a955ef6bff863b7b0303a22 bytes=201726
+[2026-12-26T21:23:07.429Z] DARK+ANIM DONE

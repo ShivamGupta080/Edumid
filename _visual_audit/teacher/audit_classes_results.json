@@ -1,0 +1,11 @@
+{
+  "open_class": {
+    "screen": "T2"
+  },
+  "student_list": {
+    "screen": "T7"
+  },
+  "take_attendance": {
+    "screen": "T2"
+  }
+}

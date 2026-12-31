@@ -1,0 +1,7134 @@
+{
+  "generated": "2026-12-28T03:57:43.730Z",
+  "app": "http://127.0.0.1:8184",
+  "screens": [
+    {
+      "key": "T1",
+      "name": "home",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9ca19fd4b6",
+            "pressed": "7d14e21804",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "255f18f998",
+            "pressed": "c1a1501bb7",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5eb6c2aad9",
+            "pressed": "a89f2e545c",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "186a5c7b01",
+            "pressed": "beab2e7a19",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a3fa4f4db9",
+            "pressed": "2ddf9162bb",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2ef6699fe5",
+            "pressed": "490a784acd",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d60acf58e2",
+            "pressed": "ca7bd10b80",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9d4995595b",
+            "pressed": "fa1d14b60d",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "cc48337b9b",
+            "pressed": "97cce22c4f",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "0f8352d034",
+            "pressed": "9a3ee70ce7",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "bb4a193466",
+            "pressed": "e26ba9b7d9",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "503bf930bd",
+            "pressed": "63f1a1b5ab",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "7b1b8baf6c",
+            "pressed": "ad8207accb",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "home",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "7f30928567",
+            "pressed": "180fa3443d",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "home",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "e6ec7964dc",
+            "pressed": "f361c1a8aa",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T2",
+      "name": "classes",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "c68ab7c487",
+            "pressed": "55c3d03192",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8944eebecf",
+            "pressed": "d76c01b17d",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e742302cf3",
+            "pressed": "1f26d73dfa",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9b32e81f7e",
+            "pressed": "2629efd604",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8746da9d49",
+            "pressed": "db1a1181b8",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5f041998ac",
+            "pressed": "1a50343fb3",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e161280d10",
+            "pressed": "c49759252b",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "73c77ed071",
+            "pressed": "28147f0937",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1eb97d6e3e",
+            "pressed": "d0c884eff0",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2c1e5dbaea",
+            "pressed": "808f6f6314",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e541fd2599",
+            "pressed": "3229d63cd4",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "97f7a72753",
+            "pressed": "80234dfb8b",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a08cd91c17",
+            "pressed": "989ccf2273",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "classes",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "436971d282",
+            "pressed": "608f192758",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "classes",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "c775b7f22a",
+            "pressed": "60cd3fe033",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T3",
+      "name": "classdetail",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "29ef16bf5f",
+            "pressed": "7e0462bb20",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1acc7fc147",
+            "pressed": "8d5239e88c",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d536740b5e",
+            "pressed": "9cebdce4c5",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "f120dee05f",
+            "pressed": "410d89c3b5",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a9de6bb851",
+            "pressed": "d0193c71f8",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "83d718c0b3",
+            "pressed": "62eb3e35ac",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "55bc42e63c",
+            "pressed": "cde9a9c67f",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "49ce99792e",
+            "pressed": "ff29a19666",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "049ba94df7",
+            "pressed": "2e2ac1d28d",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "855144bac7",
+            "pressed": "1e6b020dcd",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fc0e06cd7c",
+            "pressed": "268a18f967",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1135109f68",
+            "pressed": "e9e7e965f6",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ff63dc68fa",
+            "pressed": "53d9536411",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "classdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "eb35bba8d3",
+            "pressed": "6064ae6f81",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "classdetail",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET ? /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "9ee594d7b4",
+            "pressed": "ba644f6cb3",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T4",
+      "name": "datahome",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "bc6b8d26e7",
+            "pressed": "725d10750f",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "15d958d842",
+            "pressed": "708b4adfc7",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "612fba5d0d",
+            "pressed": "789f7fe092",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5546cdc1b2",
+            "pressed": "d47bec5b87",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "53323ca67a",
+            "pressed": "b87c47c154",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "b5f81eb8d3",
+            "pressed": "400e864e76",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9c69562cbc",
+            "pressed": "2a5d7e65b6",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "349005d4cd",
+            "pressed": "9c62504019",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a590d5be99",
+            "pressed": "366bed3210",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "929e2c73e3",
+            "pressed": "88b508ab74",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6e7a8d086c",
+            "pressed": "b7ab267293",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "02a949044f",
+            "pressed": "23300d78a8",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "aa3b835762",
+            "pressed": "43a992873c",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "datahome",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8752b6b2c5",
+            "pressed": "f25c94c6da",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "datahome",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "898d6073a6",
+            "pressed": "1917602523",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T5",
+      "name": "students",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ba235f5c73",
+            "pressed": "e337202060",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "24be914402",
+            "pressed": "13f046ebbb",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "460df48e7e",
+            "pressed": "f7c8e27c76",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "b17d833f0b",
+            "pressed": "a883029758",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fabb80125d",
+            "pressed": "9163939776",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "4ab5ea0431",
+            "pressed": "51d1191d1f",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5a14643004",
+            "pressed": "735f255b80",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d088f61b34",
+            "pressed": "aa326359bd",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1b5942a520",
+            "pressed": "8c605baea0",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "80d9c6c11b",
+            "pressed": "02a2f15fd8",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "edd0221f7c",
+            "pressed": "c8848990d9",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "c328ed3a56",
+            "pressed": "eee7d25357",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "76c287a360",
+            "pressed": "02e90f2372",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "students",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "dd9f22b6be",
+            "pressed": "363b1fdb85",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "students",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "06c0a836cb",
+            "pressed": "c1a615b715",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T6",
+      "name": "student",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "24b5c305ac",
+            "pressed": "ac61122e90",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "04af56a250",
+            "pressed": "a4d402d738",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ba03427515",
+            "pressed": "66d91a545d",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "4cf11d43b9",
+            "pressed": "eb55b84162",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "eeffd0ce69",
+            "pressed": "140a2e93ab",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "3cb4941acc",
+            "pressed": "74158db7a4",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "dbd2f0299c",
+            "pressed": "f5ffb7bc0d",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "cebb62108e",
+            "pressed": "64a4c9f4c5",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fc49235beb",
+            "pressed": "8a9d5a71c9",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6e81ede26b",
+            "pressed": "4b5b0ae1ab",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e4fdd74758",
+            "pressed": "d7b81a1067",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "42c2b05b44",
+            "pressed": "bd69e8c7bd",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8e8c515257",
+            "pressed": "dd56256b6b",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "student",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d3ccef94a8",
+            "pressed": "11b58ace92",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "student",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "e0db09f93e",
+            "pressed": "1ee010ea06",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T7",
+      "name": "attendance",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e9e67c0a00",
+            "pressed": "5583066a3b",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d60e4cfe0e",
+            "pressed": "457afa98fb",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "03f8d626bd",
+            "pressed": "788e31a2df",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "4f3e0d72ab",
+            "pressed": "38d1ff7955",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "436457d830",
+            "pressed": "e0fb00daee",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "13c0a71edb",
+            "pressed": "0ce4898d34",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "28adf877ae",
+            "pressed": "3fa974c082",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "b728a75679",
+            "pressed": "f0fce0477b",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "530d9316bd",
+            "pressed": "7d972a0e8d",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a0a49f22b3",
+            "pressed": "ba23f9d539",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "f56247a4ee",
+            "pressed": "36af0b0835",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a7c29b991a",
+            "pressed": "8b13616437",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a617e40a32",
+            "pressed": "f17266c8ef",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "attendance",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "dbfb63325f",
+            "pressed": "086d910043",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "attendance",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "34904b9441",
+            "pressed": "89e5f27b59",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T8",
+      "name": "attdetail",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "93b5de4878",
+            "pressed": "fa9d115d7e",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2143e34dc2",
+            "pressed": "c0e85878ae",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "18eb068a13",
+            "pressed": "ef7f4cd94d",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "acc0e77804",
+            "pressed": "d8e1446222",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a629a6ca6d",
+            "pressed": "863a3fedab",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "078b72cf30",
+            "pressed": "ba368ff4ff",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "983db4101b",
+            "pressed": "2dcc44c846",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6d8e573b2a",
+            "pressed": "5504054505",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "15db0c37e0",
+            "pressed": "815ab31e6d",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2bc0b99a21",
+            "pressed": "49b6191327",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "40da53ce0e",
+            "pressed": "39b71e27cc",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "686cf17820",
+            "pressed": "c57c306358",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "76b4bc0dce",
+            "pressed": "1fa8b4f5b3",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "attdetail",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5e03b40463",
+            "pressed": "f46a0faca5",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "attdetail",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "e3ac299f12",
+            "pressed": "70c122d321",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T9",
+      "name": "verify",
+      "reached": "http://127.0.0.1:8184/|||0\nCorrection re",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2fdcd1f6b2",
+            "pressed": "25168fb9f4",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e307f25f41",
+            "pressed": "d1ff775e41",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1182d8d03e",
+            "pressed": "cc0814205e",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "15655e67bc",
+            "pressed": "4602acdc58",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "639bc10c4a",
+            "pressed": "acfa90cf12",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9c44b395e1",
+            "pressed": "ad0cc388b6",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "7755bb5a96",
+            "pressed": "7aabad51f7",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "7f786f96c5",
+            "pressed": "c947991f55",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "f8c7dd0eac",
+            "pressed": "71f74a0e96",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "bed52899ed",
+            "pressed": "53fd4f09e0",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "556de40c96",
+            "pressed": "8b0b0aa217",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "b37f231ec3",
+            "pressed": "da2cde723e",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "de4fccb43f",
+            "pressed": "2fc2c97dc9",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "verify",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5aef0de0e6",
+            "pressed": "d9c154726c",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "verify",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "80b7911b1a",
+            "pressed": "239b2dccd3",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T10",
+      "name": "proof",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5446a3f46f",
+            "pressed": "b4c4e0e510",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fa8ecc5700",
+            "pressed": "1255aa942f",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e87cd5ba9d",
+            "pressed": "1e171898e0",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "f2fe7922ff",
+            "pressed": "b01dc12489",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a3fe528a7f",
+            "pressed": "c7fe23ab95",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "b5de736bd7",
+            "pressed": "b488575494",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e5147a3a88",
+            "pressed": "242aa9042a",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5e8ecae5da",
+            "pressed": "b3ee982542",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "d22d9df36c",
+            "pressed": "84db1764ef",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ad6b5a799e",
+            "pressed": "01eb8aeb91",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6d3718d197",
+            "pressed": "80e86c694f",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2be4813064",
+            "pressed": "20c4b0096a",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "98cef2c2ec",
+            "pressed": "5d290b3112",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "proof",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6c6ea6cc2c",
+            "pressed": "66c57eca90",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "proof",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "237fcd22bf",
+            "pressed": "f63cbd34c1",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T11",
+      "name": "reprint",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 16,
+      "deadCount": 13,
+      "taps": [
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.Home\nTa",
+          "cx": 0,
+          "cy": 0,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "c16c08cdaa",
+            "pressed": "3d6e2f4bfb",
+            "changed": true
+          }
+        },
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.",
+          "cx": 0,
+          "cy": 64,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "3fefed5a2e",
+            "pressed": "7866123f2e",
+            "changed": true
+          }
+        },
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—",
+          "cx": 16,
+          "cy": 68,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6bbe7446fa",
+            "pressed": "3957d612f6",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photos",
+          "cx": 16,
+          "cy": 276,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "991d7a91e0",
+            "pressed": "e2e7d243bd",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nToday's classes",
+          "cx": 16,
+          "cy": 276,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1834363d05",
+            "pressed": "80a9379443",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nAssigned students",
+          "cx": 201,
+          "cy": 276,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e8293ea4ca",
+            "pressed": "fd94c9388a",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 461,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9b2fdf68d5",
+            "pressed": "9cfa1e7738",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nMissing photos",
+          "cx": 201,
+          "cy": 461,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "361054c120",
+            "pressed": "e8bf8d1951",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 678,
+          "screen": "reprint",
+          "api": [
+            "GET 200 /api/v1/teacher/students",
+            "OPTIONS 204 /api/v1/teacher/students",
+            "GET 200 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events",
+            "OPTIONS 204 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events"
+          ],
+          "apiCount": 4,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "1ac4ec5339",
+            "pressed": "d6f3cfac4e",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n0 pending",
+          "cx": 16,
+          "cy": 678,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "85ea1c9e02",
+            "pressed": "acf9c30e81",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 678,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ceb6dec605",
+            "pressed": "ad2fec3855",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 816,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8285604271",
+            "pressed": "7702febcf1",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 962,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fbea36e85b",
+            "pressed": "d23e0e3368",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1027,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a8ea31e13c",
+            "pressed": "a8ea31e13c",
+            "changed": false
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1007,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "14fca1e3f3",
+            "pressed": "14fca1e3f3",
+            "changed": false
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1088,
+          "screen": "reprint",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "88acaafb5e",
+            "pressed": "5b95449bd9",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T12",
+      "name": "corrections",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "83c2c09f5f",
+            "pressed": "ba8b50f43e",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "276e5ab13a",
+            "pressed": "c0acaa1729",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "ffddc10466",
+            "pressed": "1ec1118603",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "dcd7c5e8ee",
+            "pressed": "b22784a464",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "22fb05b6aa",
+            "pressed": "68a25e6ac6",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1a62c43add",
+            "pressed": "430daa88ee",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8ec61c092e",
+            "pressed": "27f5e0deb6",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8cb6111519",
+            "pressed": "5c66e9a7de",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "e77e7f7f7a",
+            "pressed": "2fe238a589",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "fb782965df",
+            "pressed": "2708beb37b",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "c6d0c5fc02",
+            "pressed": "54073226b8",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "f7e804045d",
+            "pressed": "188bc51fa0",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "cbbf8c824d",
+            "pressed": "2d99b4908e",
+            "changed": true
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1044,
+          "screen": "corrections",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "702af2d6a0",
+            "pressed": "98bde531fc",
+            "changed": true
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1125,
+          "screen": "corrections",
+          "api": [
+            "GET 200 /api/v1/teacher/notices",
+            "OPTIONS 204 /api/v1/teacher/notices",
+            "GET 200 /api/v1/school/notices",
+            "OPTIONS 204 /api/v1/school/notices",
+            "GET 200 /api/v1/teacher/notifications",
+            "OPTIONS 204 /api/v1/teacher/notifications"
+          ],
+          "apiCount": 6,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "dd3fdce80c",
+            "pressed": "7317415feb",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T15",
+      "name": "timetable",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 16,
+      "deadCount": 14,
+      "taps": [
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.Home\nTa",
+          "cx": 0,
+          "cy": 0,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "4bf7fa06c8",
+            "pressed": "2c9d4c649e",
+            "changed": true
+          }
+        },
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.",
+          "cx": 0,
+          "cy": 64,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "6728c8954f",
+            "pressed": "ad6565d344",
+            "changed": true
+          }
+        },
+        {
+          "label": "—\nGood morning\n— 👋\n—\n—",
+          "cx": 16,
+          "cy": 68,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "cd62b7c2a0",
+            "pressed": "6443555e41",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photos",
+          "cx": 16,
+          "cy": 276,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "65a8c33acc",
+            "pressed": "991d7a91e0",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nToday's classes",
+          "cx": 16,
+          "cy": 276,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "9089cbf80d",
+            "pressed": "2b9ab27f12",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nAssigned students",
+          "cx": 201,
+          "cy": 276,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "175b6078bd",
+            "pressed": "715b1cb8d4",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 461,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a9c61c9994",
+            "pressed": "8b9024d391",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nMissing photos",
+          "cx": 201,
+          "cy": 461,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "9f08fe33fc",
+            "pressed": "db25e50086",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 678,
+          "screen": "timetable",
+          "api": [
+            "GET 200 /api/v1/teacher/students",
+            "OPTIONS 204 /api/v1/teacher/students",
+            "GET 200 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events",
+            "OPTIONS 204 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events"
+          ],
+          "apiCount": 4,
+          "screenChanged": true,
+          "dialog": false,
+          "dead": false,
+          "press": {
+            "before": "35d8f3d15e",
+            "pressed": "e67c6bfb8a",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n0 pending",
+          "cx": 16,
+          "cy": 678,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "33eec938b5",
+            "pressed": "5344e1919e",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 678,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "1c70128327",
+            "pressed": "f85d015cbd",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 816,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "861cff23a6",
+            "pressed": "b85e99d06e",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 962,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "924dafaa20",
+            "pressed": "62d17846f3",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1027,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "a8ea31e13c",
+            "pressed": "a8ea31e13c",
+            "changed": false
+          }
+        },
+        {
+          "label": "See all",
+          "cx": 298,
+          "cy": 1007,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "14fca1e3f3",
+            "pressed": "14fca1e3f3",
+            "changed": false
+          }
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 203,
+          "cy": 1088,
+          "screen": "timetable",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "2698554792",
+            "pressed": "5dc8c207fe",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T16",
+      "name": "reports",
+      "reached": "http://127.0.0.1:8184/|||0\nAssigned stud",
+      "reachNote": "",
+      "targetsCount": 15,
+      "deadCount": 13,
+      "taps": [
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+          "cx": 0,
+          "cy": 0,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "debeb8c2ad",
+            "pressed": "3d6e2f4bfb",
+            "changed": true
+          }
+        },
+        {
+          "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+          "cx": 16,
+          "cy": 68,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "88b4d4e29b",
+            "pressed": "ab38695b66",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+          "cx": 16,
+          "cy": 313,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "0ebb79c2e4",
+            "pressed": "3c54af4279",
+            "changed": true
+          }
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 16,
+          "cy": 313,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "8b7b99957c",
+            "pressed": "ad26293bf0",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 201,
+          "cy": 313,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "469239602d",
+            "pressed": "a602e05b68",
+            "changed": true
+          }
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 16,
+          "cy": 498,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "c6e98a30fc",
+            "pressed": "173a7b7d33",
+            "changed": true
+          }
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 201,
+          "cy": 498,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "56845e1689",
+            "pressed": "c4dbe30879",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+          "cx": 16,
+          "cy": 715,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "77724a70d2",
+            "pressed": "6a7ff9ee42",
+            "changed": true
+          }
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 16,
+          "cy": 715,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "5ffe32aabe",
+            "pressed": "9c13b1a989",
+            "changed": true
+          }
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 193,
+          "cy": 715,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "67b5b4a2e0",
+            "pressed": "1f5a6791c5",
+            "changed": true
+          }
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 16,
+          "cy": 853,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "63ec7b0af0",
+            "pressed": "db23fc92ec",
+            "changed": true
+          }
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 16,
+          "cy": 999,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "12ca56dbcf",
+            "pressed": "0a342d09fa",
+            "changed": true
+          }
+        },
+        {
+          "label": "Full",
+          "cx": 133,
+          "cy": 1064,
+          "screen": "reports",
+          "api": [],
+          "apiCount": 0,
+          "screenChanged": false,
+          "dialog": false,
+          "dead": true,
+          "press": {
+            "before": "30d10196e3",
+            "pressed": "3533a0a2b9",
+            "changed": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "T17",
+      "name": "support",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T18",
+      "name": "notifications",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T19",
+      "name": "profile",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T20",
+      "name": "more",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T21",
+      "name": "products",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T22",
+      "name": "product",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T23",
+      "name": "social",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T24",
+      "name": "addstudent",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T25",
+      "name": "cards",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    },
+    {
+      "key": "T26",
+      "name": "editprofile",
+      "reached": null,
+      "reachNote": "TAP_CAP",
+      "targetsCount": 0,
+      "deadCount": 0,
+      "taps": []
+    }
+  ],
+  "tapSeq": 210,
+  "results": [
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9ca19fd4b6",
+        "pressed": "7d14e21804",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "255f18f998",
+        "pressed": "c1a1501bb7",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5eb6c2aad9",
+        "pressed": "a89f2e545c",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "186a5c7b01",
+        "pressed": "beab2e7a19",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a3fa4f4db9",
+        "pressed": "2ddf9162bb",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2ef6699fe5",
+        "pressed": "490a784acd",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d60acf58e2",
+        "pressed": "ca7bd10b80",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9d4995595b",
+        "pressed": "fa1d14b60d",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "cc48337b9b",
+        "pressed": "97cce22c4f",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "0f8352d034",
+        "pressed": "9a3ee70ce7",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "bb4a193466",
+        "pressed": "e26ba9b7d9",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "503bf930bd",
+        "pressed": "63f1a1b5ab",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "7b1b8baf6c",
+        "pressed": "ad8207accb",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "home",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "7f30928567",
+        "pressed": "180fa3443d",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "home",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "e6ec7964dc",
+        "pressed": "f361c1a8aa",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "c68ab7c487",
+        "pressed": "55c3d03192",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8944eebecf",
+        "pressed": "d76c01b17d",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e742302cf3",
+        "pressed": "1f26d73dfa",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9b32e81f7e",
+        "pressed": "2629efd604",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8746da9d49",
+        "pressed": "db1a1181b8",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5f041998ac",
+        "pressed": "1a50343fb3",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e161280d10",
+        "pressed": "c49759252b",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "73c77ed071",
+        "pressed": "28147f0937",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1eb97d6e3e",
+        "pressed": "d0c884eff0",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2c1e5dbaea",
+        "pressed": "808f6f6314",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e541fd2599",
+        "pressed": "3229d63cd4",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "97f7a72753",
+        "pressed": "80234dfb8b",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a08cd91c17",
+        "pressed": "989ccf2273",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "classes",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "436971d282",
+        "pressed": "608f192758",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "classes",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "c775b7f22a",
+        "pressed": "60cd3fe033",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "29ef16bf5f",
+        "pressed": "7e0462bb20",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1acc7fc147",
+        "pressed": "8d5239e88c",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d536740b5e",
+        "pressed": "9cebdce4c5",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "f120dee05f",
+        "pressed": "410d89c3b5",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a9de6bb851",
+        "pressed": "d0193c71f8",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "83d718c0b3",
+        "pressed": "62eb3e35ac",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "55bc42e63c",
+        "pressed": "cde9a9c67f",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "49ce99792e",
+        "pressed": "ff29a19666",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "049ba94df7",
+        "pressed": "2e2ac1d28d",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "855144bac7",
+        "pressed": "1e6b020dcd",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fc0e06cd7c",
+        "pressed": "268a18f967",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1135109f68",
+        "pressed": "e9e7e965f6",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ff63dc68fa",
+        "pressed": "53d9536411",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "classdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "eb35bba8d3",
+        "pressed": "6064ae6f81",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "classdetail",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET ? /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "9ee594d7b4",
+        "pressed": "ba644f6cb3",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "bc6b8d26e7",
+        "pressed": "725d10750f",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "15d958d842",
+        "pressed": "708b4adfc7",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "612fba5d0d",
+        "pressed": "789f7fe092",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5546cdc1b2",
+        "pressed": "d47bec5b87",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "53323ca67a",
+        "pressed": "b87c47c154",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "b5f81eb8d3",
+        "pressed": "400e864e76",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9c69562cbc",
+        "pressed": "2a5d7e65b6",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "349005d4cd",
+        "pressed": "9c62504019",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a590d5be99",
+        "pressed": "366bed3210",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "929e2c73e3",
+        "pressed": "88b508ab74",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6e7a8d086c",
+        "pressed": "b7ab267293",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "02a949044f",
+        "pressed": "23300d78a8",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "aa3b835762",
+        "pressed": "43a992873c",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "datahome",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8752b6b2c5",
+        "pressed": "f25c94c6da",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "datahome",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "898d6073a6",
+        "pressed": "1917602523",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ba235f5c73",
+        "pressed": "e337202060",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "24be914402",
+        "pressed": "13f046ebbb",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "460df48e7e",
+        "pressed": "f7c8e27c76",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "b17d833f0b",
+        "pressed": "a883029758",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fabb80125d",
+        "pressed": "9163939776",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "4ab5ea0431",
+        "pressed": "51d1191d1f",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5a14643004",
+        "pressed": "735f255b80",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d088f61b34",
+        "pressed": "aa326359bd",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1b5942a520",
+        "pressed": "8c605baea0",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "80d9c6c11b",
+        "pressed": "02a2f15fd8",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "edd0221f7c",
+        "pressed": "c8848990d9",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "c328ed3a56",
+        "pressed": "eee7d25357",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "76c287a360",
+        "pressed": "02e90f2372",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "students",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "dd9f22b6be",
+        "pressed": "363b1fdb85",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "students",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "06c0a836cb",
+        "pressed": "c1a615b715",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "24b5c305ac",
+        "pressed": "ac61122e90",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "04af56a250",
+        "pressed": "a4d402d738",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ba03427515",
+        "pressed": "66d91a545d",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "4cf11d43b9",
+        "pressed": "eb55b84162",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "eeffd0ce69",
+        "pressed": "140a2e93ab",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "3cb4941acc",
+        "pressed": "74158db7a4",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "dbd2f0299c",
+        "pressed": "f5ffb7bc0d",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "cebb62108e",
+        "pressed": "64a4c9f4c5",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fc49235beb",
+        "pressed": "8a9d5a71c9",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6e81ede26b",
+        "pressed": "4b5b0ae1ab",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e4fdd74758",
+        "pressed": "d7b81a1067",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "42c2b05b44",
+        "pressed": "bd69e8c7bd",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8e8c515257",
+        "pressed": "dd56256b6b",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "student",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d3ccef94a8",
+        "pressed": "11b58ace92",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "student",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "e0db09f93e",
+        "pressed": "1ee010ea06",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e9e67c0a00",
+        "pressed": "5583066a3b",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d60e4cfe0e",
+        "pressed": "457afa98fb",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "03f8d626bd",
+        "pressed": "788e31a2df",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "4f3e0d72ab",
+        "pressed": "38d1ff7955",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "436457d830",
+        "pressed": "e0fb00daee",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "13c0a71edb",
+        "pressed": "0ce4898d34",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "28adf877ae",
+        "pressed": "3fa974c082",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "b728a75679",
+        "pressed": "f0fce0477b",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "530d9316bd",
+        "pressed": "7d972a0e8d",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a0a49f22b3",
+        "pressed": "ba23f9d539",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "f56247a4ee",
+        "pressed": "36af0b0835",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a7c29b991a",
+        "pressed": "8b13616437",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a617e40a32",
+        "pressed": "f17266c8ef",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "attendance",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "dbfb63325f",
+        "pressed": "086d910043",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "attendance",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "34904b9441",
+        "pressed": "89e5f27b59",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "93b5de4878",
+        "pressed": "fa9d115d7e",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2143e34dc2",
+        "pressed": "c0e85878ae",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "18eb068a13",
+        "pressed": "ef7f4cd94d",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "acc0e77804",
+        "pressed": "d8e1446222",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a629a6ca6d",
+        "pressed": "863a3fedab",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "078b72cf30",
+        "pressed": "ba368ff4ff",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "983db4101b",
+        "pressed": "2dcc44c846",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6d8e573b2a",
+        "pressed": "5504054505",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "15db0c37e0",
+        "pressed": "815ab31e6d",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2bc0b99a21",
+        "pressed": "49b6191327",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "40da53ce0e",
+        "pressed": "39b71e27cc",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "686cf17820",
+        "pressed": "c57c306358",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "76b4bc0dce",
+        "pressed": "1fa8b4f5b3",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "attdetail",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5e03b40463",
+        "pressed": "f46a0faca5",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "attdetail",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "e3ac299f12",
+        "pressed": "70c122d321",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2fdcd1f6b2",
+        "pressed": "25168fb9f4",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e307f25f41",
+        "pressed": "d1ff775e41",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1182d8d03e",
+        "pressed": "cc0814205e",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "15655e67bc",
+        "pressed": "4602acdc58",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "639bc10c4a",
+        "pressed": "acfa90cf12",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9c44b395e1",
+        "pressed": "ad0cc388b6",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "7755bb5a96",
+        "pressed": "7aabad51f7",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "7f786f96c5",
+        "pressed": "c947991f55",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "f8c7dd0eac",
+        "pressed": "71f74a0e96",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "bed52899ed",
+        "pressed": "53fd4f09e0",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "556de40c96",
+        "pressed": "8b0b0aa217",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "b37f231ec3",
+        "pressed": "da2cde723e",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "de4fccb43f",
+        "pressed": "2fc2c97dc9",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "verify",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5aef0de0e6",
+        "pressed": "d9c154726c",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "verify",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "80b7911b1a",
+        "pressed": "239b2dccd3",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5446a3f46f",
+        "pressed": "b4c4e0e510",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fa8ecc5700",
+        "pressed": "1255aa942f",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e87cd5ba9d",
+        "pressed": "1e171898e0",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "f2fe7922ff",
+        "pressed": "b01dc12489",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a3fe528a7f",
+        "pressed": "c7fe23ab95",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "b5de736bd7",
+        "pressed": "b488575494",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e5147a3a88",
+        "pressed": "242aa9042a",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5e8ecae5da",
+        "pressed": "b3ee982542",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "d22d9df36c",
+        "pressed": "84db1764ef",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ad6b5a799e",
+        "pressed": "01eb8aeb91",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6d3718d197",
+        "pressed": "80e86c694f",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2be4813064",
+        "pressed": "20c4b0096a",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "98cef2c2ec",
+        "pressed": "5d290b3112",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "proof",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6c6ea6cc2c",
+        "pressed": "66c57eca90",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "proof",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "237fcd22bf",
+        "pressed": "f63cbd34c1",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.Home\nTa",
+      "cx": 0,
+      "cy": 0,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "c16c08cdaa",
+        "pressed": "3d6e2f4bfb",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.",
+      "cx": 0,
+      "cy": 64,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "3fefed5a2e",
+        "pressed": "7866123f2e",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—",
+      "cx": 16,
+      "cy": 68,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6bbe7446fa",
+        "pressed": "3957d612f6",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photos",
+      "cx": 16,
+      "cy": 276,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "991d7a91e0",
+        "pressed": "e2e7d243bd",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nToday's classes",
+      "cx": 16,
+      "cy": 276,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1834363d05",
+        "pressed": "80a9379443",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nAssigned students",
+      "cx": 201,
+      "cy": 276,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e8293ea4ca",
+        "pressed": "fd94c9388a",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 461,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9b2fdf68d5",
+        "pressed": "9cfa1e7738",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nMissing photos",
+      "cx": 201,
+      "cy": 461,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "361054c120",
+        "pressed": "e8bf8d1951",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 678,
+      "screen": "reprint",
+      "api": [
+        "GET 200 /api/v1/teacher/students",
+        "OPTIONS 204 /api/v1/teacher/students",
+        "GET 200 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events",
+        "OPTIONS 204 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events"
+      ],
+      "apiCount": 4,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "1ac4ec5339",
+        "pressed": "d6f3cfac4e",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n0 pending",
+      "cx": 16,
+      "cy": 678,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "85ea1c9e02",
+        "pressed": "acf9c30e81",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 678,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ceb6dec605",
+        "pressed": "ad2fec3855",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 816,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8285604271",
+        "pressed": "7702febcf1",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 962,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fbea36e85b",
+        "pressed": "d23e0e3368",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1027,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a8ea31e13c",
+        "pressed": "a8ea31e13c",
+        "changed": false
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1007,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "14fca1e3f3",
+        "pressed": "14fca1e3f3",
+        "changed": false
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1088,
+      "screen": "reprint",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "88acaafb5e",
+        "pressed": "5b95449bd9",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "83c2c09f5f",
+        "pressed": "ba8b50f43e",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "276e5ab13a",
+        "pressed": "c0acaa1729",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "ffddc10466",
+        "pressed": "1ec1118603",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "dcd7c5e8ee",
+        "pressed": "b22784a464",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "22fb05b6aa",
+        "pressed": "68a25e6ac6",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1a62c43add",
+        "pressed": "430daa88ee",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8ec61c092e",
+        "pressed": "27f5e0deb6",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8cb6111519",
+        "pressed": "5c66e9a7de",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "e77e7f7f7a",
+        "pressed": "2fe238a589",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "fb782965df",
+        "pressed": "2708beb37b",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "c6d0c5fc02",
+        "pressed": "54073226b8",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "f7e804045d",
+        "pressed": "188bc51fa0",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "cbbf8c824d",
+        "pressed": "2d99b4908e",
+        "changed": true
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1044,
+      "screen": "corrections",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "702af2d6a0",
+        "pressed": "98bde531fc",
+        "changed": true
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1125,
+      "screen": "corrections",
+      "api": [
+        "GET 200 /api/v1/teacher/notices",
+        "OPTIONS 204 /api/v1/teacher/notices",
+        "GET 200 /api/v1/school/notices",
+        "OPTIONS 204 /api/v1/school/notices",
+        "GET 200 /api/v1/teacher/notifications",
+        "OPTIONS 204 /api/v1/teacher/notifications"
+      ],
+      "apiCount": 6,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "dd3fdce80c",
+        "pressed": "7317415feb",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.Home\nTa",
+      "cx": 0,
+      "cy": 0,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "4bf7fa06c8",
+        "pressed": "2c9d4c649e",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photosVerify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievementsFullSee allNo notifications yet.",
+      "cx": 0,
+      "cy": 64,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "6728c8954f",
+        "pressed": "ad6565d344",
+        "changed": true
+      }
+    },
+    {
+      "label": "—\nGood morning\n— 👋\n—\n—",
+      "cx": 16,
+      "cy": 68,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "cd62b7c2a0",
+        "pressed": "6443555e41",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nToday's classes0\nAssigned students0\nCorrection requests0\nMissing photos",
+      "cx": 16,
+      "cy": 276,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "65a8c33acc",
+        "pressed": "991d7a91e0",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nToday's classes",
+      "cx": 16,
+      "cy": 276,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "9089cbf80d",
+        "pressed": "2b9ab27f12",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nAssigned students",
+      "cx": 201,
+      "cy": 276,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "175b6078bd",
+        "pressed": "715b1cb8d4",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 461,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a9c61c9994",
+        "pressed": "8b9024d391",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nMissing photos",
+      "cx": 201,
+      "cy": 461,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "9f08fe33fc",
+        "pressed": "db25e50086",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n0 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 678,
+      "screen": "timetable",
+      "api": [
+        "GET 200 /api/v1/teacher/students",
+        "OPTIONS 204 /api/v1/teacher/students",
+        "GET 200 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events",
+        "OPTIONS 204 /api/v1/teacher/students/4f02f401-74b0-47ca-942f-9816687a8d82/card-events"
+      ],
+      "apiCount": 4,
+      "screenChanged": true,
+      "dialog": false,
+      "dead": false,
+      "press": {
+        "before": "35d8f3d15e",
+        "pressed": "e67c6bfb8a",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n0 pending",
+      "cx": 16,
+      "cy": 678,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "33eec938b5",
+        "pressed": "5344e1919e",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 678,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "1c70128327",
+        "pressed": "f85d015cbd",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 816,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "861cff23a6",
+        "pressed": "b85e99d06e",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 962,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "924dafaa20",
+        "pressed": "62d17846f3",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1027,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "a8ea31e13c",
+        "pressed": "a8ea31e13c",
+        "changed": false
+      }
+    },
+    {
+      "label": "See all",
+      "cx": 298,
+      "cy": 1007,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "14fca1e3f3",
+        "pressed": "14fca1e3f3",
+        "changed": false
+      }
+    },
+    {
+      "label": "No notifications yet.",
+      "cx": 203,
+      "cy": 1088,
+      "screen": "timetable",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "2698554792",
+        "pressed": "5dc8c207fe",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photosVerify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare ac",
+      "cx": 0,
+      "cy": 0,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "debeb8c2ad",
+        "pressed": "3d6e2f4bfb",
+        "changed": true
+      }
+    },
+    {
+      "label": "MK\nGood morning\nMr. Rajesh Kumar 👋\n—\nMunni Devi Adarsh Public School",
+      "cx": 16,
+      "cy": 68,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "88b4d4e29b",
+        "pressed": "ab38695b66",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "cx": 16,
+      "cy": 313,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "0ebb79c2e4",
+        "pressed": "3c54af4279",
+        "changed": true
+      }
+    },
+    {
+      "label": "6\nToday's classes",
+      "cx": 16,
+      "cy": 313,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "8b7b99957c",
+        "pressed": "ad26293bf0",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nAssigned students",
+      "cx": 201,
+      "cy": 313,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "469239602d",
+        "pressed": "a602e05b68",
+        "changed": true
+      }
+    },
+    {
+      "label": "0\nCorrection requests",
+      "cx": 16,
+      "cy": 498,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "c6e98a30fc",
+        "pressed": "173a7b7d33",
+        "changed": true
+      }
+    },
+    {
+      "label": "95\nMissing photos",
+      "cx": 201,
+      "cy": 498,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "56845e1689",
+        "pressed": "c4dbe30879",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "cx": 16,
+      "cy": 715,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "77724a70d2",
+        "pressed": "6a7ff9ee42",
+        "changed": true
+      }
+    },
+    {
+      "label": "Verify Students\n95 pending",
+      "cx": 16,
+      "cy": 715,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "5ffe32aabe",
+        "pressed": "9c13b1a989",
+        "changed": true
+      }
+    },
+    {
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 193,
+      "cy": 715,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "67b5b4a2e0",
+        "pressed": "1f5a6791c5",
+        "changed": true
+      }
+    },
+    {
+      "label": "Recognition\nShare achievements",
+      "cx": 16,
+      "cy": 853,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "63ec7b0af0",
+        "pressed": "db23fc92ec",
+        "changed": true
+      }
+    },
+    {
+      "label": "FullSee allNo notifications yet.",
+      "cx": 16,
+      "cy": 999,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "12ca56dbcf",
+        "pressed": "0a342d09fa",
+        "changed": true
+      }
+    },
+    {
+      "label": "Full",
+      "cx": 133,
+      "cy": 1064,
+      "screen": "reports",
+      "api": [],
+      "apiCount": 0,
+      "screenChanged": false,
+      "dialog": false,
+      "dead": true,
+      "press": {
+        "before": "30d10196e3",
+        "pressed": "3533a0a2b9",
+        "changed": true
+      }
+    }
+  ],
+  "complete": true
+}

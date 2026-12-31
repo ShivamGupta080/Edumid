@@ -1,0 +1,290 @@
+[
+  {
+    "role": null,
+    "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All Absent",
+    "x": 0,
+    "y": 0,
+    "w": 364,
+    "h": 451
+  },
+  {
+    "role": null,
+    "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All Absent",
+    "x": 0,
+    "y": 0,
+    "w": 364,
+    "h": 451
+  },
+  {
+    "role": null,
+    "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All Absent",
+    "x": 0,
+    "y": 0,
+    "w": 364,
+    "h": 451
+  },
+  {
+    "role": "dialog",
+    "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All Absent",
+    "x": 0,
+    "y": 0,
+    "w": 364,
+    "h": 451
+  },
+  {
+    "role": null,
+    "text": "T7\nAttendance",
+    "x": 0,
+    "y": 0,
+    "w": 364,
+    "h": 56
+  },
+  {
+    "role": "heading",
+    "text": "T7\nAttendance",
+    "x": 16,
+    "y": 18,
+    "w": 304,
+    "h": 20
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 336,
+    "y": 16,
+    "w": 24,
+    "h": 24
+  },
+  {
+    "role": null,
+    "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All AbsentReset",
+    "x": 0,
+    "y": 56,
+    "w": 364,
+    "h": 315
+  },
+  {
+    "role": null,
+    "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLate 0\nUnmarked 50Mark All PresentMark All AbsentReset",
+    "x": 0,
+    "y": 56,
+    "w": 364,
+    "h": 315
+  },
+  {
+    "role": null,
+    "text": "Attendance\nPending",
+    "x": 16,
+    "y": 60,
+    "w": 332,
+    "h": 58
+  },
+  {
+    "role": null,
+    "text": "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+    "x": 16,
+    "y": 118,
+    "w": 332,
+    "h": 36
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 154,
+    "w": 332,
+    "h": 12
+  },
+  {
+    "role": null,
+    "text": "6-A6-B",
+    "x": 16,
+    "y": 166,
+    "w": 332,
+    "h": 44
+  },
+  {
+    "role": null,
+    "text": "6-A6-B",
+    "x": 16,
+    "y": 166,
+    "w": 332,
+    "h": 44
+  },
+  {
+    "role": null,
+    "text": "6-A6-B",
+    "x": 16,
+    "y": 166,
+    "w": 332,
+    "h": 44
+  },
+  {
+    "role": null,
+    "text": "6-A",
+    "x": 16,
+    "y": 166,
+    "w": 79,
+    "h": 44
+  },
+  {
+    "role": "button",
+    "text": "6-A",
+    "x": 16,
+    "y": 166,
+    "w": 79,
+    "h": 44
+  },
+  {
+    "role": null,
+    "text": "6-B",
+    "x": 103,
+    "y": 166,
+    "w": 59,
+    "h": 44
+  },
+  {
+    "role": "button",
+    "text": "6-B",
+    "x": 103,
+    "y": 166,
+    "w": 59,
+    "h": 44
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 210,
+    "w": 332,
+    "h": 12
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 222,
+    "w": 332,
+    "h": 149
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 443,
+    "w": 332,
+    "h": 12
+  },
+  {
+    "role": null,
+    "text": "Present 0\nAbsent 0\nLate 0\nUnmarked 50",
+    "x": 16,
+    "y": 455,
+    "w": 332,
+    "h": 72
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 527,
+    "w": 332,
+    "h": 10
+  },
+  {
+    "role": null,
+    "text": "Mark All PresentMark All AbsentReset",
+    "x": 16,
+    "y": 537,
+    "w": 332,
+    "h": 76
+  },
+  {
+    "role": null,
+    "text": "Mark All Present",
+    "x": 16,
+    "y": 537,
+    "w": 159,
+    "h": 34
+  },
+  {
+    "role": null,
+    "text": "Mark All Absent",
+    "x": 183,
+    "y": 537,
+    "w": 156,
+    "h": 34
+  },
+  {
+    "role": null,
+    "text": "Reset",
+    "x": 16,
+    "y": 579,
+    "w": 86,
+    "h": 34
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 16,
+    "y": 613,
+    "w": 332,
+    "h": 8
+  },
+  {
+    "role": null,
+    "text": "",
+    "x": 292,
+    "y": 299,
+    "w": 56,
+    "h": 56
+  },
+  {
+    "role": null,
+    "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+    "x": 0,
+    "y": 371,
+    "w": 364,
+    "h": 80
+  },
+  {
+    "role": null,
+    "text": "Home\nTab 1 of 5",
+    "x": 0,
+    "y": 371,
+    "w": 73,
+    "h": 80
+  },
+  {
+    "role": null,
+    "text": "Classes\nTab 2 of 5",
+    "x": 73,
+    "y": 371,
+    "w": 73,
+    "h": 80
+  },
+  {
+    "role": null,
+    "text": "Data\nTab 3 of 5",
+    "x": 146,
+    "y": 371,
+    "w": 73,
+    "h": 80
+  },
+  {
+    "role": null,
+    "text": "Attendance\nTab 4 of 5",
+    "x": 218,
+    "y": 371,
+    "w": 73,
+    "h": 80
+  },
+  {
+    "role": null,
+    "text": "More\nTab 5 of 5",
+    "x": 291,
+    "y": 371,
+    "w": 73,
+    "h": 80
+  }
+]

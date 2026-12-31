@@ -1,0 +1,1 @@
+console.log('Node works via write_file + terminal');

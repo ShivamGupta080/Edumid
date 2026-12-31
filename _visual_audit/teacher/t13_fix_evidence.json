@@ -1,0 +1,199 @@
+{
+  "P0-7_open": {
+    "tag": "p07_open",
+    "target": {
+      "x": 32,
+      "y": 402,
+      "w": 326,
+      "h": 64,
+      "tapX": 195,
+      "tapY": 434,
+      "centreY": 434,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/verify-queue",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/verify-queue",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "MK",
+    "screen_after": "Verify Students",
+    "after_short": [
+      "Verify Students|91 pending",
+      "Prev|Next|Save Review|1 of 91",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-7_screen": "Verify Students",
+  "P0-7_pending": "Verify Students\n91 pendingAssigned class",
+  "P0-7_card": null,
+  "P0-7_verify_btn": {
+    "tag": "p07_verify",
+    "target": {
+      "x": 32,
+      "y": 548,
+      "w": 326,
+      "h": 48,
+      "tapX": 195,
+      "tapY": 572,
+      "centreY": 572,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/students/8abcc1fe-27f4-4fe7-a512-1c579bff104d/verify",
+        "status": 204
+      },
+      {
+        "method": "POST",
+        "url": "/api/v1/teacher/students/8abcc1fe-27f4-4fe7-a512-1c579bff104d/verify",
+        "status": 400
+      }
+    ],
+    "screen_changed": false,
+    "screen_before": "Verify Students",
+    "screen_after": "Verify Students",
+    "after_short": [
+      "Verify Students|91 pending",
+      "Prev|Next|Save Review|1 of 91",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "AFJAL KHAN|Adm 702 · 6-A · completeness 30%|Pending",
+      "VANSHIKA CHAUHAN|Adm 703 · 6-A · completeness 30%|Pending",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-7_verify_post": [
+    {
+      "method": "OPTIONS",
+      "url": "/api/v1/teacher/students/8abcc1fe-27f4-4fe7-a512-1c579bff104d/verify",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/teacher/students/8abcc1fe-27f4-4fe7-a512-1c579bff104d/verify",
+      "status": 400
+    }
+  ],
+  "P0-7_after_verify": [
+    "Verify Students|91 pending",
+    "Prev|Next|Save Review|1 of 91",
+    "VerifyRequest CorrectionNext Student",
+    "Verify",
+    "Request Correction",
+    "Next Student",
+    "AFJAL KHAN|Adm 702 · 6-A · completeness 30%|Pending",
+    "VANSHIKA CHAUHAN|Adm 703 · 6-A · completeness 30%|Pending",
+    "Home|Tab 1 of 5",
+    "Classes|Tab 2 of 5",
+    "Data|Tab 3 of 5",
+    "Attendance|Tab 4 of 5",
+    "More|Tab 5 of 5"
+  ],
+  "P0-7_prev": {
+    "tag": "p07_prev",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P0-7_next": {
+    "tag": "p07_next",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P0-5_screen": "Attendance",
+  "P0-5_selector_6a": {
+    "tag": "p05_sel6a",
+    "target": {
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44,
+      "tapX": 56,
+      "tapY": 188,
+      "centreY": 188,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Attendance",
+    "screen_after": "Attendance",
+    "after_short": [
+      "Attendance|Pending",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0|Absent 0|Late 0|Unmarked 50",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-5": {
+    "error": "timeout Input.dispatchMouseEvent"
+  },
+  "P1-2_open": {
+    "tag": "p12_stat",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P1-2_screen": "Attendance",
+  "P1-2_empty": null,
+  "P1-2_has95": false,
+  "P1-2_rows": [],
+  "P1-2_sort": {
+    "tag": "p12_sort",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  }
+}

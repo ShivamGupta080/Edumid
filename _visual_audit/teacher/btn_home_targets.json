@@ -1,0 +1,58 @@
+{
+ "homeTitle": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+ "out": [
+  {
+   "id": "T1-01 Notifications",
+   "node": "Notifications",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "verdict": "DEAD (no change)"
+  },
+  {
+   "id": "T1-03 Today’s classes",
+   "node": "2 Today’s classes",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T7 AttendanceAttendance PendingMark P / A / L for your assigned class ",
+   "verdict": "OPENS -> T7 AttendanceAttendance PendingMark P / A / L for your assigned class "
+  },
+  {
+   "id": "T1-04 Assigned students",
+   "node": "95 Assigned students",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T5 StudentsStudent List95 studentsSort & filterPS PRIYANSHU SHAKYA 699",
+   "verdict": "OPENS -> T5 StudentsStudent List95 studentsSort & filterPS PRIYANSHU SHAKYA 699"
+  },
+  {
+   "id": "T1-05 Verify Students",
+   "node": "Verify Students 95 pending",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T9 Verify studentsVerify Students 95 pendingAssigned classes only. Ver",
+   "verdict": "OPENS -> T9 Verify studentsVerify Students 95 pendingAssigned classes only. Ver"
+  },
+  {
+   "id": "T1-06 Product Gallery",
+   "node": "Product Gallery Browse & order",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T21 ProductsProduct Gallery 0 SKUsBrowse published EdumID products · v",
+   "verdict": "OPENS -> T21 ProductsProduct Gallery 0 SKUsBrowse published EdumID products · v"
+  },
+  {
+   "id": "T1-07 Recognition",
+   "node": "Recognition Share achievements",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T23 RecognitionRecognition 0 cardsShare achievements and recognition w",
+   "verdict": "OPENS -> T23 RecognitionRecognition 0 cardsShare achievements and recognition w"
+  },
+  {
+   "id": "T1-08 Full",
+   "verdict": "NOT FOUND on home"
+  },
+  {
+   "id": "T1-13 Quick actions",
+   "node": "Quick actions",
+   "before": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "after": "T1 HomeMK Good evening Mr. Rajesh Kumar \\u2014 Munni Devi Adarsh Publi",
+   "verdict": "DEAD (no change)"
+  }
+ ]
+}

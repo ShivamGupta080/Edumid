@@ -1,0 +1,203 @@
+{
+  "P0-5_screen": "Attendance",
+  "P0-5_sel6a": {
+    "tag": "p05_sel6a",
+    "target": {
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44,
+      "tapX": 56,
+      "tapY": 188,
+      "centreY": 188,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Attendance",
+    "screen_after": "Attendance",
+    "after_short": [
+      "Attendance|Pending",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0|Absent 0|Late 0|Unmarked 50",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-5_rows": [
+    {
+      "t": "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5C",
+      "y": 0,
+      "h": 844
+    },
+    {
+      "t": "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5C",
+      "y": 0,
+      "h": 844
+    },
+    {
+      "t": "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5C",
+      "y": 0,
+      "h": 844
+    }
+  ],
+  "P0-5_chip_count": 41,
+  "P0-5_chips": [
+    {
+      "t": "",
+      "x": 362,
+      "y": 16,
+      "w": 24,
+      "h": 24,
+      "role": null
+    },
+    {
+      "t": "",
+      "x": 202,
+      "y": 84,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 258,
+      "y": 84,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 314,
+      "y": 84,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 202,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 258,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 314,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 202,
+      "y": 192,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 258,
+      "y": 192,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 314,
+      "y": 192,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 202,
+      "y": 246,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    },
+    {
+      "t": "",
+      "x": 258,
+      "y": 246,
+      "w": 56,
+      "h": 32,
+      "role": "radio"
+    }
+  ],
+  "P0-5_P": {
+    "dead_tap": true,
+    "reason": "no chip"
+  },
+  "P0-5_A": {
+    "dead_tap": true,
+    "reason": "no chip"
+  },
+  "P0-5_L": {
+    "dead_tap": true,
+    "reason": "no chip"
+  },
+  "P0-5_MarkAllPresent": {
+    "tag": "p05_map",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P1-2_open": {
+    "tag": "p12_stat",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P1-2_screen": "PARAS KUMAR",
+  "P1-2_empty": null,
+  "P1-2_has95": false,
+  "P1-2_rows": [
+    "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5Classe",
+    "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5Classe",
+    "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5Classe",
+    "PARAS KUMAR\nRoll — · 583Home\nTab 1 of 5Classe"
+  ],
+  "P1-2_sort": {
+    "tag": "p12_sort",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P0-7_merged_node": null
+}

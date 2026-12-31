@@ -1,0 +1,2752 @@
+{
+  "root": {
+    "nodeId": 1,
+    "backendNodeId": 4,
+    "nodeType": 9,
+    "nodeName": "#document",
+    "localName": "",
+    "nodeValue": "",
+    "childNodeCount": 2,
+    "children": [
+      {
+        "nodeId": 2,
+        "parentId": 1,
+        "backendNodeId": 8,
+        "nodeType": 10,
+        "nodeName": "html",
+        "localName": "",
+        "nodeValue": "",
+        "publicId": "",
+        "systemId": ""
+      },
+      {
+        "nodeId": 3,
+        "parentId": 1,
+        "backendNodeId": 9,
+        "nodeType": 1,
+        "nodeName": "HTML",
+        "localName": "html",
+        "nodeValue": "",
+        "childNodeCount": 3,
+        "children": [
+          {
+            "nodeId": 4,
+            "parentId": 3,
+            "backendNodeId": 10,
+            "nodeType": 1,
+            "nodeName": "HEAD",
+            "localName": "head",
+            "nodeValue": "",
+            "childNodeCount": 10,
+            "children": [
+              {
+                "nodeId": 5,
+                "parentId": 4,
+                "backendNodeId": 43,
+                "nodeType": 1,
+                "nodeName": "BASE",
+                "localName": "base",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "href",
+                  "/"
+                ]
+              },
+              {
+                "nodeId": 6,
+                "parentId": 4,
+                "backendNodeId": 44,
+                "nodeType": 1,
+                "nodeName": "META",
+                "localName": "meta",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "charset",
+                  "UTF-8"
+                ]
+              },
+              {
+                "nodeId": 7,
+                "parentId": 4,
+                "backendNodeId": 45,
+                "nodeType": 1,
+                "nodeName": "META",
+                "localName": "meta",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "content",
+                  "IE=Edge",
+                  "http-equiv",
+                  "X-UA-Compatible"
+                ]
+              },
+              {
+                "nodeId": 8,
+                "parentId": 4,
+                "backendNodeId": 46,
+                "nodeType": 1,
+                "nodeName": "META",
+                "localName": "meta",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "name",
+                  "description",
+                  "content",
+                  "EdumID role app — principal home visual verification."
+                ]
+              },
+              {
+                "nodeId": 9,
+                "parentId": 4,
+                "backendNodeId": 47,
+                "nodeType": 1,
+                "nodeName": "TITLE",
+                "localName": "title",
+                "nodeValue": "",
+                "childNodeCount": 1,
+                "children": [
+                  {
+                    "nodeId": 10,
+                    "parentId": 9,
+                    "backendNodeId": 48,
+                    "nodeType": 3,
+                    "nodeName": "#text",
+                    "localName": "",
+                    "nodeValue": "EdumID"
+                  }
+                ],
+                "attributes": []
+              },
+              {
+                "nodeId": 11,
+                "parentId": 4,
+                "backendNodeId": 49,
+                "nodeType": 1,
+                "nodeName": "LINK",
+                "localName": "link",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "rel",
+                  "manifest",
+                  "href",
+                  "manifest.json"
+                ]
+              },
+              {
+                "nodeId": 12,
+                "parentId": 4,
+                "backendNodeId": 50,
+                "nodeType": 1,
+                "nodeName": "STYLE",
+                "localName": "style",
+                "nodeValue": "",
+                "childNodeCount": 1,
+                "children": [
+                  {
+                    "nodeId": 13,
+                    "parentId": 12,
+                    "backendNodeId": 51,
+                    "nodeType": 3,
+                    "nodeName": "#text",
+                    "localName": "",
+                    "nodeValue": "\n    /* Neon Portal splash background (EdumID_Splash_Kit): the browser paints\n       #02082C before Flutter boots, so the splash never flashes white. */\n    html, body { margin: 0; background-color: #02082C; }\n  "
+                  }
+                ],
+                "attributes": []
+              },
+              {
+                "nodeId": 14,
+                "parentId": 4,
+                "backendNodeId": 52,
+                "nodeType": 1,
+                "nodeName": "SCRIPT",
+                "localName": "script",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "type",
+                  "application/javascript",
+                  "src",
+                  "http://127.0.0.1:8184/main.dart.js"
+                ]
+              },
+              {
+                "nodeId": 15,
+                "parentId": 4,
+                "backendNodeId": 53,
+                "nodeType": 1,
+                "nodeName": "META",
+                "localName": "meta",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "flt-viewport",
+                  "",
+                  "name",
+                  "viewport",
+                  "content",
+                  "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+                ]
+              },
+              {
+                "nodeId": 16,
+                "parentId": 4,
+                "backendNodeId": 54,
+                "nodeType": 1,
+                "nodeName": "META",
+                "localName": "meta",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "id",
+                  "flutterweb-theme",
+                  "name",
+                  "theme-color",
+                  "content",
+                  "#1f5bff"
+                ]
+              }
+            ],
+            "attributes": []
+          },
+          {
+            "nodeId": 17,
+            "parentId": 3,
+            "backendNodeId": 11,
+            "nodeType": 1,
+            "nodeName": "BODY",
+            "localName": "body",
+            "nodeValue": "",
+            "childNodeCount": 6,
+            "children": [
+              {
+                "nodeId": 18,
+                "parentId": 17,
+                "backendNodeId": 14,
+                "nodeType": 1,
+                "nodeName": "FLT-SEMANTICS-PLACEHOLDER",
+                "localName": "flt-semantics-placeholder",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "role",
+                  "button",
+                  "aria-live",
+                  "polite",
+                  "tabindex",
+                  "0",
+                  "aria-label",
+                  "Enable accessibility",
+                  "style",
+                  "position: absolute; left: -1px; top: -1px; width: 1px; height: 1px;"
+                ]
+              },
+              {
+                "nodeId": 19,
+                "parentId": 17,
+                "backendNodeId": 15,
+                "nodeType": 1,
+                "nodeName": "SCRIPT",
+                "localName": "script",
+                "nodeValue": "",
+                "childNodeCount": 1,
+                "children": [
+                  {
+                    "nodeId": 20,
+                    "parentId": 19,
+                    "backendNodeId": 16,
+                    "nodeType": 3,
+                    "nodeName": "#text",
+                    "localName": "",
+                    "nodeValue": "\n    // EdumID — Web Push worker for voice-call notices (P13 \"PUSH\").\n    //\n    // Scope `/push/` is deliberately DIFFERENT from Flutter's own\n    // `flutter_service_worker.js` scope (`/`), because a scope must be a path\n    // prefix and a second worker at `/` would be rejected (same scope). The\n    // push subscription made from the Dart side binds to the registration the\n    // page owns for its scope, so push events land in push_sw.js while Flutter\n    // keeps its asset-cache worker. See web/push_sw.js.\n    //\n    // Registration is best-effort: an insecure context (plain HTTP on a LAN\n    // IP — NOT localhost) has no navigator.serviceWorker, and web push itself\n    // is unavailable there. That is reported honestly in the app's\n    // \"Call alerts\" state, never faked.\n    if ('serviceWorker' in navigator) {\n      navigator.serviceWorker\n        .register('push_sw.js', { scope: '/push/' })\n        .catch(function (e) {\n          console.warn('[edumid] push service worker not registered:', e);\n        });\n    }\n  "
+                  }
+                ],
+                "attributes": []
+              },
+              {
+                "nodeId": 21,
+                "parentId": 17,
+                "backendNodeId": 17,
+                "nodeType": 1,
+                "nodeName": "SCRIPT",
+                "localName": "script",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "src",
+                  "flutter_bootstrap.js",
+                  "async",
+                  ""
+                ]
+              },
+              {
+                "nodeId": 22,
+                "parentId": 17,
+                "backendNodeId": 18,
+                "nodeType": 1,
+                "nodeName": "FLT-ANNOUNCEMENT-HOST",
+                "localName": "flt-announcement-host",
+                "nodeValue": "",
+                "childNodeCount": 2,
+                "children": [
+                  {
+                    "nodeId": 23,
+                    "parentId": 22,
+                    "backendNodeId": 55,
+                    "nodeType": 1,
+                    "nodeName": "FLT-ANNOUNCEMENT-POLITE",
+                    "localName": "flt-announcement-polite",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "aria-live",
+                      "polite",
+                      "style",
+                      "position: fixed; overflow: hidden; transform: translate(-99999px, -99999px); width: 1px; height: 1px;"
+                    ]
+                  },
+                  {
+                    "nodeId": 24,
+                    "parentId": 22,
+                    "backendNodeId": 56,
+                    "nodeType": 1,
+                    "nodeName": "FLT-ANNOUNCEMENT-ASSERTIVE",
+                    "localName": "flt-announcement-assertive",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "aria-live",
+                      "assertive",
+                      "style",
+                      "position: fixed; overflow: hidden; transform: translate(-99999px, -99999px); width: 1px; height: 1px;"
+                    ]
+                  }
+                ],
+                "attributes": []
+              },
+              {
+                "nodeId": 25,
+                "parentId": 17,
+                "backendNodeId": 19,
+                "nodeType": 1,
+                "nodeName": "FLT-IMAGE-PICKER-INPUTS",
+                "localName": "flt-image-picker-inputs",
+                "nodeValue": "",
+                "childNodeCount": 0,
+                "children": [],
+                "attributes": [
+                  "id",
+                  "__image_picker_web-file-input"
+                ]
+              },
+              {
+                "nodeId": 26,
+                "parentId": 17,
+                "backendNodeId": 5,
+                "nodeType": 1,
+                "nodeName": "FLUTTER-VIEW",
+                "localName": "flutter-view",
+                "nodeValue": "",
+                "childNodeCount": 4,
+                "children": [
+                  {
+                    "nodeId": 27,
+                    "parentId": 26,
+                    "backendNodeId": 20,
+                    "nodeType": 1,
+                    "nodeName": "FLT-GLASS-PANE",
+                    "localName": "flt-glass-pane",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [],
+                    "shadowRoots": [
+                      {
+                        "nodeId": 28,
+                        "backendNodeId": 21,
+                        "nodeType": 11,
+                        "nodeName": "#document-fragment",
+                        "localName": "",
+                        "nodeValue": "",
+                        "childNodeCount": 2,
+                        "children": [
+                          {
+                            "nodeId": 29,
+                            "parentId": 28,
+                            "backendNodeId": 57,
+                            "nodeType": 1,
+                            "nodeName": "FLT-SCENE-HOST",
+                            "localName": "flt-scene-host",
+                            "nodeValue": "",
+                            "childNodeCount": 1,
+                            "children": [
+                              {
+                                "nodeId": 30,
+                                "parentId": 29,
+                                "backendNodeId": 58,
+                                "nodeType": 1,
+                                "nodeName": "FLT-CANVAS-CONTAINER",
+                                "localName": "flt-canvas-container",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 31,
+                                    "parentId": 30,
+                                    "backendNodeId": 59,
+                                    "nodeType": 1,
+                                    "nodeName": "CANVAS",
+                                    "localName": "canvas",
+                                    "nodeValue": "",
+                                    "childNodeCount": 0,
+                                    "children": [],
+                                    "attributes": [
+                                      "aria-hidden",
+                                      "true",
+                                      "width",
+                                      "364",
+                                      "height",
+                                      "451",
+                                      "style",
+                                      "position: absolute; width: 364px; height: 451px;"
+                                    ]
+                                  }
+                                ],
+                                "attributes": []
+                              }
+                            ],
+                            "attributes": [
+                              "style",
+                              "pointer-events: none;"
+                            ]
+                          },
+                          {
+                            "nodeId": 32,
+                            "parentId": 28,
+                            "backendNodeId": 60,
+                            "nodeType": 1,
+                            "nodeName": "STYLE",
+                            "localName": "style",
+                            "nodeValue": "",
+                            "childNodeCount": 3,
+                            "children": [
+                              {
+                                "nodeId": 33,
+                                "parentId": 32,
+                                "backendNodeId": 61,
+                                "nodeType": 3,
+                                "nodeName": "#text",
+                                "localName": "",
+                                "nodeValue": " flt-scene-host {  font: normal normal 14px sans-serif;} flt-semantics input[type=range] {  appearance: none;  -webkit-appearance: none;  width: 100%;  position: absolute;  border: none;  top: 0;  right: 0;  bottom: 0;  left: 0;} input::selection {  background-color: transparent;} textarea::selection {  background-color: transparent;} flt-semantics input, flt-semantics textarea, flt-semantics [contentEditable=\"true\"] {  caret-color: transparent;} .flt-text-editing::placeholder {  opacity: 0;}:focus { outline: none;}"
+                              },
+                              {
+                                "nodeId": 34,
+                                "parentId": 32,
+                                "backendNodeId": 62,
+                                "nodeType": 3,
+                                "nodeName": "#text",
+                                "localName": "",
+                                "nodeValue": " .transparentTextEditing:-webkit-autofill, .transparentTextEditing:-webkit-autofill:hover, .transparentTextEditing:-webkit-autofill:focus, .transparentTextEditing:-webkit-autofill:active {  opacity: 0 !important;}"
+                              },
+                              {
+                                "nodeId": 35,
+                                "parentId": 32,
+                                "backendNodeId": 63,
+                                "nodeType": 3,
+                                "nodeName": "#text",
+                                "localName": "",
+                                "nodeValue": " input::-ms-reveal {  display: none;}"
+                              }
+                            ],
+                            "attributes": [
+                              "id",
+                              "flt-internals-stylesheet"
+                            ]
+                          }
+                        ],
+                        "shadowRootType": "open"
+                      }
+                    ]
+                  },
+                  {
+                    "nodeId": 36,
+                    "parentId": 26,
+                    "backendNodeId": 22,
+                    "nodeType": 1,
+                    "nodeName": "FLT-TEXT-EDITING-HOST",
+                    "localName": "flt-text-editing-host",
+                    "nodeValue": "",
+                    "childNodeCount": 3,
+                    "children": [
+                      {
+                        "nodeId": 37,
+                        "parentId": 36,
+                        "backendNodeId": 7,
+                        "nodeType": 1,
+                        "nodeName": "FORM",
+                        "localName": "form",
+                        "nodeValue": "",
+                        "childNodeCount": 2,
+                        "children": [
+                          {
+                            "nodeId": 38,
+                            "parentId": 37,
+                            "backendNodeId": 6,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "placeholder",
+                              "Campus code (e.g. DEMO100)",
+                              "autocomplete",
+                              "on",
+                              "autocorrect",
+                              "on",
+                              "class",
+                              "flt-text-editing transparentTextEditing",
+                              "style",
+                              "forced-color-adjust: none; white-space: pre-wrap; align-content: center; position: absolute; top: -9999px; left: -9999px; padding: 0px; opacity: 1; color: transparent; background: none; caret-color: transparent; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; text-shadow: none; overflow: hidden; transform-origin: 0px 0px 0px; font: 16px Inter, Arial, sans-serif; width: 0px; height: 0px; transform: matrix(1, 0, 0, 1, 68, 383);"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 39,
+                                "backendNodeId": 25,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 2,
+                                "children": [
+                                  {
+                                    "nodeId": 40,
+                                    "parentId": 39,
+                                    "backendNodeId": 64,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 41,
+                                        "parentId": 40,
+                                        "backendNodeId": 65,
+                                        "nodeType": 3,
+                                        "nodeName": "#text",
+                                        "localName": "",
+                                        "nodeValue": "Campus code (e.g. DEMO100)"
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "pseudo",
+                                      "-webkit-input-placeholder",
+                                      "id",
+                                      "placeholder",
+                                      "style",
+                                      "display: none !important;"
+                                    ]
+                                  },
+                                  {
+                                    "nodeId": 42,
+                                    "parentId": 39,
+                                    "backendNodeId": 66,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 43,
+                                        "parentId": 42,
+                                        "backendNodeId": 67,
+                                        "nodeType": 3,
+                                        "nodeName": "#text",
+                                        "localName": "",
+                                        "nodeValue": "DEMO100"
+                                      }
+                                    ],
+                                    "attributes": [],
+                                    "isScrollable": true
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          },
+                          {
+                            "nodeId": 44,
+                            "parentId": 37,
+                            "backendNodeId": 26,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "class",
+                              "submitBtn",
+                              "type",
+                              "submit",
+                              "style",
+                              "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; top: -9999px; left: -9999px; width: 0px; height: 0px; caret-color: transparent;"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 45,
+                                "backendNodeId": 27,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 46,
+                                    "parentId": 45,
+                                    "backendNodeId": 28,
+                                    "nodeType": 3,
+                                    "nodeName": "#text",
+                                    "localName": "",
+                                    "nodeValue": "Submit"
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          }
+                        ],
+                        "attributes": [
+                          "novalidate",
+                          "",
+                          "method",
+                          "post",
+                          "action",
+                          "#",
+                          "class",
+                          "transparentTextEditing",
+                          "style",
+                          "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; width: 0px; height: 0px; caret-color: transparent; top: -9999px; left: -9999px;"
+                        ]
+                      },
+                      {
+                        "nodeId": 47,
+                        "parentId": 36,
+                        "backendNodeId": 29,
+                        "nodeType": 1,
+                        "nodeName": "FORM",
+                        "localName": "form",
+                        "nodeValue": "",
+                        "childNodeCount": 2,
+                        "children": [
+                          {
+                            "nodeId": 48,
+                            "parentId": 47,
+                            "backendNodeId": 30,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "placeholder",
+                              "98XXXXXXXX · you@school.edu.in",
+                              "autocomplete",
+                              "on",
+                              "autocorrect",
+                              "on",
+                              "class",
+                              "flt-text-editing transparentTextEditing",
+                              "style",
+                              "forced-color-adjust: none; white-space: pre-wrap; align-content: center; position: absolute; top: -9999px; left: -9999px; padding: 0px; opacity: 1; color: transparent; background: none; caret-color: transparent; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; text-shadow: none; overflow: hidden; transform-origin: 0px 0px 0px; font: 16px Inter, Arial, sans-serif; width: 0px; height: 0px; transform: matrix(1, 0, 0, 1, 68, 463);"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 49,
+                                "backendNodeId": 31,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 2,
+                                "children": [
+                                  {
+                                    "nodeId": 50,
+                                    "parentId": 49,
+                                    "backendNodeId": 68,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 51,
+                                        "parentId": 50,
+                                        "backendNodeId": 69,
+                                        "nodeType": 3,
+                                        "nodeName": "#text",
+                                        "localName": "",
+                                        "nodeValue": "98XXXXXXXX · you@school.edu.in"
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "pseudo",
+                                      "-webkit-input-placeholder",
+                                      "id",
+                                      "placeholder",
+                                      "style",
+                                      "display: none !important;"
+                                    ]
+                                  },
+                                  {
+                                    "nodeId": 52,
+                                    "parentId": 49,
+                                    "backendNodeId": 70,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 53,
+                                        "parentId": 52,
+                                        "backendNodeId": 71,
+                                        "nodeType": 3,
+                                        "nodeName": "#text",
+                                        "localName": "",
+                                        "nodeValue": "teacher3231@demo.edumid"
+                                      }
+                                    ],
+                                    "attributes": [],
+                                    "isScrollable": true
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          },
+                          {
+                            "nodeId": 54,
+                            "parentId": 47,
+                            "backendNodeId": 32,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "class",
+                              "submitBtn",
+                              "type",
+                              "submit",
+                              "style",
+                              "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; top: -9999px; left: -9999px; width: 0px; height: 0px; caret-color: transparent;"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 55,
+                                "backendNodeId": 33,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 56,
+                                    "parentId": 55,
+                                    "backendNodeId": 34,
+                                    "nodeType": 3,
+                                    "nodeName": "#text",
+                                    "localName": "",
+                                    "nodeValue": "Submit"
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          }
+                        ],
+                        "attributes": [
+                          "novalidate",
+                          "",
+                          "method",
+                          "post",
+                          "action",
+                          "#",
+                          "class",
+                          "transparentTextEditing",
+                          "style",
+                          "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; width: 0px; height: 0px; caret-color: transparent; top: -9999px; left: -9999px;"
+                        ]
+                      },
+                      {
+                        "nodeId": 57,
+                        "parentId": 36,
+                        "backendNodeId": 35,
+                        "nodeType": 1,
+                        "nodeName": "FORM",
+                        "localName": "form",
+                        "nodeValue": "",
+                        "childNodeCount": 2,
+                        "children": [
+                          {
+                            "nodeId": 58,
+                            "parentId": 57,
+                            "backendNodeId": 36,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "type",
+                              "password",
+                              "placeholder",
+                              "DOB (DDMMYYYY) or mobile number",
+                              "autocomplete",
+                              "on",
+                              "autocorrect",
+                              "on",
+                              "class",
+                              "flt-text-editing transparentTextEditing",
+                              "style",
+                              "forced-color-adjust: none; white-space: pre-wrap; align-content: center; position: absolute; top: -9999px; left: -9999px; padding: 0px; opacity: 1; color: transparent; background: none; caret-color: transparent; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; text-shadow: none; overflow: hidden; transform-origin: 0px 0px 0px; font: 16px Inter, Arial, sans-serif; width: 0px; height: 0px; transform: matrix(1, 0, 0, 1, 68, 523);"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 59,
+                                "backendNodeId": 38,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 2,
+                                "children": [
+                                  {
+                                    "nodeId": 60,
+                                    "parentId": 59,
+                                    "backendNodeId": 72,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 61,
+                                        "parentId": 60,
+                                        "backendNodeId": 73,
+                                        "nodeType": 3,
+                                        "nodeName": "#text",
+                                        "localName": "",
+                                        "nodeValue": "DOB (DDMMYYYY) or mobile number"
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "pseudo",
+                                      "-webkit-input-placeholder",
+                                      "id",
+                                      "placeholder",
+                                      "style",
+                                      "display: none !important;"
+                                    ]
+                                  },
+                                  {
+                                    "nodeId": 62,
+                                    "parentId": 59,
+                                    "backendNodeId": 74,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 2,
+                                    "children": [
+                                      {
+                                        "nodeId": 63,
+                                        "parentId": 62,
+                                        "backendNodeId": 75,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 64,
+                                            "parentId": 63,
+                                            "backendNodeId": 76,
+                                            "nodeType": 1,
+                                            "nodeName": "DIV",
+                                            "localName": "div",
+                                            "nodeValue": "",
+                                            "childNodeCount": 1,
+                                            "children": [
+                                              {
+                                                "nodeId": 65,
+                                                "parentId": 64,
+                                                "backendNodeId": 77,
+                                                "nodeType": 3,
+                                                "nodeName": "#text",
+                                                "localName": "",
+                                                "nodeValue": "EdumidDemo@123"
+                                              }
+                                            ],
+                                            "attributes": [],
+                                            "isScrollable": true
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "id",
+                                          "editing-view-port"
+                                        ]
+                                      },
+                                      {
+                                        "nodeId": 66,
+                                        "parentId": 62,
+                                        "backendNodeId": 78,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 0,
+                                        "children": [],
+                                        "attributes": [
+                                          "pseudo",
+                                          "-ms-reveal",
+                                          "id",
+                                          "password-reveal",
+                                          "style",
+                                          "display: none;"
+                                        ]
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "id",
+                                      "text-field-container",
+                                      "pseudo",
+                                      "-internal-password-container",
+                                      "style",
+                                      "unicode-bidi: normal;"
+                                    ]
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          },
+                          {
+                            "nodeId": 67,
+                            "parentId": 57,
+                            "backendNodeId": 37,
+                            "nodeType": 1,
+                            "nodeName": "INPUT",
+                            "localName": "input",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "tabindex",
+                              "-1",
+                              "class",
+                              "submitBtn",
+                              "type",
+                              "submit",
+                              "style",
+                              "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; top: -9999px; left: -9999px; width: 0px; height: 0px; caret-color: transparent;"
+                            ],
+                            "shadowRoots": [
+                              {
+                                "nodeId": 68,
+                                "backendNodeId": 39,
+                                "nodeType": 11,
+                                "nodeName": "#document-fragment",
+                                "localName": "",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 69,
+                                    "parentId": 68,
+                                    "backendNodeId": 40,
+                                    "nodeType": 3,
+                                    "nodeName": "#text",
+                                    "localName": "",
+                                    "nodeValue": "Submit"
+                                  }
+                                ],
+                                "shadowRootType": "user-agent"
+                              }
+                            ]
+                          }
+                        ],
+                        "attributes": [
+                          "novalidate",
+                          "",
+                          "method",
+                          "post",
+                          "action",
+                          "#",
+                          "class",
+                          "transparentTextEditing",
+                          "style",
+                          "white-space: pre-wrap; align-content: center; padding: 0px; opacity: 1; color: transparent; background: none; outline: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; resize: none; transform-origin: 0px 0px 0px; width: 0px; height: 0px; caret-color: transparent; top: -9999px; left: -9999px;"
+                        ]
+                      }
+                    ],
+                    "attributes": []
+                  },
+                  {
+                    "nodeId": 70,
+                    "parentId": 26,
+                    "backendNodeId": 23,
+                    "nodeType": 1,
+                    "nodeName": "FLT-SEMANTICS-HOST",
+                    "localName": "flt-semantics-host",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "style",
+                      "position: absolute; transform-origin: 0px 0px 0px; transform: scale(1);"
+                    ]
+                  },
+                  {
+                    "nodeId": 71,
+                    "parentId": 26,
+                    "backendNodeId": 24,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 3,
+                    "children": [
+                      {
+                        "nodeId": 72,
+                        "parentId": 71,
+                        "backendNodeId": 79,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "flutter-view flt-scene-host {  font: normal normal 14px sans-serif;}flutter-view flt-semantics input[type=range] {  appearance: none;  -webkit-appearance: none;  width: 100%;  position: absolute;  border: none;  top: 0;  right: 0;  bottom: 0;  left: 0;}flutter-view input::selection {  background-color: transparent;}flutter-view textarea::selection {  background-color: transparent;}flutter-view flt-semantics input,flutter-view flt-semantics textarea,flutter-view flt-semantics [contentEditable=\"true\"] {  caret-color: transparent;}flutter-view .flt-text-editing::placeholder {  opacity: 0;}flutter-view:focus { outline: none;}"
+                      },
+                      {
+                        "nodeId": 73,
+                        "parentId": 71,
+                        "backendNodeId": 80,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "flutter-view .transparentTextEditing:-webkit-autofill,flutter-view .transparentTextEditing:-webkit-autofill:hover,flutter-view .transparentTextEditing:-webkit-autofill:focus,flutter-view .transparentTextEditing:-webkit-autofill:active {  opacity: 0 !important;}"
+                      },
+                      {
+                        "nodeId": 74,
+                        "parentId": 71,
+                        "backendNodeId": 81,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "flutter-view input::-ms-reveal {  display: none;}"
+                      }
+                    ],
+                    "attributes": [
+                      "id",
+                      "flt-text-editing-stylesheet"
+                    ]
+                  }
+                ],
+                "attributes": [
+                  "flt-view-id",
+                  "0",
+                  "tabindex",
+                  "0",
+                  "style",
+                  "position: absolute; inset: 0px; width: 364px; height: 451px;"
+                ]
+              }
+            ],
+            "attributes": [
+              "flt-embedding",
+              "full-page",
+              "flt-renderer",
+              "canvaskit (requested explicitly)",
+              "flt-build-mode",
+              "release",
+              "spellcheck",
+              "false",
+              "style",
+              "position: fixed; inset: 0px; overflow: hidden; padding: 0px; margin: 0px; user-select: none; touch-action: none;"
+            ]
+          },
+          {
+            "nodeId": 75,
+            "parentId": 3,
+            "backendNodeId": 12,
+            "nodeType": 1,
+            "nodeName": "CHATGPT-SIDEBAR",
+            "localName": "chatgpt-sidebar",
+            "nodeValue": "",
+            "childNodeCount": 0,
+            "children": [],
+            "attributes": [
+              "data-rendered",
+              "true",
+              "data-gpts-theme",
+              "light"
+            ],
+            "shadowRoots": [
+              {
+                "nodeId": 76,
+                "backendNodeId": 13,
+                "nodeType": 11,
+                "nodeName": "#document-fragment",
+                "localName": "",
+                "nodeValue": "",
+                "childNodeCount": 32,
+                "children": [
+                  {
+                    "nodeId": 77,
+                    "parentId": 76,
+                    "backendNodeId": 82,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 78,
+                        "parentId": 77,
+                        "backendNodeId": 83,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5) a{color:#7450ff;text-decoration:none;background-color:transparent;outline:none;cursor:pointer;transition:color 0.3s;-webkit-text-decoration-skip:objects;}:where(.css-1d6rho5) a:hover{color:#baa1ff;}:where(.css-1d6rho5) a:active{color:#5338d9;}:where(.css-1d6rho5) a:active,:where(.css-1d6rho5) a:hover{text-decoration:none;outline:0;}:where(.css-1d6rho5) a:focus{text-decoration:none;outline:0;}:where(.css-1d6rho5) a[disabled]{color:rgba(0, 0, 0, 0.25);cursor:not-allowed;}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "qq1x77",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 79,
+                    "parentId": 76,
+                    "backendNodeId": 84,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 80,
+                        "parentId": 79,
+                        "backendNodeId": 85,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5).ant-tooltip{box-sizing:border-box;margin:0;padding:0;color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;list-style:none;font-family:var(--gpts-font-family);position:absolute;z-index:1070;display:block;width:max-content;max-width:250px;visibility:visible;transform-origin:var(--arrow-x, 50%) var(--arrow-y, 50%);--antd-arrow-background-color:var(--sds-color-grey-layer3-reserve);}:where(.css-1d6rho5).ant-tooltip-hidden{display:none;}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-inner{min-width:32px;min-height:32px;padding:6px 8px;color:#fff;text-align:start;text-decoration:none;word-wrap:break-word;background-color:var(--sds-color-grey-layer3-reserve);border-radius:8px;box-shadow:0 6px 16px 0 rgba(0, 0, 0, 0.08),0 3px 6px -4px rgba(0, 0, 0, 0.12),0 9px 28px 8px rgba(0, 0, 0, 0.05);box-sizing:border-box;}:where(.css-1d6rho5).ant-tooltip-placement-left .ant-tooltip-inner,:where(.css-1d6rho5).ant-tooltip-placement-leftTop .ant-tooltip-inner,:where(.css-1d6rho5).ant-tooltip-placement-leftBottom .ant-tooltip-inner,:where(.css-1d6rho5).ant-tooltip-placement-right .ant-tooltip-inner,:where(.css-1d6rho5).ant-tooltip-placement-rightTop .ant-tooltip-inner,:where(.css-1d6rho5).ant-tooltip-placement-rightBottom .ant-tooltip-inner{border-radius:8px;}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-content{position:relative;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-blue .ant-tooltip-inner{background-color:#1677ff;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-blue .ant-tooltip-arrow{--antd-arrow-background-color:#1677ff;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-purple .ant-tooltip-inner{background-color:#722ed1;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-purple .ant-tooltip-arrow{--antd-arrow-background-color:#722ed1;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-cyan .ant-tooltip-inner{background-color:#13c2c2;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-cyan .ant-tooltip-arrow{--antd-arrow-background-color:#13c2c2;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-green .ant-tooltip-inner{background-color:#52c41a;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-green .ant-tooltip-arrow{--antd-arrow-background-color:#52c41a;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-magenta .ant-tooltip-inner{background-color:#eb2f96;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-magenta .ant-tooltip-arrow{--antd-arrow-background-color:#eb2f96;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-pink .ant-tooltip-inner{background-color:#eb2f96;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-pink .ant-tooltip-arrow{--antd-arrow-background-color:#eb2f96;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-red .ant-tooltip-inner{background-color:#f5222d;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-red .ant-tooltip-arrow{--antd-arrow-background-color:#f5222d;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-orange .ant-tooltip-inner{background-color:#fa8c16;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-orange .ant-tooltip-arrow{--antd-arrow-background-color:#fa8c16;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-yellow .ant-tooltip-inner{background-color:#fadb14;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-yellow .ant-tooltip-arrow{--antd-arrow-background-color:#fadb14;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-volcano .ant-tooltip-inner{background-color:#fa541c;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-volcano .ant-tooltip-arrow{--antd-arrow-background-color:#fa541c;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-geekblue .ant-tooltip-inner{background-color:#2f54eb;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-geekblue .ant-tooltip-arrow{--antd-arrow-background-color:#2f54eb;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-lime .ant-tooltip-inner{background-color:#a0d911;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-lime .ant-tooltip-arrow{--antd-arrow-background-color:#a0d911;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-gold .ant-tooltip-inner{background-color:#faad14;}:where(.css-1d6rho5).ant-tooltip.ant-tooltip-gold .ant-tooltip-arrow{--antd-arrow-background-color:#faad14;}:where(.css-1d6rho5).ant-tooltip-rtl{direction:rtl;}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-arrow{position:absolute;z-index:1;display:block;pointer-events:none;width:16px;height:16px;overflow:hidden;}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-arrow::before{position:absolute;bottom:0;inset-inline-start:0;width:16px;height:8px;background:var(--antd-arrow-background-color);clip-path:polygon(1.6568542494923806px 100%, 50% 1.6568542494923806px, 14.34314575050762px 100%, 1.6568542494923806px 100%);clip-path:path('M 0 8 A 4 4 0 0 0 2.82842712474619 6.82842712474619 L 7.292893218813452 2.363961030678928 A 1 1 0 0 1 8.707106781186548 2.363961030678928 L 13.17157287525381 6.82842712474619 A 4 4 0 0 0 16 8 Z');content:\"\";}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-arrow::after{content:\"\";position:absolute;width:8.970562748477143px;height:8.970562748477143px;bottom:0;inset-inline:0;margin:auto;border-radius:0 0 1px 0;transform:translateY(50%) rotate(-135deg);box-shadow:2px 2px 5px rgba(0, 0, 0, 0.05);z-index:0;background:transparent;}:where(.css-1d6rho5).ant-tooltip .ant-tooltip-arrow:before{background:var(--antd-arrow-background-color);}:where(.css-1d6rho5).ant-tooltip-placement-top>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-topLeft>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-topRight>.ant-tooltip-arrow{bottom:0;transform:translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-tooltip-placement-top>.ant-tooltip-arrow{left:50%;transform:translateX(-50%) translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-tooltip-placement-topLeft>.ant-tooltip-arrow{left:12px;}:where(.css-1d6rho5).ant-tooltip-placement-topRight>.ant-tooltip-arrow{right:12px;}:where(.css-1d6rho5).ant-tooltip-placement-bottom>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-bottomLeft>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-bottomRight>.ant-tooltip-arrow{top:0;transform:translateY(-100%);}:where(.css-1d6rho5).ant-tooltip-placement-bottom>.ant-tooltip-arrow{left:50%;transform:translateX(-50%) translateY(-100%);}:where(.css-1d6rho5).ant-tooltip-placement-bottomLeft>.ant-tooltip-arrow{left:12px;}:where(.css-1d6rho5).ant-tooltip-placement-bottomRight>.ant-tooltip-arrow{right:12px;}:where(.css-1d6rho5).ant-tooltip-placement-left>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-leftTop>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-leftBottom>.ant-tooltip-arrow{right:0;transform:translateX(100%) rotate(90deg);}:where(.css-1d6rho5).ant-tooltip-placement-left>.ant-tooltip-arrow{top:50%;transform:translateY(-50%) translateX(100%) rotate(90deg);}:where(.css-1d6rho5).ant-tooltip-placement-leftTop>.ant-tooltip-arrow{top:8px;}:where(.css-1d6rho5).ant-tooltip-placement-leftBottom>.ant-tooltip-arrow{bottom:8px;}:where(.css-1d6rho5).ant-tooltip-placement-right>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-rightTop>.ant-tooltip-arrow,:where(.css-1d6rho5).ant-tooltip-placement-rightBottom>.ant-tooltip-arrow{left:0;transform:translateX(-100%) rotate(-90deg);}:where(.css-1d6rho5).ant-tooltip-placement-right>.ant-tooltip-arrow{top:50%;transform:translateY(-50%) translateX(-100%) rotate(-90deg);}:where(.css-1d6rho5).ant-tooltip-placement-rightTop>.ant-tooltip-arrow{top:8px;}:where(.css-1d6rho5).ant-tooltip-placement-rightBottom>.ant-tooltip-arrow{bottom:8px;}:where(.css-1d6rho5).ant-tooltip-pure{position:relative;max-width:none;margin:16px;}:where(.css-1d6rho5).ant-zoom-big-fast-enter,:where(.css-1d6rho5).ant-zoom-big-fast-appear{animation-duration:0.1s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-big-fast-leave{animation-duration:0.1s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-big-fast-enter.ant-zoom-big-fast-enter-active,:where(.css-1d6rho5).ant-zoom-big-fast-appear.ant-zoom-big-fast-appear-active{animation-name:css-1d6rho5-antZoomBigIn;animation-play-state:running;}:where(.css-1d6rho5).ant-zoom-big-fast-leave.ant-zoom-big-fast-leave-active{animation-name:css-1d6rho5-antZoomBigOut;animation-play-state:running;pointer-events:none;}:where(.css-1d6rho5).ant-zoom-big-fast-enter,:where(.css-1d6rho5).ant-zoom-big-fast-appear{transform:scale(0);opacity:0;animation-timing-function:cubic-bezier(0.08, 0.82, 0.17, 1);}:where(.css-1d6rho5).ant-zoom-big-fast-enter-prepare,:where(.css-1d6rho5).ant-zoom-big-fast-appear-prepare{transform:none;}:where(.css-1d6rho5).ant-zoom-big-fast-leave{animation-timing-function:cubic-bezier(0.78, 0.14, 0.15, 0.86);}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "13ri6y7",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 81,
+                    "parentId": 76,
+                    "backendNodeId": 86,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 82,
+                        "parentId": 81,
+                        "backendNodeId": 87,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antZoomBigIn{0%{transform:scale(0.8);opacity:0;}100%{transform:scale(1);opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antZoomBigIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 83,
+                    "parentId": 76,
+                    "backendNodeId": 88,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 84,
+                        "parentId": 83,
+                        "backendNodeId": 89,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antZoomBigOut{0%{transform:scale(1);}100%{transform:scale(0.8);opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antZoomBigOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 85,
+                    "parentId": 76,
+                    "backendNodeId": 90,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "1tmtmex",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 86,
+                    "parentId": 76,
+                    "backendNodeId": 91,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 87,
+                        "parentId": 86,
+                        "backendNodeId": 92,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5).ant-popover{box-sizing:border-box;margin:0;padding:0;color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;list-style:none;font-family:var(--gpts-font-family);position:absolute;top:0;left:0;z-index:1030;font-weight:normal;white-space:normal;text-align:start;cursor:auto;user-select:text;transform-origin:var(--arrow-x, 50%) var(--arrow-y, 50%);--antd-arrow-background-color:var(--sds-color-grey-layer3-normal);}:where(.css-1d6rho5).ant-popover-rtl{direction:rtl;}:where(.css-1d6rho5).ant-popover-hidden{display:none;}:where(.css-1d6rho5).ant-popover .ant-popover-content{position:relative;}:where(.css-1d6rho5).ant-popover .ant-popover-inner{background-color:var(--sds-color-grey-layer3-normal);background-clip:padding-box;border-radius:16px;box-shadow:0 0 0 1px #ffffff1f,0 4px 16px var(--sds-color-shadow-overflow-8),0 2px 8px -4px var(--sds-color-shadow-overflow-12),0 8px 32px 8px var(--sds-color-shadow-overflow-4);padding:12px;}:where(.css-1d6rho5).ant-popover .ant-popover-title{min-width:177px;margin-bottom:8px;color:rgba(0, 0, 0, 0.88);font-weight:600;border-bottom:none;padding:0;}:where(.css-1d6rho5).ant-popover .ant-popover-inner-content{color:rgba(0, 0, 0, 0.88);padding:0;}:where(.css-1d6rho5).ant-popover .ant-popover-arrow{position:absolute;z-index:1;display:block;pointer-events:none;width:16px;height:16px;overflow:hidden;}:where(.css-1d6rho5).ant-popover .ant-popover-arrow::before{position:absolute;bottom:0;inset-inline-start:0;width:16px;height:8px;background:var(--antd-arrow-background-color);clip-path:polygon(2.485281374238571px 100%, 50% 2.485281374238571px, 13.514718625761429px 100%, 2.485281374238571px 100%);clip-path:path('M 0 8 A 6 6 0 0 0 4.242640687119285 6.242640687119285 L 6.585786437626905 3.899494936611666 A 2 2 0 0 1 9.414213562373096 3.899494936611666 L 11.757359312880716 6.242640687119285 A 6 6 0 0 0 16 8 Z');content:\"\";}:where(.css-1d6rho5).ant-popover .ant-popover-arrow::after{content:\"\";position:absolute;width:7.7989898732233325px;height:7.7989898732233325px;bottom:0;inset-inline:0;margin:auto;border-radius:0 0 2px 0;transform:translateY(50%) rotate(-135deg);box-shadow:2px 2px 5px rgba(0, 0, 0, 0.05);z-index:0;background:transparent;}:where(.css-1d6rho5).ant-popover .ant-popover-arrow:before{background:var(--antd-arrow-background-color);}:where(.css-1d6rho5).ant-popover-placement-top>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-topLeft>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-topRight>.ant-popover-arrow{bottom:0;transform:translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-popover-placement-top>.ant-popover-arrow{left:50%;transform:translateX(-50%) translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-popover-placement-topLeft>.ant-popover-arrow{left:18px;}:where(.css-1d6rho5).ant-popover-placement-topRight>.ant-popover-arrow{right:18px;}:where(.css-1d6rho5).ant-popover-placement-bottom>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-bottomLeft>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-bottomRight>.ant-popover-arrow{top:0;transform:translateY(-100%);}:where(.css-1d6rho5).ant-popover-placement-bottom>.ant-popover-arrow{left:50%;transform:translateX(-50%) translateY(-100%);}:where(.css-1d6rho5).ant-popover-placement-bottomLeft>.ant-popover-arrow{left:18px;}:where(.css-1d6rho5).ant-popover-placement-bottomRight>.ant-popover-arrow{right:18px;}:where(.css-1d6rho5).ant-popover-placement-left>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-leftTop>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-leftBottom>.ant-popover-arrow{right:0;transform:translateX(100%) rotate(90deg);}:where(.css-1d6rho5).ant-popover-placement-left>.ant-popover-arrow{top:50%;transform:translateY(-50%) translateX(100%) rotate(90deg);}:where(.css-1d6rho5).ant-popover-placement-leftTop>.ant-popover-arrow{top:8px;}:where(.css-1d6rho5).ant-popover-placement-leftBottom>.ant-popover-arrow{bottom:8px;}:where(.css-1d6rho5).ant-popover-placement-right>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-rightTop>.ant-popover-arrow,:where(.css-1d6rho5).ant-popover-placement-rightBottom>.ant-popover-arrow{left:0;transform:translateX(-100%) rotate(-90deg);}:where(.css-1d6rho5).ant-popover-placement-right>.ant-popover-arrow{top:50%;transform:translateY(-50%) translateX(-100%) rotate(-90deg);}:where(.css-1d6rho5).ant-popover-placement-rightTop>.ant-popover-arrow{top:8px;}:where(.css-1d6rho5).ant-popover-placement-rightBottom>.ant-popover-arrow{bottom:8px;}:where(.css-1d6rho5).ant-popover-pure{position:relative;max-width:none;margin:16px;display:inline-block;}:where(.css-1d6rho5).ant-popover-pure .ant-popover-content{display:inline-block;}:where(.css-1d6rho5).ant-popover.ant-popover-blue{--antd-arrow-background-color:#1677ff;}:where(.css-1d6rho5).ant-popover.ant-popover-blue .ant-popover-inner{background-color:#1677ff;}:where(.css-1d6rho5).ant-popover.ant-popover-blue .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-purple{--antd-arrow-background-color:#722ed1;}:where(.css-1d6rho5).ant-popover.ant-popover-purple .ant-popover-inner{background-color:#722ed1;}:where(.css-1d6rho5).ant-popover.ant-popover-purple .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-cyan{--antd-arrow-background-color:#13c2c2;}:where(.css-1d6rho5).ant-popover.ant-popover-cyan .ant-popover-inner{background-color:#13c2c2;}:where(.css-1d6rho5).ant-popover.ant-popover-cyan .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-green{--antd-arrow-background-color:#52c41a;}:where(.css-1d6rho5).ant-popover.ant-popover-green .ant-popover-inner{background-color:#52c41a;}:where(.css-1d6rho5).ant-popover.ant-popover-green .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-magenta{--antd-arrow-background-color:#eb2f96;}:where(.css-1d6rho5).ant-popover.ant-popover-magenta .ant-popover-inner{background-color:#eb2f96;}:where(.css-1d6rho5).ant-popover.ant-popover-magenta .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-pink{--antd-arrow-background-color:#eb2f96;}:where(.css-1d6rho5).ant-popover.ant-popover-pink .ant-popover-inner{background-color:#eb2f96;}:where(.css-1d6rho5).ant-popover.ant-popover-pink .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-red{--antd-arrow-background-color:#f5222d;}:where(.css-1d6rho5).ant-popover.ant-popover-red .ant-popover-inner{background-color:#f5222d;}:where(.css-1d6rho5).ant-popover.ant-popover-red .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-orange{--antd-arrow-background-color:#fa8c16;}:where(.css-1d6rho5).ant-popover.ant-popover-orange .ant-popover-inner{background-color:#fa8c16;}:where(.css-1d6rho5).ant-popover.ant-popover-orange .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-yellow{--antd-arrow-background-color:#fadb14;}:where(.css-1d6rho5).ant-popover.ant-popover-yellow .ant-popover-inner{background-color:#fadb14;}:where(.css-1d6rho5).ant-popover.ant-popover-yellow .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-volcano{--antd-arrow-background-color:#fa541c;}:where(.css-1d6rho5).ant-popover.ant-popover-volcano .ant-popover-inner{background-color:#fa541c;}:where(.css-1d6rho5).ant-popover.ant-popover-volcano .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-geekblue{--antd-arrow-background-color:#2f54eb;}:where(.css-1d6rho5).ant-popover.ant-popover-geekblue .ant-popover-inner{background-color:#2f54eb;}:where(.css-1d6rho5).ant-popover.ant-popover-geekblue .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-lime{--antd-arrow-background-color:#a0d911;}:where(.css-1d6rho5).ant-popover.ant-popover-lime .ant-popover-inner{background-color:#a0d911;}:where(.css-1d6rho5).ant-popover.ant-popover-lime .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-popover.ant-popover-gold{--antd-arrow-background-color:#faad14;}:where(.css-1d6rho5).ant-popover.ant-popover-gold .ant-popover-inner{background-color:#faad14;}:where(.css-1d6rho5).ant-popover.ant-popover-gold .ant-popover-arrow{background:transparent;}:where(.css-1d6rho5).ant-zoom-big-enter,:where(.css-1d6rho5).ant-zoom-big-appear{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-big-leave{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-big-enter.ant-zoom-big-enter-active,:where(.css-1d6rho5).ant-zoom-big-appear.ant-zoom-big-appear-active{animation-name:css-1d6rho5-antZoomBigIn;animation-play-state:running;}:where(.css-1d6rho5).ant-zoom-big-leave.ant-zoom-big-leave-active{animation-name:css-1d6rho5-antZoomBigOut;animation-play-state:running;pointer-events:none;}:where(.css-1d6rho5).ant-zoom-big-enter,:where(.css-1d6rho5).ant-zoom-big-appear{transform:scale(0);opacity:0;animation-timing-function:cubic-bezier(0.08, 0.82, 0.17, 1);}:where(.css-1d6rho5).ant-zoom-big-enter-prepare,:where(.css-1d6rho5).ant-zoom-big-appear-prepare{transform:none;}:where(.css-1d6rho5).ant-zoom-big-leave{animation-timing-function:cubic-bezier(0.78, 0.14, 0.15, 0.86);}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "1n52ucc",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 88,
+                    "parentId": 76,
+                    "backendNodeId": 93,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 89,
+                        "parentId": 88,
+                        "backendNodeId": 94,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5)[class^=\"ant-dropdown\"],:where(.css-1d6rho5)[class*=\" ant-dropdown\"]{font-family:var(--gpts-font-family);font-size:14px;box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-dropdown\"]::before,:where(.css-1d6rho5)[class*=\" ant-dropdown\"]::before,:where(.css-1d6rho5)[class^=\"ant-dropdown\"]::after,:where(.css-1d6rho5)[class*=\" ant-dropdown\"]::after{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class^=\"ant-dropdown\"],:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class^=\"ant-dropdown\"],:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class*=\" ant-dropdown\"],:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class*=\" ant-dropdown\"]{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class^=\"ant-dropdown\"]::before,:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class^=\"ant-dropdown\"]::before,:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class*=\" ant-dropdown\"]::before,:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class*=\" ant-dropdown\"]::before,:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class^=\"ant-dropdown\"]::after,:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class^=\"ant-dropdown\"]::after,:where(.css-1d6rho5)[class^=\"ant-dropdown\"] [class*=\" ant-dropdown\"]::after,:where(.css-1d6rho5)[class*=\" ant-dropdown\"] [class*=\" ant-dropdown\"]::after{box-sizing:border-box;}:where(.css-1d6rho5).ant-dropdown{box-sizing:border-box;margin:0;padding:0;color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;list-style:none;font-family:var(--gpts-font-family);position:absolute;top:-9999px;left:-9999px;z-index:1050;display:block;}:where(.css-1d6rho5).ant-dropdown::before{position:absolute;inset-block:-4px;z-index:-9999;opacity:0.0001;content:\"\";}:where(.css-1d6rho5).ant-dropdown-trigger.ant-btn>.anticon-down,:where(.css-1d6rho5).ant-dropdown-trigger.ant-btn>.ant-btn-icon>.anticon-down{font-size:12px;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-wrap{position:relative;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-wrap .ant-btn>.anticon-down{font-size:12px;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-wrap .anticon-down::before{transition:transform 0.2s;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-wrap-open .anticon-down::before{transform:rotate(180deg);}:where(.css-1d6rho5).ant-dropdown-hidden,:where(.css-1d6rho5).ant-dropdown-menu-hidden,:where(.css-1d6rho5).ant-dropdown-menu-submenu-hidden{display:none;}:where(.css-1d6rho5).ant-dropdown.ant-slide-down-enter.ant-slide-down-enter-active.ant-dropdown-placement-bottomLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-appear.ant-slide-down-appear-active.ant-dropdown-placement-bottomLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-enter.ant-slide-down-enter-active.ant-dropdown-placement-bottom,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-appear.ant-slide-down-appear-active.ant-dropdown-placement-bottom,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-enter.ant-slide-down-enter-active.ant-dropdown-placement-bottomRight,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-appear.ant-slide-down-appear-active.ant-dropdown-placement-bottomRight{animation-name:css-1d6rho5-antSlideUpIn;}:where(.css-1d6rho5).ant-dropdown.ant-slide-up-enter.ant-slide-up-enter-active.ant-dropdown-placement-topLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-appear.ant-slide-up-appear-active.ant-dropdown-placement-topLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-enter.ant-slide-up-enter-active.ant-dropdown-placement-top,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-appear.ant-slide-up-appear-active.ant-dropdown-placement-top,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-enter.ant-slide-up-enter-active.ant-dropdown-placement-topRight,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-appear.ant-slide-up-appear-active.ant-dropdown-placement-topRight{animation-name:css-1d6rho5-antSlideDownIn;}:where(.css-1d6rho5).ant-dropdown.ant-slide-down-leave.ant-slide-down-leave-active.ant-dropdown-placement-bottomLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-leave.ant-slide-down-leave-active.ant-dropdown-placement-bottom,:where(.css-1d6rho5).ant-dropdown.ant-slide-down-leave.ant-slide-down-leave-active.ant-dropdown-placement-bottomRight{animation-name:css-1d6rho5-antSlideUpOut;}:where(.css-1d6rho5).ant-dropdown.ant-slide-up-leave.ant-slide-up-leave-active.ant-dropdown-placement-topLeft,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-leave.ant-slide-up-leave-active.ant-dropdown-placement-top,:where(.css-1d6rho5).ant-dropdown.ant-slide-up-leave.ant-slide-up-leave-active.ant-dropdown-placement-topRight{animation-name:css-1d6rho5-antSlideDownOut;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-arrow{position:absolute;z-index:1;display:block;pointer-events:none;width:16px;height:16px;overflow:hidden;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-arrow::before{position:absolute;bottom:0;inset-inline-start:0;width:16px;height:8px;background:var(--sds-color-grey-layer3-normal);clip-path:polygon(2.485281374238571px 100%, 50% 2.485281374238571px, 13.514718625761429px 100%, 2.485281374238571px 100%);clip-path:path('M 0 8 A 6 6 0 0 0 4.242640687119285 6.242640687119285 L 6.585786437626905 3.899494936611666 A 2 2 0 0 1 9.414213562373096 3.899494936611666 L 11.757359312880716 6.242640687119285 A 6 6 0 0 0 16 8 Z');content:\"\";}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-arrow::after{content:\"\";position:absolute;width:7.7989898732233325px;height:7.7989898732233325px;bottom:0;inset-inline:0;margin:auto;border-radius:0 0 2px 0;transform:translateY(50%) rotate(-135deg);box-shadow:2px 2px 5px rgba(0, 0, 0, 0.05);z-index:0;background:transparent;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-arrow:before{background:var(--sds-color-grey-layer3-normal);}:where(.css-1d6rho5).ant-dropdown-placement-top>.ant-dropdown-arrow,:where(.css-1d6rho5).ant-dropdown-placement-topLeft>.ant-dropdown-arrow,:where(.css-1d6rho5).ant-dropdown-placement-topRight>.ant-dropdown-arrow{bottom:0;transform:translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-dropdown-placement-top>.ant-dropdown-arrow{left:50%;transform:translateX(-50%) translateY(100%) rotate(180deg);}:where(.css-1d6rho5).ant-dropdown-placement-topLeft>.ant-dropdown-arrow{left:18px;}:where(.css-1d6rho5).ant-dropdown-placement-topRight>.ant-dropdown-arrow{right:18px;}:where(.css-1d6rho5).ant-dropdown-placement-bottom>.ant-dropdown-arrow,:where(.css-1d6rho5).ant-dropdown-placement-bottomLeft>.ant-dropdown-arrow,:where(.css-1d6rho5).ant-dropdown-placement-bottomRight>.ant-dropdown-arrow{top:0;transform:translateY(-100%);}:where(.css-1d6rho5).ant-dropdown-placement-bottom>.ant-dropdown-arrow{left:50%;transform:translateX(-50%) translateY(-100%);}:where(.css-1d6rho5).ant-dropdown-placement-bottomLeft>.ant-dropdown-arrow{left:18px;}:where(.css-1d6rho5).ant-dropdown-placement-bottomRight>.ant-dropdown-arrow{right:18px;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu{position:relative;margin:0;}:where(.css-1d6rho5).ant-dropdown-menu-submenu-popup{position:absolute;z-index:1050;background:transparent;box-shadow:none;transform-origin:0 0;}:where(.css-1d6rho5).ant-dropdown-menu-submenu-popup ul,:where(.css-1d6rho5).ant-dropdown-menu-submenu-popup li{list-style:none;margin:0;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu{padding:8px;list-style-type:none;background-color:var(--sds-color-grey-layer3-normal);background-clip:padding-box;border-radius:16px;outline:none;box-shadow:0 6px 16px 0 rgba(0, 0, 0, 0.08),0 3px 6px -4px rgba(0, 0, 0, 0.12),0 9px 28px 8px rgba(0, 0, 0, 0.05);}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu:focus-visible,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu:focus-visible{outline:4px solid #c5a3ff;outline-offset:1px;transition:outline-offset 0s,outline 0s;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-group-title,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item-group-title{padding:5px 12px;color:rgba(0, 0, 0, 0.45);transition:all 0.2s;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item{position:relative;display:flex;align-items:center;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-icon,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item-icon{min-width:14px;margin-inline-end:8px;font-size:12px;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-title-content,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-title-content{flex:auto;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-title-content >a,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-title-content >a{color:inherit;transition:all 0.2s;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-title-content >a:hover,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-title-content >a:hover{color:inherit;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-title-content >a::after,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-title-content >a::after{position:absolute;inset:0;content:\"\";}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-item,:where(.css-1d6rho5).ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title,:where(.css-1d6rho5).ant-dropdown-menu-submenu .ant-dropdown-menu .ant-dropdown-menu-submenu-title{clear:both;margin:0;padding:5px 12px;color:rgba(0, 0, 0, 0.88);font-weight:normal;font-size:14px;line-height:1.5714285714285714;cursor:pointer;transition:all 0.2s;border-radius:8px;}:where(.css-1d6rho5).ant-dropdown .ant-dropdown-me…"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "ytsp9e",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 90,
+                    "parentId": 76,
+                    "backendNodeId": 95,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 91,
+                        "parentId": 90,
+                        "backendNodeId": 96,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antSlideUpIn{0%{transform:scaleY(0.8);transform-origin:0% 0%;opacity:0;}100%{transform:scaleY(1);transform-origin:0% 0%;opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antSlideUpIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 92,
+                    "parentId": 76,
+                    "backendNodeId": 97,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 93,
+                        "parentId": 92,
+                        "backendNodeId": 98,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antSlideDownIn{0%{transform:scaleY(0.8);transform-origin:100% 100%;opacity:0;}100%{transform:scaleY(1);transform-origin:100% 100%;opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antSlideDownIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 94,
+                    "parentId": 76,
+                    "backendNodeId": 99,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 95,
+                        "parentId": 94,
+                        "backendNodeId": 100,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antSlideUpOut{0%{transform:scaleY(1);transform-origin:0% 0%;opacity:1;}100%{transform:scaleY(0.8);transform-origin:0% 0%;opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antSlideUpOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 96,
+                    "parentId": 76,
+                    "backendNodeId": 101,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 97,
+                        "parentId": 96,
+                        "backendNodeId": 102,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antSlideDownOut{0%{transform:scaleY(1);transform-origin:100% 100%;opacity:1;}100%{transform:scaleY(0.8);transform-origin:100% 100%;opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antSlideDownOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 98,
+                    "parentId": 76,
+                    "backendNodeId": 103,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 99,
+                        "parentId": 98,
+                        "backendNodeId": 104,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antMoveUpIn{0%{transform:translate3d(0, -100%, 0);transform-origin:0 0;opacity:0;}100%{transform:translate3d(0, 0, 0);transform-origin:0 0;opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antMoveUpIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 100,
+                    "parentId": 76,
+                    "backendNodeId": 105,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 101,
+                        "parentId": 100,
+                        "backendNodeId": 106,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antMoveUpOut{0%{transform:translate3d(0, 0, 0);transform-origin:0 0;opacity:1;}100%{transform:translate3d(0, -100%, 0);transform-origin:0 0;opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antMoveUpOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 102,
+                    "parentId": 76,
+                    "backendNodeId": 107,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 103,
+                        "parentId": 102,
+                        "backendNodeId": 108,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antMoveDownIn{0%{transform:translate3d(0, 100%, 0);transform-origin:0 0;opacity:0;}100%{transform:translate3d(0, 0, 0);transform-origin:0 0;opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antMoveDownIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 104,
+                    "parentId": 76,
+                    "backendNodeId": 109,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 105,
+                        "parentId": 104,
+                        "backendNodeId": 110,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antMoveDownOut{0%{transform:translate3d(0, 0, 0);transform-origin:0 0;opacity:1;}100%{transform:translate3d(0, 100%, 0);transform-origin:0 0;opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antMoveDownOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 106,
+                    "parentId": 76,
+                    "backendNodeId": 111,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 107,
+                        "parentId": 106,
+                        "backendNodeId": 112,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5)[class^=\"ant-app\"],:where(.css-1d6rho5)[class*=\" ant-app\"]{font-family:var(--gpts-font-family);font-size:14px;box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-app\"]::before,:where(.css-1d6rho5)[class*=\" ant-app\"]::before,:where(.css-1d6rho5)[class^=\"ant-app\"]::after,:where(.css-1d6rho5)[class*=\" ant-app\"]::after{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-app\"] [class^=\"ant-app\"],:where(.css-1d6rho5)[class*=\" ant-app\"] [class^=\"ant-app\"],:where(.css-1d6rho5)[class^=\"ant-app\"] [class*=\" ant-app\"],:where(.css-1d6rho5)[class*=\" ant-app\"] [class*=\" ant-app\"]{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-app\"] [class^=\"ant-app\"]::before,:where(.css-1d6rho5)[class*=\" ant-app\"] [class^=\"ant-app\"]::before,:where(.css-1d6rho5)[class^=\"ant-app\"] [class*=\" ant-app\"]::before,:where(.css-1d6rho5)[class*=\" ant-app\"] [class*=\" ant-app\"]::before,:where(.css-1d6rho5)[class^=\"ant-app\"] [class^=\"ant-app\"]::after,:where(.css-1d6rho5)[class*=\" ant-app\"] [class^=\"ant-app\"]::after,:where(.css-1d6rho5)[class^=\"ant-app\"] [class*=\" ant-app\"]::after,:where(.css-1d6rho5)[class*=\" ant-app\"] [class*=\" ant-app\"]::after{box-sizing:border-box;}:where(.css-1d6rho5).ant-app{color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;font-family:var(--gpts-font-family);}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "5sedxk",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 108,
+                    "parentId": 76,
+                    "backendNodeId": 113,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 109,
+                        "parentId": 108,
+                        "backendNodeId": 114,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1d6rho5)[class^=\"ant-modal\"],:where(.css-1d6rho5)[class*=\" ant-modal\"]{font-family:var(--gpts-font-family);font-size:14px;box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-modal\"]::before,:where(.css-1d6rho5)[class*=\" ant-modal\"]::before,:where(.css-1d6rho5)[class^=\"ant-modal\"]::after,:where(.css-1d6rho5)[class*=\" ant-modal\"]::after{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-modal\"] [class^=\"ant-modal\"],:where(.css-1d6rho5)[class*=\" ant-modal\"] [class^=\"ant-modal\"],:where(.css-1d6rho5)[class^=\"ant-modal\"] [class*=\" ant-modal\"],:where(.css-1d6rho5)[class*=\" ant-modal\"] [class*=\" ant-modal\"]{box-sizing:border-box;}:where(.css-1d6rho5)[class^=\"ant-modal\"] [class^=\"ant-modal\"]::before,:where(.css-1d6rho5)[class*=\" ant-modal\"] [class^=\"ant-modal\"]::before,:where(.css-1d6rho5)[class^=\"ant-modal\"] [class*=\" ant-modal\"]::before,:where(.css-1d6rho5)[class*=\" ant-modal\"] [class*=\" ant-modal\"]::before,:where(.css-1d6rho5)[class^=\"ant-modal\"] [class^=\"ant-modal\"]::after,:where(.css-1d6rho5)[class*=\" ant-modal\"] [class^=\"ant-modal\"]::after,:where(.css-1d6rho5)[class^=\"ant-modal\"] [class*=\" ant-modal\"]::after,:where(.css-1d6rho5)[class*=\" ant-modal\"] [class*=\" ant-modal\"]::after{box-sizing:border-box;}:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap-rtl{direction:rtl;}:where(.css-1d6rho5).ant-modal-root .ant-modal-centered{text-align:center;}:where(.css-1d6rho5).ant-modal-root .ant-modal-centered::before{display:inline-block;width:0;height:100%;vertical-align:middle;content:\"\";}:where(.css-1d6rho5).ant-modal-root .ant-modal-centered .ant-modal{top:0;display:inline-block;padding-bottom:0;text-align:start;vertical-align:middle;}@media (max-width: 767px){:where(.css-1d6rho5).ant-modal-root .ant-modal{max-width:calc(100vw - 16px);margin:8px auto;}:where(.css-1d6rho5).ant-modal-root .ant-modal-centered .ant-modal{flex:1;}}:where(.css-1d6rho5).ant-modal{box-sizing:border-box;margin:0 auto;padding:0;color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;list-style:none;font-family:var(--gpts-font-family);pointer-events:none;position:relative;top:100px;width:auto;max-width:calc(100vw - 32px);padding-bottom:24px;}:where(.css-1d6rho5).ant-modal .ant-modal-title{margin:0;color:rgba(0, 0, 0, 0.88);font-weight:600;font-size:16px;line-height:1.5;word-wrap:break-word;}:where(.css-1d6rho5).ant-modal .ant-modal-content{position:relative;background-color:var(--sds-color-grey-layer3-normal);background-clip:padding-box;border:0;border-radius:16px;box-shadow:0 6px 16px 0 rgba(0, 0, 0, 0.08),0 3px 6px -4px rgba(0, 0, 0, 0.12),0 9px 28px 8px rgba(0, 0, 0, 0.05);pointer-events:auto;padding:20px 24px;}:where(.css-1d6rho5).ant-modal .ant-modal-close{position:absolute;top:17px;inset-inline-end:17px;z-index:1010;padding:0;color:rgba(0, 0, 0, 0.45);font-weight:600;line-height:1;text-decoration:none;background:transparent;border-radius:8px;width:22px;height:22px;border:0;outline:0;cursor:pointer;transition:color 0.2s,background-color 0.2s;}:where(.css-1d6rho5).ant-modal .ant-modal-close-x{display:flex;font-size:16px;font-style:normal;line-height:22px;justify-content:center;text-transform:none;text-rendering:auto;}:where(.css-1d6rho5).ant-modal .ant-modal-close:hover{color:rgba(0, 0, 0, 0.88);background-color:rgba(0, 0, 0, 0.06);text-decoration:none;}:where(.css-1d6rho5).ant-modal .ant-modal-close:active{background-color:rgba(0, 0, 0, 0.15);}:where(.css-1d6rho5).ant-modal .ant-modal-close:focus-visible{outline:4px solid #c5a3ff;outline-offset:1px;transition:outline-offset 0s,outline 0s;}:where(.css-1d6rho5).ant-modal .ant-modal-header{color:rgba(0, 0, 0, 0.88);background:var(--sds-color-grey-layer3-normal);border-radius:16px 16px 0 0;margin-bottom:8px;padding:0;border-bottom:none;}:where(.css-1d6rho5).ant-modal .ant-modal-body{font-size:14px;line-height:1.5714285714285714;word-wrap:break-word;padding:0;}:where(.css-1d6rho5).ant-modal .ant-modal-footer{text-align:end;background:transparent;margin-top:12px;padding:0;border-top:none;border-radius:0;}:where(.css-1d6rho5).ant-modal .ant-modal-footer >.ant-btn+.ant-btn{margin-inline-start:8px;}:where(.css-1d6rho5).ant-modal .ant-modal-open{overflow:hidden;}:where(.css-1d6rho5).ant-modal-pure-panel{top:auto;padding:0;display:flex;flex-direction:column;}:where(.css-1d6rho5).ant-modal-pure-panel .ant-modal-content,:where(.css-1d6rho5).ant-modal-pure-panel .ant-modal-body,:where(.css-1d6rho5).ant-modal-pure-panel .ant-modal-confirm-body-wrapper{display:flex;flex-direction:column;flex:auto;}:where(.css-1d6rho5).ant-modal-pure-panel .ant-modal-confirm-body{margin-bottom:auto;}:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap-rtl{direction:rtl;}:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap-rtl .ant-modal-confirm-body{direction:rtl;}:where(.css-1d6rho5).ant-modal-root .ant-modal.ant-zoom-enter,:where(.css-1d6rho5).ant-modal-root .ant-modal.ant-zoom-appear{transform:none;opacity:0;animation-duration:0.3s;user-select:none;}:where(.css-1d6rho5).ant-modal-root .ant-modal.ant-zoom-leave .ant-modal-content{pointer-events:none;}:where(.css-1d6rho5).ant-modal-root .ant-modal-mask{position:fixed;inset:0;z-index:1000;height:100%;background-color:rgba(0, 0, 0, 0.45);pointer-events:none;}:where(.css-1d6rho5).ant-modal-root .ant-modal-mask .ant-modal-hidden{display:none;}:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap{position:fixed;inset:0;z-index:1000;overflow:auto;outline:0;-webkit-overflow-scrolling:touch;}:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap:has(.ant-modal.ant-zoom-enter),:where(.css-1d6rho5).ant-modal-root .ant-modal-wrap:has(.ant-modal.ant-zoom-appear){pointer-events:none;}:where(.css-1d6rho5).ant-modal-root .ant-fade-enter,:where(.css-1d6rho5).ant-modal-root .ant-fade-appear{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-modal-root .ant-fade-leave{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-modal-root .ant-fade-enter.ant-fade-enter-active,:where(.css-1d6rho5).ant-modal-root .ant-fade-appear.ant-fade-appear-active{animation-name:css-1d6rho5-antFadeIn;animation-play-state:running;}:where(.css-1d6rho5).ant-modal-root .ant-fade-leave.ant-fade-leave-active{animation-name:css-1d6rho5-antFadeOut;animation-play-state:running;pointer-events:none;}:where(.css-1d6rho5).ant-modal-root .ant-fade-enter,:where(.css-1d6rho5).ant-modal-root .ant-fade-appear{opacity:0;animation-timing-function:linear;}:where(.css-1d6rho5).ant-modal-root .ant-fade-leave{animation-timing-function:linear;}:where(.css-1d6rho5).ant-zoom-enter,:where(.css-1d6rho5).ant-zoom-appear{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-leave{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1d6rho5).ant-zoom-enter.ant-zoom-enter-active,:where(.css-1d6rho5).ant-zoom-appear.ant-zoom-appear-active{animation-name:css-1d6rho5-antZoomIn;animation-play-state:running;}:where(.css-1d6rho5).ant-zoom-leave.ant-zoom-leave-active{animation-name:css-1d6rho5-antZoomOut;animation-play-state:running;pointer-events:none;}:where(.css-1d6rho5).ant-zoom-enter,:where(.css-1d6rho5).ant-zoom-appear{transform:scale(0);opacity:0;animation-timing-function:cubic-bezier(0.08, 0.82, 0.17, 1);}:where(.css-1d6rho5).ant-zoom-enter-prepare,:where(.css-1d6rho5).ant-zoom-appear-prepare{transform:none;}:where(.css-1d6rho5).ant-zoom-leave{animation-timing-function:cubic-bezier(0.78, 0.14, 0.15, 0.86);}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "16hc2dj",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 110,
+                    "parentId": 76,
+                    "backendNodeId": 115,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 111,
+                        "parentId": 110,
+                        "backendNodeId": 116,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antFadeIn{0%{opacity:0;}100%{opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antFadeIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 112,
+                    "parentId": 76,
+                    "backendNodeId": 117,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 113,
+                        "parentId": 112,
+                        "backendNodeId": 118,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antFadeOut{0%{opacity:1;}100%{opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antFadeOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 114,
+                    "parentId": 76,
+                    "backendNodeId": 119,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 115,
+                        "parentId": 114,
+                        "backendNodeId": 120,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antZoomIn{0%{transform:scale(0.2);opacity:0;}100%{transform:scale(1);opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antZoomIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 116,
+                    "parentId": 76,
+                    "backendNodeId": 121,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 117,
+                        "parentId": 116,
+                        "backendNodeId": 122,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1d6rho5-antZoomOut{0%{transform:scale(1);}100%{transform:scale(0.2);opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1d6rho5-antZoomOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 118,
+                    "parentId": 76,
+                    "backendNodeId": 123,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 119,
+                        "parentId": 118,
+                        "backendNodeId": 124,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1n6o9jn) a{color:#7450ff;text-decoration:none;background-color:transparent;outline:none;cursor:pointer;transition:color 0.3s;-webkit-text-decoration-skip:objects;}:where(.css-1n6o9jn) a:hover{color:#baa1ff;}:where(.css-1n6o9jn) a:active{color:#5338d9;}:where(.css-1n6o9jn) a:active,:where(.css-1n6o9jn) a:hover{text-decoration:none;outline:0;}:where(.css-1n6o9jn) a:focus{text-decoration:none;outline:0;}:where(.css-1n6o9jn) a[disabled]{color:rgba(0, 0, 0, 0.25);cursor:not-allowed;}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "hjl5ez",
+                      "data-token-hash",
+                      "1vvkdh8"
+                    ]
+                  },
+                  {
+                    "nodeId": 120,
+                    "parentId": 76,
+                    "backendNodeId": 125,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "kjmwmr",
+                      "data-token-hash",
+                      "1vvkdh8"
+                    ]
+                  },
+                  {
+                    "nodeId": 121,
+                    "parentId": 76,
+                    "backendNodeId": 126,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 122,
+                        "parentId": 121,
+                        "backendNodeId": 127,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ":where(.css-1n6o9jn).ant-popover{box-sizing:border-box;margin:0;padding:0;color:rgba(0, 0, 0, 0.88);font-size:14px;line-height:1.5714285714285714;list-style:none;font-family:var(--gpts-font-family);position:absolute;top:0;left:0;z-index:1030;font-weight:normal;white-space:normal;text-align:start;cursor:auto;user-select:text;transform-origin:var(--arrow-x, 50%) var(--arrow-y, 50%);--antd-arrow-background-color:var(--sds-color-grey-layer3-normal);}:where(.css-1n6o9jn).ant-popover-rtl{direction:rtl;}:where(.css-1n6o9jn).ant-popover-hidden{display:none;}:where(.css-1n6o9jn).ant-popover .ant-popover-content{position:relative;}:where(.css-1n6o9jn).ant-popover .ant-popover-inner{background-color:var(--sds-color-grey-layer3-normal);background-clip:padding-box;border-radius:16px;box-shadow:0 0 0 1px #ffffff1f,0 4px 16px var(--sds-color-shadow-overflow-8),0 2px 8px -4px var(--sds-color-shadow-overflow-12),0 8px 32px 8px var(--sds-color-shadow-overflow-4);padding:12px;}:where(.css-1n6o9jn).ant-popover .ant-popover-title{min-width:177px;margin-bottom:8px;color:rgba(0, 0, 0, 0.88);font-weight:600;border-bottom:none;padding:0;}:where(.css-1n6o9jn).ant-popover .ant-popover-inner-content{color:rgba(0, 0, 0, 0.88);padding:0;}:where(.css-1n6o9jn).ant-popover .ant-popover-arrow{position:absolute;z-index:1;display:block;pointer-events:none;width:16px;height:16px;overflow:hidden;}:where(.css-1n6o9jn).ant-popover .ant-popover-arrow::before{position:absolute;bottom:0;inset-inline-start:0;width:16px;height:8px;background:var(--antd-arrow-background-color);clip-path:polygon(1.6568542494923806px 100%, 50% 1.6568542494923806px, 14.34314575050762px 100%, 1.6568542494923806px 100%);clip-path:path('M 0 8 A 4 4 0 0 0 2.82842712474619 6.82842712474619 L 6.585786437626905 3.0710678118654755 A 2 2 0 0 1 9.414213562373096 3.0710678118654755 L 13.17157287525381 6.82842712474619 A 4 4 0 0 0 16 8 Z');content:\"\";}:where(.css-1n6o9jn).ant-popover .ant-popover-arrow::after{content:\"\";position:absolute;width:8.970562748477143px;height:8.970562748477143px;bottom:0;inset-inline:0;margin:auto;border-radius:0 0 2px 0;transform:translateY(50%) rotate(-135deg);box-shadow:2px 2px 5px rgba(0, 0, 0, 0.05);z-index:0;background:transparent;}:where(.css-1n6o9jn).ant-popover .ant-popover-arrow:before{background:var(--antd-arrow-background-color);}:where(.css-1n6o9jn).ant-popover-placement-top>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-topLeft>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-topRight>.ant-popover-arrow{bottom:0;transform:translateY(100%) rotate(180deg);}:where(.css-1n6o9jn).ant-popover-placement-top>.ant-popover-arrow{left:50%;transform:translateX(-50%) translateY(100%) rotate(180deg);}:where(.css-1n6o9jn).ant-popover-placement-topLeft>.ant-popover-arrow{left:18px;}:where(.css-1n6o9jn).ant-popover-placement-topRight>.ant-popover-arrow{right:18px;}:where(.css-1n6o9jn).ant-popover-placement-bottom>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-bottomLeft>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-bottomRight>.ant-popover-arrow{top:0;transform:translateY(-100%);}:where(.css-1n6o9jn).ant-popover-placement-bottom>.ant-popover-arrow{left:50%;transform:translateX(-50%) translateY(-100%);}:where(.css-1n6o9jn).ant-popover-placement-bottomLeft>.ant-popover-arrow{left:18px;}:where(.css-1n6o9jn).ant-popover-placement-bottomRight>.ant-popover-arrow{right:18px;}:where(.css-1n6o9jn).ant-popover-placement-left>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-leftTop>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-leftBottom>.ant-popover-arrow{right:0;transform:translateX(100%) rotate(90deg);}:where(.css-1n6o9jn).ant-popover-placement-left>.ant-popover-arrow{top:50%;transform:translateY(-50%) translateX(100%) rotate(90deg);}:where(.css-1n6o9jn).ant-popover-placement-leftTop>.ant-popover-arrow{top:8px;}:where(.css-1n6o9jn).ant-popover-placement-leftBottom>.ant-popover-arrow{bottom:8px;}:where(.css-1n6o9jn).ant-popover-placement-right>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-rightTop>.ant-popover-arrow,:where(.css-1n6o9jn).ant-popover-placement-rightBottom>.ant-popover-arrow{left:0;transform:translateX(-100%) rotate(-90deg);}:where(.css-1n6o9jn).ant-popover-placement-right>.ant-popover-arrow{top:50%;transform:translateY(-50%) translateX(-100%) rotate(-90deg);}:where(.css-1n6o9jn).ant-popover-placement-rightTop>.ant-popover-arrow{top:8px;}:where(.css-1n6o9jn).ant-popover-placement-rightBottom>.ant-popover-arrow{bottom:8px;}:where(.css-1n6o9jn).ant-popover-pure{position:relative;max-width:none;margin:16px;display:inline-block;}:where(.css-1n6o9jn).ant-popover-pure .ant-popover-content{display:inline-block;}:where(.css-1n6o9jn).ant-popover.ant-popover-blue{--antd-arrow-background-color:#1677ff;}:where(.css-1n6o9jn).ant-popover.ant-popover-blue .ant-popover-inner{background-color:#1677ff;}:where(.css-1n6o9jn).ant-popover.ant-popover-blue .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-purple{--antd-arrow-background-color:#722ed1;}:where(.css-1n6o9jn).ant-popover.ant-popover-purple .ant-popover-inner{background-color:#722ed1;}:where(.css-1n6o9jn).ant-popover.ant-popover-purple .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-cyan{--antd-arrow-background-color:#13c2c2;}:where(.css-1n6o9jn).ant-popover.ant-popover-cyan .ant-popover-inner{background-color:#13c2c2;}:where(.css-1n6o9jn).ant-popover.ant-popover-cyan .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-green{--antd-arrow-background-color:#52c41a;}:where(.css-1n6o9jn).ant-popover.ant-popover-green .ant-popover-inner{background-color:#52c41a;}:where(.css-1n6o9jn).ant-popover.ant-popover-green .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-magenta{--antd-arrow-background-color:#eb2f96;}:where(.css-1n6o9jn).ant-popover.ant-popover-magenta .ant-popover-inner{background-color:#eb2f96;}:where(.css-1n6o9jn).ant-popover.ant-popover-magenta .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-pink{--antd-arrow-background-color:#eb2f96;}:where(.css-1n6o9jn).ant-popover.ant-popover-pink .ant-popover-inner{background-color:#eb2f96;}:where(.css-1n6o9jn).ant-popover.ant-popover-pink .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-red{--antd-arrow-background-color:#f5222d;}:where(.css-1n6o9jn).ant-popover.ant-popover-red .ant-popover-inner{background-color:#f5222d;}:where(.css-1n6o9jn).ant-popover.ant-popover-red .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-orange{--antd-arrow-background-color:#fa8c16;}:where(.css-1n6o9jn).ant-popover.ant-popover-orange .ant-popover-inner{background-color:#fa8c16;}:where(.css-1n6o9jn).ant-popover.ant-popover-orange .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-yellow{--antd-arrow-background-color:#fadb14;}:where(.css-1n6o9jn).ant-popover.ant-popover-yellow .ant-popover-inner{background-color:#fadb14;}:where(.css-1n6o9jn).ant-popover.ant-popover-yellow .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-volcano{--antd-arrow-background-color:#fa541c;}:where(.css-1n6o9jn).ant-popover.ant-popover-volcano .ant-popover-inner{background-color:#fa541c;}:where(.css-1n6o9jn).ant-popover.ant-popover-volcano .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-geekblue{--antd-arrow-background-color:#2f54eb;}:where(.css-1n6o9jn).ant-popover.ant-popover-geekblue .ant-popover-inner{background-color:#2f54eb;}:where(.css-1n6o9jn).ant-popover.ant-popover-geekblue .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-lime{--antd-arrow-background-color:#a0d911;}:where(.css-1n6o9jn).ant-popover.ant-popover-lime .ant-popover-inner{background-color:#a0d911;}:where(.css-1n6o9jn).ant-popover.ant-popover-lime .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-popover.ant-popover-gold{--antd-arrow-background-color:#faad14;}:where(.css-1n6o9jn).ant-popover.ant-popover-gold .ant-popover-inner{background-color:#faad14;}:where(.css-1n6o9jn).ant-popover.ant-popover-gold .ant-popover-arrow{background:transparent;}:where(.css-1n6o9jn).ant-zoom-big-enter,:where(.css-1n6o9jn).ant-zoom-big-appear{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1n6o9jn).ant-zoom-big-leave{animation-duration:0.2s;animation-fill-mode:both;animation-play-state:paused;}:where(.css-1n6o9jn).ant-zoom-big-enter.ant-zoom-big-enter-active,:where(.css-1n6o9jn).ant-zoom-big-appear.ant-zoom-big-appear-active{animation-name:css-1n6o9jn-antZoomBigIn;animation-play-state:running;}:where(.css-1n6o9jn).ant-zoom-big-leave.ant-zoom-big-leave-active{animation-name:css-1n6o9jn-antZoomBigOut;animation-play-state:running;pointer-events:none;}:where(.css-1n6o9jn).ant-zoom-big-enter,:where(.css-1n6o9jn).ant-zoom-big-appear{transform:scale(0);opacity:0;animation-timing-function:cubic-bezier(0.08, 0.82, 0.17, 1);}:where(.css-1n6o9jn).ant-zoom-big-enter-prepare,:where(.css-1n6o9jn).ant-zoom-big-appear-prepare{transform:none;}:where(.css-1n6o9jn).ant-zoom-big-leave{animation-timing-function:cubic-bezier(0.78, 0.14, 0.15, 0.86);}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "1km537w",
+                      "data-token-hash",
+                      "1vvkdh8"
+                    ]
+                  },
+                  {
+                    "nodeId": 123,
+                    "parentId": 76,
+                    "backendNodeId": 128,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 124,
+                        "parentId": 123,
+                        "backendNodeId": 129,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1n6o9jn-antZoomBigIn{0%{transform:scale(0.8);opacity:0;}100%{transform:scale(1);opacity:1;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1n6o9jn-antZoomBigIn"
+                    ]
+                  },
+                  {
+                    "nodeId": 125,
+                    "parentId": 76,
+                    "backendNodeId": 130,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 126,
+                        "parentId": 125,
+                        "backendNodeId": 131,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@keyframes css-1n6o9jn-antZoomBigOut{0%{transform:scale(1);}100%{transform:scale(0.8);opacity:0;}}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-rc-priority",
+                      "-999",
+                      "data-css-hash",
+                      "_effect-css-1n6o9jn-antZoomBigOut"
+                    ]
+                  },
+                  {
+                    "nodeId": 127,
+                    "parentId": 76,
+                    "backendNodeId": 132,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 128,
+                        "parentId": 127,
+                        "backendNodeId": 133,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ".anticon{display:inline-flex;align-items:center;color:inherit;font-style:normal;line-height:0;text-align:center;text-transform:none;vertical-align:-0.125em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}.anticon >*{line-height:1;}.anticon svg{display:inline-block;}.anticon .anticon .anticon-icon{display:block;}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-css-hash",
+                      "qwuc8k",
+                      "data-token-hash",
+                      "7l88b6"
+                    ]
+                  },
+                  {
+                    "nodeId": 129,
+                    "parentId": 76,
+                    "backendNodeId": 134,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 130,
+                        "parentId": 129,
+                        "backendNodeId": 135,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ".anticon{display:inline-flex;align-items:center;color:inherit;font-style:normal;line-height:0;text-align:center;text-transform:none;vertical-align:-0.125em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}.anticon >*{line-height:1;}.anticon svg{display:inline-block;}.anticon .anticon .anticon-icon{display:block;}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-css-hash",
+                      "7dg5j8",
+                      "data-token-hash",
+                      "cjk7xi"
+                    ]
+                  },
+                  {
+                    "nodeId": 131,
+                    "parentId": 76,
+                    "backendNodeId": 136,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 132,
+                        "parentId": 131,
+                        "backendNodeId": 137,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": ".anticon{display:inline-flex;align-items:center;color:inherit;font-style:normal;line-height:0;text-align:center;text-transform:none;vertical-align:-0.125em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}.anticon >*{line-height:1;}.anticon svg{display:inline-block;}.anticon .anticon .anticon-icon{display:block;}"
+                      }
+                    ],
+                    "attributes": [
+                      "data-rc-order",
+                      "prependQueue",
+                      "data-css-hash",
+                      "11v44v9",
+                      "data-token-hash",
+                      "1vvkdh8"
+                    ]
+                  },
+                  {
+                    "nodeId": 133,
+                    "parentId": 76,
+                    "backendNodeId": 138,
+                    "nodeType": 1,
+                    "nodeName": "STYLE",
+                    "localName": "style",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 134,
+                        "parentId": 133,
+                        "backendNodeId": 139,
+                        "nodeType": 3,
+                        "nodeName": "#text",
+                        "localName": "",
+                        "nodeValue": "@charset \"UTF-8\";*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }.\\!container{width:100%!important}.container{width:100%}@media(min-width:640px){.\\!container{max-width:640px!important}.container{max-width:640px}}@media(min-width:768px){.\\!container{max-width:768px!important}.container{max-width:768px}}@media(min-width:1024px){.\\!container{max-width:1024px!important}.container{max-width:1024px}}@media(min-width:1280px){.\\!container{max-width:1280px!important}.container{max-width:1280px}}@media(min-width:1536px){.\\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.not-sr-only{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.\\!visible{visibility:visible!important}.visible{visibility:visible}.invisible{visibility:hidden}.\\!collapse{visibility:collapse!important}.collapse{visibility:collapse}.\\!static{position:static!important}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.inset-1{inset:4px}.inset-x-0{left:0;right:0}.inset-x-1{left:4px;right:4px}.inset-x-2{left:8px;right:8px}.inset-x-6{left:24px;right:24px}.inset-x-\\[12px\\]{left:12px;right:12px}.inset-x-\\[9px\\]{left:9px;right:9px}.inset-y-0{top:0;bottom:0}.-end-1{inset-inline-end:-4px}.-end-2\\.5{inset-inline-end:-10px}.-end-\\[2px\\]{inset-inline-end:-2px}.-end-\\[5px\\]{inset-inline-end:-5px}.-end-\\[6px\\]{inset-inline-end:-6px}.-left-1{left:-4px}.-left-\\[38px\\]{left:-38px}.-left-\\[6px\\]{left:-6px}.-right-1{right:-4px}.-right-2{right:-8px}.-right-3{right:-12px}.-right-\\[1px\\]{right:-1px}.-right-\\[4px\\]{right:-4px}.-right-\\[6px\\]{right:-6px}.-right-\\[7px\\]{right:-7px}.-right-px{right:-1px}.-start-2\\.5{inset-inline-start:-10px}.-top-0{top:0}.-top-1{top:-4px}.-top-3{top:-12px}.-top-4{top:-16px}.-top-9{top:-36px}.-top-\\[0\\.1rem\\]{top:-.1rem}.-top-\\[1px\\]{top:-1px}.-top-\\[200px\\]{top:-200px}.-top-\\[2px\\]{top:-2px}.-top-\\[30px\\]{top:-30px}.-top-\\[36px\\]{top:-36px}.-top-\\[3px\\]{top:-3px}.-top-\\[48px\\]{top:-48px}.-top-\\[4px\\]{top:-4px}.-top-\\[60px\\]{top:-60px}.-top-\\[6px\\]{top:-6px}.-top-\\[7px\\]{top:-7px}.-top-\\[9px\\]{top:-9px}.bottom-0{bottom:0}.bottom-1{bottom:4px}.bottom-1\\.5{bottom:6px}.bottom-10{bottom:40px}.bottom-11{bottom:44px}.bottom-2{bottom:8px}.bottom-3{bottom:12px}.bottom-4{bottom:16px}.bottom-6{bottom:24px}.bottom-8{bottom:32px}.bottom-\\[-22px\\]{bottom:-22px}.bottom-\\[-2px\\]{bottom:-2px}.bottom-\\[-3px\\]{bottom:-3px}.bottom-\\[-4px\\]{bottom:-4px}.bottom-\\[-50\\%\\]{bottom:-50%}.bottom-\\[-7px\\]{bottom:-7px}.bottom-\\[10px\\]{bottom:10px}.bottom-\\[110\\%\\]{bottom:110%}.bottom-\\[16px\\]{bottom:16px}.bottom-\\[1px\\]{bottom:1px}.bottom-\\[22px\\]{bottom:22px}.bottom-\\[24px\\]{bottom:24px}.bottom-\\[2px\\]{bottom:2px}.bottom-\\[30px\\]{bottom:30px}.bottom-\\[38px\\]{bottom:38px}.bottom-\\[3px\\]{bottom:3px}.bottom-\\[46px\\]{bottom:46px}.bottom-\\[48px\\]{bottom:48px}.bottom-\\[52px\\]{bottom:52px}.bottom-\\[62px\\]{bottom:62px}.bottom-\\[6px\\]{bottom:6px}.bottom-\\[8px\\]{bottom:8px}.bottom-\\[calc\\(100\\%\\+16px\\)\\]{bottom:calc(100% + 16px)}.bottom-auto{bottom:auto}.bottom-full{bottom:100%}.end-0{inset-inline-end:0}.end-1{inset-inline-end:4px}.end-2{inset-inline-end:8px}.end-2\\.5{inset-inline-end:10px}.end-3{inset-inline-end:12px}.end-4{inset-inline-end:16px}.end-\\[-2px\\]{inset-inline-end:-2px}.end-\\[-6px\\]{inset-inline-end:-6px}.end-\\[-7px\\]{inset-inline-end:-7px}.end-\\[0px\\]{inset-inline-end:0px}.end-\\[10px\\]{inset-inline-end:10px}.end-\\[13px\\]{inset-inline-end:13px}.end-\\[1px\\]{inset-inline-end:1px}.end-\\[3px\\]{inset-inline-end:3px}.end-\\[8px\\]{inset-inline-end:8px}.left-0{left:0}.left-1{left:4px}.left-1\\/2{left:50%}.left-2{left:8px}.left-3{left:12px}.left-4{left:16px}.left-5{left:20px}.left-8{left:32px}.left-\\[-2px\\]{left:-2px}.left-\\[-50px\\]{left:-50px}.left-\\[-6px\\]{left:-6px}.left-\\[120px\\]{left:120px}.left-\\[14px\\]{left:14px}.left-\\[173px\\]{left:173px}.left-\\[2px\\]{left:2px}.left-\\[3px\\]{left:3px}.left-\\[453px\\]{left:453px}.left-\\[45px\\]{left:45px}.left-\\[50\\%\\]{left:50%}.left-\\[52px\\]{left:52px}.left-\\[6px\\]{left:6px}.left-\\[72px\\]{left:72px}.left-\\[80px\\]{left:80px}.left-\\[calc\\(100\\%-var\\(--slider-width\\)\\)\\]{left:calc(100% - var(--slider-width))}.left-\\[calc\\(50\\%\\+4px\\)\\]{left:calc(50% + 4px)}.left-full{left:100%}.right-0{right:0}.right-0\\.5{right:2px}.right-1{right:4px}.right-2{right:8px}.right-3{right:12px}.right-4{right:16px}.right-5{right:20px}.right-6{right:24px}.right-\\[-1px\\]{right:-1px}.right-\\[-20\\%\\]{right:-20%}.right-\\[-2px\\]{right:-2px}.right-\\[-30px\\]{right:-30px}.right-\\[-3px\\]{right:-3px}.right-\\[-4px\\]{right:-4px}.right-\\[-6px\\]{right:-6px}.right-\\[10px\\]{right:10px}.right-\\[120px\\]{right:120px}.right-\\[12px\\]{right:12px}.right-\\[20px\\]{right:20px}.right-\\[24px\\]{right:24px}.right-\\[2px\\]{right:2px}.right-\\[5px\\]{right:5px}.right-auto{right:auto}.start-0{inset-inline-start:0}.start-1\\/2{inset-inline-start:50%}.start-2{inset-inline-start:8px}.start-\\[-28px\\]{inset-inline-start:-28px}.start-\\[-2px\\]{inset-inline-start:-2px}.start-\\[-50px\\]{inset-inline-start:-50px}.start-\\[50\\%\\]{inset-inline-start:50%}.start-\\[8px\\]{inset-inline-start:8px}.start-\\[calc\\(100\\%\\+50px\\)\\]{inset-inline-start:calc(100% + 50px)}.top-0{top:0}.top-0\\.5{top:2px}.top-1{top:4px}.top-1\\/2{top:50%}.top-1\\/4{top:25%}.top-10{top:40px}.top-2{top:8px}.top-3{top:12px}.top-4{top:16px}.top-5{top:20px}.top-6{top:24px}.top-9{top:36px}.top-\\[-10px\\]{top:-10px}.top-\\[-140px\\]{top:-140px}.top-\\[-16px\\]{top:-16px}.top-\\[-1px\\]{top:-1px}.top-\\[-24px\\]{top:-24px}.top-\\[-2px\\]{top:-2px}.top-\\[-32px\\]{top:-32px}.top-\\[-36px\\]{top:-36px}.top-\\[-3px\\]{top:-3px}.top-\\[-4px\\]{top:-4px}.top-\\[-50\\%\\]{top:-50%}.top-\\[-50px\\]{top:-50px}.top-\\[-5px\\]{top:-5px}.top-\\[-6px\\]{top:-6px}.top-\\[-8px\\]{top:-8px}.top-\\[-94px\\]{top:-94px}.top-\\[0px\\]{top:0}.top-\\[10px\\]{top:10px}.top-\\[116px\\]{top:116px}.top-\\[12px\\]{top:12px}.top-\\[13px\\]{top:13px}.top-\\[16px\\]{top:16px}.top-\\[20px\\]{top:20px}.top-\\[2px\\]{top:2px}.top-\\[33px\\]{top:33px}.top-\\[3px\\]{top:3px}.top-\\[40px\\]{top:40px}.top-\\[48px\\]{top:48px}.top-\\[50\\%\\]{top:50%}.top-\\[5px\\]{top:5px}.top-\\[6px\\]{top:6px}.top-\\[90px\\]{top:90px}.top-\\[calc\\(50\\%\\+14px\\)\\]{top:calc(50% + 14px)}.top-full{top:100%}.top-px{top:1px}.isolate{isolation:isolate}.\\!z-\\[1100\\]{z-index:1100!important}.\\!z-\\[unset\\]{z-index:unset!important}.-z-1{z-index:-1}.-z-10{z-index:-10}.-z-2{z-index:-2}.-z-20{z-index:-20}.z-0{z-index:0}.z-1{z-index:1}.z-10{z-index:10}.z-2{z-index:2}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\\[-1\\]{z-index:-1}.z-\\[1000\\]{z-index:1000}.z-\\[1001\\]{z-index:1001}.z-\\[1002\\]{z-index:1002}.z-\\[100\\]{z-index:100}.z-\\[101\\]{z-index:101}.z-\\[102\\]{z-index:102}.z-\\[10\\]{z-index:10}.z-\\[1100\\]{z-index:1100}.z-\\[110\\]{z-index:110}.z-\\[11\\]{z-index:11}.z-\\[120\\]{z-index:120}.z-\\[190\\]{z-index:190}.z-\\[19\\]{z-index:19}.z-\\[1\\]{z-index:1}.z-\\[2000\\]{z-index:2000}.z-\\[200\\]{z-index:200}.z-\\[201\\]{z-index:201}.z-\\[210\\]{z-index:210}.z-\\[2147483646\\]{z-index:2147483646}.z-\\[2147483647\\]{z-index:2147483647}.z-\\[2\\]{z-index:2}.z-\\[3010\\]{z-index:3010}.z-\\[3\\]{z-index:3}.z-\\[4\\]{z-index:4}.z-\\[500\\]{z-index:500}.z-\\[9999\\]{z-index:9999}.z-\\[999\\]{z-index:999}.z-max{z-index:2147483645}.z-max2{z-index:2147483646}.z-max3{z-index:2147483647}.order-1{order:1}.order-2{order:2}.order-3{order:3}.order-4{order:4}.order-first{order:-9999}.col-\\[2\\/-1\\]{grid-column:2/-1}.col-\\[icon\\]{grid-column:icon}.col-\\[main\\]{grid-column:main}.col-\\[text\\]{grid-column:text}.col-start-1{grid-column-start:1}.col-start-2{grid-column-start:2}.ro…"
+                      }
+                    ],
+                    "attributes": []
+                  },
+                  {
+                    "nodeId": 135,
+                    "parentId": 76,
+                    "backendNodeId": 140,
+                    "nodeType": 1,
+                    "nodeName": "DIV",
+                    "localName": "div",
+                    "nodeValue": "",
+                    "childNodeCount": 1,
+                    "children": [
+                      {
+                        "nodeId": 136,
+                        "parentId": 135,
+                        "backendNodeId": 141,
+                        "nodeType": 1,
+                        "nodeName": "DIV",
+                        "localName": "div",
+                        "nodeValue": "",
+                        "childNodeCount": 8,
+                        "children": [
+                          {
+                            "nodeId": 137,
+                            "parentId": 136,
+                            "backendNodeId": 142,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 2,
+                            "children": [
+                              {
+                                "nodeId": 138,
+                                "parentId": 137,
+                                "backendNodeId": 143,
+                                "nodeType": 1,
+                                "nodeName": "DIV",
+                                "localName": "div",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 139,
+                                    "parentId": 138,
+                                    "backendNodeId": 144,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 1,
+                                    "children": [
+                                      {
+                                        "nodeId": 140,
+                                        "parentId": 139,
+                                        "backendNodeId": 145,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 141,
+                                            "parentId": 140,
+                                            "backendNodeId": 146,
+                                            "nodeType": 1,
+                                            "nodeName": "DIV",
+                                            "localName": "div",
+                                            "nodeValue": "",
+                                            "childNodeCount": 2,
+                                            "children": [
+                                              {
+                                                "nodeId": 142,
+                                                "parentId": 141,
+                                                "backendNodeId": 147,
+                                                "nodeType": 1,
+                                                "nodeName": "IMG",
+                                                "localName": "img",
+                                                "nodeValue": "",
+                                                "childNodeCount": 0,
+                                                "children": [],
+                                                "attributes": [
+                                                  "class",
+                                                  "size-5 pointer-events-none",
+                                                  "src",
+                                                  "chrome-extension://dhoenijjpgpeimemopealfcbiecgceod/assets/logo-O35E636P.png",
+                                                  "alt",
+                                                  "logo icon"
+                                                ]
+                                              },
+                                              {
+                                                "nodeId": 143,
+                                                "parentId": 141,
+                                                "backendNodeId": 41,
+                                                "nodeType": 1,
+                                                "nodeName": "DIV",
+                                                "localName": "div",
+                                                "nodeValue": "",
+                                                "childNodeCount": 1,
+                                                "children": [
+                                                  {
+                                                    "nodeId": 144,
+                                                    "parentId": 143,
+                                                    "backendNodeId": 148,
+                                                    "nodeType": 1,
+                                                    "nodeName": "svg",
+                                                    "localName": "svg",
+                                                    "nodeValue": "",
+                                                    "childNodeCount": 1,
+                                                    "children": [
+                                                      {
+                                                        "nodeId": 145,
+                                                        "parentId": 144,
+                                                        "backendNodeId": 149,
+                                                        "nodeType": 1,
+                                                        "nodeName": "path",
+                                                        "localName": "path",
+                                                        "nodeValue": "",
+                                                        "childNodeCount": 0,
+                                                        "children": [],
+                                                        "attributes": [
+                                                          "fill",
+                                                          "currentColor",
+                                                          "d",
+                                                          "M3.624 2.776a.6.6 0 0 0-.848.848L7.152 8l-4.376 4.376a.6.6 0 0 0 .848.848L8 8.85l4.376 4.375a.6.6 0 0 0 .848-.848L8.85 8l4.375-4.376a.6.6 0 0 0-.848-.848L8 7.152z"
+                                                        ],
+                                                        "isSVG": true
+                                                      }
+                                                    ],
+                                                    "attributes": [
+                                                      "xmlns",
+                                                      "http://www.w3.org/2000/svg",
+                                                      "width",
+                                                      "10",
+                                                      "height",
+                                                      "10",
+                                                      "fill",
+                                                      "none",
+                                                      "viewBox",
+                                                      "0 0 16 16"
+                                                    ],
+                                                    "isSVG": true
+                                                  }
+                                                ],
+                                                "attributes": [
+                                                  "tabindex",
+                                                  "0",
+                                                  "class",
+                                                  "relative inline-flex outline-none close-btn size-4 rounded-full text-text-white-1 bg-glass-fill1-normal backdrop-blur-md cursor-pointer hover:bg-glass-fill1-hover"
+                                                ]
+                                              }
+                                            ],
+                                            "attributes": [
+                                              "role",
+                                              "button",
+                                              "class",
+                                              "float-btn relative flex-center bg-grey-layer2-normal select-none",
+                                              "style",
+                                              "touch-action: none;"
+                                            ]
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "class",
+                                          "pointer-events-auto"
+                                        ]
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "class",
+                                      "relative",
+                                      "data-move",
+                                      "0",
+                                      "style",
+                                      "transform: translate3d(0px, 0px, 0px);"
+                                    ]
+                                  }
+                                ],
+                                "attributes": [
+                                  "class",
+                                  "chatgpt-quick-query-float show"
+                                ]
+                              },
+                              {
+                                "nodeId": 146,
+                                "parentId": 137,
+                                "backendNodeId": 150,
+                                "nodeType": 1,
+                                "nodeName": "DIV",
+                                "localName": "div",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 147,
+                                    "parentId": 146,
+                                    "backendNodeId": 151,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 3,
+                                    "children": [
+                                      {
+                                        "nodeId": 148,
+                                        "parentId": 147,
+                                        "backendNodeId": 152,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 149,
+                                            "parentId": 148,
+                                            "backendNodeId": 153,
+                                            "nodeType": 1,
+                                            "nodeName": "DIV",
+                                            "localName": "div",
+                                            "nodeValue": "",
+                                            "childNodeCount": 0,
+                                            "children": [],
+                                            "attributes": []
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "class",
+                                          "flip-y"
+                                        ]
+                                      },
+                                      {
+                                        "nodeId": 150,
+                                        "parentId": 147,
+                                        "backendNodeId": 154,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 151,
+                                            "parentId": 150,
+                                            "backendNodeId": 155,
+                                            "nodeType": 1,
+                                            "nodeName": "DIV",
+                                            "localName": "div",
+                                            "nodeValue": "",
+                                            "childNodeCount": 0,
+                                            "children": [],
+                                            "attributes": [
+                                              "class",
+                                              "h-full w-1/4 m-auto cursor-ew-resize"
+                                            ]
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "class",
+                                          "absolute -left-1 z-[1001] h-full w-2",
+                                          "style",
+                                          "touch-action: none;"
+                                        ]
+                                      },
+                                      {
+                                        "nodeId": 152,
+                                        "parentId": 147,
+                                        "backendNodeId": 42,
+                                        "nodeType": 1,
+                                        "nodeName": "BUTTON",
+                                        "localName": "button",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 153,
+                                            "parentId": 152,
+                                            "backendNodeId": 156,
+                                            "nodeType": 1,
+                                            "nodeName": "svg",
+                                            "localName": "svg",
+                                            "nodeValue": "",
+                                            "childNodeCount": 1,
+                                            "children": [
+                                              {
+                                                "nodeId": 154,
+                                                "parentId": 153,
+                                                "backendNodeId": 157,
+                                                "nodeType": 1,
+                                                "nodeName": "path",
+                                                "localName": "path",
+                                                "nodeValue": "",
+                                                "childNodeCount": 0,
+                                                "children": [],
+                                                "attributes": [
+                                                  "d",
+                                                  "M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"
+                                                ],
+                                                "isSVG": true
+                                              }
+                                            ],
+                                            "attributes": [
+                                              "aria-hidden",
+                                              "true",
+                                              "focusable",
+                                              "false",
+                                              "class",
+                                              "octicon octicon-x ml-1",
+                                              "viewBox",
+                                              "0 0 16 16",
+                                              "width",
+                                              "20",
+                                              "height",
+                                              "20",
+                                              "fill",
+                                              "currentColor",
+                                              "display",
+                                              "inline-block",
+                                              "overflow",
+                                              "visible",
+                                              "style",
+                                              "vertical-align: text-bottom;"
+                                            ],
+                                            "isSVG": true
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "class",
+                                          "size-10 absolute z-[-1] bottom-[10px] flex-center p-0 outline-none border-none text-title bg-bg2 cursor-pointer hover:text-primary transition-colors -left-[38px] rounded-tl-full rounded-bl-full",
+                                          "style",
+                                          "transform: translate3d(0px, 0px, 0px); box-shadow: rgba(0, 0, 0, 0.04) -12px 0px 32px, rgba(0, 0, 0, 0.08) -8px 0px 16px, rgba(0, 0, 0, 0.12) -4px 0px 8px; touch-action: none;"
+                                        ]
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "class",
+                                      "chat-gpt-query-model text-base min-w-[440px] max-sm:min-w-[90vw]"
+                                    ]
+                                  }
+                                ],
+                                "attributes": [
+                                  "class",
+                                  "chat-gpt-query-model-wrapper outline-none active:outline-none focus:outline-none ",
+                                  "tabindex",
+                                  "1"
+                                ]
+                              }
+                            ],
+                            "attributes": [
+                              "dir",
+                              "ltr",
+                              "class",
+                              "chat-gpt-quick-query-viewport disable-translator-fab"
+                            ]
+                          },
+                          {
+                            "nodeId": 155,
+                            "parentId": 136,
+                            "backendNodeId": 158,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 2,
+                            "children": [
+                              {
+                                "nodeId": 156,
+                                "parentId": 155,
+                                "backendNodeId": 159,
+                                "nodeType": 1,
+                                "nodeName": "DIV",
+                                "localName": "div",
+                                "nodeValue": "",
+                                "childNodeCount": 0,
+                                "children": [],
+                                "attributes": [
+                                  "class",
+                                  "pointer-events-auto"
+                                ]
+                              },
+                              {
+                                "nodeId": 157,
+                                "parentId": 155,
+                                "backendNodeId": 160,
+                                "nodeType": 1,
+                                "nodeName": "DIV",
+                                "localName": "div",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 158,
+                                    "parentId": 157,
+                                    "backendNodeId": 161,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 2,
+                                    "children": [
+                                      {
+                                        "nodeId": 159,
+                                        "parentId": 158,
+                                        "backendNodeId": 162,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 2,
+                                        "children": [
+                                          {
+                                            "nodeId": 160,
+                                            "parentId": 159,
+                                            "backendNodeId": 163,
+                                            "nodeType": 1,
+                                            "nodeName": "IMG",
+                                            "localName": "img",
+                                            "nodeValue": "",
+                                            "childNodeCount": 0,
+                                            "children": [],
+                                            "attributes": [
+                                              "src",
+                                              "chrome-extension://dhoenijjpgpeimemopealfcbiecgceod/assets/logo-O35E636P.png",
+                                              "alt",
+                                              "Logo",
+                                              "class",
+                                              "size-[14px] grayscale brightness-[10]"
+                                            ]
+                                          },
+                                          {
+                                            "nodeId": 161,
+                                            "parentId": 159,
+                                            "backendNodeId": 164,
+                                            "nodeType": 1,
+                                            "nodeName": "DIV",
+                                            "localName": "div",
+                                            "nodeValue": "",
+                                            "childNodeCount": 1,
+                                            "children": [
+                                              {
+                                                "nodeId": 162,
+                                                "parentId": 161,
+                                                "backendNodeId": 165,
+                                                "nodeType": 1,
+                                                "nodeName": "DIV",
+                                                "localName": "div",
+                                                "nodeValue": "",
+                                                "childNodeCount": 1,
+                                                "children": [
+                                                  {
+                                                    "nodeId": 163,
+                                                    "parentId": 162,
+                                                    "backendNodeId": 166,
+                                                    "nodeType": 3,
+                                                    "nodeName": "#text",
+                                                    "localName": "",
+                                                    "nodeValue": "AI Tools"
+                                                  }
+                                                ],
+                                                "attributes": [
+                                                  "class",
+                                                  "whitespace-nowrap shrink-0"
+                                                ]
+                                              }
+                                            ],
+                                            "attributes": [
+                                              "class",
+                                              "flex items-center gap-[4px]"
+                                            ]
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "class",
+                                          "min-w-[32px] min-h-[32px] rounded-[8px] px-[9px] gap-[9px] max-w-max backdrop-blur-[15px] overflow-hidden flex items-center text-white bg-text-black-2",
+                                          "style",
+                                          "grid-area: 1 / 1;"
+                                        ]
+                                      },
+                                      {
+                                        "nodeId": 164,
+                                        "parentId": 158,
+                                        "backendNodeId": 167,
+                                        "nodeType": 1,
+                                        "nodeName": "DIV",
+                                        "localName": "div",
+                                        "nodeValue": "",
+                                        "childNodeCount": 1,
+                                        "children": [
+                                          {
+                                            "nodeId": 165,
+                                            "parentId": 164,
+                                            "backendNodeId": 168,
+                                            "nodeType": 1,
+                                            "nodeName": "SPAN",
+                                            "localName": "span",
+                                            "nodeValue": "",
+                                            "childNodeCount": 1,
+                                            "children": [
+                                              {
+                                                "nodeId": 166,
+                                                "parentId": 165,
+                                                "backendNodeId": 169,
+                                                "nodeType": 1,
+                                                "nodeName": "svg",
+                                                "localName": "svg",
+                                                "nodeValue": "",
+                                                "childNodeCount": 1,
+                                                "children": [
+                                                  {
+                                                    "nodeId": 167,
+                                                    "parentId": 166,
+                                                    "backendNodeId": 170,
+                                                    "nodeType": 1,
+                                                    "nodeName": "path",
+                                                    "localName": "path",
+                                                    "nodeValue": "",
+                                                    "childNodeCount": 0,
+                                                    "children": [],
+                                                    "attributes": [
+                                                      "d",
+                                                      "M2.22 2.22a.749.749 0 0 1 1.06 0L6 4.939 8.72 2.22a.749.749 0 1 1 1.06 1.06L7.061 6 9.78 8.72a.749.749 0 1 1-1.06 1.06L6 7.061 3.28 9.78a.749.749 0 1 1-1.06-1.06L4.939 6 2.22 3.28a.749.749 0 0 1 0-1.06Z"
+                                                    ],
+                                                    "isSVG": true
+                                                  }
+                                                ],
+                                                "attributes": [
+                                                  "aria-hidden",
+                                                  "true",
+                                                  "focusable",
+                                                  "false",
+                                                  "class",
+                                                  "octicon octicon-x",
+                                                  "viewBox",
+                                                  "0 0 12 12",
+                                                  "width",
+                                                  "10",
+                                                  "height",
+                                                  "10",
+                                                  "fill",
+                                                  "currentColor",
+                                                  "display",
+                                                  "inline-block",
+                                                  "overflow",
+                                                  "visible",
+                                                  "style",
+                                                  "vertical-align: text-bottom;"
+                                                ],
+                                                "isSVG": true
+                                              }
+                                            ],
+                                            "attributes": [
+                                              "class",
+                                              "absolute -top-[7px] -right-[7px] opacity-0 size-[14px] flex-center bg-[#8B8F91] text-white rounded-full transition-opacity group-hover:opacity-100 group-hover:delay-150 opacity-0 delay-0"
+                                            ]
+                                          }
+                                        ],
+                                        "attributes": [
+                                          "tabindex",
+                                          "0",
+                                          "class",
+                                          "inline-flex outline-none absolute top-0 right-0"
+                                        ]
+                                      }
+                                    ],
+                                    "attributes": [
+                                      "class",
+                                      "grid cursor-pointer group grid-rows-[1fr] relative hover:grid-cols-[1fr] max-w-max max-h-max hover:delay-0 grid-cols-[0fr] delay-150",
+                                      "style",
+                                      "transition-property: grid-template-columns; transition-timing-function: ease-in-out; transition-duration: 150ms; opacity: 0; visibility: hidden; pointer-events: none;"
+                                    ]
+                                  }
+                                ],
+                                "attributes": [
+                                  "class",
+                                  "grid auto-cols-max auto-rows-max p-[16px]",
+                                  "style",
+                                  "width: 0px; height: 0px; place-content: start; transform: none;"
+                                ]
+                              }
+                            ],
+                            "attributes": [
+                              "class",
+                              "fixed inset-0 pointer-events-none z-max overflow-hidden"
+                            ]
+                          },
+                          {
+                            "nodeId": 168,
+                            "parentId": 136,
+                            "backendNodeId": 171,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 1,
+                            "children": [
+                              {
+                                "nodeId": 169,
+                                "parentId": 168,
+                                "backendNodeId": 172,
+                                "nodeType": 1,
+                                "nodeName": "DIV",
+                                "localName": "div",
+                                "nodeValue": "",
+                                "childNodeCount": 1,
+                                "children": [
+                                  {
+                                    "nodeId": 170,
+                                    "parentId": 169,
+                                    "backendNodeId": 173,
+                                    "nodeType": 1,
+                                    "nodeName": "DIV",
+                                    "localName": "div",
+                                    "nodeValue": "",
+                                    "childNodeCount": 0,
+                                    "children": [],
+                                    "attributes": [
+                                      "class",
+                                      "fixed top-0 left-0"
+                                    ]
+                                  }
+                                ],
+                                "attributes": [
+                                  "class",
+                                  "gpt-dark"
+                                ]
+                              }
+                            ],
+                            "attributes": [
+                              "dir",
+                              "ltr",
+                              "class",
+                              "absolute top-0 left-0 z-max"
+                            ]
+                          },
+                          {
+                            "nodeId": 171,
+                            "parentId": 136,
+                            "backendNodeId": 174,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "class",
+                              "fixed top-0 left-0 right-0 z-max pointer-events-none [&>.ant-message]:!z-[2147483647]"
+                            ]
+                          },
+                          {
+                            "nodeId": 172,
+                            "parentId": 136,
+                            "backendNodeId": 175,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "class",
+                              "sider-popup-container absolute z-max3 top-0 start-0 end-0"
+                            ]
+                          },
+                          {
+                            "nodeId": 173,
+                            "parentId": 136,
+                            "backendNodeId": 176,
+                            "nodeType": 1,
+                            "nodeName": "SPAN",
+                            "localName": "span",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": []
+                          },
+                          {
+                            "nodeId": 174,
+                            "parentId": 136,
+                            "backendNodeId": 177,
+                            "nodeType": 1,
+                            "nodeName": "DIV",
+                            "localName": "div",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": []
+                          },
+                          {
+                            "nodeId": 175,
+                            "parentId": 136,
+                            "backendNodeId": 178,
+                            "nodeType": 1,
+                            "nodeName": "SPAN",
+                            "localName": "span",
+                            "nodeValue": "",
+                            "childNodeCount": 0,
+                            "children": [],
+                            "attributes": [
+                              "class",
+                              "ant-dropdown-trigger"
+                            ]
+                          }
+                        ],
+                        "attributes": [
+                          "class",
+                          "css-1d6rho5 ant-app"
+                        ]
+                      }
+                    ],
+                    "attributes": [
+                      "class",
+                      "chat-gpt-quick-query-container"
+                    ]
+                  },
+                  {
+                    "nodeId": 176,
+                    "parentId": 76,
+                    "backendNodeId": 179,
+                    "nodeType": 1,
+                    "nodeName": "META",
+                    "localName": "meta",
+                    "nodeValue": "",
+                    "childNodeCount": 0,
+                    "children": [],
+                    "attributes": [
+                      "name",
+                      "sider-selection-tags",
+                      "content",
+                      "disable-translator-fab"
+                    ]
+                  }
+                ],
+                "shadowRootType": "open"
+              }
+            ]
+          }
+        ],
+        "attributes": [],
+        "frameId": "038AD760DDFAE5309989557C92062B8E"
+      }
+    ],
+    "documentURL": "http://127.0.0.1:8184/",
+    "baseURL": "http://127.0.0.1:8184/",
+    "xmlVersion": "",
+    "compatibilityMode": "NoQuirksMode"
+  }
+}

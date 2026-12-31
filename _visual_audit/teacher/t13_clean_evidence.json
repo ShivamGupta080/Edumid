@@ -1,0 +1,67 @@
+{
+  "P1-2_open": {
+    "tag": "p12_stat",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P1-2_screen": "Munni Devi Adarsh Public School",
+  "P1-2_empty": null,
+  "P1-2_has95": true,
+  "P1-2_nodes": [
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95"
+  ],
+  "P0-7_open": {
+    "tag": "p07_open",
+    "target": {
+      "x": 32,
+      "y": 402,
+      "w": 326,
+      "h": 64,
+      "tapX": 195,
+      "tapY": 434,
+      "centreY": 434,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/verify-queue",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/verify-queue",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "MK",
+    "screen_after": "Verify Students",
+    "after_short": [
+      "Verify Students|91 pending",
+      "Prev|Next|Save Review|1 of 91",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-7_screen": "Verify Students",
+  "P0-7_merged": null
+}

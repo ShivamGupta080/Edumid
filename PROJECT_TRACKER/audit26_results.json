@@ -1,0 +1,2781 @@
+[
+  {
+    "screen": "reprint",
+    "label": "Reprint Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "reprint",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 339,
+    "rect": {
+      "x": 32,
+      "y": 315,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "914a6b86bb7fb509da639045385a8815"
+  },
+  {
+    "screen": "reprint",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 395,
+    "rect": {
+      "x": 32,
+      "y": 371,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "764d6bc2838f090a91932a6ec599f287"
+  },
+  {
+    "screen": "reprint",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 600,
+    "rect": {
+      "x": 32,
+      "y": 576,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "28ccf39f145f72ef1ca114381acb5268"
+  },
+  {
+    "screen": "reprint",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 632,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "99837899c62f89bde790cf8e9599c5f8"
+  },
+  {
+    "screen": "corrections",
+    "label": "Reprint Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "corrections",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 339,
+    "rect": {
+      "x": 32,
+      "y": 315,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "914a6b86bb7fb509da639045385a8815"
+  },
+  {
+    "screen": "corrections",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 395,
+    "rect": {
+      "x": 32,
+      "y": 371,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "764d6bc2838f090a91932a6ec599f287"
+  },
+  {
+    "screen": "corrections",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 600,
+    "rect": {
+      "x": 32,
+      "y": 576,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "28ccf39f145f72ef1ca114381acb5268"
+  },
+  {
+    "screen": "corrections",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 632,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "99837899c62f89bde790cf8e9599c5f8"
+  },
+  {
+    "screen": "timetable",
+    "label": "Reprint Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "timetable",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 339,
+    "rect": {
+      "x": 32,
+      "y": 315,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "914a6b86bb7fb509da639045385a8815"
+  },
+  {
+    "screen": "timetable",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 395,
+    "rect": {
+      "x": 32,
+      "y": 371,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "764d6bc2838f090a91932a6ec599f287"
+  },
+  {
+    "screen": "timetable",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 600,
+    "rect": {
+      "x": 32,
+      "y": 576,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "28ccf39f145f72ef1ca114381acb5268"
+  },
+  {
+    "screen": "timetable",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 632,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "99837899c62f89bde790cf8e9599c5f8"
+  },
+  {
+    "screen": "reports",
+    "label": "Reprint Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "reports",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 339,
+    "rect": {
+      "x": 32,
+      "y": 315,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "914a6b86bb7fb509da639045385a8815"
+  },
+  {
+    "screen": "reports",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 395,
+    "rect": {
+      "x": 32,
+      "y": 371,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "764d6bc2838f090a91932a6ec599f287"
+  },
+  {
+    "screen": "reports",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 600,
+    "rect": {
+      "x": 32,
+      "y": 576,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "28ccf39f145f72ef1ca114381acb5268"
+  },
+  {
+    "screen": "reports",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 632,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "99837899c62f89bde790cf8e9599c5f8"
+  },
+  {
+    "screen": "support",
+    "label": "Reprint Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "support",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 339,
+    "rect": {
+      "x": 32,
+      "y": 315,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "914a6b86bb7fb509da639045385a8815"
+  },
+  {
+    "screen": "support",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 395,
+    "rect": {
+      "x": 32,
+      "y": 371,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "764d6bc2838f090a91932a6ec599f287"
+  },
+  {
+    "screen": "support",
+    "label": "Approve",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 600,
+    "rect": {
+      "x": 32,
+      "y": 576,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "28ccf39f145f72ef1ca114381acb5268"
+  },
+  {
+    "screen": "support",
+    "label": "Reject",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 632,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "99837899c62f89bde790cf8e9599c5f8"
+  },
+  {
+    "screen": "products",
+    "label": "Product Gallery",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "products",
+    "label": "Browse published EdumID products · view, order or recommend ",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 136,
+    "rect": {
+      "x": 16,
+      "y": 118,
+      "w": 358,
+      "h": 36
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "4c67d966174669af3b152c46037533ef"
+  },
+  {
+    "screen": "product",
+    "label": "Product Gallery",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "product",
+    "label": "Browse published EdumID products · view, order or recommend ",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 134,
+    "rect": {
+      "x": 16,
+      "y": 116,
+      "w": 358,
+      "h": 36
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "13824e5c7686dc1aafe88ab61a7f3ce3"
+  },
+  {
+    "screen": "social",
+    "label": "Recognition",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "social",
+    "label": "Share achievements and recognition with your class.",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 127,
+    "rect": {
+      "x": 16,
+      "y": 118,
+      "w": 358,
+      "h": 18
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "011eff24c5eae482bba139e3c4080f3b"
+  },
+  {
+    "screen": "social",
+    "label": "\\u2014",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 218,
+    "rect": {
+      "x": 16,
+      "y": 148,
+      "w": 358,
+      "h": 140
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "902d96c1e3125baeabcca5a801233485"
+  },
+  {
+    "screen": "social",
+    "label": "\\u2014",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 218,
+    "rect": {
+      "x": 139,
+      "y": 148,
+      "w": 113,
+      "h": 140
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "e39c64da871a43badc6c8377401ad4ff"
+  },
+  {
+    "screen": "social",
+    "label": "\\u2014",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 218,
+    "rect": {
+      "x": 261,
+      "y": 148,
+      "w": 113,
+      "h": 140
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "d91f3899d2b850304204f7d948828830"
+  },
+  {
+    "screen": "social",
+    "label": "Story",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 478,
+    "rect": {
+      "x": 16,
+      "y": 434,
+      "w": 358,
+      "h": 88
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "41ff62c3c56ffcd63f6e4ceba7ae0408"
+  },
+  {
+    "screen": "more",
+    "label": "MK",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 141,
+    "rect": {
+      "x": 16,
+      "y": 60,
+      "w": 358,
+      "h": 162
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [
+      {
+        "url": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "status": 204
+      },
+      {
+        "url": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "status": 204
+      },
+      {
+        "url": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "status": 200
+      },
+      {
+        "url": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "status": 200
+      }
+    ],
+    "screen_changed": false,
+    "press_md5": "cb22edb87f72bfdcfc3e547fd9950af7"
+  },
+  {
+    "screen": "more",
+    "label": "Product Gallery",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 286,
+    "rect": {
+      "x": 32,
+      "y": 254,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "80378de6296657dab0cb4d8eaf25f91b"
+  },
+  {
+    "screen": "more",
+    "label": "Social & Recognition",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 360,
+    "rect": {
+      "x": 32,
+      "y": 328,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "3b44e83534c326d4c5558e042beec4e6"
+  },
+  {
+    "screen": "more",
+    "label": "Verify Students",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 434,
+    "rect": {
+      "x": 32,
+      "y": 402,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "ed259f353f83e7da4779c92ec52b2733"
+  },
+  {
+    "screen": "more",
+    "label": "Proof Review",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 508,
+    "rect": {
+      "x": 32,
+      "y": 476,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "76f4e9da5dd29a241ec91cbd1e3490b6"
+  },
+  {
+    "screen": "more",
+    "label": "Reprint Requests",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 582,
+    "rect": {
+      "x": 32,
+      "y": 550,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "3948ebd527e5008cd5edd7d2cc3c1ca7"
+  },
+  {
+    "screen": "more",
+    "label": "Corrections",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 656,
+    "rect": {
+      "x": 32,
+      "y": 624,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "20e1e63244bf9bd45f375b963be616d0"
+  },
+  {
+    "screen": "more",
+    "label": "Timetable",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 730,
+    "rect": {
+      "x": 32,
+      "y": 698,
+      "w": 326,
+      "h": 64
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "d5cedf6d72e16830b55c0fb2bee60401"
+  },
+  {
+    "screen": "addstudent",
+    "label": "Add Student",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "addstudent",
+    "label": "Add a student to one of your assigned classes (C24).",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 127,
+    "rect": {
+      "x": 16,
+      "y": 118,
+      "w": 358,
+      "h": 18
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "b0af44437d6d61886172efc3d7eca3ea"
+  },
+  {
+    "screen": "addstudent",
+    "label": "Class",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 188,
+    "rect": {
+      "x": 32,
+      "y": 164,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "566b60778f9bc6b6b095b7be92960c1c"
+  },
+  {
+    "screen": "cards",
+    "label": "Add Student",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  },
+  {
+    "screen": "cards",
+    "label": "Add a student to one of your assigned classes (C24).",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 127,
+    "rect": {
+      "x": 16,
+      "y": 118,
+      "w": 358,
+      "h": 18
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "b0af44437d6d61886172efc3d7eca3ea"
+  },
+  {
+    "screen": "cards",
+    "label": "Class",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 188,
+    "rect": {
+      "x": 32,
+      "y": 164,
+      "w": 326,
+      "h": 48
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "566b60778f9bc6b6b095b7be92960c1c"
+  },
+  {
+    "screen": "reprintdetail",
+    "label": "Approve reprint",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 336,
+    "rect": {
+      "x": 64,
+      "y": 320,
+      "w": 262,
+      "h": 32
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 262.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 321.5999999642372
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "3e8f06ef72375e0b562c9ac94dce82e6"
+  },
+  {
+    "screen": "reprintdetail",
+    "label": "Got it",
+    "dead_tap": false,
+    "reason": "visible",
+    "inView": true,
+    "centreY": 508,
+    "rect": {
+      "x": 266,
+      "y": 492,
+      "w": 60,
+      "h": 32
+    },
+    "api_calls": [
+      {
+        "name": "http://192.168.29.233:3000/api/v1/auth/refresh",
+        "duration": 987.7999999523163
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/school/overview",
+        "duration": 370.9000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+        "duration": 217.69999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+        "duration": 28
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+        "duration": 25.099999964237213
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+        "duration": 41
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 108.39999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 289.4000000357628
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 354.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/products",
+        "duration": 33.09999996423721
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 241.80000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/social-cards",
+        "duration": 221.89999997615814
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 331.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 299.30000001192093
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 523.8000000119209
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+        "duration": 335.19999998807907
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/profile",
+        "duration": 262.60000002384186
+      },
+      {
+        "name": "http://192.168.29.233:3000/api/v1/teacher/reprint-queue",
+        "duration": 321.5999999642372
+      }
+    ],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "708f613311cedb12b5e8a21ca1cf201a"
+  },
+  {
+    "screen": "corrdetail",
+    "label": "Correction Requests",
+    "dead_tap": true,
+    "reason": "off-screen-after-scroll",
+    "inView": false,
+    "centreY": null,
+    "rect": null,
+    "api_calls": [],
+    "net_calls_after_tap": [],
+    "screen_changed": false,
+    "press_md5": "N/A"
+  }
+]

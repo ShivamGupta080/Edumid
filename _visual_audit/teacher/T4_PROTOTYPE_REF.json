@@ -1,0 +1,4315 @@
+{
+  "proto": "http://127.0.0.1:8190/teacher_app_hermes.html",
+  "screens": {
+    "home": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-attendance",
+        "text": "2Today’  cla e ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "home-students",
+        "text": "13A igned  tudent ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "home-corrections",
+        "text": "2Correction reque t ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "home-nophoto",
+        "text": "4Mi ing photo ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto-reports",
+        "text": "48dProject deadline",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto-verify",
+        "text": "Verify Student 10 pending",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-products",
+        "text": "Product GalleryBrow e & order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-social",
+        "text": "RecognitionShare achievement ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Full",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "See all",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "classes": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "open-class",
+        "text": "Open Cla ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-attendance",
+        "text": "Take Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-verify",
+        "text": "Verify Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-proof",
+        "text": "Review Proof",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "open-class",
+        "text": "Open Cla ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-attendance",
+        "text": "Take Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-verify",
+        "text": "Verify Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto-proof",
+        "text": "Review Proof",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "classdetail": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-refresh",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "All Student View all  tudent  in thi  cla 13",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "Without PhotoStudent  without photo4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "Incomplete DataMi ing required detail 4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "Ready to PrintLocked &  ent for print0",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "In PrintingCurrently in the print pipeline1",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-filter",
+        "text": "DeliveredID card  delivered2",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "cd-missing",
+        "text": "Mi ing Field  Summary",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "datahome": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e 2",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto",
+        "text": "Student 13",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "students": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "student": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "attendance": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "att-view",
+        "text": "QR AttendanceScan  tudent ID card ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "att-view",
+        "text": "Quick AttendanceMark from the cla  li t",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "att-view",
+        "text": "View AttendanceSee each  tudent’   tatu ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "att-download",
+        "text": "Download ReportMonthly report a  CSV",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "attdetail": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "verify": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-move",
+        "text": "‹ Previou ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-move",
+        "text": "Skip / Next ›",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-send",
+        "text": "Send Print",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-edit",
+        "text": "Edit Profile",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-save",
+        "text": "Save Review",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Aarav Sharma · 10AReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Diya Patel · 10AIncomplete",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Vivaan Mehta · 10AReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Ananya Singh · 10AReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Kabir Khan · 10AIncomplete",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "I hita Rao · 10AIncomplete",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Arjun Nair · 10AReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Sara Fernande  · 10BReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Rohan Gupta · 10BIncomplete",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-pick",
+        "text": "Meera Iyer · 10BReady to  end",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-fill",
+        "text": "teacher",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-fill",
+        "text": "parent",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "t9-fill",
+        "text": " tudent",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "proof": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pf-move",
+        "text": "Previou ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pf-move",
+        "text": "Next",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pf-seen",
+        "text": "Mark thi   ample checked",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pf-approve",
+        "text": "Approve de ign for full batch",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pf-issue",
+        "text": "De ign problem? Send to Principal",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "proof-pdf",
+        "text": "Download thi   ample (PDF)",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "proof-pdf-all",
+        "text": "Download full batch (PDF)",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "reprint": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-open",
+        "text": "RPR-1043 · 10B-BPendingSara Fernande  · Adm ADM-2024-0840Damaged at de",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "reprint-approve",
+        "text": "Approve",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-open",
+        "text": "RPR-1038 · 10A-AApprovedVivaan Mehta · Adm ADM-2024-0793Lo t · 1 copy1",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "reprint-open",
+        "text": "RPR-1031 · 10B-BPendingMeera Iyer · Adm ADM-2024-0573Name mi pelt · 1 ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "reprint-approve",
+        "text": "Approve",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-open",
+        "text": "RPR-1026 · 10B-BRejectedMeera Nair · Adm ADM-2024-0603Photo not clear ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "corrections": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-open",
+        "text": "COR-2211 · 10A-AOpenDiya Patel · Adm ADM-2024-0512 · PhotoPhoto need  ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "corr-approve",
+        "text": "Approve & Send to Print",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-open",
+        "text": "COR-2204 · 10B-BOpenRohan Gupta · Adm ADM-2024-0889 · GuardianFather n",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "corr-approve",
+        "text": "Approve & Send to Print",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-open",
+        "text": "COR-2198 · 10A-AIn ReviewI hita Rao · Adm ADM-2024-0661 · Addre Hou e ",
+        "tag": "DIV",
+        "role": "button"
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "reprintdetail": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-approve",
+        "text": "Approve",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reprint-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "corrdetail": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-approve",
+        "text": "Endor e",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "corr-reject",
+        "text": "Reject",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "timetable": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "reports": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "report-export",
+        "text": "Export",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "support": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ticket-raise",
+        "text": "Rai e ticket",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "notifications": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Sugge ted to you & product update ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "profile": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "edit-profile",
+        "text": "Edit per onal detail ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "T-profile-lock",
+        "text": "Lock profile",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "T-profile-send",
+        "text": "Send",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "T-profile-print",
+        "text": "Print",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "change-password",
+        "text": "Change pa word",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "more": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Product GalleryBrow e and order EdumID product ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Social & RecognitionRecognition card  & In tagram reach",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Verify Student Student data verification queue",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Proof ReviewA igned-cla  proof review",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Reprint Reque t Cla - coped reprint ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Correction Endor e  tudent-data correction ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "TimetableToday & week",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Report Cla  report  & export",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "SupportRai e & track ticket ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Receive card Mark delivered card  received",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Notification Alert  & reminder ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "ProfilePer onal & employment detail ",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "logout",
+        "text": "Sign out",
+        "tag": "DIV",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "products": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Sugge ted to you",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "product": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Sugge ted to you",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-open",
+        "text": "View",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-order",
+        "text": "Order",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "pa-suggest",
+        "text": "Sugge t to colleague",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "social": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-consent",
+        "text": "",
+        "tag": "BUTTON",
+        "role": "switch"
+      },
+      {
+        "act": "soc-share",
+        "text": "📘Subject TopperM . R. Iyer · Mathematic  · Cla  10",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "🎯100% Cla  Re ultMr. S. Kulkarni · Science · Batch 2027",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "⭐Be t Teacher AwardM . R. Iyer · Academic Year 2026-27",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "💡Innovation in TeachingMr. A. Verma · EdTech adoption",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "📈Mo t Improved Cla Mr. S. Kulkarni · Cla  9-A · +18% average",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "🧑‍🏫10 Year  of ServiceM . R. Iyer · Long  ervice · Excellence",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "🌟Mentor of the YearMr. A. Verma · Peer-nominated",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "soc-share",
+        "text": "🪪ID Card Data CompleteM . R. Iyer · Cla  8-A · 100%  ubmitted",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "addstudent": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ns-photo-camera",
+        "text": "Camera",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ns-photo-gallery",
+        "text": "Gallery",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cancel",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "submit-student-full",
+        "text": "Save  tudent",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "cards": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "editprofile": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "login": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "toggle-pass",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "forgot",
+        "text": "Re et pa word",
+        "tag": "B",
+        "role": ""
+      },
+      {
+        "act": "login",
+        "text": "Sign in",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "signup",
+        "text": "Activate your account",
+        "tag": "B",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "forgot": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "forgot-check",
+        "text": "Send verification code",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "back-login",
+        "text": "Back to  ign in",
+        "tag": "B",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "signup": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "signup-verify",
+        "text": "Verify & regi ter",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "back-login",
+        "text": "Sign in",
+        "tag": "B",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "otp": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "verify-otp",
+        "text": "Verify",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "back-login",
+        "text": "Change phone /  chool",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ],
+    "resetpass": [
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "4",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "toggle-pass",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "reset-done",
+        "text": "Update pa word",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "back-login",
+        "text": "Back to  ign in",
+        "tag": "B",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Cla e ",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Data",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Attendance",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "More",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "quick-actions",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-fill",
+        "text": "Fill",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-phone",
+        "text": "Phone",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "device-tablet",
+        "text": "Tablet",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "theme",
+        "text": "Light",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "goto",
+        "text": "Home",
+        "tag": "BUTTON",
+        "role": ""
+      },
+      {
+        "act": "ctl",
+        "text": "",
+        "tag": "BUTTON",
+        "role": ""
+      }
+    ]
+  }
+}

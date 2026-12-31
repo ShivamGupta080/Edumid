@@ -1,0 +1,150 @@
+{
+  "reprint": [
+    {
+      "t": "T11 Reprint requests",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "t": "T11 Reprint requests",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "t": "Reprint Requests 0 pending",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    }
+  ],
+  "corrections": [
+    {
+      "t": "T12 Corrections",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "t": "T12 Corrections",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "t": "Correction Requests 0 open",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    }
+  ],
+  "timetable": [
+    {
+      "t": "T15 Timetable",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "t": "T15 Timetable",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "t": "Timetable Week",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    },
+    {
+      "t": "MonTueWedThuFri",
+      "x": 16,
+      "y": 122,
+      "w": 332,
+      "h": 34
+    },
+    {
+      "t": "Mon",
+      "x": 16,
+      "y": 122,
+      "w": 55,
+      "h": 34
+    },
+    {
+      "t": "Tue",
+      "x": 79,
+      "y": 122,
+      "w": 51,
+      "h": 34
+    },
+    {
+      "t": "Wed",
+      "x": 138,
+      "y": 122,
+      "w": 56,
+      "h": 34
+    },
+    {
+      "t": "Thu",
+      "x": 202,
+      "y": 122,
+      "w": 52,
+      "h": 34
+    },
+    {
+      "t": "Fri",
+      "x": 262,
+      "y": 122,
+      "w": 43,
+      "h": 34
+    },
+    {
+      "t": "No timetable yet No timetable yet (no-timetab",
+      "x": 16,
+      "y": 168,
+      "w": 332,
+      "h": 183
+    }
+  ],
+  "cards": [
+    {
+      "t": "T25 Receive cards",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "t": "T25 Receive cards",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "t": "Receive cards",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 52
+    },
+    {
+      "t": "95 student(s) in your assigned classes",
+      "x": 16,
+      "y": 178,
+      "w": 332,
+      "h": 46
+    }
+  ]
+}

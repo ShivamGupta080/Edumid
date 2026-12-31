@@ -1,0 +1,7 @@
+[2026-12-26T21:24:30.270Z] SHOT home_before_fab.png md5=71ffe7aa8b866fcf992d3e62c7f7413c bytes=195555
+[2026-12-26T21:24:30.303Z] TAP FAB quick actions at (346,738)
+[2026-12-26T21:24:32.086Z] SHOT home_after_fab_sheet.png md5=795d71ea6f8dd55d119f3ff8f133ec65 bytes=194319
+[2026-12-26T21:24:32.087Z] FAB sheet md5 changed=true
+[2026-12-26T21:24:32.088Z] TAP quick actions: View notices (3rd sheet item) at (195,725)
+[2026-12-26T21:24:33.750Z] SHOT notifications_via_fab.png md5=cdc16dcb0c311434642da32659565e61 bytes=194970
+[2026-12-26T21:24:33.751Z] FAB FLOW DONE

@@ -1,0 +1,15 @@
+[2026-12-26T21:22:06.310Z] TAP bottom nav Classes at (117,812)
+[2026-12-26T21:22:07.517Z] SHOT T2_classes.png md5=89d7cbde52bbc3277b7fe013ac5f4555 bytes=193976
+[2026-12-26T21:22:07.518Z] TAP classes tile1 Open Class chip at (95,262)
+[2026-12-26T21:22:08.693Z] SHOT T3_classdetail_try1.png md5=cbb1fc20025c67d1dfbaf04fab397997 bytes=196758
+[2026-12-26T21:22:09.022Z] SHOT T3_classdetail_try1b.png md5=e5232fda54087da69741c096b51ab339 bytes=196597
+[2026-12-26T21:22:09.022Z] classdetail md5 stable=shot again
+[2026-12-26T21:22:09.022Z] TAP bottom nav Classes (return) at (117,812)
+[2026-12-26T21:22:10.246Z] SHOT T2_classes_return.png md5=1d84cdd12952b323802aaa806a170b21 bytes=195636
+[2026-12-26T21:22:10.246Z] TAP bottom nav Data at (195,812)
+[2026-12-26T21:22:11.399Z] SHOT T4_datahome.png md5=4e0b845db478b63d20d0d4616aa79620 bytes=194845
+[2026-12-26T21:22:11.399Z] TAP datahome Students card at (300,430)
+[2026-12-26T21:22:12.522Z] SHOT T5_students.png md5=1b8b6e30221bf779157bb75682d6e2c3 bytes=194423
+[2026-12-26T21:22:12.522Z] TAP students screen first row at (195,520)
+[2026-12-26T21:22:13.642Z] SHOT T6_student.png md5=f35e065c4c5c7b124465cde356fa66de bytes=194946
+[2026-12-26T21:22:13.643Z] NAV DONE

@@ -1,0 +1,103 @@
+{
+  "P0-5_radio_count": 24,
+  "P0-5_radios": [
+    {
+      "x": 202,
+      "y": 636,
+      "w": 56,
+      "h": 32
+    },
+    {
+      "x": 258,
+      "y": 636,
+      "w": 56,
+      "h": 32
+    },
+    {
+      "x": 314,
+      "y": 636,
+      "w": 56,
+      "h": 32
+    },
+    {
+      "x": 202,
+      "y": 690,
+      "w": 56,
+      "h": 32
+    },
+    {
+      "x": 258,
+      "y": 690,
+      "w": 56,
+      "h": 32
+    },
+    {
+      "x": 314,
+      "y": 690,
+      "w": 56,
+      "h": 32
+    }
+  ],
+  "P0-5_tap_radio1": {
+    "tap": "230,652",
+    "api": [],
+    "changed": false
+  },
+  "P0-5_MarkAllPresent": {
+    "tag": "p05_map",
+    "target": {
+      "x": 16,
+      "y": 537,
+      "w": 159,
+      "h": 34,
+      "tapX": 96,
+      "tapY": 554,
+      "centreY": 554,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Attendance",
+    "screen_after": "Attendance",
+    "after_short": [
+      "Attendance|Completed",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 50|Absent 0|Late 0|Unmarked 0",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-5_map_api": [],
+  "P1-2_home_nodes": [],
+  "P1-2_open": {
+    "tag": "p12_stat",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "after_short": []
+  },
+  "P1-2_screen": "Munni Devi Adarsh Public School",
+  "P1-2_empty": null,
+  "P1-2_has95": true,
+  "P1-2_studentscreen_nodes": [
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6",
+    "Munni Devi Adarsh Public School\nClass 6-A, Class 6"
+  ],
+  "P0-7_merged": null
+}

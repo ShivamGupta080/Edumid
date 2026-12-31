@@ -1,0 +1,925 @@
+{
+  "login": {
+    "screen": "MK"
+  },
+  "P1-1_big_nodes": [
+    {
+      "t": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi",
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 708
+    },
+    {
+      "t": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi",
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 708
+    },
+    {
+      "t": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi",
+      "x": 16,
+      "y": 60,
+      "w": 358,
+      "h": 182
+    },
+    {
+      "t": "Attendance reminder\nClass 6-A · Class 6-B att",
+      "x": 16,
+      "y": 256,
+      "w": 358,
+      "h": 83
+    },
+    {
+      "t": "6\nToday's classes95\nAssigned students0\nCorrec",
+      "x": 16,
+      "y": 353,
+      "w": 358,
+      "h": 284
+    },
+    {
+      "t": "Verify Students\n91 pendingProduct Gallery\nBro",
+      "x": 16,
+      "y": 643,
+      "w": 358,
+      "h": 121
+    }
+  ],
+  "P0-6_Support": {
+    "tag": "p06_Support",
+    "target": {
+      "x": 32,
+      "y": 566,
+      "w": 326,
+      "h": 64,
+      "tapX": 195,
+      "tapY": 598,
+      "centreY": 598,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/tickets",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/tickets",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "MK",
+    "screen_after": "Support",
+    "press": {
+      "press_md5_before": "8e1e78d696",
+      "press_md5_during": "87fcc11553",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Support|2 ticket(s)",
+      "TopicRaise ticket",
+      "Topic",
+      "Raise ticket",
+      "My tickets",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-6_Receive_cards": {
+    "tag": "p06_Receive_cards",
+    "target": {
+      "x": 32,
+      "y": 640,
+      "w": 326,
+      "h": 64,
+      "tapX": 195,
+      "tapY": 672,
+      "centreY": 672,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/students",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/students",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "MK",
+    "screen_after": "Receive cardsCard delivery status for yo",
+    "press": {
+      "press_md5_before": "cdfee7a764",
+      "press_md5_during": "b0d1c65d89",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Receive cards",
+      "95 student(s) in your assigned classes",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-6_Notifications": {
+    "tag": "p06_Notifications",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P0-4_classes_screen": "Assigned Classes",
+  "P0-4_groups": {
+    "g1": [
+      {
+        "t": "Open Class",
+        "x": 33,
+        "y": 383,
+        "w": 125,
+        "h": 34
+      },
+      {
+        "t": "Student List",
+        "x": 166,
+        "y": 383,
+        "w": 129,
+        "h": 34
+      },
+      {
+        "t": "Take Attendance",
+        "x": 33,
+        "y": 425,
+        "w": 162,
+        "h": 34
+      },
+      {
+        "t": "Verify Data",
+        "x": 203,
+        "y": 425,
+        "w": 123,
+        "h": 34
+      },
+      {
+        "t": "Review Proof",
+        "x": 33,
+        "y": 467,
+        "w": 137,
+        "h": 34
+      },
+      {
+        "t": "Proof PDF",
+        "x": 178,
+        "y": 467,
+        "w": 116,
+        "h": 34
+      }
+    ],
+    "g2": [
+      {
+        "t": "Open Class",
+        "x": 33,
+        "y": 745,
+        "w": 125,
+        "h": 19
+      },
+      {
+        "t": "Student List",
+        "x": 166,
+        "y": 745,
+        "w": 129,
+        "h": 19
+      },
+      {
+        "t": "Take Attendance",
+        "x": 33,
+        "y": 787,
+        "w": 162,
+        "h": 34
+      },
+      {
+        "t": "Verify Data",
+        "x": 203,
+        "y": 787,
+        "w": 123,
+        "h": 34
+      },
+      {
+        "t": "Review Proof",
+        "x": 33,
+        "y": 829,
+        "w": 137,
+        "h": 34
+      },
+      {
+        "t": "Proof PDF",
+        "x": 178,
+        "y": 829,
+        "w": 116,
+        "h": 34
+      }
+    ]
+  },
+  "P0-4_6b_Take_Attendance_noscroll": {
+    "tag": "p04_6b_Take_Attendance_noscroll",
+    "target": {
+      "x": 33,
+      "y": 787,
+      "w": 162,
+      "h": 34,
+      "tapX": 114,
+      "tapY": 804,
+      "centreY": 804
+    },
+    "dead_tap": false,
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Assigned Classes",
+    "press": {
+      "press_md5_before": "cdcb1d44dc",
+      "press_md5_during": "46553906f4",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Assigned Classes|2 classes",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof"
+    ]
+  },
+  "P0-4_6b_Take_Attendance_scrolled": {
+    "tag": "p04_6b_Take_Attendance_scrolled",
+    "target": {
+      "x": 33,
+      "y": 425,
+      "w": 162,
+      "h": 34,
+      "tapX": 114,
+      "tapY": 442,
+      "centreY": 442,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/classes",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/classes",
+        "status": 200
+      },
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "status": 200
+      },
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Attendance",
+    "press": {
+      "press_md5_before": "302348df38",
+      "press_md5_during": "f4818f4718",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Attendance|Pending",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0|Absent 0|Late 0|Unmarked 50",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-4_6b_Review_Proof_noscroll": {
+    "tag": "p04_6b_Review_Proof_noscroll",
+    "target": {
+      "x": 33,
+      "y": 829,
+      "w": 137,
+      "h": 34,
+      "tapX": 102,
+      "tapY": 846,
+      "centreY": 846
+    },
+    "dead_tap": false,
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Assigned Classes",
+    "press": {
+      "press_md5_before": "dad6f61546",
+      "press_md5_during": "52be76541f",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Assigned Classes|2 classes",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof"
+    ]
+  },
+  "P0-4_6b_Review_Proof_scrolled": {
+    "tag": "p04_6b_Review_Proof_scrolled",
+    "target": {
+      "x": 33,
+      "y": 467,
+      "w": 137,
+      "h": 34,
+      "tapX": 102,
+      "tapY": 484,
+      "centreY": 484,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": true,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Proof Review",
+    "press": {
+      "press_md5_before": "bcd42752d3",
+      "press_md5_during": "5b38a25854",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Proof Review|0 pending",
+      "No proofs pending|All assigned proofs are reviewed.",
+      "Home|Tab 1 of 5",
+      "Classes|Tab 2 of 5",
+      "Data|Tab 3 of 5",
+      "Attendance|Tab 4 of 5",
+      "More|Tab 5 of 5"
+    ]
+  },
+  "P0-4_6b_Proof_PDF_noscroll": {
+    "tag": "p04_6b_Proof_PDF_noscroll",
+    "target": {
+      "x": 178,
+      "y": 829,
+      "w": 116,
+      "h": 34,
+      "tapX": 236,
+      "tapY": 846,
+      "centreY": 846
+    },
+    "dead_tap": false,
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Assigned Classes",
+    "press": {
+      "press_md5_before": "fefcbe2ca3",
+      "press_md5_during": "fefcbe2ca3",
+      "press_state_changed": false
+    },
+    "after_short": [
+      "Assigned Classes|2 classes",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof"
+    ]
+  },
+  "P0-4_6b_Proof_PDF_scrolled": {
+    "tag": "p04_6b_Proof_PDF_scrolled",
+    "target": {
+      "x": 178,
+      "y": 467,
+      "w": 116,
+      "h": 34,
+      "tapX": 236,
+      "tapY": 484,
+      "centreY": 484,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/id-cards/class-pdf?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/id-cards/class-pdf?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "status": 200
+      }
+    ],
+    "screen_changed": false,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Assigned Classes",
+    "press": {
+      "press_md5_before": "fefcbe2ca3",
+      "press_md5_during": "fefcbe2ca3",
+      "press_state_changed": false
+    },
+    "after_short": [
+      "Assigned Classes|2 classes",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof"
+    ]
+  },
+  "P0-1_open_6a": {
+    "tag": "p01_open_6a",
+    "target": {
+      "x": 33,
+      "y": 383,
+      "w": 125,
+      "h": 34,
+      "tapX": 96,
+      "tapY": 400,
+      "centreY": 400,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [
+      {
+        "method": "OPTIONS",
+        "url": "/api/v1/teacher/students",
+        "status": 204
+      },
+      {
+        "method": "GET",
+        "url": "/api/v1/teacher/students",
+        "status": 200
+      }
+    ],
+    "screen_changed": true,
+    "screen_before": "Assigned Classes",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "8d3abd8c76",
+      "press_md5_during": "a4c92f8406",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_total_students": "Class Class 6-AClass 6-A|Assigned class · Mr. Rajesh Kumar0|Total Students|0|Delivered|0|PendingFilter by StatusAll Students|View all students in this class|0Without Photo|Students without photo|0Incomplete Data|Missing required details|0Ready to Print|Locked & sent for print|0In Printing|Currently in the print pipeline|0Delivered|ID cards delivered|0Missing Fields SummaryRoster · 0 student(s)No students match this filter.Home|Tab 1 of 5Classes|Tab 2 of 5Data|Tab 3 of 5Attendance|Tab 4 of 5More|Tab 5 of 5",
+  "P0-1_All_Students": {
+    "tag": "p01_All_Students",
+    "target": {
+      "x": 16,
+      "y": 384,
+      "w": 358,
+      "h": 72,
+      "tapX": 195,
+      "tapY": 420,
+      "centreY": 420,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "2db16babf7",
+      "press_md5_during": "e1cf58799a",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_Without_Photo": {
+    "tag": "p01_Without_Photo",
+    "target": {
+      "x": 16,
+      "y": 456,
+      "w": 358,
+      "h": 71,
+      "tapX": 195,
+      "tapY": 492,
+      "centreY": 492,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "4a21a5a9db",
+      "press_md5_during": "7505db3d24",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_Incomplete_Data": {
+    "tag": "p01_Incomplete_Data",
+    "target": {
+      "x": 16,
+      "y": 527,
+      "w": 358,
+      "h": 71,
+      "tapX": 195,
+      "tapY": 563,
+      "centreY": 563,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "a4ddc02618",
+      "press_md5_during": "d262367b36",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_Ready_to_Print": {
+    "tag": "p01_Ready_to_Print",
+    "target": {
+      "x": 16,
+      "y": 598,
+      "w": 358,
+      "h": 71,
+      "tapX": 195,
+      "tapY": 634,
+      "centreY": 634,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "89d6fc0956",
+      "press_md5_during": "f1edce6be9",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_In_Printing": {
+    "tag": "p01_In_Printing",
+    "target": {
+      "x": 16,
+      "y": 669,
+      "w": 358,
+      "h": 71,
+      "tapX": 195,
+      "tapY": 705,
+      "centreY": 705,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Class Class 6-AClass 6-A",
+    "press": {
+      "press_md5_before": "333fa3566d",
+      "press_md5_during": "91e1e7f4a6",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Class Class 6-A",
+      "Class 6-A|Assigned class · Mr. Rajesh Kumar",
+      "0|Total Students|0|Delivered|0|Pending",
+      "Filter by Status",
+      "All Students|View all students in this class|0",
+      "Without Photo|Students without photo|0",
+      "Incomplete Data|Missing required details|0",
+      "Ready to Print|Locked & sent for print|0",
+      "In Printing|Currently in the print pipeline|0",
+      "Delivered|ID cards delivered|0",
+      "Missing Fields Summary",
+      "Roster · 0 student(s)",
+      "No students match this filter.",
+      "Home|Tab 1 of 5"
+    ]
+  },
+  "P0-1_missing_fields": {
+    "tag": "p01_missing",
+    "target": {
+      "x": 16,
+      "y": 545,
+      "w": 358,
+      "h": 47,
+      "tapX": 195,
+      "tapY": 569,
+      "centreY": 569,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": true,
+    "screen_before": "Class Class 6-AClass 6-A",
+    "screen_after": "Missing Fields SummaryNo students in thi",
+    "press": {
+      "press_md5_before": "de2b7e5891",
+      "press_md5_during": "b27b8a1a2b",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields Summary",
+      "No students in this class yet.",
+      "Close"
+    ]
+  },
+  "P0-2_missing_fields": {
+    "tag": "p02_missing",
+    "target": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "tapX": 195,
+      "tapY": 422,
+      "centreY": 422,
+      "inView": true
+    },
+    "dead_tap": false,
+    "reason": "tapped-in-view",
+    "api_calls": [],
+    "screen_changed": false,
+    "screen_before": "Missing Fields SummaryNo students in thi",
+    "screen_after": "Missing Fields SummaryNo students in thi",
+    "press": {
+      "press_md5_before": "c3f35ccd31",
+      "press_md5_during": "ac2351c848",
+      "press_state_changed": true
+    },
+    "after_short": [
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields SummaryNo students in this class yet.Close",
+      "Missing Fields Summary",
+      "No students in this class yet.",
+      "Close"
+    ]
+  },
+  "P0-2_improve_now": {
+    "dead_tap": true,
+    "reason": "Improve Now not found",
+    "after": [
+      "Missing Fields SummaryNo students in thi",
+      "Missing Fields SummaryNo students in thi",
+      "Missing Fields SummaryNo students in thi",
+      "Missing Fields SummaryNo students in thi",
+      "Missing Fields SummaryNo students in thi",
+      "Missing Fields Summary"
+    ]
+  },
+  "P0-5_screen": "Missing Fields SummaryNo students in thi",
+  "P0-5_selector_6a": {
+    "tag": "p05_sel6a",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P0-5": {
+    "error": "timeout Input.dispatchMouseEvent"
+  },
+  "P0-7_open": {
+    "tag": "p07_open",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P0-7_pending_count": null,
+  "P0-7_verify_btn": {
+    "tag": "p07_verify",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P0-7_verify_post": [],
+  "P0-7_prev": {
+    "tag": "p07_prev",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P0-7_next": {
+    "tag": "p07_next",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P1-2_open": {
+    "tag": "p12_stat",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  },
+  "P1-2_roster_empty": "Missing Fields SummaryNo students in this class yet.Close",
+  "P1-2_has95": false,
+  "P1-2_roster_text": [
+    "Missing Fields SummaryNo students in this class yet.Close",
+    "Missing Fields SummaryNo students in this class yet.Close",
+    "Missing Fields SummaryNo students in this class yet.Close"
+  ],
+  "P1-2_sort": {
+    "tag": "p12_sort",
+    "target": null,
+    "dead_tap": true,
+    "reason": "element-not-found",
+    "api_calls": [],
+    "screen_changed": false,
+    "press": null,
+    "after_short": []
+  }
+}

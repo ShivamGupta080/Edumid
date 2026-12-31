@@ -1,0 +1,48 @@
+{
+  "chip_6a": {
+    "status": [
+      "T7|Attendance",
+      "T7|Attendance",
+      "Attendance|Pending",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0|Absent 0|Late 0|Unmarked 50",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset"
+    ]
+  },
+  "chip_6b": {
+    "status": [
+      "T7|Attendance",
+      "T7|Attendance",
+      "Attendance|Pending",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0|Absent 0|Late 0|Unmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset"
+    ]
+  },
+  "fab_att": {
+    "status": [
+      "Dismiss",
+      "Add student|Full admission form · form-settings driven",
+      "Add notice|Post a notice to your classes",
+      "View notices|School & class notice board"
+    ]
+  }
+}

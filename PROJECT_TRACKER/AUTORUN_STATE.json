@@ -1,0 +1,12 @@
+{
+ "status": "running",
+ "wave": "T4E",
+ "lane": "edumid-flutter",
+ "log": "C:/Users/shiva/AppData/Local/hermes/profiles/edumid-lead/cache/scratch/autorun/T4E.log",
+ "started_at": "2026-12-27 03:06:41",
+ "note": "Daemon (pid 71883) sequence chala raha hai: lane foreground -> edumid-git commit -> next wave. Cron watchdog a7b0ef4b67f0 har 20m daemon alive rakhta hai. Ports: 8184 app, 8190+8195 prototype (localhost/127.0.0.1 accordingly).",
+ "history": [
+  { "wave": "T1-home", "status": "done", "evidence": "home 12/13 MATCH live (lead CDP), bundle 5,275,551 B" },
+  { "wave": "T4D", "status": "done", "evidence": "T2/T3/T4/T5/T6 wired; analyze 0 errors; build 5,277,588 B @02:34:20 disk==served; CDP 5 screens distinct md5 + animation 0.6s + dark; commit 0d60c5f" }
+ ]
+}

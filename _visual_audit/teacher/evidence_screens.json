@@ -1,0 +1,30 @@
+{
+  "Home": {
+    "screen": "T1",
+    "nodes": 25,
+    "shot": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_home.png",
+    "shotBytes": 61042,
+    "nodemap": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_home_nodemap.json"
+  },
+  "Classes": {
+    "screen": "T2",
+    "nodes": 28,
+    "shot": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_classes.png",
+    "shotBytes": 59950,
+    "nodemap": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_classes_nodemap.json"
+  },
+  "Data": {
+    "screen": "T4",
+    "nodes": 23,
+    "shot": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_data.png",
+    "shotBytes": 57544,
+    "nodemap": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_data_nodemap.json"
+  },
+  "Attendance": {
+    "screen": "T7",
+    "nodes": 36,
+    "shot": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_attendance.png",
+    "shotBytes": 64418,
+    "nodemap": "D:\\_edumid_main_all\\_visual_audit\\teacher\\ev_attendance_nodemap.json"
+  }
+}

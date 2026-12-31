@@ -1,0 +1,1204 @@
+{
+  "Home": [
+    {
+      "role": null,
+      "text": "T1\nHomeMK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is s",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T1\nHomeMK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is s",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T1\nHomeMK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is s",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": "dialog",
+      "text": "T1\nHomeMK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is s",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T1\nHome",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "role": "heading",
+      "text": "T1\nHome",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 336,
+      "y": 16,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "role": null,
+      "text": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is still pe",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public SchoolAttendance reminder\nClass 6-A · Class 6-B attendance for today is still pe",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "MK\nGood evening\nMr. Rajesh Kumar\n—\nMunni Devi Adarsh Public School",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 184
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 244,
+      "w": 332,
+      "h": 14
+    },
+    {
+      "role": null,
+      "text": "Attendance reminder\nClass 6-A · Class 6-B attendance for today is still pending.",
+      "x": 16,
+      "y": 258,
+      "w": 332,
+      "h": 83
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 341,
+      "w": 332,
+      "h": 14
+    },
+    {
+      "role": null,
+      "text": "2\nToday's classes95\nAssigned students0\nCorrection requests95\nMissing photos",
+      "x": 16,
+      "y": 355,
+      "w": 332,
+      "h": 16
+    },
+    {
+      "role": null,
+      "text": "2\nToday's classes",
+      "x": 16,
+      "y": 355,
+      "w": 160,
+      "h": 16
+    },
+    {
+      "role": null,
+      "text": "95\nAssigned students",
+      "x": 188,
+      "y": 355,
+      "w": 160,
+      "h": 16
+    },
+    {
+      "role": null,
+      "text": "0\nCorrection requests",
+      "x": 16,
+      "y": 503,
+      "w": 160,
+      "h": 118
+    },
+    {
+      "role": null,
+      "text": "95\nMissing photos",
+      "x": 188,
+      "y": 503,
+      "w": 160,
+      "h": 118
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 292,
+      "y": 299,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 364,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Classes\nTab 2 of 5",
+      "x": 73,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Data\nTab 3 of 5",
+      "x": 146,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Attendance\nTab 4 of 5",
+      "x": 218,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "More\nTab 5 of 5",
+      "x": 291,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    }
+  ],
+  "Classes": [
+    {
+      "role": null,
+      "text": "T2\nClassesAssigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStuden",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T2\nClassesAssigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStuden",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T2\nClassesAssigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStuden",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": "dialog",
+      "text": "T2\nClassesAssigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStuden",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T2\nClasses",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "role": "heading",
+      "text": "T2\nClasses",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 336,
+      "y": 16,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "role": null,
+      "text": "Assigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStudent ListTake",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Assigned Classes\n2 classesOnly your assigned classes appear here (BR-046). Class actions respect your permissions.Open ClassStudent ListTake",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Assigned Classes\n2 classes",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    },
+    {
+      "role": null,
+      "text": "Only your assigned classes appear here (BR-046). Class actions respect your permissions.",
+      "x": 16,
+      "y": 118,
+      "w": 332,
+      "h": 36
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 154,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": "group",
+      "text": "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 205
+    },
+    {
+      "role": null,
+      "text": "Open Class",
+      "x": 33,
+      "y": 383,
+      "w": 125,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Student List",
+      "x": 166,
+      "y": 383,
+      "w": 129,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Take Attendance",
+      "x": 33,
+      "y": 425,
+      "w": 162,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Verify Data",
+      "x": 203,
+      "y": 425,
+      "w": 123,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Review Proof",
+      "x": 33,
+      "y": 467,
+      "w": 137,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Proof PDF",
+      "x": 178,
+      "y": 467,
+      "w": 116,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 518,
+      "w": 332,
+      "h": 10
+    },
+    {
+      "role": null,
+      "text": "Class 6-B\nSection academic · 45 students · Class Teacher Mr. Rajesh Kumar\nPending\n0/45\nPhotos\n0/45\nVerification\n—\nProof\n—",
+      "x": 16,
+      "y": 528,
+      "w": 332,
+      "h": 93
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 364,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Classes\nTab 2 of 5",
+      "x": 73,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Data\nTab 3 of 5",
+      "x": 146,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Attendance\nTab 4 of 5",
+      "x": 218,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "More\nTab 5 of 5",
+      "x": 291,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 292,
+      "y": 299,
+      "w": 56,
+      "h": 56
+    }
+  ],
+  "Data": [
+    {
+      "role": null,
+      "text": "T4\nDataMunni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-clas",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T4\nDataMunni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-clas",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T4\nDataMunni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-clas",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": "dialog",
+      "text": "T4\nDataMunni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-clas",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T4\nData",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "role": "heading",
+      "text": "T4\nData",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 336,
+      "y": 16,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "role": null,
+      "text": "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-classes sco",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy ClassesData SectionsClasses\n2Students\n95Assigned-classes sco",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Munni Devi Adarsh Public School\nClass 6-A, Class 6-B\n95\nStudents\n2\nClasses\n2\nMy Classes",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 187
+    },
+    {
+      "role": null,
+      "text": "Data Sections",
+      "x": 16,
+      "y": 247,
+      "w": 332,
+      "h": 48
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 295,
+      "w": 332,
+      "h": 6
+    },
+    {
+      "role": null,
+      "text": "Classes\n2",
+      "x": 16,
+      "y": 301,
+      "w": 332,
+      "h": 70
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 377,
+      "w": 332,
+      "h": 10
+    },
+    {
+      "role": null,
+      "text": "Students\n95",
+      "x": 16,
+      "y": 387,
+      "w": 332,
+      "h": 76
+    },
+    {
+      "role": null,
+      "text": "Assigned-classes scope only (C24 · BR-047) · students of your classes · C28 privacy fields hidden.",
+      "x": 16,
+      "y": 463,
+      "w": 332,
+      "h": 36
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 364,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Classes\nTab 2 of 5",
+      "x": 73,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Data\nTab 3 of 5",
+      "x": 146,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Attendance\nTab 4 of 5",
+      "x": 218,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "More\nTab 5 of 5",
+      "x": 291,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 292,
+      "y": 299,
+      "w": 56,
+      "h": 56
+    }
+  ],
+  "Attendance": [
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": "dialog",
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendance",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "role": "heading",
+      "text": "T7\nAttendance",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 336,
+      "y": 16,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLa",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLa",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPending",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    },
+    {
+      "role": null,
+      "text": "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "x": 16,
+      "y": 118,
+      "w": 332,
+      "h": 36
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 154,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A",
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44
+    },
+    {
+      "role": "button",
+      "text": "6-A",
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-B",
+      "x": 103,
+      "y": 166,
+      "w": 59,
+      "h": 44
+    },
+    {
+      "role": "button",
+      "text": "6-B",
+      "x": 103,
+      "y": 166,
+      "w": 59,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 210,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 222,
+      "w": 332,
+      "h": 149
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 443,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "Present 0\nAbsent 0\nLate 0\nUnmarked 50",
+      "x": 16,
+      "y": 455,
+      "w": 332,
+      "h": 72
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 527,
+      "w": 332,
+      "h": 10
+    },
+    {
+      "role": null,
+      "text": "Mark All PresentMark All AbsentReset",
+      "x": 16,
+      "y": 537,
+      "w": 332,
+      "h": 76
+    },
+    {
+      "role": null,
+      "text": "Mark All Present",
+      "x": 16,
+      "y": 537,
+      "w": 159,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Mark All Absent",
+      "x": 183,
+      "y": 537,
+      "w": 156,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Reset",
+      "x": 16,
+      "y": 579,
+      "w": 86,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 613,
+      "w": 332,
+      "h": 8
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 292,
+      "y": 299,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 364,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Classes\nTab 2 of 5",
+      "x": 73,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Data\nTab 3 of 5",
+      "x": 146,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Attendance\nTab 4 of 5",
+      "x": 218,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "More\nTab 5 of 5",
+      "x": 291,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    }
+  ],
+  "More": [
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": "dialog",
+      "text": "T7\nAttendanceAttendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent ",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 451
+    },
+    {
+      "role": null,
+      "text": "T7\nAttendance",
+      "x": 0,
+      "y": 0,
+      "w": 364,
+      "h": 56
+    },
+    {
+      "role": "heading",
+      "text": "T7\nAttendance",
+      "x": 16,
+      "y": 18,
+      "w": 304,
+      "h": 20
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 336,
+      "y": 16,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLa",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPendingMark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.6-A6-BPresent 0\nAbsent 0\nLa",
+      "x": 0,
+      "y": 56,
+      "w": 364,
+      "h": 315
+    },
+    {
+      "role": null,
+      "text": "Attendance\nPending",
+      "x": 16,
+      "y": 60,
+      "w": 332,
+      "h": 58
+    },
+    {
+      "role": null,
+      "text": "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "x": 16,
+      "y": 118,
+      "w": 332,
+      "h": 36
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 154,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A6-B",
+      "x": 16,
+      "y": 166,
+      "w": 332,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-A",
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44
+    },
+    {
+      "role": "button",
+      "text": "6-A",
+      "x": 16,
+      "y": 166,
+      "w": 79,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "6-B",
+      "x": 103,
+      "y": 166,
+      "w": 59,
+      "h": 44
+    },
+    {
+      "role": "button",
+      "text": "6-B",
+      "x": 103,
+      "y": 166,
+      "w": 59,
+      "h": 44
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 210,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 222,
+      "w": 332,
+      "h": 149
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 443,
+      "w": 332,
+      "h": 12
+    },
+    {
+      "role": null,
+      "text": "Present 0\nAbsent 0\nLate 0\nUnmarked 50",
+      "x": 16,
+      "y": 455,
+      "w": 332,
+      "h": 72
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 527,
+      "w": 332,
+      "h": 10
+    },
+    {
+      "role": null,
+      "text": "Mark All PresentMark All AbsentReset",
+      "x": 16,
+      "y": 537,
+      "w": 332,
+      "h": 76
+    },
+    {
+      "role": null,
+      "text": "Mark All Present",
+      "x": 16,
+      "y": 537,
+      "w": 159,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Mark All Absent",
+      "x": 183,
+      "y": 537,
+      "w": 156,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "Reset",
+      "x": 16,
+      "y": 579,
+      "w": 86,
+      "h": 34
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 16,
+      "y": 613,
+      "w": 332,
+      "h": 8
+    },
+    {
+      "role": null,
+      "text": "",
+      "x": 292,
+      "y": 299,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More",
+      "x": 0,
+      "y": 371,
+      "w": 364,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Home\nTab 1 of 5",
+      "x": 0,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Classes\nTab 2 of 5",
+      "x": 73,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Data\nTab 3 of 5",
+      "x": 146,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "Attendance\nTab 4 of 5",
+      "x": 218,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": "group",
+      "text": "More",
+      "x": 291,
+      "y": 371,
+      "w": 73,
+      "h": 80
+    },
+    {
+      "role": null,
+      "text": "More",
+      "x": 304,
+      "y": 344,
+      "w": 46,
+      "h": 25
+    }
+  ]
+}

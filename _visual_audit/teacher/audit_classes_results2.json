@@ -1,0 +1,14 @@
+{
+  "class_tile_6b": {
+    "screen": "T2"
+  },
+  "chip_student_list": {
+    "screen": "T7"
+  },
+  "chip_take_att": {
+    "screen": "T2"
+  },
+  "chip_verify_data": {
+    "screen": "T7"
+  }
+}

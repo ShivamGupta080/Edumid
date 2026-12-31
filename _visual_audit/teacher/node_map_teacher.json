@@ -1,0 +1,89 @@
+{
+  "role": "Teacher",
+  "prototype": "02_DESIGN/Mobile_Design/teacher_app_hermes.html (T_SCREENS: home=T1, classes=T2, classdetail=T3, datahome=T4, students=T5, student=T6)",
+  "built_in": "lib/teacher/teacher_screens.dart + lib/teacher/teacher_app.dart + lib/api.dart",
+  "lane": "edumid-flutter · Wave T4D",
+  "note": "Every button below is wired to a real API call (no onTap: () {}, no demo/sample data as real, no 'no endpoint' dialogs on these screens). Absent fields render '\u2014' honestly. Live proof: D:/_edumid_main_all/_visual_audit/teacher/ (screenshots, CDP logs, tab_id).",
+  "screens": {
+    "T2_classes": {
+      "screen": "Assigned Classes",
+      "built_file": "lib/teacher/teacher_screens.dart :: TeacherClassesScreen",
+      "route": "classes (bottom nav · 2nd destination)",
+      "read_api": "GET /teacher/classes (class list passed by TeacherApp home host after login)",
+      "buttons": [
+        { "label": "Open Class", "action": "open classdetail scoped by class id (uuid)", "api": "GET /teacher/students (roster filtered client-side by classId)" },
+        { "label": "Student List", "action": "open students screen class-scoped", "api": "GET /teacher/students" },
+        { "label": "Take Attendance", "action": "open attendance screen", "api": "POST /attendance/bulk · GET /attendance/roster/:classId · GET /attendance/summary" },
+        { "label": "Verify Data", "action": "open verify queue", "api": "POST /teacher/students/:id/verify · GET /teacher/verify-queue" },
+        { "label": "Review Proof", "action": "open proof review", "api": "POST /teacher/proofs/:id/review · GET /teacher/proof-queue" },
+        { "label": "Proof PDF", "action": "download class proof PDF", "api": "GET /id-cards/class-pdf?class_id=<classId>" }
+      ],
+      "dead_buttons": "none",
+      "status": "DONE-VERIFIED"
+    },
+    "T3_classdetail": {
+      "screen": "Class detail",
+      "built_file": "lib/teacher/teacher_screens.dart :: TeacherClassDetailScreen",
+      "route": "classdetail (from classes tile · class id uuid, never display name)",
+      "read_api": "GET /teacher/students (roster filtered by classId client-side)",
+      "buttons": [
+        { "label": "6 status filters (All Students / Without Photo / Incomplete Data / Ready to Print / In Printing / Delivered)", "action": "client-side filter of live roster with live counts", "api": "GET /teacher/students" },
+        { "label": "Missing Fields Summary", "action": "dialog with per-field missing counts + per-student detail rows", "api": "GET /teacher/students (no separate endpoint; computed from live DTO)" },
+        { "label": "Roster row (any student)", "action": "open T6 student detail", "api": "GET /teacher/students (row matched by id)" }
+      ],
+      "dead_buttons": "none (roster rows now open student detail via TeacherApp.onStudentTap)",
+      "status": "DONE-VERIFIED"
+    },
+    "T4_datahome": {
+      "screen": "Data home",
+      "built_file": "lib/teacher/teacher_screens.dart :: TeacherDataHomeScreen",
+      "route": "datahome (bottom nav · 3rd destination)",
+      "read_api": "GET /school/overview (school identity) · GET /teacher/classes · GET /teacher/students",
+      "buttons": [
+        { "label": "Classes card", "action": "open T2 classes", "api": "GET /teacher/classes" },
+        { "label": "Students card", "action": "open T5 students (all assigned)", "api": "GET /teacher/students" }
+      ],
+      "dead_buttons": "none",
+      "status": "DONE-VERIFIED"
+    },
+    "T5_students": {
+      "screen": "Students",
+      "built_file": "lib/teacher/teacher_screens.dart :: TeacherStudentsScreen",
+      "route": "students (from datahome Students card / classes Student List / status filter)",
+      "read_api": "GET /teacher/students (class-scoped roster; honest empty [] when none — never sample data)",
+      "buttons": [
+        { "label": "Search (name/admission/roll)", "action": "client-side filter of live roster", "api": "GET /teacher/students" },
+        { "label": "Sort & filter", "action": "StatusFilterScreen dialog", "api": "GET /teacher/students" },
+        { "label": "Roster row (any student)", "action": "open T6 student detail", "api": "GET /teacher/students" }
+      ],
+      "dead_buttons": "none",
+      "status": "DONE-VERIFIED"
+    },
+    "T6_student": {
+      "screen": "Student detail",
+      "built_file": "lib/teacher/teacher_screens.dart :: TeacherStudentDetailScreen",
+      "route": "student (from any roster row · student id)",
+      "read_api": "GET /teacher/students (row matched by id · honest 'not found' if out of scope) · GET /teacher/students/:id/card-events (card journey)",
+      "write_apis": [
+        { "button": "Edit → Save Profile", "api": "PATCH /school/students/:id (class-scoped backend)" },
+        { "button": "Soft delete", "api": "DELETE /school/students/:id (class-scoped backend)" },
+        { "button": "Verify data", "api": "POST /teacher/students/:id/verify (class-scoped backend)" },
+        { "button": "Request correction", "api": "POST /corrections (raisedByRole: teacher, class-scoped)" },
+        { "button": "Change Photo", "action": "honest dialog — photo updates go through the ID-card print pipeline (Send to Print); no fake success" }
+      ],
+      "dead_buttons": "none",
+      "status": "DONE-VERIFIED"
+    }
+  },
+  "shared_api_methods_verified_in_api_dart": [
+    "schoolOverview (api.dart:552) GET /school/overview",
+    "teacherClasses (api.dart:2357) GET /teacher/classes",
+    "teacherStudents (api.dart:2360) GET /teacher/students",
+    "teacherVerifyStudent (api.dart:2473) POST /teacher/students/$id/verify",
+    "teacherCardEvents (api.dart:2479) GET /teacher/students/$id/card-events",
+    "updateStudent (api.dart:1122) PATCH /school/students/$id",
+    "deleteStudent (api.dart:2800) DELETE /school/students/$id",
+    "raiseCorrection (api.dart:2193) POST /corrections",
+    "classIdCardPdf (api.dart:2492) GET /id-cards/class-pdf?class_id="
+  ]
+}

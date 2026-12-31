@@ -1,0 +1,2984 @@
+{
+  "generated": "2026-12-27T22:30:58.148Z",
+  "app": "http://127.0.0.1:8184",
+  "screens": [
+    {
+      "screen": "home",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "GET 200 api/v1/teacher/notices",
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "classes",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Assigned Classes\n2 classes",
+          "cx": 195,
+          "cy": 97,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Open Class",
+          "cx": 95.5,
+          "cy": 408,
+          "api": [
+            "GET 200 api/v1/teacher/students",
+            "OPTIONS 204 api/v1/teacher/students"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Student List",
+          "cx": 230.5,
+          "cy": 408,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Take Attendance",
+          "cx": 114,
+          "cy": 450,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Data",
+          "cx": 264.5,
+          "cy": 450,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Review Proof",
+          "cx": 101.5,
+          "cy": 492,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Proof PDF",
+          "cx": 236,
+          "cy": 492,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "classdetail",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Assigned Classes\n2 classes",
+          "cx": 195,
+          "cy": 97,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Open Class",
+          "cx": 95.5,
+          "cy": 408,
+          "api": [
+            "GET 200 api/v1/teacher/students",
+            "OPTIONS 204 api/v1/teacher/students"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Student List",
+          "cx": 230.5,
+          "cy": 408,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Take Attendance",
+          "cx": 114,
+          "cy": 450,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Data",
+          "cx": 264.5,
+          "cy": 450,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Review Proof",
+          "cx": 101.5,
+          "cy": 492,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Proof PDF",
+          "cx": 236,
+          "cy": 492,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "datahome",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T4\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T4\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Classes\n2",
+          "cx": 195,
+          "cy": 347,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Students\n95",
+          "cx": 195,
+          "cy": 433,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "students",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T5\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T5\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Student List",
+          "cx": 139.5,
+          "cy": 105,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0 students",
+          "cx": 325,
+          "cy": 106.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Class 6-A · assigned scope (BR-046)",
+          "cx": 195,
+          "cy": 135,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Sort & filter",
+          "cx": 195,
+          "cy": 220,
+          "api": [
+            "GET 200 api/v1/teacher/students",
+            "OPTIONS 204 api/v1/teacher/students"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No students found",
+          "cx": 195.5,
+          "cy": 353,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "No students in class 6-A.",
+          "cx": 195,
+          "cy": 380.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        }
+      ]
+    },
+    {
+      "screen": "attendance",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T7\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T7\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Attendance\nPending",
+          "cx": 195,
+          "cy": 97,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6-A6-B",
+          "cx": 195,
+          "cy": 196,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6-A",
+          "cx": 55.5,
+          "cy": 196,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6-B",
+          "cx": 132.5,
+          "cy": 196,
+          "api": [
+            "GET 200 api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+            "OPTIONS 204 api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+            "GET 200 api/v1/attendance/summary?class_id=7b38376c-47fe-42e8-9918-5bfa5d5a8a28&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7b38376c-47fe-42e8-9918-5bfa5d5a8a28&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Present 0\nAbsent 0\nLate 0\nUnmarked 50",
+          "cx": 195,
+          "cy": 499,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Mark All PresentMark All AbsentReset",
+          "cx": 195,
+          "cy": 583,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Mark All Present",
+          "cx": 95.5,
+          "cy": 562,
+          "api": [
+            "GET 200 api/v1/teacher/corrections",
+            "OPTIONS 204 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Mark All Absent",
+          "cx": 261,
+          "cy": 562,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Reset",
+          "cx": 59,
+          "cy": 604,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "verify",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "proof",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "reprint",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "GET 200 api/v1/teacher/notices",
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "corrections",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "timetable",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "reports",
+      "navErr": null,
+      "targets": [
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+          "cx": 195,
+          "cy": 32,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+          "cx": 153,
+          "cy": 32.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "0/2 classes · 2 attendance pending",
+          "cx": 195,
+          "cy": 281.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "6\nToday's classes",
+          "cx": 102.5,
+          "cy": 390,
+          "api": [
+            "GET 200 api/v1/teacher/classes",
+            "OPTIONS 204 api/v1/teacher/classes",
+            "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+            "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+            "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nAssigned students",
+          "cx": 287.5,
+          "cy": 399.5,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "0\nCorrection requests",
+          "cx": 102.5,
+          "cy": 584.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/corrections",
+            "GET 200 api/v1/teacher/corrections"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "95\nMissing photos",
+          "cx": 287.5,
+          "cy": 575,
+          "api": [],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Verify Students\n95 pending",
+          "cx": 98.5,
+          "cy": 778,
+          "api": [
+            "GET 200 api/v1/teacher/verify-queue"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Product Gallery\nBrowse & order",
+          "cx": 275.5,
+          "cy": 778,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/products",
+            "GET 200 api/v1/teacher/products"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "Recognition\nShare achievements",
+          "cx": 98.5,
+          "cy": 916,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/social-cards",
+            "GET 200 api/v1/teacher/social-cards"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "FullSee allNo notifications yet.",
+          "cx": 195,
+          "cy": 1159.5,
+          "api": [],
+          "screenChanged": false,
+          "dead": true
+        },
+        {
+          "label": "Full",
+          "cx": 160,
+          "cy": 1079.5,
+          "api": [
+            "GET 200 api/v1/teacher/timetable",
+            "OPTIONS 204 api/v1/teacher/timetable"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "See all",
+          "cx": 336,
+          "cy": 1059.5,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        },
+        {
+          "label": "No notifications yet.",
+          "cx": 264.5,
+          "cy": 1134,
+          "api": [
+            "OPTIONS 204 api/v1/teacher/notices",
+            "GET 200 api/v1/teacher/notices",
+            "GET 200 api/v1/school/notices",
+            "OPTIONS 204 api/v1/school/notices",
+            "GET 200 api/v1/teacher/notifications"
+          ],
+          "screenChanged": true,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "screen": "support",
+      "navErr": null,
+      "targets": []
+    }
+  ],
+  "tapLog": [
+    {
+      "screen": "home",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "home",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "home",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "home",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "home",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "GET 200 api/v1/teacher/notices",
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "home",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classes",
+      "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classes",
+      "label": "Assigned Classes\n2 classes",
+      "cx": 195,
+      "cy": 97,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classes",
+      "label": "Open Class",
+      "cx": 95.5,
+      "cy": 408,
+      "api": [
+        "GET 200 api/v1/teacher/students",
+        "OPTIONS 204 api/v1/teacher/students"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "Student List",
+      "cx": 230.5,
+      "cy": 408,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "Take Attendance",
+      "cx": 114,
+      "cy": 450,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "Verify Data",
+      "cx": 264.5,
+      "cy": 450,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "Review Proof",
+      "cx": 101.5,
+      "cy": 492,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classes",
+      "label": "Proof PDF",
+      "cx": 236,
+      "cy": 492,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classdetail",
+      "label": "T2\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classdetail",
+      "label": "Assigned Classes\n2 classes",
+      "cx": 195,
+      "cy": 97,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "classdetail",
+      "label": "Open Class",
+      "cx": 95.5,
+      "cy": 408,
+      "api": [
+        "GET 200 api/v1/teacher/students",
+        "OPTIONS 204 api/v1/teacher/students"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "Student List",
+      "cx": 230.5,
+      "cy": 408,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "Take Attendance",
+      "cx": 114,
+      "cy": 450,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "Verify Data",
+      "cx": 264.5,
+      "cy": 450,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "Review Proof",
+      "cx": 101.5,
+      "cy": 492,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "classdetail",
+      "label": "Proof PDF",
+      "cx": 236,
+      "cy": 492,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "datahome",
+      "label": "T4\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "datahome",
+      "label": "T4\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "datahome",
+      "label": "Classes\n2",
+      "cx": 195,
+      "cy": 347,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "datahome",
+      "label": "Students\n95",
+      "cx": 195,
+      "cy": 433,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "students",
+      "label": "T5\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "T5\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "Student List",
+      "cx": 139.5,
+      "cy": 105,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "0 students",
+      "cx": 325,
+      "cy": 106.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "Class 6-A · assigned scope (BR-046)",
+      "cx": 195,
+      "cy": 135,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "Sort & filter",
+      "cx": 195,
+      "cy": 220,
+      "api": [
+        "GET 200 api/v1/teacher/students",
+        "OPTIONS 204 api/v1/teacher/students"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "students",
+      "label": "No students found",
+      "cx": 195.5,
+      "cy": 353,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "students",
+      "label": "No students in class 6-A.",
+      "cx": 195,
+      "cy": 380.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "T7\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "T7\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "Attendance\nPending",
+      "cx": 195,
+      "cy": 97,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "6-A6-B",
+      "cx": 195,
+      "cy": 196,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "6-A",
+      "cx": 55.5,
+      "cy": 196,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "attendance",
+      "label": "6-B",
+      "cx": 132.5,
+      "cy": 196,
+      "api": [
+        "GET 200 api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+        "OPTIONS 204 api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+        "GET 200 api/v1/attendance/summary?class_id=7b38376c-47fe-42e8-9918-5bfa5d5a8a28&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7b38376c-47fe-42e8-9918-5bfa5d5a8a28&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "attendance",
+      "label": "Present 0\nAbsent 0\nLate 0\nUnmarked 50",
+      "cx": 195,
+      "cy": 499,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "attendance",
+      "label": "Mark All PresentMark All AbsentReset",
+      "cx": 195,
+      "cy": 583,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "attendance",
+      "label": "Mark All Present",
+      "cx": 95.5,
+      "cy": 562,
+      "api": [
+        "GET 200 api/v1/teacher/corrections",
+        "OPTIONS 204 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "attendance",
+      "label": "Mark All Absent",
+      "cx": 261,
+      "cy": 562,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "attendance",
+      "label": "Reset",
+      "cx": 59,
+      "cy": 604,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "verify",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "verify",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "verify",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "verify",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "verify",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "proof",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "proof",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "proof",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "proof",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "proof",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reprint",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reprint",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reprint",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reprint",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reprint",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "GET 200 api/v1/teacher/notices",
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "corrections",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "corrections",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "corrections",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "corrections",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "corrections",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "timetable",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "timetable",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "timetable",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "timetable",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "timetable",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public SchoolMR",
+      "cx": 195,
+      "cy": 32,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reports",
+      "label": "T1\nEdumID Teacher\nMunni Devi Adarsh Public School",
+      "cx": 153,
+      "cy": 32.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reports",
+      "label": "0/2 classes · 2 attendance pending",
+      "cx": 195,
+      "cy": 281.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reports",
+      "label": "6\nToday's classes",
+      "cx": 102.5,
+      "cy": 390,
+      "api": [
+        "GET 200 api/v1/teacher/classes",
+        "OPTIONS 204 api/v1/teacher/classes",
+        "GET 200 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "OPTIONS 204 api/v1/attendance/roster/7e38fed2-1f01-4bc8-9504-e1adcff9e4ae",
+        "GET 200 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28",
+        "OPTIONS 204 api/v1/attendance/summary?class_id=7e38fed2-1f01-4bc8-9504-e1adcff9e4ae&att_date=2026-12-28"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "95\nAssigned students",
+      "cx": 287.5,
+      "cy": 399.5,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "0\nCorrection requests",
+      "cx": 102.5,
+      "cy": 584.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/corrections",
+        "GET 200 api/v1/teacher/corrections"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "95\nMissing photos",
+      "cx": 287.5,
+      "cy": 575,
+      "api": [],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "Verify Students\n95 pending",
+      "cx": 98.5,
+      "cy": 778,
+      "api": [
+        "GET 200 api/v1/teacher/verify-queue"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "Product Gallery\nBrowse & order",
+      "cx": 275.5,
+      "cy": 778,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/products",
+        "GET 200 api/v1/teacher/products"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "Recognition\nShare achievements",
+      "cx": 98.5,
+      "cy": 916,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/social-cards",
+        "GET 200 api/v1/teacher/social-cards"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "FullSee allNo notifications yet.",
+      "cx": 195,
+      "cy": 1159.5,
+      "api": [],
+      "screenChanged": false,
+      "dead": true
+    },
+    {
+      "screen": "reports",
+      "label": "Full",
+      "cx": 160,
+      "cy": 1079.5,
+      "api": [
+        "GET 200 api/v1/teacher/timetable",
+        "OPTIONS 204 api/v1/teacher/timetable"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "See all",
+      "cx": 336,
+      "cy": 1059.5,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    },
+    {
+      "screen": "reports",
+      "label": "No notifications yet.",
+      "cx": 264.5,
+      "cy": 1134,
+      "api": [
+        "OPTIONS 204 api/v1/teacher/notices",
+        "GET 200 api/v1/teacher/notices",
+        "GET 200 api/v1/school/notices",
+        "OPTIONS 204 api/v1/school/notices",
+        "GET 200 api/v1/teacher/notifications"
+      ],
+      "screenChanged": true,
+      "dead": false
+    }
+  ],
+  "navErrors": [],
+  "clickFeedback": [],
+  "login": {
+    "error": "MISSING DEMO100",
+    "reachedHome": true
+  }
+}

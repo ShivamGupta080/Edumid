@@ -1,0 +1,1999 @@
+[
+  {
+    "name": "P1-1_home_semantics",
+    "result": {
+      "total": 34,
+      "bigBlocksCount": 7,
+      "headerBlocksCount": 4,
+      "statsBlockText": "1Attendance reminder\nAll classes marked for today.6\nToday's classes95\nAssigned students2\nCorrection requests95\nMissing p",
+      "verifyBlockText": "Verify Students\n89 pendingProduct Gallery\nBrowse & orderRecognition\nShare achievements",
+      "bigBlocks": [
+        {
+          "t": "1Attendance reminder\nAll classes marked for today.6\nToday's ",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        {
+          "t": "1Attendance reminder\nAll classes marked for today.6\nToday's ",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        {
+          "t": "1Attendance reminder\nAll classes marked for today.6\nToday's ",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        {
+          "t": "1Attendance reminder\nAll classes marked for today.6\nToday's ",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        },
+        {
+          "t": "Attendance reminder\nAll classes marked for today.6\nToday's c",
+          "x": 0,
+          "y": 56,
+          "w": 390,
+          "h": 708
+        },
+        {
+          "t": "Attendance reminder\nAll classes marked for today.6\nToday's c",
+          "x": 0,
+          "y": 56,
+          "w": 390,
+          "h": 708
+        },
+        {
+          "t": "6\nToday's classes95\nAssigned students2\nCorrection requests95",
+          "x": 16,
+          "y": 338,
+          "w": 358,
+          "h": 284
+        }
+      ]
+    }
+  },
+  {
+    "name": "P0-7_VerifyStudents",
+    "result": {
+      "target": {
+        "label": "Verify Students",
+        "rect": {
+          "x": 16,
+          "y": 628,
+          "w": 165,
+          "h": 124
+        },
+        "centreY": 690,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        }
+      ],
+      "net_calls_after_tap": [
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "status": 200
+        }
+      ],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "8fea528218a6e53914c37e848c05e9f5"
+    }
+  },
+  {
+    "name": "P0-7_verify_screen",
+    "result": [
+      "1",
+      "1",
+      "Verify Students\n89 pending",
+      "Assigned classes only. Verify collected student data before proof generation.",
+      "Previous student\nPrevNext student\nNextSave review\nSave Review",
+      "Previous student\nPrev",
+      "Next student\nNext",
+      "Save review\nSave Review",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-7_VerifyButton",
+    "result": {
+      "target": {
+        "label": "Verify",
+        "rect": null,
+        "centreY": 89,
+        "inView": false,
+        "reason": "off-screen-after-scroll"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-7_after_verify",
+    "result": [
+      "1",
+      "1",
+      "Verify Students\n89 pending",
+      "Assigned classes only. Verify collected student data before proof generation.",
+      "Previous student\nPrevNext student\nNextSave review\nSave Review",
+      "Previous student\nPrev",
+      "Next student\nNext",
+      "Save review\nSave Review",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P1-5_StudentCard",
+    "result": {
+      "target": {
+        "label": "AFJAL KHAN",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P1-5_after_verify",
+    "result": [
+      "1",
+      "1",
+      "Verify Students\n89 pending",
+      "Assigned classes only. Verify collected student data before proof generation.",
+      "Previous student\nPrevNext student\nNextSave review\nSave Review",
+      "Previous student\nPrev",
+      "Next student\nNext",
+      "Save review\nSave Review",
+      "VerifyRequest CorrectionNext Student",
+      "Verify",
+      "Request Correction",
+      "Next Student",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-1_openClass",
+    "result": {
+      "target": {
+        "label": "Open Class",
+        "rect": {
+          "x": 29,
+          "y": 361,
+          "w": 125,
+          "h": 34
+        },
+        "centreY": 378,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "status": 200
+        }
+      ],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "c745a18adc6d3ce2552e5d9d4c696a5a"
+    }
+  },
+  {
+    "name": "P0-1_classdetail_content",
+    "result": [
+      "1",
+      "1",
+      "Class Class 6-A",
+      "Class 6-A\nAssigned class · Mr. Rajesh Kumar",
+      "50\nTotal Students\n0\nDelivered\n50\nPending",
+      "Filter by Status",
+      "All Students\nView all students in this class\n50",
+      "Without Photo\nStudents without photo\n50",
+      "Incomplete Data\nMissing required details\n0",
+      "Ready to Print\nLocked & sent for print\n0",
+      "In Printing\nCurrently in the print pipeline\n6",
+      "Delivered\nID cards delivered\n0",
+      "Missing Fields Summary",
+      "Roster · 50 student(s)",
+      "PS\nPRIYANSHU SHAKYA\nClass 6-A · —\nVerified",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-1_AllStudents",
+    "result": {
+      "target": {
+        "label": "All Students",
+        "rect": {
+          "x": 16,
+          "y": 384,
+          "w": 358,
+          "h": 72
+        },
+        "centreY": 420,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "2318ba9f3d5f10324e219a21bb81a983"
+    }
+  },
+  {
+    "name": "P0-1_WithoutPhoto",
+    "result": {
+      "target": {
+        "label": "Without Photo",
+        "rect": {
+          "x": 16,
+          "y": 456,
+          "w": 358,
+          "h": 71
+        },
+        "centreY": 491.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "f214da6c6d2524c8dc865daee367689b"
+    }
+  },
+  {
+    "name": "P0-1_IncompleteData",
+    "result": {
+      "target": {
+        "label": "Incomplete Data",
+        "rect": {
+          "x": 16,
+          "y": 527,
+          "w": 358,
+          "h": 71
+        },
+        "centreY": 562.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "59065a18b4bfa74e5ddfa0fb099f85dc"
+    }
+  },
+  {
+    "name": "P0-1_ReadyToPrint",
+    "result": {
+      "target": {
+        "label": "Ready to Print",
+        "rect": {
+          "x": 16,
+          "y": 598,
+          "w": 358,
+          "h": 71
+        },
+        "centreY": 633.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "a314de2b36763a10b575866a0131b3cd"
+    }
+  },
+  {
+    "name": "P0-1_InPrinting",
+    "result": {
+      "target": {
+        "label": "In Printing",
+        "rect": {
+          "x": 16,
+          "y": 669,
+          "w": 358,
+          "h": 71
+        },
+        "centreY": 704.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "4cc7842e3ef881e21ec43d4308d82f8b"
+    }
+  },
+  {
+    "name": "P1-3_AllStudents",
+    "result": {
+      "target": {
+        "label": "All Students",
+        "rect": {
+          "x": 16,
+          "y": 384,
+          "w": 358,
+          "h": 71
+        },
+        "centreY": 419.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "a2f89077667dc4775b2be146e93b0bb8"
+    }
+  },
+  {
+    "name": "P1-3_allStudents_content",
+    "result": [
+      "1",
+      "1",
+      "Class Class 6-A",
+      "Class 6-A\nAssigned class · Mr. Rajesh Kumar",
+      "50\nTotal Students\n0\nDelivered\n50\nPending",
+      "Filter by Status",
+      "All Students\nView all students in this class\n50",
+      "Without Photo\nStudents without photo\n50",
+      "Incomplete Data\nMissing required details\n0",
+      "Ready to Print\nLocked & sent for print\n0",
+      "In Printing\nCurrently in the print pipeline\n6",
+      "Delivered\nID cards delivered\n0",
+      "Missing Fields Summary",
+      "Roster · 50 student(s)",
+      "PS\nPRIYANSHU SHAKYA\nClass 6-A · —\nVerified",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-2_MissingFields",
+    "result": {
+      "target": {
+        "label": "Missing Fields",
+        "rect": {
+          "x": 16,
+          "y": 729,
+          "w": 358,
+          "h": 35
+        },
+        "centreY": 746.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "311f8e36d3b87b63bed34aa011479b49"
+    }
+  },
+  {
+    "name": "P0-2_dialog_content",
+    "result": [
+      "Missing Fields Summary",
+      "PRIYANSHU SHAKYA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ALIYA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "VISHNU SHUKLA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "DEVANSH SHUKLA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "AFJAL KHAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "VANSHIKA CHAUHAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "PRIYANSHI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "SIDDI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ANAS KHAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "SUNDARI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "JAINAV\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "PRIYANSHI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "KAJAL\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "CAISH MOHAMMAD\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "AYUSH\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ALI MURATAZA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "SONI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ALSHIFA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ARPIT\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "HASAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "JUBAID\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "HASSAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "AMAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "ADANAN\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "VISHAL\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "VAISHNAVI\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "RUBINA KHATOON\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "DEV KUMAR\nMissing: roll number, parent phone, gender, DOB, blood group, guardian",
+      "JITIN SINGH BHADAURIYA\nMissing: roll number, parent phone, gender, DOB, blood group, guardian"
+    ]
+  },
+  {
+    "name": "P0-2_ImproveNow",
+    "result": {
+      "target": {
+        "label": "Improve Now",
+        "rect": null,
+        "centreY": 4303.5,
+        "inView": false,
+        "reason": "off-screen-after-scroll"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-4_classes_screen",
+    "result": [
+      "1",
+      "1",
+      "Assigned Classes\n2 classes",
+      "Only your assigned classes appear here (BR-046). Class actions respect your permissions.",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Open ClassStudent ListTake AttendanceVerify DataReview ProofProof PDF",
+      "Open Class",
+      "Student List",
+      "Take Attendance",
+      "Verify Data",
+      "Review Proof",
+      "Proof PDF",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-4_TakeAttendance",
+    "result": {
+      "target": {
+        "label": "Take Attendance",
+        "rect": {
+          "x": 29,
+          "y": 731,
+          "w": 162,
+          "h": 33
+        },
+        "centreY": 747.5,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 52.69999998807907
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 165.40000000596046
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 34.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 19.899999976158142
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 56.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 357.2000000178814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 25.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 13.199999988079071
+        }
+      ],
+      "net_calls_after_tap": [
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 200
+        }
+      ],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "b36bb307b9dcd06b147f2a818aad6387"
+    }
+  },
+  {
+    "name": "P0-4_ReviewProof",
+    "result": {
+      "target": {
+        "label": "Review Proof",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-4_ProofPDF",
+    "result": {
+      "target": {
+        "label": "Proof PDF",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P1-4_TakeAttendance",
+    "result": {
+      "target": {
+        "label": "Take Attendance",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P1-4_classes_screen",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-5_attendance_screen",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-5_PresentRadio",
+    "result": {
+      "target": {
+        "label": "Present",
+        "rect": {
+          "x": 16,
+          "y": 481,
+          "w": 358,
+          "h": 72
+        },
+        "centreY": 517,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 52.69999998807907
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 165.40000000596046
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 34.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 19.899999976158142
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 56.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 357.2000000178814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 25.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 13.199999988079071
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 231.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 171.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 56.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 43.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 61
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 16.100000023841858
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 16.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 14.900000005960464
+        }
+      ],
+      "net_calls_after_tap": [],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "8f1e854cb308252cb7f9df71540d0530"
+    }
+  },
+  {
+    "name": "P0-5_attendance_content_after_radio",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-5_MarkAllPresent",
+    "result": {
+      "target": {
+        "label": "Mark All Present",
+        "rect": {
+          "x": 16,
+          "y": 563,
+          "w": 159,
+          "h": 34
+        },
+        "centreY": 580,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 52.69999998807907
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 165.40000000596046
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 34.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 19.899999976158142
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 56.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 357.2000000178814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 25.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 13.199999988079071
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 231.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 171.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 56.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 43.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 61
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 16.100000023841858
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 16.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 14.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "duration": 157.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 62.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 37.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 46.69999998807907
+        }
+      ],
+      "net_calls_after_tap": [
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 200
+        }
+      ],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "a4fd4c46e419002f9ce195cf7dbece86"
+    }
+  },
+  {
+    "name": "P0-5_after_markall_present",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-5_MarkAllAbsent",
+    "result": {
+      "target": {
+        "label": "Mark All Absent",
+        "rect": {
+          "x": 183,
+          "y": 563,
+          "w": 156,
+          "h": 34
+        },
+        "centreY": 580,
+        "inView": true,
+        "reason": "visible"
+      },
+      "api_calls": [
+        {
+          "name": "http://192.168.29.233:3000/api/v1/auth/login",
+          "duration": 447.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 445.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 90.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 25.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 14
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 23.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 261.80000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 700.2999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 196.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 48.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 39
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 49.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 271.89999997615814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 52.69999998807907
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 165.40000000596046
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 34.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 19.899999976158142
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 56.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 357.2000000178814
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 25.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 13.199999988079071
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/school/overview",
+          "duration": 231.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/home",
+          "duration": 171.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/students",
+          "duration": 56.400000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/proof-queue",
+          "duration": 43.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/verify-queue",
+          "duration": 61
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/teacher/classes",
+          "duration": 16.100000023841858
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 16.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 14.900000005960464
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "duration": 157.7999999821186
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 62.70000001788139
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 37.099999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 46.69999998807907
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "duration": 423.5
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "duration": 116.30000001192093
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 32.599999994039536
+        },
+        {
+          "name": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "duration": 40.80000001192093
+        }
+      ],
+      "net_calls_after_tap": [
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/bulk",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/roster/7b38376c-47fe-42e8-9918-5bfa5d5a8a28",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 204
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 200
+        },
+        {
+          "url": "http://192.168.29.233:3000/api/v1/attendance/summary",
+          "status": 200
+        }
+      ],
+      "screen_changed": false,
+      "dead_tap": false,
+      "press_md5": "8b8b1e8537800548dc8febb6ccf6b30c"
+    }
+  },
+  {
+    "name": "P0-5_MarkAllReset",
+    "result": {
+      "target": {
+        "label": "Mark All Reset",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-6_Support",
+    "result": {
+      "target": {
+        "label": "Support",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-6_support_content",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-6_ReceiveCards",
+    "result": {
+      "target": {
+        "label": "Receive cards",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-6_receivecards_content",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P0-6_Notifications",
+    "result": {
+      "target": {
+        "label": "Notifications",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P0-6_notifications_content",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P1-2_data_screen",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  },
+  {
+    "name": "P1-2_AssignedStudents",
+    "result": {
+      "target": {
+        "label": "Assigned students",
+        "rect": null,
+        "centreY": null,
+        "inView": false,
+        "reason": "element-not-found"
+      },
+      "api_calls": [],
+      "screen_changed": false,
+      "dead_tap": true,
+      "press_md5": "N/A"
+    }
+  },
+  {
+    "name": "P1-2_students_content",
+    "result": [
+      "1",
+      "1",
+      "Attendance\nPending",
+      "Mark P / A / L for your assigned class (C16). Only present, absent and late are valid statuses.",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A6-B",
+      "6-A",
+      "6-A",
+      "6-B",
+      "6-B",
+      "Present 0\nAbsent 0\nLate 0\nUnmarked 45",
+      "Mark All PresentMark All AbsentReset",
+      "Mark All Present",
+      "Mark All Absent",
+      "Reset",
+      "Home\nTab 1 of 5Classes\nTab 2 of 5Data\nTab 3 of 5Attendance\nTab 4 of 5More\nTab 5 of 5",
+      "Home\nTab 1 of 5",
+      "Classes\nTab 2 of 5",
+      "Data\nTab 3 of 5",
+      "Attendance\nTab 4 of 5",
+      "More\nTab 5 of 5"
+    ]
+  }
+]
