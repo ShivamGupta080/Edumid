@@ -98,6 +98,7 @@ Future<bool> teacherCorrectionSheet(
   String? presetStudentId,
 }) async {
   if (students.isEmpty) {
+    // Honest-empty: no students in assigned classes — no sample data shown
     showBlockedDialog(
         context,
         'Request Correction',
