@@ -233,9 +233,9 @@ class TeacherStatCard extends StatelessWidget {
       duration: EdumidMotion.fast,
       onTap: onTap,
       child: EdumidGradientBorderCard(
-        radius: 24,
+        radius: 16,
         fillColor: Colors.white,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
