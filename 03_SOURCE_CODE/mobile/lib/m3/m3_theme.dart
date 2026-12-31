@@ -81,32 +81,43 @@ class M3Theme {
   }
 }
 
-/// The ENHANCED type scale (contract: bigger fonts ~15-20% vs the prototype).
-///
-/// Prototype reference -> enhanced:
-///   hero-name 24 -> 28, hero-sub 14 -> 16, kpi .kn 24 -> 28, .kl 12 -> 14,
-///   stat value 26 -> 30, stat label 13 -> 15, roster name 15 -> 17,
-///   roster meta 12 -> 13.5, list title 16 -> 18, list sub 13 -> 15,
-///   section head 16 -> 18, chip 12 -> 13.5, badge 11 -> 12.5.
+/// Material You type scale — matches the EdumID prototype UI truth.
+/// Values are derived from the prototype's CSS rules (not enhanced/expanded).
 class M3Type {
   M3Type._();
 
-  static const double heroName = 31;
-  static const double heroSub = 16;
-  static const double kpiNumber = 26;
+  /// Prototype `.id-hero` / `.p-hero` hero name = 24px
+  static const double heroName = 24;
+  /// Prototype hero subtitle = 14px
+  static const double heroSub = 14;
+  /// Prototype kpi number = 24px
+  static const double kpiNumber = 24;
+  /// Prototype kpi label = 13px
   static const double kpiLabel = 13;
-  static const double statValue = 30;
-  static const double statLabel = 15;
-  static const double rosterName = 17;
-  static const double rosterMeta = 13.5;
-  static const double listTitle = 18;
-  static const double listSub = 15;
-  static const double sectionHead = 18;
-  static const double chip = 13.5;
-  static const double badge = 12.5;
-  static const double body = 14.5;
-  static const double small = 12.5;
-  static const double tiny = 11.5;
+  /// Prototype stat value = 26px
+  static const double statValue = 26;
+  /// Prototype stat label = 13px
+  static const double statLabel = 13;
+  /// Prototype roster name = 15px
+  static const double rosterName = 15;
+  /// Prototype roster meta = 12px
+  static const double rosterMeta = 12;
+  /// Prototype list title = 16px
+  static const double listTitle = 16;
+  /// Prototype list sub = 13px
+  static const double listSub = 13;
+  /// Prototype section head = 16px
+  static const double sectionHead = 16;
+  /// Prototype chip = 12px
+  static const double chip = 12;
+  /// Prototype badge = 11px
+  static const double badge = 11;
+  /// Prototype body-large = 16px
+  static const double body = 16;
+  /// Prototype body-small = 12px
+  static const double small = 12;
+  /// Prototype label-small = 11px
+  static const double tiny = 11;
 }
 
 /// VIBRANT colour helpers (contract: richer container tones, bold accents).

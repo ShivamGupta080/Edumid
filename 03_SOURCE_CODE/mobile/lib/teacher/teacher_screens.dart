@@ -259,13 +259,13 @@ class TeacherStatCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           // `.st-val`: 26px, weight 600.
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
-                      ),
+                              Text(
+                                value,
+                                style: TextStyle(
+                                  fontSize: M3Type.statValue,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.2,
+                                ),
                     ),
                     const SizedBox(height: 2),
                     // `.st-label`: 13px, #1B2757.
@@ -521,104 +521,93 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _hero(BuildContext context, String greet, String dateStr) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): brand
-    // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
-    // glow (`:1700`), radius 28 (`:1511`).
-    const onHero = Colors.white;
-    final avatar = HmPulseRing(
-      color: Color(0xFF4DE3FF),
-      spread: 26,
-      child: Container(
-        width: 72,
-        height: 72,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: EdumidHud.brandGradient(dark),
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): brand
+        // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
+        // glow (`:1700`), radius 28 (`:1511`).
+        const onHero = Colors.white;
+        final avatar = HmPulseRing(
+        spread: 26,
+        child: Container(
+          width: 72,
+          height: 72,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: EdumidHud.brandGradient(dark),
+          ),
+          child: Icon(Icons.person, size: 32, color: onHero.withOpacity(.9)),
         ),
-        child: Icon(Icons.person, size: 32, color: Color(0xFF04101c)),
-      ),
-    );
-    // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
-    final avatarRing = dark ? SpinBorder(child: avatar) : HmStoryRing(child: avatar);
-    // hmxOnce: one-shot icon wiggle on avatar, 900 ms, delay 0
-    final avatarWiggle = HmOnce(
-      duration: const Duration(milliseconds: 900),
-      delay: Duration.zero,
-      curve: Curves.easeInOut,
-      builder: (_, t, ch) {
-        final deg = hmKey(t, {0: 0, .25: -14, .5: 12, .75: -6, 1: 0}) * math.pi / 180;
-        final s = hmKey(t, {0: 1, .25: 1.1, .5: 1.1, 1: 1});
-        return Transform.rotate(angle: deg, child: Transform.scale(scale: s, child: ch));
-      },
-      child: avatarRing,
-    );
-    return ExcludeSemantics(
-      child: EdumidHeroSurface(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0A24C8),
-            Color(0xFF5A1FD8),
-            Color(0xFFC81874),
-            Color(0xFFE04A00),
-          ],
-          stops: [0.0, 0.45, 0.80, 1.0],
-        ),
-        radius: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            avatarWiggle,
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    greet,
-                    style: TextStyle(
-                      fontSize: 27,
-                      fontWeight: FontWeight.w700,
-                      color: onHero.withOpacity(.9),
-                    ),
-                  ),
-                  // hero-name: GradientText shimmer in dark, plain in light
-                  if (dark)
-                    GradientText(
-                      '${_liveName} 👋',
-                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
-                      seconds: 6,
-                    )
-                  else
+      );
+      // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
+      final avatarRing = dark ? SpinBorder(child: avatar) : HmStoryRing(child: avatar);
+      // hmxOnce: one-shot icon wiggle on avatar, 900 ms, delay 0
+      final avatarWiggle = HmOnce(
+        duration: const Duration(milliseconds: 900),
+        delay: Duration.zero,
+        curve: Curves.easeInOut,
+        builder: (_, t, ch) {
+          final deg = hmKey(t, {0: 0, .25: -14, .5: 12, .75: -6, 1: 0}) * math.pi / 180;
+          final s = hmKey(t, {0: 1, .25: 1.1, .5: 1.1, 1: 1});
+          return Transform.rotate(angle: deg, child: Transform.scale(scale: s, child: ch));
+        },
+        child: avatarRing,
+      );
+      return ExcludeSemantics(
+        child: EdumidHeroSurface(
+          gradient: M3Vibrant.heroGradient(Theme.of(context).colorScheme),
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            children: [
+              avatarWiggle,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      '${_liveName} 👋',
-                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                      greet,
+                      style: TextStyle(
+                        fontSize: M3Type.heroSub,
+                        fontWeight: FontWeight.w700,
+                        color: onHero.withOpacity(.9),
+                      ),
                     ),
-                  // Role/EMP line from GET /school/overview (designation +
-                  // employeeId). Absent fields render the honest em-dash (C28).
-                  // Prototype: `Senior Teacher · EMP-GVPS-0421` — match font
-                  // weight/colour by using M3 type-scale tokens rather than hardcoded values.
-                  Text(
-                    _heroSub(overview),
-                    style: TextStyle(
-                      fontSize: M3Type.heroSub,
-                      fontWeight: FontWeight.w800,
-                      color: dark ? const Color(0xFFBFF3FF) : Colors.white,
+                    // hero-name: GradientText shimmer in dark, plain in light
+                    if (dark)
+                      GradientText(
+                        '${_liveName} 👋',
+                        style: const TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                        seconds: 6,
+                      )
+                    else
+                      Text(
+                        '${_liveName} 👋',
+                        style: const TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
+                      ),
+                    // Role/EMP line from GET /school/overview (designation +
+                    // employeeId). Absent fields render the honest em-dash (C28).
+                    // Prototype: `Senior Teacher · EMP-GVPS-0421` — match font
+                    // weight/colour by using M3 type-scale tokens rather than hardcoded values.
+                    Text(
+                      _heroSub(overview),
+                      style: TextStyle(
+                        fontSize: M3Type.heroSub,
+                        fontWeight: FontWeight.w800,
+                        color: dark ? const Color(0xFFBFF3FF) : Colors.white,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFF001A66), borderRadius: BorderRadius.circular(999)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.verified_user, size: 16, color: onHero),
-                        const SizedBox(width: 5),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFF001A66), borderRadius: BorderRadius.circular(999)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.verified_user, size: 16, color: onHero),
+                          const SizedBox(width: 5),
                         Text(
                           _liveSchool,
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: onHero),
@@ -822,39 +811,43 @@ class TeacherHomeScreen extends StatelessWidget {
   /// Prototype `.screen-head .sh-title`: 'Quick actions' gradient heading,
   /// 40px light / 36px dark, weight 800, hmFlow 9s — sits above the 3 quick cards.
   Widget _quickActionsHeading(BuildContext context, bool dark) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 4),
-      child: GradientText(
-        'Quick actions',
-        style: TextStyle(
-          fontSize: dark ? 36 : 40,
-          fontWeight: FontWeight.w800,
-          height: 1.1,
-        ),
-        seconds: 9,
-      ),
-    );
-  }
-
-  /// Two-column section head: 40/800 gradient heading + white assist chip.
-  Widget _twoColHead(String title, Widget chip) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: GradientText(
-              title,
-              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, height: 1.1),
-              seconds: 9,
-            ),
+      return Padding(
+        padding: const EdgeInsets.only(top: 22, bottom: 4),
+        child: GradientText(
+          'Quick actions',
+          style: TextStyle(
+            fontSize: M3Type.listTitle,
+            fontWeight: FontWeight.w800,
+            height: 1.1,
           ),
-          const SizedBox(width: 8),
-          chip,
-        ],
-      ),
-    );
-  }
+          seconds: 9,
+        ),
+      );
+    }
+
+  /// Two-column section head: section head text + assist chip.
+    Widget _twoColHead(String title, Widget chip) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: GradientText(
+                title,
+                style: TextStyle(
+                  fontSize: M3Type.sectionHead,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
+                seconds: 9,
+              ),
+            ),
+            const SizedBox(width: 8),
+            chip,
+          ],
+        ),
+      );
+    }
 
   /// Timetable + notifications side-by-side: two Expanded columns, gap 16,
   /// compact rows so the ~167px column never overflows.
