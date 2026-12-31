@@ -3125,8 +3125,12 @@ class TeacherSmsSendScreen extends StatelessWidget {
 /// QR scan (verify)
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherQrScanScreen extends StatefulWidget {
-  const TeacherQrScanScreen({super.key, this.api, this.attendance = false});
+  const TeacherQrScanScreen(
+      {super.key, this.api, this.attendance = false, this.embedded = false});
   final Api? api;
+
+  /// Inline inside the attendance screen -> non-scrollable Column root.
+  final bool embedded;
 
   /// When true the QR token is used to MARK ATTENDANCE (POST /attendance/scan
   /// — C16/C34) instead of gate verification. The student is resolved
@@ -3226,9 +3230,7 @@ class _TeacherQrScanScreenState extends State<TeacherQrScanScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
+    final body = <Widget>[
         SectionHead(attendance ? 'Scan QR · Attendance' : 'Scan QR',
             trailing: StatusChip(attendance ? 'Mark present' : 'Verify', dot: true)),
         Text(
@@ -3319,8 +3321,16 @@ class _TeacherQrScanScreenState extends State<TeacherQrScanScreen> {
                 onTap: () => _startScan(context)),
           ],
         ),
-      ],
-    );
+    ];
+    return widget.embedded
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: body)
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: body,
+          );
   }
 }
 
@@ -3330,8 +3340,11 @@ class _TeacherQrScanScreenState extends State<TeacherQrScanScreen> {
 /// the backend writes the face photo under `uploads/face/` and upserts the
 /// attendance row. The student must be in the caller's assigned classes (C16).
 class TeacherFaceAttendanceScreen extends StatefulWidget {
-  const TeacherFaceAttendanceScreen({super.key, this.api});
+  const TeacherFaceAttendanceScreen({super.key, this.api, this.embedded = false});
   final Api? api;
+
+  /// Inline inside the attendance screen -> non-scrollable Column root.
+  final bool embedded;
 
   @override
   State<TeacherFaceAttendanceScreen> createState() =>
@@ -3445,9 +3458,7 @@ class _TeacherFaceAttendanceScreenState
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
+    final body = <Widget>[
         SectionHead('Face Attendance',
             trailing: StatusChip('Mark present', dot: true)),
         Text(
@@ -3590,8 +3601,16 @@ class _TeacherFaceAttendanceScreenState
             ),
           ],
         ],
-      ],
-    );
+    ];
+    return widget.embedded
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: body)
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: body,
+          );
   }
 }
 
@@ -3601,8 +3620,11 @@ class _TeacherFaceAttendanceScreenState
 /// present. Person 1 vs person 2 (and every student) is differentiated by the
 /// face descriptor — no manual student selection needed.
 class TeacherFaceGroupScreen extends StatefulWidget {
-  const TeacherFaceGroupScreen({super.key, this.api});
+  const TeacherFaceGroupScreen({super.key, this.api, this.embedded = false});
   final Api? api;
+
+  /// Inline inside the attendance screen -> non-scrollable Column root.
+  final bool embedded;
 
   @override
   State<TeacherFaceGroupScreen> createState() => _TeacherFaceGroupScreenState();
@@ -3692,9 +3714,7 @@ class _TeacherFaceGroupScreenState extends State<TeacherFaceGroupScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
+    final body = <Widget>[
         SectionHead('Group Face Attendance',
             trailing: StatusChip('Auto-match', dot: true)),
         Text(
@@ -3831,8 +3851,16 @@ class _TeacherFaceGroupScreenState extends State<TeacherFaceGroupScreen> {
             expanded: false,
           ),
         ],
-      ],
-    );
+    ];
+    return widget.embedded
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: body)
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: body,
+          );
   }
 }
 

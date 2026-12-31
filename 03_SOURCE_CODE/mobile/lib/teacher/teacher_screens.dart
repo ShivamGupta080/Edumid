@@ -2704,11 +2704,12 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         if (_attView == 'scan')
-          TeacherQrScanScreen(api: widget.api, attendance: true)
+          TeacherQrScanScreen(
+              api: widget.api, attendance: true, embedded: true)
         else if (_attView == 'face')
-          TeacherFaceAttendanceScreen(api: widget.api)
+          TeacherFaceAttendanceScreen(api: widget.api, embedded: true)
         else if (_attView == 'group')
-          TeacherFaceGroupScreen(api: widget.api)
+          TeacherFaceGroupScreen(api: widget.api, embedded: true)
         else if (_loadingClasses)
           const PrSkeletonList(rows: 3)
         else if (_classes.isEmpty)
