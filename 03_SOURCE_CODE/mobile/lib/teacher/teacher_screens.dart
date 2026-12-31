@@ -243,13 +243,10 @@ class TeacherStatCard extends StatelessWidget {
             Row(
               children: [
                 EdumidIconChip(
-                  size: 37,
-                  radius: 18,
-                  gradient: EdumidHud.brandGradient(dark),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x4D3B82F6), blurRadius: 16, offset: Offset(0, 6)),
-                  ],
-                  child: IconMotion(
+                                  size: 40,
+                                  radius: 12,
+                                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                                  child: IconMotion(
                     kind: motionForKey(label),
                     child: Icon(icon, size: 22),
                   ),
@@ -261,23 +258,22 @@ class TeacherStatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // `.st-val`: clipped gradient text, 42px light / 48px dark, weight 800.
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: dark ? 42 : 48,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              color: const Color(0xFF0E2D90),
-            ),
-          ),
-          const SizedBox(height: 2),
-          // `.st-label`: 15.5px, #1B2757.
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1B2757))),
+          // `.st-val`: 26px, weight 600.
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    // `.st-label`: 13px, #1B2757.
+                    Text(label,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1B2757))),
           ],
         ),
       ),

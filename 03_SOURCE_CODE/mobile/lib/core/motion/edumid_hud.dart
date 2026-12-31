@@ -291,6 +291,7 @@ class EdumidIconChip extends StatelessWidget {
     this.size = 40,
     this.radius = 12,
     this.gradient,
+    this.backgroundColor,
     this.boxShadow,
   });
 
@@ -300,6 +301,9 @@ class EdumidIconChip extends StatelessWidget {
   /// Custom gradient for the chip fill. When not provided, uses the prototype's
   /// `--hm-grad-soft` (cyan → violet at alpha .16).
   final Gradient? gradient;
+  /// Custom solid background colour for the chip. When not provided, the gradient
+  /// is used (fallback to --hm-grad-soft for backward compatibility).
+  final Color? backgroundColor;
   /// Custom box-shadow for the chip. When not provided, uses the prototype's
   /// inset + outer glow effect.
   final List<BoxShadow>? boxShadow;
@@ -316,12 +320,14 @@ class EdumidIconChip extends StatelessWidget {
       BoxShadow(color: Color(0x304DE3FF), offset: Offset(0, 0), blurRadius: 18),
       BoxShadow(color: Color(0x304DE3FF), offset: Offset(0, 0), spreadRadius: -1.0),
     ];
+    final effectiveBackground = backgroundColor ?? (gradient == null ? null : chipGradient);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: chipGradient,
+        color: effectiveBackground is Color ? effectiveBackground : null,
+        gradient: effectiveBackground is Gradient ? null : chipGradient,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: chipBoxShadow,
       ),
