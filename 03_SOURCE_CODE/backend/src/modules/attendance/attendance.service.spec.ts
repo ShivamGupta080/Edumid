@@ -53,7 +53,7 @@ describe('AttendanceService', () => {
 
   it('bulk mark issues an idempotent upsert recording marked_by', async () => {
     const pool = mockPool(baseHandlers());
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const res = await svc.bulkMark(teacher, bulkDto);
 
     const upsert = pool.calls.find((c) => c.sql.includes('ON CONFLICT'))!;
@@ -68,7 +68,7 @@ describe('AttendanceService', () => {
   it('bulk mark rejects a class the caller is NOT assigned to (C16)', async () => {
     // class-1 exists in the caller's school but is not in their assignments.
     const pool = mockPool(baseHandlers({ assignedClasses: [] }));
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     await expect(svc.bulkMark(teacher, bulkDto)).rejects.toThrow(ForbiddenException);
     // No INSERT is issued once the assignment check fails.
     expect(pool.calls.some((c) => c.sql.includes('ON CONFLICT'))).toBe(false);
@@ -80,7 +80,7 @@ describe('AttendanceService', () => {
       // class lookup joins projects on the caller's client → no row.
       (sql: string) => (sql.includes('FROM classes') ? { rows: [] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     await expect(svc.bulkMark(teacher, bulkDto)).rejects.toThrow(NotFoundException);
   });
 
@@ -92,7 +92,7 @@ describe('AttendanceService', () => {
         ? { rows: [{ class_id: 'class-1', class_name: '5-A', present: 2, absent: 1, late: 0, total: 3 }] }
         : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const res = await svc.summary(teacher, { att_date: '2026-12-01' });
 
     expect(res.data.scope).toBe('assigned_classes');
@@ -109,7 +109,7 @@ describe('AttendanceService', () => {
         ? { rows: [{ class_id: 'class-1', class_name: '5-A', present: 5, absent: 0, late: 1, total: 6 }] }
         : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const res = await svc.summary(principal, { date_from: '2026-11-01', date_to: '2026-11-30' });
 
     expect(res.data.scope).toBe('school');
@@ -132,7 +132,7 @@ describe('AttendanceService', () => {
         }
         : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const res = await svc.override(principal, ATT_UUID, { status: 'absent', override_reason: 'mistaken mark' });
 
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE attendance'))!;
@@ -155,7 +155,7 @@ describe('AttendanceService', () => {
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
       (sql: string) => (sql.includes('FROM attendance') ? { rows: [] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     await expect(
       svc.override(principal, ATT_FOREIGN_UUID, { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(NotFoundException);
@@ -165,7 +165,7 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     await expect(
       svc.override(teacher, 'not-a-uuid', { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(ForbiddenException);
@@ -181,7 +181,7 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
     await expect(
       svc.override(u, 'not-a-uuid', { status: 'absent', override_reason: 'x' }),
@@ -209,7 +209,7 @@ describe('AttendanceService', () => {
         }
         : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
     const res = await svc.override(u, ATT_UUID, { status: 'absent', override_reason: 'mistaken mark' });
     expect(res.data.status).toBe('absent');
@@ -231,7 +231,7 @@ describe('AttendanceService', () => {
         ? { rows: [{ id: 'not-a-uuid', previous_status: 'present', status: 'absent' }] }
         : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const code = await (async () => {
       try {
         await svc.override(principal, 'not-a-uuid', { status: 'absent', override_reason: 'x' });
@@ -252,7 +252,7 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const code = await (async () => {
       try {
         await svc.override(principal, "' OR 1=1 --", { status: 'absent', override_reason: 'x' });
@@ -270,7 +270,7 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
     ] as Handler[]);
-    const svc = new AttendanceService(pool as any);
+    const svc = new AttendanceService(pool as any, {} as any);
     const code = await (async () => {
       try {
         await svc.override(teacher, 'not-a-uuid', { status: 'absent', override_reason: 'x' });

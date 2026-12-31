@@ -1240,6 +1240,17 @@ class Api {
         if (attDate != null) 'att_date': attDate,
       });
 
+  /// POST /attendance/face-recognize — group-photo attendance (C16/C34).
+  /// One or two photos of the whole class: every face is detected, matched
+  /// against the enrolled students' profile photos and marked present.
+  /// Body matches RecognizeFaceDto: {photo, att_date?}.
+  Future<Map<String, dynamic>> attendanceFaceRecognize(String photo,
+          {String? attDate}) =>
+      _schoolPost('/attendance/face-recognize', {
+        'photo': photo,
+        if (attDate != null) 'att_date': attDate,
+      });
+
   /// GET /attendance/summary — present/absent/late counts within the caller's
   /// scope. [query] keys map to AttendanceSummaryQuery:
   /// {class_id?, att_date?, date_from?, date_to?}. Query params are appended

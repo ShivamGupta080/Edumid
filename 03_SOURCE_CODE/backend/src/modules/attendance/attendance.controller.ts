@@ -5,7 +5,7 @@ import {
   AttendanceSummaryQuery,
   OverrideAttendanceDto,
 } from './attendance.service';
-import { ScanMarkDto, ScanFaceDto } from './attendance.dto';
+import { ScanMarkDto, ScanFaceDto, RecognizeFaceDto } from './attendance.dto';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
@@ -50,6 +50,15 @@ export class AttendanceController {
   @RequireScope('client')
   async face(@Req() req: any, @Body() dto: ScanFaceDto) {
     return this.attendance.faceMark(req.user as AuthedUser, dto);
+  }
+
+  /** POST /attendance/face-recognize — group-photo attendance (1-2 clicks),
+   * every face matched against the students' profile photos (C16/C34). */
+  @Post('face-recognize')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async faceRecognize(@Req() req: any, @Body() dto: RecognizeFaceDto) {
+    return this.attendance.faceRecognize(req.user as AuthedUser, dto);
   }
 
   /** GET /attendance/summary — present/absent/late counts within the caller's scope. */

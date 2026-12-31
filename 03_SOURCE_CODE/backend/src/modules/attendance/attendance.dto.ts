@@ -81,3 +81,15 @@ export class ScanFaceDto {
   @IsString() @IsNotEmpty() photo!: string; // data URL or base64
   @IsOptional() @IsString() att_date?: string; // YYYY-MM-DD (default today)
 }
+
+/**
+ * POST /attendance/face-recognize — group-photo attendance (C16/C34). The
+ * teacher captures the WHOLE class (1-2 photos); the backend detects every
+ * face, embeds it (128-d), matches it against the enrolled student profile
+ * photos and marks attendance present for every match. The photo can contain
+ * multiple faces (person 1, person 2, …) — each is matched independently.
+ */
+export class RecognizeFaceDto {
+  @IsString() @IsNotEmpty() photo!: string; // data URL or base64 (group photo)
+  @IsOptional() @IsString() att_date?: string; // YYYY-MM-DD (default today)
+}

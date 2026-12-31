@@ -3595,6 +3595,247 @@ class _TeacherFaceAttendanceScreenState
   }
 }
 
+/// Group-photo attendance (C16/C34) — the teacher captures the WHOLE class in
+/// 1-2 photos; the backend detects every face, matches it against the enrolled
+/// students' profile photos (128-d embedding, euclidean) and marks each match
+/// present. Person 1 vs person 2 (and every student) is differentiated by the
+/// face descriptor — no manual student selection needed.
+class TeacherFaceGroupScreen extends StatefulWidget {
+  const TeacherFaceGroupScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherFaceGroupScreen> createState() => _TeacherFaceGroupScreenState();
+}
+
+class _TeacherFaceGroupScreenState extends State<TeacherFaceGroupScreen> {
+  List<dynamic> _classes = const [];
+  String? _classId;
+  String? _photo;
+  bool _loading = false;
+  bool _busy = false;
+  String? _error;
+  List<dynamic> _matched = const [];
+  int _totalFaces = 0;
+  int _unmatched = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  Future<void> _loadClasses() async {
+    final a = widget.api;
+    if (a == null) return;
+    setState(() => _loading = true);
+    try {
+      final r = await a.teacherClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = (r is List) ? r : const [];
+        if (_classes.isNotEmpty) {
+          final c0 = _classes.first;
+          _classId = c0 is Map ? '${c0['id']}' : null;
+        }
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load classes: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _capture() async {
+    try {
+      final img = await ImagePicker()
+          .pickImage(source: ImageSource.camera, maxWidth: 1080, imageQuality: 80);
+      if (img == null || !mounted) return;
+      final bytes = await img.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        _matched = const [];
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not capture photo: $e');
+    }
+  }
+
+  Future<void> _recognize() async {
+    final a = widget.api;
+    final photo = _photo;
+    if (a == null || photo == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await a.attendanceFaceRecognize(photo);
+      final data = (r['data'] as Map?) ?? const {};
+      if (!mounted) return;
+      setState(() {
+        _matched = (data['matched'] is List) ? (data['matched'] as List) : const [];
+        _totalFaces = (data['total_faces'] is int) ? data['total_faces'] as int : 0;
+        _unmatched = (data['unmatched_faces'] is int) ? data['unmatched_faces'] as int : 0;
+        if (_matched.isEmpty) _error = '${data['message'] ?? 'No student matched'}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not recognize: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Group Face Attendance',
+            trailing: StatusChip('Auto-match', dot: true)),
+        Text(
+            'Capture the whole class (1-2 photos). Every face is matched '
+            'against the enrolled profile photos and marked present.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        if (_loading)
+          const PrSkeletonList(rows: 3)
+        else if (_classes.isEmpty)
+          PrEmpty(
+            icon: Icons.school_outlined,
+            title: 'No class assigned yet',
+            sub: 'Group face attendance is scoped to your assigned classes '
+                '(C16). Ask your Principal to assign one.',
+          )
+        else ...[
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _classes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final c = _classes[i];
+                final m = c is Map ? c : const <String, dynamic>{};
+                final id = '${m['id']}';
+                final label =
+                    '${m['name'] ?? m['classScope'] ?? id}'.replaceFirst(
+                        RegExp(r'^Class\s+', caseSensitive: false), '');
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: id == _classId,
+                  onSelected: (_) {
+                    if (id == _classId) return;
+                    setState(() {
+                      _classId = id;
+                      _photo = null;
+                      _matched = const [];
+                      _error = null;
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                height: 200,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                  image: _photo != null
+                      ? DecorationImage(
+                          image: MemoryImage(base64Decode(_photo!.split(',').last)),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                child: _photo == null
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.photo_camera_front_outlined,
+                              size: 64, color: cs.primary),
+                          const SizedBox(height: 8),
+                          Text('Capture the class photo',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              PrButton(_photo == null ? 'Capture class photo' : 'Recapture',
+                  icon: Icons.photo_camera_outlined, onTap: _capture),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_matched.isNotEmpty) ...[
+            SectionCard(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text('Marked present (${_matched.length})',
+                    style: TextStyle(
+                        color: cs.primary, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                for (final m in _matched)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${m is Map ? m['name'] ?? 'student' : 'student'}'
+                            '${m is Map && m['admission_no'] != null ? ' · ${m['admission_no']}' : ''}',
+                            style: TextStyle(fontSize: M3Type.small),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_totalFaces > _matched.length) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                      '$_unmatched face(s) not matched (profile photo add karo ya '
+                      'clear photo lo)',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (_error != null) ...[
+            Text(_error!,
+                style: TextStyle(color: cs.error, fontSize: M3Type.small)),
+            const SizedBox(height: 8),
+          ],
+          PrButton(
+            _busy
+                ? 'Recognizing…'
+                : (_photo == null ? 'Capture class photo first' : 'Mark present'),
+            icon: Icons.face_retouching_natural,
+            onTap: (_busy || _photo == null) ? null : _recognize,
+            expanded: false,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// Server-side QR resolve dialog: takes the scanned/entered ID-card QR token
 /// and calls [Api.gateScan] (POST /staff/gate-scan). The student is resolved
 /// from the token's signature + the caller's own school — nothing is faked

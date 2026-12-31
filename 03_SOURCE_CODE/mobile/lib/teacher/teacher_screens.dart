@@ -2707,6 +2707,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
           TeacherQrScanScreen(api: widget.api, attendance: true)
         else if (_attView == 'face')
           TeacherFaceAttendanceScreen(api: widget.api)
+        else if (_attView == 'group')
+          TeacherFaceGroupScreen(api: widget.api)
         else if (_loadingClasses)
           const PrSkeletonList(rows: 3)
         else if (_classes.isEmpty)
@@ -2834,6 +2836,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                     'QR Attendance', 'Scan student ID cards', 't1'),
                 _attMenuTile(context, 'face', Icons.face_retouching_natural,
                     'Face Attendance', 'Capture face to mark present', 't5'),
+                _attMenuTile(context, 'group', Icons.photo_camera_front_outlined,
+                    'Group Face', 'Capture whole class → auto match', 't6'),
                 _attMenuTile(context, 'manual', Icons.edit_outlined,
                     'Quick Attendance', 'Mark from the class list', 't2'),
                 _attMenuTile(context, 'view', Icons.today_outlined,

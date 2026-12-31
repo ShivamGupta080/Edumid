@@ -10,8 +10,10 @@ import {
   OverrideAttendanceDto,
   ScanMarkDto,
   ScanFaceDto,
+  RecognizeFaceDto,
 } from './attendance.dto';
 import { verifyCardToken } from '../student-identity/card-token';
+import { FaceRecognitionService } from './face-recognition.service';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -89,7 +91,10 @@ const ATTENDANCE_READ_ROLES = new Set([
  */
 @Injectable()
 export class AttendanceService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    private readonly faceRecognition: FaceRecognitionService,
+  ) {}
 
   /** Resolve the caller's own live school id (empty-not-leak if none). */
   private async resolveClient(user: AuthedUser): Promise<string | null> {
@@ -482,6 +487,125 @@ export class AttendanceService {
     const name = `${studentId}-${Date.now()}.${ext}`;
     fs.writeFileSync(path.join(dir, name), Buffer.from(data, 'base64'));
     return `uploads/face/${name}`;
+  }
+
+  /** Decodes a data-URL / base64 photo to a Buffer. */
+  private decodePhoto(photo: string): Buffer {
+    const m = /^data:image\/[a-z0-9+]+;base64,(.+)$/i.exec(photo);
+    return Buffer.from(m ? m[1] : photo.replace(/^data:[^,]+,/, ''), 'base64');
+  }
+
+  /** Reads a relative photo file (e.g. `uploads/face/x.png`) from cwd. */
+  private readPhoto(relativeUrl: string): Buffer {
+    return fs.readFileSync(path.join(process.cwd(), relativeUrl));
+  }
+
+  /**
+   * POST /attendance/face-recognize — group-photo attendance (C16/C34). The
+   * teacher captures the WHOLE class (1-2 photos); every face is detected,
+   * embedded (128-d) and matched against the enrolled students' profile photos
+   * (student_photos.processed_url) by euclidean distance (face-api). Every
+   * match is upserted present. Faces without a match are reported as unmatched.
+   * This is how person 1 vs person 2 (and every student) is differentiated.
+   */
+  async faceRecognize(user: AuthedUser, dto: RecognizeFaceDto) {
+    this.assertAttendanceReader(user);
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.size) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: 'No classes assigned (C16)',
+      });
+    }
+
+    const s = await this.pool.query(
+      `SELECT s.id, s.class_id, s.admission_no, s.full_name,
+              pa.processed_url AS photo_url
+         FROM students s
+         LEFT JOIN student_photos pa
+           ON pa.student_id = s.id AND pa.processed_url IS NOT NULL
+        WHERE s.client_id = $1 AND s.deleted_at IS NULL
+          AND s.class_id = ANY($2::uuid[])`,
+      [clientId, [...allowed]],
+    );
+    const students = s.rows.filter((r) => r.photo_url);
+    if (!students.length) {
+      throw new BadRequestException({
+        code: 'NO_PROFILE_PHOTOS',
+        message: 'Students have no profile photos to match — add profile photos first',
+      });
+    }
+
+    const candidates: Array<{ id: string; descriptor: Float32Array }> = [];
+    for (const st of students) {
+      try {
+        const buf = this.readPhoto(String(st.photo_url));
+        const desc = await this.faceRecognition.extractDescriptor(buf);
+        if (desc) candidates.push({ id: st.id, descriptor: desc });
+      } catch {
+        /* unreadable / no face — skip this student */
+      }
+    }
+    if (!candidates.length) {
+      throw new BadRequestException({
+        code: 'NO_FACE_DATA',
+        message: 'Could not extract a face from any profile photo',
+      });
+    }
+
+    const descriptors = await this.faceRecognition.extractDescriptors(
+      this.decodePhoto(dto.photo),
+    );
+    if (!descriptors.length) {
+      return {
+        data: {
+          matched: [],
+          total_faces: 0,
+          unmatched_faces: 0,
+          message: 'No face detected in the photo',
+        },
+      };
+    }
+
+    const attDate = dto.att_date ?? new Date().toISOString().slice(0, 10);
+    const matched: Array<Record<string, unknown>> = [];
+    const seen = new Set<string>();
+    for (const desc of descriptors) {
+      const id = this.faceRecognition.match(desc, candidates);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const st = students.find((x) => x.id === id)!;
+      await this.pool.query(
+        `INSERT INTO attendance
+           (client_id, student_id, class_id, att_date, period, status, marked_by, marked_at)
+         VALUES ($1,$2,$3,$4::date,NULL,'present',$5,now())
+         ON CONFLICT (student_id, att_date, COALESCE(period, -1)) WHERE deleted_at IS NULL DO UPDATE
+           SET status = 'present',
+               marked_by = EXCLUDED.marked_by,
+               marked_at = now(),
+               updated_at = now()`,
+        [clientId, st.id, st.class_id, attDate, user.sub],
+      );
+      matched.push({
+        id: st.id,
+        name: st.full_name,
+        admission_no: st.admission_no,
+        class_id: st.class_id,
+      });
+    }
+
+    return {
+      data: {
+        matched,
+        total_faces: descriptors.length,
+        unmatched_faces: descriptors.length - matched.length,
+        att_date: attDate,
+        message: `${matched.length} student(s) marked present`,
+      },
+    };
   }
 
   /**
