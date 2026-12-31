@@ -525,8 +525,8 @@ export class AttendanceService {
       `SELECT s.id, s.class_id, s.admission_no, s.full_name,
               pa.processed_url AS photo_url
          FROM students s
-         LEFT JOIN student_photos pa
-           ON pa.student_id = s.id AND pa.processed_url IS NOT NULL
+         LEFT JOIN photo_assets pa
+           ON pa.id = s.photo_asset_id AND pa.processed_url IS NOT NULL
         WHERE s.client_id = $1 AND s.deleted_at IS NULL
           AND s.class_id = ANY($2::uuid[])`,
       [clientId, [...allowed]],
