@@ -2583,6 +2583,8 @@ class Api {
   /// Non-2xx throws with the server's own message so the UI surfaces an honest
   /// error instead of a fake success. On 2xx, the UI should render `—` for
   /// absent fields (honest-empty), never a sample value.
+  /// Relies on GET /teacher/verify-queue fetch to populate the queue before
+  /// navigating Save/Next/Prev actions.
   Future<Map<String, dynamic>> teacherVerifyStudent(String id,
           {Map<String, dynamic> body = const {}}) =>
       _schoolPost('/teacher/students/$id/verify', body);
