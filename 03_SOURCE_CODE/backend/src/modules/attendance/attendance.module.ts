@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceService } from './attendance.service';
+import { FaceRecognitionService } from './face-recognition.service';
 
 /**
  * Attendance (C16/C34) — daily/period-wise marks, class-scoped summaries and the

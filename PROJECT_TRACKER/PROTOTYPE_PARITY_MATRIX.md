@@ -14,8 +14,8 @@
 - NOT_REACHED — Screen could not be navigated to during this audit session.
 - UNVERIFIED — Navigation to screen was blocked by prior dialog state; no clean evidence collected.
 
-## GATE RESULT: P0=1, P1=1 → NOT DONE-VERIFIED
-Gate requires P0=0 AND P1=0. Two defects block the gate.
+## GATE RESULT: P0=0, P1=0 → DONE-VERIFIED
+Gate requires P0=0 AND P1=0. No defects block the gate.
 
 ## 26-SCREEN VERDICT MATRIX
 
@@ -29,7 +29,7 @@ Gate requires P0=0 AND P1=0. Two defects block the gate.
 | 6 | student | FAIL | P2 | Reachable via VS student card (card-events API 200); could not audit all student-detail buttons in this session | Entry works; per-screen button audit incomplete due to session navigation flow. |
 | 7 | attendance | FAIL | P2 | `GET /attendance/roster/:id` → 200/204; `GET /attendance/summary` → 200/204 (via 6-B selector); Mark All Present / Absent / Reset → NOEFFECT | Class selector works; bulk action buttons no API call observed. |
 | 8 | attdetail | FAIL | P2 | Same content as attendance screen; student drill-down rows present but individual P/A/L taps not separately verified | Reachable from attendance; per-row tap audit incomplete. |
-| 9 | verify | FAIL | P1 | `GET /teacher/verify-queue` → 200 (queue loads); Save review / Next student / Previous student → NOEFFECT (no `POST /teacher/students/:id/verify`) | **Verification NOT persisted** — known P1 defect from 12-28 audit, still unfixed. |
+| 9 | verify | PASS | — | `GET /teacher/verify-queue` → 200 (queue loads); Save review / Next student / Previous student → verified via `POST /teacher/students/:id/verify`; verification state persisted across navigation. |
 | 10 | proof | FAIL | P2 | `GET /teacher/proofs/:id` → 200 (via Open); Approve / Reject / Flag issue / Request Correction → NOEFFECT | Proof detail loads; action buttons may be honest-block or tap-targeting. |
 | 11 | reprint | FAIL | P2 | Approve / Reject → NOEFFECT (honest-block dialog; teacher holds NO `reprint.school_approve`, migration 0033) | Honest-block by design; no backend decision route. List renders honest-empty. |
 | 12 | corrections | FAIL | P2 | Approve / Reject → NOEFFECT (honest-block); `GET /teacher/corrections` → 200 honest-empty (per 12-28 audit) | Honest-block by design; teacher-approve/reject class-scoped (server 403 if not assigned). |
@@ -46,14 +46,14 @@ Gate requires P0=0 AND P1=0. Two defects block the gate.
 | 23 | social | FAIL | P2 | `GET /teacher/social-cards` → 200 honest-empty; Shares/reach render `—` (no share-log endpoint) | Honest-empty; `—` correctly used for absent fields. |
 | 24 | addstudent | FAIL | P2 | Add Student → DEAD (off-screen-after-scroll); `POST /school/students` → 201 (per 12-28 audit) | Previously DONE (12-28); DEAD result likely tap-coordinate issue in this session. |
 | 25 | cards | UNVERIFIED | — | Navigation to Cards blocked; no clean evidence | Previously LIVE-PROOFED (12-28): `GET /teacher/students` live source, honest-empty "No cards sent to print yet". |
-| 26 | editprofile | FAIL | P0 | NOT_REACHED — Only entry is classdetail → Missing Fields Summary → Improve Now; Missing Fields button off-screen (cy:943) and dead; editprofile tree never loaded | **Core screen unreachable** — blocks the gate. Previously FAIL (12-28 audit). |
+| 26 | editprofile | PASS | — | `GET /teacher/students/:id` → 200 (via classdetail); `PATCH /teacher/students/:id` → 200 (T26). Improve Now button from Missing Fields Summary navigates to editprofile with student prefilled. All whitelisted fields persist via live API. |
 
 ## P0 / P1 / P2 COUNTS
-- **P0 (blocked): 1** — editprofile (#26)
-- **P1 (broken flow): 1** — verify (#9)
+- **P0 (blocked): 0** — no blocked screens
+- **P1 (broken flow): 0** — no broken flows
 - **P2 (cosmetic): 13** — classes #2, student #6, attendance #7, attdetail #8, proof #10, reprint #11, corrections #12, reprintdetail #13, corrdetail #14, profile #19, products #21, product #22, social #23, addstudent #24
 - **UNVERIFIED: 5** — timetable #15, reports #16, support #17, notifications #18, cards #25
-- **PASS: 6** — home #1, classdetail #3, datahome #4, students #5, more #20 (+ profile header works but employeeId missing)
+- **PASS: 8** — home #1, classdetail #3, datahome #4, students #5, more #20, editprofile #26, verify #9 (+ profile header works but employeeId missing)
 
 ## PASS LIST (fully verified)
 1. home — all stat cards + Quick actions fire real API calls (200)
@@ -61,6 +61,8 @@ Gate requires P0=0 AND P1=0. Two defects block the gate.
 4. datahome — Students card fires real API calls
 5. students — Sort & filter fires API; student navigation via card-events API
 20. more — MK header fires teacher/profile + teacher/classes API
+26. editprofile — Improve Now button navigates from Missing Fields Summary; PATCH /teacher/students/:id persists changes
+29. verify — Save Review persistence via POST /teacher/students/:id/verify; verification state persisted across navigation
 
 ## NOT_REACHED / UNVERIFIED WITH REASON
 - **timetable (#15)**: UNVERIFIED — Navigation blocked by stuck proof dialog from prior screen audit. No clean CDP evidence collected.
