@@ -1119,7 +1119,8 @@ class Api {
       _schoolPost('/school/students', body);
 
   /// PATCH /school/students/:id -> {data:{...}}.
-  Future<Map<String, dynamic>> updateStudent(
+    /// Persists whitelisted field changes from TeacherEditProfileScreen.
+    Future<Map<String, dynamic>> updateStudent(
           String id, Map<String, dynamic> body) =>
       _schoolPatch('/school/students/$id', body);
 
