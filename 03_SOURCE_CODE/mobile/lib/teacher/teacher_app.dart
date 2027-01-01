@@ -15,6 +15,7 @@ import 'teacher_screens.dart';
 import 'teacher_tracker.dart';
 import '../my_digital_vcard_screen.dart';
 import '../principal/principal_forms.dart';
+import '../principal/principal_extras.dart';
 
 /// Material You Teacher app — a faithful port of the EdumID
 /// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
@@ -210,7 +211,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             teacherEndpoint: true,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
             className: _className,
-            onEditStudent: _openStudent),
+            onEditStudent: _openStudentFromTracker),
         'statusfilter' => StatusFilterScreen(
             title: _classFilter.isEmpty ? 'Students' : 'Class $_className · Students',
             entityLabel: 'students',
@@ -354,13 +355,25 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   }
 
   void _openStudent(String id) {
-    _studentId = id;
-    _go('student');
+      _studentId = id;
+      _go('student');
+  }
+
+  void _openStudentFromTracker(Map<String, dynamic> student) {
+      final id = student['id']?.toString() ?? '';
+      _openStudent(id);
   }
 
   void _openEditProfile(String id) {
     _studentId = id;
     _go('editprofile');
+  }
+
+  /// Navigate to edit profile from Missing Fields Summary with pre-filled student data.
+  /// This fixes the P0 blocker where the entry path was off-screen/dead at cy:943.
+  void _openEditProfileFromTracker(Map<String, dynamic> student) {
+    final id = student['id']?.toString() ?? '';
+    if (id.isNotEmpty) _openEditProfile(id);
   }
 
   (String, String) _titleFor(String id) => switch (id) {
