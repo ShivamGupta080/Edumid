@@ -489,7 +489,7 @@ Widget fsDropdown(BuildContext context, List<String> options, TextEditingControl
 /// teacher/staff name, guardian names, address, custom Text fields — saves in
 /// Proper Case.
 Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl,
-    {bool studentName = false}) {
+    {bool studentName = false, String? photoUrl}) {
   final hint = f.label;
   switch (f.k) {
     case 'name':
@@ -569,7 +569,7 @@ Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl
     case 'password':
       return fsText(context, ctrl, hint: 'Leave blank for default', obscure: true);
     case 'photo':
-      return FsPhotoPicker(ctrl: ctrl);
+      return FsPhotoPicker(ctrl: ctrl, initialUrl: photoUrl);
     default:
       return fsText(context, ctrl, hint: hint, title: true);
   }
@@ -639,10 +639,18 @@ Widget fsCustomWidget(BuildContext context, FsCustom c, TextEditingController ct
 /// image is stored as base64 in the controller (so the field reads as "filled"
 /// for required validation and the bytes are available on submit).
 class FsPhotoPicker extends StatefulWidget {
-  const FsPhotoPicker({super.key, required this.ctrl, this.required = false});
+  const FsPhotoPicker({super.key, required this.ctrl, this.required = false, this.initialUrl});
 
   final TextEditingController ctrl;
   final bool required;
+
+  /// Existing photo URL (edit mode) — shown in the circle until a new photo
+    /// is picked.
+    ///
+    /// If provided, the photo circle will display this image instead of the
+    /// default placeholder until the user picks a new photo from the camera or
+    /// gallery.
+    final String? initialUrl;
 
   @override
   State<FsPhotoPicker> createState() => _FsPhotoPickerState();
@@ -650,6 +658,40 @@ class FsPhotoPicker extends StatefulWidget {
 
 class _FsPhotoPickerState extends State<FsPhotoPicker> {
   Uint8List? _bytes;
+
+  bool get _hasInitial => (widget.initialUrl ?? '').trim().isNotEmpty;
+
+  void _showUrlViewer(BuildContext context) {
+    final url = (widget.initialUrl ?? '').trim();
+    if (url.isEmpty) return;
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (_) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Image.network(url, fit: BoxFit.contain,
+                    width: double.infinity, height: double.infinity),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                tooltip: 'Close',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _pick(ImageSource src) async {
     try {
@@ -731,7 +773,11 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
         // it in a full-screen popup; tap the empty circle to open the camera.
         Center(
           child: InkWell(
-            onTap: () => _bytes == null ? _pick(ImageSource.camera) : _showViewer(context),
+            onTap: () => _bytes != null
+                ? _showViewer(context)
+                : (_hasInitial
+                    ? _showUrlViewer(context)
+                    : _pick(ImageSource.camera)),
             customBorder: const CircleBorder(),
             child: Container(
               width: 128,
@@ -742,26 +788,49 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
                 color: cs.surfaceContainerHighest,
                 border: Border.all(color: cs.outlineVariant, width: 2),
               ),
-              child: _bytes == null
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.person_outline, size: 44, color: cs.outline),
-                        const SizedBox(height: 4),
-                        Text('Add photo',
-                            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                      ],
-                    )
-                  : Image.memory(_bytes!, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+              child: _bytes != null
+                  ? Image.memory(_bytes!,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity)
+                  : _hasInitial
+                      ? Image.network(widget.initialUrl!.trim(),
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          errorBuilder: (_, __, ___) => Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.person_outline,
+                                      size: 44, color: cs.outline),
+                                  const SizedBox(height: 4),
+                                  Text('Add photo',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: cs.onSurfaceVariant)),
+                                ],
+                              ))
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.person_outline,
+                                size: 44, color: cs.outline),
+                            const SizedBox(height: 4),
+                            Text('Add photo',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: cs.onSurfaceVariant)),
+                          ],
+                        ),
             ),
           ),
         ),
         const SizedBox(height: 8),
         Center(
           child: Text(
-            _bytes == null
-                ? 'Tap the circle to capture, or use the buttons below'
-                : 'Tap the photo to enlarge',
+            (_bytes != null || _hasInitial)
+                ? 'Tap the photo to enlarge'
+                : 'Tap the circle to capture, or use the buttons below',
             style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
           ),
         ),
