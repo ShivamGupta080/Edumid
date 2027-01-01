@@ -44,14 +44,14 @@ class M3Theme {
         elevation: 0,
         height: 80,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.5,
-            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-          );
-        }),
+                  final selected = states.contains(WidgetState.selected);
+                  return TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                  );
+                }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
