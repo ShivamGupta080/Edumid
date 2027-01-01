@@ -306,64 +306,88 @@ class TeacherQuickAction extends StatefulWidget {
 }
 
 class _TeacherQuickActionState extends State<TeacherQuickAction> {
-  int _token = 0;
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final int i = widget.i;
     return EdumidPressable(
-      duration: EdumidMotion.fast,
       onTap: () {
-        setState(() => _token++);
         widget.onTap();
       },
       child: Material(
-        color: cs.surfaceContainerLow,
-        elevation: 1,
-        shadowColor: Colors.black.withOpacity(0.2),
+        color: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: cs.outlineVariant),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: cs.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconMotion(
-                  kind: IconMotionKind.float,
-                  playToken: _token,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Icon tile — nth-child colour cycle matches prototype:
+                // 1st → primaryContainer, 2nd → secondaryContainer, 3rd → tertiaryContainer
+                ColorTile(
+                  color: [
+                    cs.primaryContainer,
+                    cs.secondaryContainer,
+                    cs.tertiaryContainer
+                  ][i % 3],
                   child: Icon(widget.icon,
-                      size: 22, color: cs.onSecondaryContainer),
+                      size: 22,
+                      color: [
+                    cs.onPrimaryContainer,
+                    cs.onSecondaryContainer,
+                    cs.onTertiaryContainer
+                  ][i % 3]),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(widget.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: cs.onSurface)),
-              Text(widget.sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: cs.onSurfaceVariant)),
-            ],
+                const SizedBox(width: 12),
+                // Text column — styles match prototype .quick-card .qc-title (15px w500)
+                // and .quick-card .qc-sub (12px, on-surface-variant)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.title,
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF050A22))),
+                      Text(widget.sub,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF6B7280))),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class ColorTile extends StatelessWidget {
+  const ColorTile({required this.color, required this.child, super.key});
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(child: child),
     );
   }
 }
