@@ -521,25 +521,25 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _hero(BuildContext context, String greet, String dateStr) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): brand
-        // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
-        // glow (`:1700`), radius 28 (`:1511`).
-        const onHero = Colors.white;
-        final avatar = HmPulseRing(
-        spread: 26,
-        child: Container(
-          width: 72,
-          height: 72,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: EdumidHud.brandGradient(dark),
-          ),
-          child: Icon(Icons.person, size: 32, color: onHero.withOpacity(.9)),
-        ),
-      );
-      // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          // Prototype `.id-hero` (`teacher_app_hermes.html:1698-1703`): brand
+          // gradient + rotating conic ring (`:1699`) / spin border (dark) + hero
+          // glow (`:1700`), radius 28 (`:1511`).
+          const onHero = Colors.white;
+          final avatar = HmPulseRing(
+            spread: 26,
+            child: Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: EdumidHud.brandGradient(dark),
+              ),
+              child: Icon(Icons.person, size: 32, color: onHero.withOpacity(.9)),
+            ),
+          );
+        // hmxStory: rotating story ring (light) / SpinBorder (dark) around avatar
       final avatarRing = dark ? SpinBorder(child: avatar) : HmStoryRing(child: avatar);
       // hmxOnce: one-shot icon wiggle on avatar, 900 ms, delay 0
       final avatarWiggle = HmOnce(
@@ -568,20 +568,20 @@ class TeacherHomeScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      greet,
-                      style: TextStyle(
-                        fontSize: M3Type.heroSub,
-                        fontWeight: FontWeight.w700,
-                        color: onHero.withOpacity(.9),
-                      ),
-                    ),
+                                          greet,
+                                          style: TextStyle(
+                                            fontSize: M3Type.heroName,
+                                            fontWeight: FontWeight.w500,
+                                            color: onHero.withOpacity(.9),
+                                          ),
+                                        ),
                     // hero-name: GradientText shimmer in dark, plain in light
                     if (dark)
-                      GradientText(
-                        '${_liveName} 👋',
-                        style: const TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w800, height: 1.1, color: onHero),
-                        seconds: 6,
-                      )
+                                          GradientText(
+                                            '${_liveName} 👋',
+                                            style: const TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w500, height: 1.1, color: onHero),
+                                            seconds: 6,
+                                          )
                     else
                       Text(
                         '${_liveName} 👋',
@@ -592,12 +592,12 @@ class TeacherHomeScreen extends StatelessWidget {
                     // Prototype: `Senior Teacher · EMP-GVPS-0421` — match font
                     // weight/colour by using M3 type-scale tokens rather than hardcoded values.
                     Text(
-                      _heroSub(overview),
-                      style: TextStyle(
-                        fontSize: M3Type.heroSub,
-                        fontWeight: FontWeight.w800,
-                        color: dark ? const Color(0xFFBFF3FF) : Colors.white,
-                      ),
+                                          _heroSub(overview),
+                                          style: TextStyle(
+                                            fontSize: M3Type.heroSub,
+                                            fontWeight: FontWeight.w400,
+                                            color: dark ? const Color(0xFFBFF3FF) : Colors.white,
+                                          ),
                     ),
                     const SizedBox(height: 8),
                     Container(
