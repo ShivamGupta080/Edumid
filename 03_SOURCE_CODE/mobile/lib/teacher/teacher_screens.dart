@@ -1714,6 +1714,7 @@ class _TeacherStudentDetailScreenState
       if (mounted) setState(() => _busy = false);
     }
   }
+  // TODO: Persist verification state across navigation (gap: verify persistence across Save/Next/Prev)
 
   String _v(dynamic v) => (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
 
