@@ -740,7 +740,7 @@ class TeacherHomeScreen extends StatelessWidget {
           icon: Icons.camera_alt_outlined,
           value: '$missingPhotos',
           label: 'Missing photos',
-          tone: 0,
+          tone: 3,
           onTap: () => onOpen('students')), const Duration(milliseconds: 180)),
       if (projectDeadlineDays != null && projectDeadlineDays! > 0)
         rise(StatCard(
@@ -977,83 +977,82 @@ class TeacherHomeScreen extends StatelessWidget {
   }
 
   Widget _ttRowCompact(BuildContext context, List<String> r) {
-    final cs = Theme.of(context).colorScheme;
-    final isFree = r[2] == '\u2014';
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          // time left: start<br>end (compact for the ~167px two-col column)
-          SizedBox(
-            width: 44,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  r[0],
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
-                  ),
-                ),
-                Text(
-                  r[1],
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // subject + class+section middle
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isFree ? 'Free' : r[4],
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (!isFree)
+      final cs = Theme.of(context).colorScheme;
+      final isFree = r[2] == '\u2014';
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            // time left: start<br>end (compact for the ~167px two-col column)
+            SizedBox(
+              width: 44,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    '${r[2]} ${r[3]}'.trim(),
+                    r[0],
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    r[1],
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            // subject + class+section middle
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isFree ? 'Free' : r[4],
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: isFree ? cs.onSurfaceVariant : cs.onSurface,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-              ],
-            ),
-          ),
-          // room right
-          if (!isFree && r[5] != '\u2014')
-            Text(
-              'R ${r[5]}',
-              style: TextStyle(
-                fontSize: 10,
-                color: cs.onSurfaceVariant,
+                  if (!isFree)
+                    Text(
+                      '${r[2]} ${r[3]}'.trim(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
               ),
             ),
-        ],
-      ),
-    );
-  }
+            // room right
+            if (!isFree && r[5] != '\u2014')
+              Text(
+                'R ${r[5]}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
   Widget _notifRow(BuildContext context, Map<String, dynamic> n) {
     final cs = Theme.of(context).colorScheme;
