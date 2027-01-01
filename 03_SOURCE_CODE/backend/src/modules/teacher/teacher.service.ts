@@ -5,6 +5,7 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AttendanceService, BulkMarkDto } from '../attendance/attendance.service';
 import { FormSettingsService } from '../forms/form-settings.service';
+import { mediaPhotoUrl } from '../photos/media-url';
 
 /** Profile JSONB keys the teacher data-verification screen scores (BR-045). */
 const VERIFY_FIELDS = ['dob', 'gender', 'address', 'guardian', 'parentMobile', 'bloodGroup'];
@@ -217,8 +218,46 @@ export class TeacherService {
     const r = await this.pool.query(
       `SELECT s.id, s.full_name, s.admission_no, s.roll_no, s.status,
               s.class_id, s.profile, s.custom_fields, s.photo_asset_id, s.verified_at,
+              s.print_release_status,
               c.name AS class_name,
-              pa.thumbnail_url AS photo_thumb, pa.processed_url AS photo_url
+              pa.thumbnail_url AS photo_thumb, pa.processed_url AS photo_url,
+              EXISTS(SELECT 1 FROM photo_assets px
+                      WHERE px.client_id = s.client_id
+                        AND (px.id = s.photo_asset_id OR px.match_key = s.id::text)
+                        AND px.review_status = 'approved') AS photo_uploaded,
+              (SELECT COALESCE(px.processed_url, px.original_url)
+                 FROM photo_assets px
+                WHERE px.client_id = s.client_id
+                  AND (px.id = s.photo_asset_id OR px.match_key = s.id::text)
+                  AND px.review_status = 'approved'
+                ORDER BY (px.id = s.photo_asset_id) DESC, px.created_at DESC
+                LIMIT 1) AS photo_url_resolved,
+              (SELECT px.id
+                 FROM photo_assets px
+                WHERE px.client_id = s.client_id
+                  AND (px.id = s.photo_asset_id OR px.match_key = s.id::text)
+                  AND px.review_status = 'approved'
+                ORDER BY (px.id = s.photo_asset_id) DESC, px.created_at DESC
+                LIMIT 1) AS photo_asset_key,
+              EXISTS(SELECT 1 FROM design_proof_revisions dpr
+                      JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+                     WHERE pdi.project_id = c.project_id
+                       AND dpr.status IN ('locked','printed')) AS proof_approved,
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.status IN ('delivered','closed')
+                            OR sh.distributed_qty > 0
+                            OR sh.received_qty > 0)) AS delivered_to_school,
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.received_qty > 0 OR sh.distributed_qty > 0
+                            OR EXISTS(SELECT 1 FROM delivery_receipts dr
+                                       WHERE dr.shipment_id = sh.id
+                                         AND dr.action IN ('confirm_full','confirm_partial','distribute')))) AS school_receipt_confirmed
          FROM students s
          JOIN user_classes uc ON uc.class_id = s.class_id
          LEFT JOIN classes c ON c.id = s.class_id
@@ -256,19 +295,35 @@ export class TeacherService {
       className: s.class_name,
       cls: s.class_name,
       dob: p.dob ?? p.dateOfBirth ?? p.date_of_birth ?? null,
+      dateOfBirth: p.dob ?? p.dateOfBirth ?? p.date_of_birth ?? null,
       gender: p.gender ?? null,
       bloodGroup: p.bloodGroup ?? p.blood_group ?? null,
       blood: p.blood ?? p.bloodGroup ?? p.blood_group ?? null,
       guardian: p.father ?? p.mother ?? p.guardian ?? null,
-      father: p.father ?? p.guardian ?? null,
-      mother: p.mother ?? null,
+      father: p.father ?? p.fatherName ?? p.guardian ?? null,
+      mother: p.mother ?? p.motherName ?? null,
       address: p.address ?? null,
       parentMobile: p.phone ?? p.parentMobile ?? p.mobile ?? p.pphone ?? null,
       pphone: p.phone ?? p.pphone ?? p.parentMobile ?? p.mobile ?? null,
       photo: s.photo_asset_id ? 'Available' : 'Pending',
-      photoUrl: s.photo_url ?? s.photo_thumb ?? null,
+      photoUrl: mediaPhotoUrl(
+          s.photo_url_resolved ?? s.photo_url ?? s.photo_thumb ?? null,
+          s.photo_asset_key ?? s.photo_asset_id ?? null),
       verifiedAt: s.verified_at ?? null,
       dataStatus: s.verified_at ? 'Verified' : 'Pending',
+      // Same per-student card-stage flags the school roster (PR5/PR8) uses —
+      // the shared ID-card tracker reads `cardStage` for stage / missing.
+      cardStage: {
+        dataComplete: !!(s.full_name && s.roll_no != null && s.admission_no),
+        photoUploaded: s.photo_uploaded === true,
+        photoUrl: mediaPhotoUrl(
+            s.photo_url_resolved ?? s.photo_url ?? s.photo_thumb ?? null,
+            s.photo_asset_key ?? s.photo_asset_id ?? null),
+        sentForPrinting: s.print_release_status === 'sent',
+        proofApproved: s.proof_approved === true,
+        deliveredToSchool: s.delivered_to_school === true,
+        schoolReceiptConfirmed: s.school_receipt_confirmed === true,
+      },
     };
   }
 
