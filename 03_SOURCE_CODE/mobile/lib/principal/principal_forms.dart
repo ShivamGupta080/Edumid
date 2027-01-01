@@ -141,6 +141,7 @@ const kStudentDtoKey = <String, String>{
   'house': 'house',
   'busRoute': 'busRoute',
   'busNo': 'busNo',
+  'vehicle': 'vehicle',
 };
 
 /// Form-Settings keys the student write handles (core DTO keys + [kStudentDtoKey]).

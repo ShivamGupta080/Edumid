@@ -205,11 +205,12 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
             onEditProfileTap: _openEditProfile,
             onAddStudent: () => _goClass('addstudent', cls: _classDetailId)),
         'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
-        'students' => TeacherStudentsScreen(
-            onOpenStudent: _openStudent,
+        'students' => IdCardTrackerScreen(
+            api: widget.api,
+            teacherEndpoint: true,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
-            liveStudents: _liveFetched ? _liveStudents : null,
-            onSortFilter: (ctx) => _showStatusFilterDialog(ctx)),
+            className: _className,
+            onEditStudent: _openStudent),
         'statusfilter' => StatusFilterScreen(
             title: _classFilter.isEmpty ? 'Students' : 'Class $_className · Students',
             entityLabel: 'students',
