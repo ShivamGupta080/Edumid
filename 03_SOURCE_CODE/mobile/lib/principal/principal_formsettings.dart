@@ -126,8 +126,8 @@ class FormSettings {
       };
 
   factory FormSettings.fromJson(Map<String, dynamic> j) {
-    Map<String, dynamic> f = (j['fields'] ?? const {}) as Map<String, dynamic>;
-    Map<String, dynamic> c = (j['custom'] ?? const {}) as Map<String, dynamic>;
+    Map<String, dynamic> f = (j['fields'] ?? const <String, dynamic>{}) as Map<String, dynamic>;
+    Map<String, dynamic> c = (j['custom'] ?? const <String, dynamic>{}) as Map<String, dynamic>;
     List<FsField> list(List<dynamic>? a, List<FsField> dflt) =>
         (a == null || a.isEmpty) ? dflt : a.map((e) => FsField.fromJson((e as Map).cast())).toList();
     List<FsCustom> clist(List<dynamic>? a) =>
@@ -218,7 +218,6 @@ class FormSettings {
 /// SharedPreferences-backed store (prototype key: `edumid.formsettings.v1`).
 class FormSettingsStore {
   static const key = 'edumid.formsettings.v1';
-
   static Future<FormSettings> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -247,6 +246,29 @@ class FormSettingsStore {
   }
 
   static String _encode(Map<String, dynamic> m) => jsonEncode(m);
+}
+
+/// Local T5 "View settings" preference (hidden field keys). The teacher app's
+/// Form Settings document is READ-ONLY (owner ruling 2026-12-19), so a view
+/// toggle there customises the tracker on this device only.
+class TrackerViewStore {
+  static const key = 'edumid.trackerview.hidden';
+
+  static Future<Set<String>> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getStringList(key);
+      if (raw != null) return raw.toSet();
+    } catch (_) {}
+    return <String>{};
+  }
+
+  static Future<void> save(Set<String> hidden) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(key, hidden.toList());
+    } catch (_) {}
+  }
 }
 
 /// Default field lists. Student = prototype `PR_FS_FIELDS.student` (25) plus the

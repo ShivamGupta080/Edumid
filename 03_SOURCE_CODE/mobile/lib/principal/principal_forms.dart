@@ -393,6 +393,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         if (f.k == 'admno' || f.k == 'name' || f.k == 'cls') continue;
         final v = _c[f.k]?.text.trim() ?? '';
         if (v.isEmpty) continue;
+        // The roster row's `photo` is a status text ("Available"/"Pending"),
+        // not a photo payload — never submit it back as the photo value.
+        if (f.k == 'photo' && (v == 'Available' || v == 'Pending')) continue;
         final dtoKey = kStudentDtoKey[f.k];
         if (dtoKey != null) {
           dto[dtoKey] = v;
@@ -478,7 +481,11 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     return PrField(
       label: f.label,
       required: f.req && !f.lock,
-      child: fsFieldWidget(context, f, _ctrl(f.k), studentName: true),
+      child: fsFieldWidget(context, f, _ctrl(f.k),
+          studentName: true,
+          photoUrl: widget.isEdit
+              ? ((widget.initial?['photoUrl'] ?? '').toString())
+              : null),
     );
   }
 

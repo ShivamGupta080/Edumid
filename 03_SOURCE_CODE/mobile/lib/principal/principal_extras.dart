@@ -575,8 +575,8 @@ bool fsFieldOn(FormSettings? doc, String key) {
 
 /// The tracker-side hidden set derived from a Form-Settings document.
 Set<String> viewHiddenFields(FormSettings? doc) => <String>{
-      for (final (tKey, fsKey, _) in kViewSettingsFields)
-        if (!fsFieldOn(doc, fsKey)) tKey,
+      for (final f in doc?.student ?? const <FsField>[])
+        if (!f.on) f.k,
     };
 
 /// Prototype photo lightbox — `openPhoto(id)` (final 1140-1160) + `.lightbox`
@@ -896,6 +896,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       doc = await FormSettingsStore.load();
     }
     if (!mounted) return;
+    final localHidden =
+        widget.teacherEndpoint ? await TrackerViewStore.load() : <String>{};
     setState(() {
       _fsDoc = doc;
       _fsServer = server;
@@ -903,9 +905,23 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       _fsFlat = flat;
       _fsCustom = custom;
       _fsAdmn = admn;
-      _hiddenFields
-        ..clear()
-        ..addAll(viewHiddenFields(doc));
+      _hiddenFields.clear();
+      if (flat.isNotEmpty) {
+        // The server's flat projection is the live truth (key + show).
+        for (final f in flat) {
+          if (f['show'] == false) {
+            _hiddenFields.add((f['key'] ?? '').toString());
+          }
+        }
+      } else {
+        _hiddenFields.addAll(viewHiddenFields(doc));
+      }
+      if (localHidden.isNotEmpty) {
+        // Teacher's device view preference wins over the read-only doc.
+        _hiddenFields
+          ..clear()
+          ..addAll(localHidden);
+      }
     });
   }
 
@@ -930,6 +946,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       show ? _hiddenFields.remove(trackerKey) : _hiddenFields.add(trackerKey);
     });
     await FormSettingsStore.save(doc);
+    if (widget.teacherEndpoint) {
+      // Teacher Form Settings is read-only (owner ruling 2026-12-19) — the
+      // toggle customises this device's tracker view only, no PUT.
+      await TrackerViewStore.save(_hiddenFields);
+      return;
+    }
     if (!_fsServer) return;
     // The server's write contract is the FLAT projection: flip `show` on the
     // matching key and PUT the whole list back (keys this sheet never shows are
@@ -2107,7 +2129,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         final events = await widget.api.studentCardEvents(id);
         for (final e in events) {
           final stage = '${e['stage'] ?? ''}';
-          if (stage == 'reprint' || stage == 'correction') {
+          if (stage == 'reprint') {
             _reprintedIds.add(id);
             break;
           }
@@ -2398,6 +2420,85 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
+  /// T5 "View settings" rows — mirrors the shared Form-Settings student
+  /// document: every field the school enabled there is listed here, and a
+  /// toggle customises what the tracker card shows.
+  List<(String key, String label, bool on)> _viewSettingRows() {
+    final out = <(String, String, bool)>[];
+    for (final f in _fsFlat) {
+      final k = (f['key'] ?? '').toString();
+      if (k.isEmpty) continue;
+      out.add((k, (f['label'] ?? k).toString(), f['show'] != false));
+    }
+    if (out.isEmpty) {
+      for (final f in (_fsDoc?.student ?? const <FsField>[])) {
+        out.add((f.k, f.label, f.on));
+      }
+    }
+    if (out.isEmpty) {
+      // No document loaded yet — the prototype's fixed card rows.
+      for (final (_, fsKey, label) in kViewSettingsFields) {
+        out.add((fsKey, label, true));
+      }
+    }
+    return out;
+  }
+
+  /// Roster-row value for a Form-Settings field key.
+  String _fsValue(Map<String, dynamic> full, String key) {
+    String s(dynamic v) => v == null ? '' : v.toString();
+    final v = switch (key) {
+      'admno' => full['admissionNo'],
+      'name' => full['fullName'],
+      'cls' => full['className'],
+      'pphone' => s(full['parentMobile']).isNotEmpty
+          ? full['parentMobile']
+          : full['fatherWhatsapp'],
+      'dob' => s(full['dateOfBirth']).isNotEmpty
+          ? full['dateOfBirth']
+          : full['dob'],
+      'blood' => s(full['bloodGroup']).isNotEmpty
+          ? full['bloodGroup']
+          : full['blood'],
+      'father' => s(full['fatherName']).isNotEmpty
+          ? full['fatherName']
+          : (s(full['father']).isNotEmpty ? full['father'] : full['guardian']),
+      'mother' => s(full['motherName']).isNotEmpty
+          ? full['motherName']
+          : full['mother'],
+      'board' => full['boarding'],
+      _ => full[key],
+    };
+    return s(v);
+  }
+
+  /// Icon for a Form-Settings field key.
+  IconData _fsIcon(String key) => switch (key) {
+        'dob' => Icons.event,
+        'blood' => Icons.bloodtype,
+        'cls' => Icons.school_outlined,
+        'father' => Icons.person_outline,
+        'mother' => Icons.sentiment_satisfied_alt,
+        'pphone' ||
+        'father_wa' ||
+        'mother_mobile' ||
+        'mother_wa' =>
+          Icons.phone_outlined,
+        'address' => Icons.place_outlined,
+        'gender' => Icons.wc_outlined,
+        'email' => Icons.mail_outline,
+        'aadhaar' => Icons.badge_outlined,
+        'house' => Icons.home_outlined,
+        'busRoute' || 'busNo' => Icons.directions_bus_outlined,
+        'transport' => Icons.commute_outlined,
+        'vehicle' => Icons.directions_car_outlined,
+        'session' => Icons.calendar_month_outlined,
+        'religion' => Icons.self_improvement_outlined,
+        'caste' || 'subcaste' => Icons.groups_outlined,
+        'rfid' => Icons.nfc_outlined,
+        _ => Icons.info_outline,
+      };
+
   /// "View settings" — which profile fields the ID-card surfaces render.
   ///
   /// Bound to the SHARED Form-Settings document (`fields.student[].on`), the
@@ -2444,9 +2545,14 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 const SizedBox(height: 4),
                 Text(
                     _fsServer
-                        ? 'Saved for this campus (GET / PUT '
-                            '/school/forms/students). The Add and Edit student '
-                            'forms read the same document.'
+                        ? (widget.teacherEndpoint
+                            ? 'Read from the campus Form Settings '
+                                '(GET /school/forms/students). Toggles '
+                                'customise your tracker view on this device '
+                                '(Form Settings is read-only for teachers).'
+                            : 'Saved for this campus (GET / PUT '
+                                '/school/forms/students). The Add and Edit '
+                                'student forms read the same document.')
                         : 'Could not read the campus copy '
                             '(GET /school/forms/students)'
                             '${note.isEmpty ? '' : ' — $note'}. Showing this '
@@ -2454,16 +2560,16 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             'use the same local document.',
                     style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
-                for (final (tKey, fsKey, label) in kViewSettingsFields)
+                for (final (fsKey, label, on) in _viewSettingRows())
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(label,
                         style: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w600)),
-                    value: !_hiddenFields.contains(tKey),
+                    value: on && !_hiddenFields.contains(fsKey),
                     onChanged: (v) {
                       setSheet(() {});
-                      _setViewField(tKey, fsKey, label, v)
+                      _setViewField(fsKey, fsKey, label, v)
                           .then((_) => setSheet(() {}));
                     },
                   ),
@@ -2494,6 +2600,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     final phone = s(m['parentMobile']).isNotEmpty
         ? s(m['parentMobile'])
         : s(m['fatherWhatsapp']);
+    final photoUrl = s(m['photoUrl']).isNotEmpty
+        ? s(m['photoUrl'])
+        : s(m['photo_url']);
     final (label, tone) = kCardStatus[j.status] ?? ('PROFILE COMPLETE!', 'green');
     final times = _stageTimes[(m['id'] ?? '').toString()];
 
@@ -2564,7 +2673,20 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                         ),
                         borderRadius: BorderRadius.all(Radius.circular(8)),
                       ),
-                      child: Icon(Icons.person, size: 32, color: Colors.white),
+                      child: photoUrl.isEmpty
+                          ? const Icon(Icons.person,
+                              size: 32, color: Colors.white)
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(photoUrl,
+                                  width: 64,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.person,
+                                      size: 32,
+                                      color: Colors.white)),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -2840,6 +2962,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             ? s(full['fatherWhatsapp'])
             : s(full['motherMobile']));
     final address = s(full['address']);
+    final photoUrl = s(full['photoUrl']).isNotEmpty
+        ? s(full['photoUrl'])
+        : s(full['photo_url']);
+    final initials = name.isEmpty
+        ? '?'
+        : name
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w[0])
+            .join()
+            .toUpperCase();
     // Blood group — the "View settings" toggle owns whether it renders.
     final blood = s(full['bloodGroup']).isNotEmpty
         ? s(full['bloodGroup'])
@@ -2930,21 +3064,32 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             child: Stack(
                               children: [
                                 Center(
-                                  child: Text(
-                                    name.isEmpty
-                                        ? '?'
-                                        : name
-                                            .split(' ')
-                                            .where((w) => w.isNotEmpty)
-                                            .take(2)
-                                            .map((w) => w[0])
-                                            .join()
-                                            .toUpperCase(),
-                                    style: TextStyle(
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w700,
-                                        color: cs.primary),
-                                  ),
+                                  child: photoUrl.isEmpty
+                                      ? Text(
+                                          initials,
+                                          style: TextStyle(
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.w700,
+                                              color: cs.primary),
+                                        )
+                                      : ClipOval(
+                                          child: SizedBox(
+                                            width: 96,
+                                            height: 96,
+                                            child: Image.network(
+                                              photoUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  Text(
+                                                initials,
+                                                style: TextStyle(
+                                                    fontSize: 26,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: cs.primary),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                 ),
                                 Positioned(
                                   top: 2,
@@ -3082,26 +3227,26 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        if (!_hiddenFields.contains('dob'))
-                          field(Icons.event,
-                              dob.isEmpty ? 'D.O.B. not set' : dob,
-                              unset: dob.isEmpty),
-                        if (!_hiddenFields.contains('blood'))
-                          field(Icons.bloodtype, blood),
-                        if (!_hiddenFields.contains('cls'))
-                          field(Icons.school_outlined, cls),
-                        if (!_hiddenFields.contains('father'))
-                          field(Icons.person_outline, father),
-                        if (!_hiddenFields.contains('mother'))
-                          field(Icons.sentiment_satisfied_alt, mother),
-                        if (!_hiddenFields.contains('contact'))
-                          GestureDetector(
-                            onTap: phone.isEmpty ? null : () => _call(phone),
-                            child: field(Icons.phone_outlined, phone,
-                                unset: phone.isEmpty),
-                          ),
-                        if (!_hiddenFields.contains('address'))
-                          field(Icons.place_outlined, address, wrap: true),
+                        for (final (fsKey, _, on) in _viewSettingRows())
+                          if (on && !_hiddenFields.contains(fsKey))
+                            fsKey == 'pphone'
+                                ? GestureDetector(
+                                    onTap: phone.isEmpty
+                                        ? null
+                                        : () => _call(phone),
+                                    child: field(Icons.phone_outlined, phone,
+                                        unset: phone.isEmpty),
+                                  )
+                                : field(
+                                    _fsIcon(fsKey),
+                                    _fsValue(full, fsKey).isEmpty
+                                        ? (fsKey == 'dob'
+                                            ? 'D.O.B. not set'
+                                            : '—')
+                                        : _fsValue(full, fsKey),
+                                    unset: _fsValue(full, fsKey).isEmpty,
+                                    wrap: fsKey == 'address',
+                                  ),
                       ],
                     ),
                   ),
