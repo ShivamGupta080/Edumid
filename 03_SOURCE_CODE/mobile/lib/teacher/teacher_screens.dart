@@ -268,12 +268,12 @@ class TeacherStatCard extends StatelessWidget {
                                 ),
                     ),
                     const SizedBox(height: 2),
-                    // `.st-label`: 13px, #1B2757.
+                    // `.st-label`: 13px, matches var(--md-on-surface-variant).
                     Text(label,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF1B2757))),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -346,21 +346,21 @@ class _TeacherQuickActionState extends State<TeacherQuickAction> {
                 const SizedBox(width: 12),
                 // Text column — styles match prototype .quick-card .qc-title (15px w500)
                 // and .quick-card .qc-sub (12px, on-surface-variant)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(widget.title,
-                          style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF050A22))),
-                      Text(widget.sub,
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: Color(0xFF6B7280))),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(widget.title,
+                                          style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              color: Theme.of(context).colorScheme.onSurface)),
+                                      Text(widget.sub,
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ],
                   ),
                 ),
@@ -5693,7 +5693,7 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
           final d = '${s['dataStatus'] ?? ''}';
           final p = '${s['photoStatus'] ?? ''}';
           final cs = '${s['cardStage'] ?? ''}';
-          return d == 'Verified' && p == 'Available' && (cs == 'received' || cs == 'reprinted';
+          return d == 'Verified' && p == 'Available' && (cs == 'received' || cs == 'reprinted');
         }).length;
       default:
         return list.length;

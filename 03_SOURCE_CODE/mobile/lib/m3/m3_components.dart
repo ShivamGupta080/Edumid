@@ -376,13 +376,13 @@ class StatCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: M3Type.statValue,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    color: fg,
-                  ),
+                                  value,
+                                  style: TextStyle(
+                                    fontSize: M3Type.statValue,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                    color: fg,
+                                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
