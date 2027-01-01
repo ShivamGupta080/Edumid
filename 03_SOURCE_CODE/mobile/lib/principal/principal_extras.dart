@@ -2146,6 +2146,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     // Owner rule 1 (PR5 R3, 2026-12-20) — a REAL reprint request or a
     // reprint/correction card event for the student (see `_stagePredicate`).
     ('reprinted', 'Reprinted'),
+    ('nophoto', 'Without Photo'),
+    ('ready', 'Ready to Print'),
+    ('delivered', 'Delivered'),
   ];
 
   /// Prototype `FILTERS[].test` over one live roster row, derived ONLY from the

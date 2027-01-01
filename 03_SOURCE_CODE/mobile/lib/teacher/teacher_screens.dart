@@ -5654,25 +5654,25 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
     final list = _roster;
     switch (key) {
       case 'nophoto':
-        return list.where((s) => '${s['photoStatus'] ?? ''}' != 'Available').length;
+        return list.where((s) => '${s['photo'] ?? ''}' != 'Available').length;
       case 'incomplete':
         return list.where((s) => '${s['dataStatus'] ?? ''}' == 'Incomplete').length;
       case 'ready':
         return list.where((s) {
           final d = '${s['dataStatus'] ?? ''}';
-          final p = '${s['photoStatus'] ?? ''}';
+          final p = '${s['photo'] ?? ''}';
           return d == 'Verified' && p == 'Available';
         }).length;
       case 'printing':
         return list.where((s) {
           final d = '${s['dataStatus'] ?? ''}';
-          final p = '${s['photoStatus'] ?? ''}';
+          final p = '${s['photo'] ?? ''}';
           return d == 'Verified' && p != 'Available';
         }).length;
       case 'delivered':
         return list.where((s) {
           final d = '${s['dataStatus'] ?? ''}';
-          final p = '${s['photoStatus'] ?? ''}';
+          final p = '${s['photo'] ?? ''}';
           return d == 'Verified' && p == 'Available';
         }).length;
       case 'notprinted':
