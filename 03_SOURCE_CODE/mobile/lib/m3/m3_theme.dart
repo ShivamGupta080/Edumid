@@ -81,43 +81,43 @@ class M3Theme {
   }
 }
 
-/// Material You type scale — enhanced per EdumID 09_DESIGN_STANDARDS §15.1
-/// (≈17.5% larger than base prototype values for better readability on mobile).
+/// Material You type scale — matching EdumID prototype exactly per PRS §15.1.
+/// No enhancement — prototype values are UI truth.
 class M3Type {
   M3Type._();
 
-  /// Enhanced hero name = 28px (prototype 24px + ~17.5%)
-  static const double heroName = 28;
-  /// Enhanced hero subtitle = 16px (prototype 14px + ~14.3%)
-  static const double heroSub = 16;
-  /// Enhanced kpi number = 28px (prototype 24px + ~16.7%)
-  static const double kpiNumber = 28;
-  /// Enhanced kpi label = 15px (prototype 13px + ~15.4%)
-  static const double kpiLabel = 15;
-  /// Enhanced stat value = 30px (prototype 26px + ~15.4%)
-  static const double statValue = 30;
-  /// Enhanced stat label = 15px (prototype 13px + ~15.4%)
-  static const double statLabel = 15;
-  /// Enhanced roster name = 17px (prototype 15px + ~13.3%)
-  static const double rosterName = 17;
-  /// Enhanced roster meta = 14px (prototype 12px + ~16.7%)
-  static const double rosterMeta = 14;
-  /// Enhanced list title = 19px (prototype 16px + ~18.8%)
-  static const double listTitle = 19;
-  /// Enhanced list sub = 15px (prototype 13px + ~15.4%)
-  static const double listSub = 15;
-  /// Enhanced section head = 19px (prototype 16px + ~18.8%)
-  static const double sectionHead = 19;
-  /// Enhanced chip = 14px (prototype 12px + ~16.7%)
-  static const double chip = 14;
-  /// Enhanced badge = 13px (prototype 11px + ~18.2%)
-  static const double badge = 13;
-  /// Enhanced body-large = 19px (prototype 16px + ~18.8%)
-  static const double body = 19;
-  /// Enhanced body-small = 14px (prototype 12px + ~16.7%)
-  static const double small = 14;
-  /// Enhanced tiny = 13px (prototype 11px + ~18.2%)
-  static const double tiny = 13;
+  /// Hero name = 24px (prototype .id-hero .hero-name)
+  static const double heroName = 24;
+  /// Hero subtitle = 14px (prototype .hero-sub)
+  static const double heroSub = 14;
+  /// KPI number = 24px (prototype .headline-small)
+  static const double kpiNumber = 24;
+  /// KPI label = 13px (prototype .label-small)
+  static const double kpiLabel = 13;
+  /// Stat value = 26px (prototype .stat-card .st-val)
+  static const double statValue = 26;
+  /// Stat label = 13px (prototype .stat-card .st-label)
+  static const double statLabel = 13;
+  /// Roster name = 15px (prototype .roster-item .r-name)
+  static const double rosterName = 15;
+  /// Roster meta = 12px (prototype .roster-item .r-meta)
+  static const double rosterMeta = 12;
+  /// List title = 16px (prototype .title-medium)
+  static const double listTitle = 16;
+  /// List sub = 13px (prototype .label-small)
+  static const double listSub = 13;
+  /// Section head = 16px (prototype .title-medium)
+  static const double sectionHead = 16;
+  /// Chip = 12px (prototype .nav-item font-size)
+  static const double chip = 12;
+  /// Badge = 11px (prototype .label-small)
+  static const double badge = 11;
+  /// Body-large = 16px (prototype .body-large)
+  static const double body = 16;
+  /// Body-small = 12px (prototype .body-small)
+  static const double small = 12;
+  /// Tiny = 11px (prototype .label-small)
+  static const double tiny = 11;
 }
 
 /// VIBRANT colour helpers (contract: richer container tones, bold accents).
