@@ -620,13 +620,13 @@ class TeacherHomeScreen extends StatelessWidget {
                                           style: TextStyle(
                                             fontSize: M3Type.heroSub,
                                             fontWeight: FontWeight.w400,
-                                            color: dark ? const Color(0xFFBFF3FF) : Colors.white,
+                                            color: dark ? Theme.of(context).colorScheme.onPrimaryContainer : Colors.white,
                                           ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFF001A66), borderRadius: BorderRadius.circular(999)),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(999)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -668,7 +668,7 @@ class TeacherHomeScreen extends StatelessWidget {
     if (!hasData) {
       return const Text(
         '\u2014',
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF34406E)),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
     }
     final pct = (dayDone / dayTotal).clamp(0.0, 1.0);
@@ -682,7 +682,7 @@ class TeacherHomeScreen extends StatelessWidget {
             value: pct,
             minHeight: 8,
             backgroundColor: const Color(0x33001A66),
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF001A66)),
+            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
         const SizedBox(height: 6),
@@ -825,7 +825,7 @@ class TeacherHomeScreen extends StatelessWidget {
           style: const TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF050A22),
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),
@@ -1183,7 +1183,7 @@ class TeacherClassesScreen extends StatelessWidget {
               padding: const EdgeInsets.all(22),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF1746A8), Color(0xFF6B2FC4)],
+                  colors: [Theme.of(context).colorScheme.primaryContainer, Theme.of(context).colorScheme.tertiaryContainer],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -1275,7 +1275,7 @@ class TeacherClassesScreen extends StatelessWidget {
     // tile (blue `#1746A8` / even teal `#00796B`), white head, boxed meta and
     // a 2-column action grid.
     final tileColor =
-        i.isEven ? const Color(0xFF1746A8) : const Color(0xFF00796B);
+        i.isEven ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.secondaryContainer,
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -2786,7 +2786,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1746A8), Color(0xFF6B2FC4)],
+                colors: [Theme.of(context).colorScheme.primaryContainer, Theme.of(context).colorScheme.tertiaryContainer],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -5764,10 +5764,7 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: const BoxDecoration(
-              color: Color(0xFF6D4AEF),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-            ),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.tertiaryContainer,borderRadius: BorderRadius.vertical(top: Radius.circular(12)),),
             child: const Row(
               children: [
                 Expanded(
@@ -5789,10 +5786,7 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
             width: double.infinity,
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0x146D4AEF),
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.tertiaryContainer.withOpacity(0.08), borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
                 _mfRing(pct),
