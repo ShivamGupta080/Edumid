@@ -2579,16 +2579,17 @@ class Api {
       });
 
   /// POST /teacher/students/:id/verify — record the class teacher's data
-  /// verification (`students.verified_at`). Body: {verdict, remarks, marks}.
-  /// Class-scoped; a student outside the caller's classes 404s (`STUDENT_NOT_FOUND`).
-  /// Non-2xx throws with the server's own message so the UI surfaces an honest
-  /// error instead of a fake success. On 2xx, the UI should render `—` for
-  /// absent fields (honest-empty), never a sample value. Relies on GET
-  /// /teacher/verify-queue fetch to populate the queue before navigating
-  /// Save/Next/Prev actions.
-  /// *Honest-empty guarantee:* when the student has no verification record,
-  /// the method returns a map with `verified_at: null` and `verdict: null` —
-  /// the UI must render `—` for all absent fields, never fabricated data.
+    /// verification (`students.verified_at`). Body: {verdict, remarks, marks}.
+    /// Class-scoped; a student outside the caller's classes 404s (`STUDENT_NOT_FOUND`).
+    /// Non-2xx throws with the server's own message so the UI surfaces an honest
+    /// error instead of a fake success. On 2xx, the UI should render `—` for
+    /// absent fields (honest-empty), never a sample value. Relies on GET
+    /// /teacher/verify-queue fetch to populate the queue before navigating
+    /// Save/Next/Prev actions.
+    /// *Honest-empty guarantee:* when the student has no verification record,
+    /// the method returns a map with `verified_at: null` and `verdict: null` —
+    /// the UI must render `—` for all absent fields, never fabricated data.
+    /// The endpoint is scoped to the caller's school; cross-campus access returns 404.
   Future<Map<String, dynamic>> teacherVerifyStudent(String id,
           {Map<String, dynamic> body = const {}}) =>
       _schoolPost('/teacher/students/$id/verify', body);
