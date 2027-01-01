@@ -372,6 +372,7 @@ class _TeacherAppState extends State<TeacherApp> with AutoPushRegistration {
   /// Navigate to edit profile from Missing Fields Summary with pre-filled student data.
   /// This fixes the P0 blocker where the entry path was off-screen/dead at cy:943.
   void _openEditProfileFromTracker(Map<String, dynamic> student) {
+    if (student.isEmpty) return;
     final id = student['id']?.toString() ?? '';
     if (id.isNotEmpty) _openEditProfile(id);
   }
