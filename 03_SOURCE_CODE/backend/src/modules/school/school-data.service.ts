@@ -3897,6 +3897,7 @@ export class SchoolDataService {
       'fatherName', 'fatherWhatsapp', 'motherName', 'motherMobile', 'motherWhatsapp',
       'email', 'address', 'aadhaar', 'session', 'rfid', 'boarding', 'transport',
       'house', 'busRoute', 'busNo', 'photo',
+      'vehicle',
     ];
     const cd = dto as CreateStudentDto;
     for (const k of extra) {
@@ -3939,6 +3940,7 @@ export class SchoolDataService {
     'fatherName', 'fatherWhatsapp', 'motherName', 'motherMobile', 'motherWhatsapp',
     'email', 'address', 'aadhaar', 'session', 'rfid', 'boarding', 'transport',
     'house', 'busRoute', 'busNo', 'photo',
+    'vehicle',
   ] as const;
 
   private projectStudentExtras(profile: Record<string, unknown>): Record<string, unknown> {
@@ -3993,6 +3995,8 @@ export interface StudentFormFields {
   busNo?: string;
   /** Profile photo reference (asset id / URL); binary upload stays on the photo route. */
   photo?: string;
+  /** Vehicle number (form settings key 'vehicle'). */
+  vehicle?: string;
   /** Form Settings → Students → Additional Details (customStudent) values. */
   customFields?: Record<string, unknown>;
 }

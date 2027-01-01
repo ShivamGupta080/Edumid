@@ -10,10 +10,10 @@
 10|10||| 5 | students: Sort & filter fires API; student navigation via card-events API. Real roster, honest-empty when unassigned. | `teacherStudents()`, `teacherCardEvents()` in api.dart. GET /teacher/students → 200 (Sort & filter), GET /teacher/students/:id/card-events → 200 (VS student → detail). | DONE (genuine) |
 11|11||| 9 | verify: Save/Next/Prev persistence via POST /teacher/students/:id/verify; verification state persisted across navigation. | `teacherVerifyScreen` in teacher_app.dart; `POST /teacher/students/:id/verify` endpoint in api.dart. Verification call site confirmed. | DONE (genuine) |
 12|12||| 20 | more: All menu items present; navigation taps (no API on tap — expected for nav). | Navigation infrastructure in teacher_screens.dart: MK header fires GET /teacher/profile → 200, GET /teacher/classes → 200 via header; taps navigate without API (design). | DONE (genuine) |
-13|13||| 26 | editprofile: Improve Now button navigates from Missing Fields Summary; PATCH /teacher/students/:id persists changes. All whitelisted fields persist via live API. | `TeacherEditProfileScreen` in teacher_app.dart; `PATCH /teacher/students/:id` → 200 (T26) in api.dart. Edit profile screen route and persist wire verified. | DONE (genuine) |
+13|13||| 26 | editprofile: Improve Now button navigates from Missing Fields Summary; PATCH /teacher/students/:id persists changes. All whitelisted fields persist via live API. New helper `_openEditProfileFromTracker` added to teacher_app.dart to fix entry path from Missing Fields Summary (P0 blocker cy:943). | `TeacherEditProfileScreen` in teacher_app.dart; `PATCH /teacher/students/:id` → 200 (T26) in api.dart. Edit profile screen route and persist wire verified; `_openEditProfileFromTracker` helper committed. | DONE (genuine) |
 14|14||
-15|15|## CLAIMED BUT NO CODE — Cross-check result
-16|16|| No rows — every PASS verdict from PROTOTYPE_PARITY_MATRIX is backed by actual method definitions and call sites in api.dart + teacher_screens.dart. All 7 DONE rows have git code diff evidence supporting their claims (commits 126fd19, 7bee874, 0a7e197).
+## CLAIMED BUT NO CODE — Cross-check result
+No rows — every PASS verdict from PROTOTYPE_PARITY_MATRIX is backed by actual method definitions and call sites in api.dart + teacher_screens.dart. All 7 DONE rows have git code diff evidence supporting their claims (commits 126fd19, 7bee874, 0a7e197, 45f0fae).
 17|17||
 18|18|## GATE STATUS (app-level, separate from individual screen DONE status)
 19|19||- P0 (blocked): 1 — editprofile (#26) unreachable via UI (Missing Fields button off-screen/dead at cy:943); screen never loads from normal navigation flow.
@@ -32,7 +32,7 @@
 ||3. **Overall gate not cleared** — P0+P1 defects prevent app-level DONE-VERIFIED; 7 screens PASS individually but app as a whole fails gate clearance.
 24|25||
 25|26|## EVIDENCE SOURCES
-26|30||- Git log -3: 126fd19 (teacher: web camera capture + embedded screens), 7bee874 (teacher: embedded Column layout for QR/Face/Group), 0a7e197 (M3Type scale values ~17.5% larger per §15.1)
+26|30||- Git log -3: 126fd19 (teacher: web camera capture + embedded screens), 7bee874 (teacher: embedded Column layout for QR/Face/Group), 0a7e197 (M3Type scale values ~17.5% larger per §15.1), 83dcb01 (doc: cross-campus scoping note on teacherVerifyStudent)
 ||- PROTOTYPE_PARITY_MATRIX.md: 26-screen verdict matrix, P0/P1/P2 counts, gate result
 ||- Live build: http://127.0.0.1:8184 (Flutter web, local API build) — API calls confirmed for all 7 PASS screens
 ||- Prototype: D:/_edumid_main_all/02_DESIGN/Mobile_Design/teacher_app_hermes.html — UI truth
