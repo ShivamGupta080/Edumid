@@ -718,6 +718,73 @@ class CardPhotoLightbox extends StatelessWidget {
   }
 }
 
+/// T5 card / popup "small" fields — rendered compact, two per line.
+const kSmallCardFields = <String>{
+  'admno', 'dob', 'cls', 'blood', 'gender', 'religion', 'caste', 'subcaste',
+  'session', 'board', 'transport', 'house', 'busRoute', 'busNo', 'vehicle',
+  'rfid',
+};
+
+/// T5 card: the small fields that sit under the photo in the ~100px column.
+const kPhotoColFields = <String>['admno', 'dob', 'cls', 'blood'];
+
+/// Roster-row value for a Form-Settings field key (shared by the tracker card
+/// and the Student Detail popup so both read the same row the same way).
+String fsValueOf(Map<String, dynamic> full, String key) {
+  String s(dynamic v) => v == null ? '' : v.toString();
+  final dtoKey = kStudentDtoKey[key];
+  final v = switch (key) {
+    'admno' => full['admissionNo'],
+    'name' => full['fullName'],
+    'cls' => full['className'],
+    'pphone' => s(full['parentMobile']).isNotEmpty
+        ? full['parentMobile']
+        : full['fatherWhatsapp'],
+    'dob' => s(full['dateOfBirth']).isNotEmpty
+        ? full['dateOfBirth']
+        : full['dob'],
+    'blood' => s(full['bloodGroup']).isNotEmpty
+        ? full['bloodGroup']
+        : full['blood'],
+    'father' => s(full['fatherName']).isNotEmpty
+        ? full['fatherName']
+        : (s(full['father']).isNotEmpty ? full['father'] : full['guardian']),
+    'mother' => s(full['motherName']).isNotEmpty
+        ? full['motherName']
+        : full['mother'],
+    'board' => full['boarding'],
+    _ => dtoKey != null ? full[dtoKey] : full[key],
+  };
+  return s(v);
+}
+
+/// Icon for a Form-Settings field key.
+IconData fsIconOf(String key) => switch (key) {
+      'dob' => Icons.event,
+      'blood' => Icons.bloodtype,
+      'cls' => Icons.school_outlined,
+      'father' => Icons.person_outline,
+      'mother' => Icons.sentiment_satisfied_alt,
+      'pphone' ||
+      'father_wa' ||
+      'mother_mobile' ||
+      'mother_wa' =>
+        Icons.phone_outlined,
+      'address' => Icons.place_outlined,
+      'gender' => Icons.wc_outlined,
+      'email' => Icons.mail_outline,
+      'aadhaar' => Icons.badge_outlined,
+      'house' => Icons.home_outlined,
+      'busRoute' || 'busNo' => Icons.directions_bus_outlined,
+      'transport' => Icons.commute_outlined,
+      'vehicle' => Icons.directions_car_outlined,
+      'session' => Icons.calendar_month_outlined,
+      'religion' => Icons.self_improvement_outlined,
+      'caste' || 'subcaste' => Icons.groups_outlined,
+      'rfid' => Icons.nfc_outlined,
+      _ => Icons.info_outline,
+    };
+
 /// ID CARD TRACKER (data · T4/T5): the prototype embeds
 /// `idcard_tracking/tracker_mobile.html`; the native port shows the LIVE
 /// student roster (GET /school/students) with a search box, All/Active/Inactive
@@ -2445,59 +2512,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   /// Roster-row value for a Form-Settings field key.
-  String _fsValue(Map<String, dynamic> full, String key) {
-    String s(dynamic v) => v == null ? '' : v.toString();
-    final v = switch (key) {
-      'admno' => full['admissionNo'],
-      'name' => full['fullName'],
-      'cls' => full['className'],
-      'pphone' => s(full['parentMobile']).isNotEmpty
-          ? full['parentMobile']
-          : full['fatherWhatsapp'],
-      'dob' => s(full['dateOfBirth']).isNotEmpty
-          ? full['dateOfBirth']
-          : full['dob'],
-      'blood' => s(full['bloodGroup']).isNotEmpty
-          ? full['bloodGroup']
-          : full['blood'],
-      'father' => s(full['fatherName']).isNotEmpty
-          ? full['fatherName']
-          : (s(full['father']).isNotEmpty ? full['father'] : full['guardian']),
-      'mother' => s(full['motherName']).isNotEmpty
-          ? full['motherName']
-          : full['mother'],
-      'board' => full['boarding'],
-      _ => full[key],
-    };
-    return s(v);
-  }
+  String _fsValue(Map<String, dynamic> full, String key) =>
+      fsValueOf(full, key);
 
   /// Icon for a Form-Settings field key.
-  IconData _fsIcon(String key) => switch (key) {
-        'dob' => Icons.event,
-        'blood' => Icons.bloodtype,
-        'cls' => Icons.school_outlined,
-        'father' => Icons.person_outline,
-        'mother' => Icons.sentiment_satisfied_alt,
-        'pphone' ||
-        'father_wa' ||
-        'mother_mobile' ||
-        'mother_wa' =>
-          Icons.phone_outlined,
-        'address' => Icons.place_outlined,
-        'gender' => Icons.wc_outlined,
-        'email' => Icons.mail_outline,
-        'aadhaar' => Icons.badge_outlined,
-        'house' => Icons.home_outlined,
-        'busRoute' || 'busNo' => Icons.directions_bus_outlined,
-        'transport' => Icons.commute_outlined,
-        'vehicle' => Icons.directions_car_outlined,
-        'session' => Icons.calendar_month_outlined,
-        'religion' => Icons.self_improvement_outlined,
-        'caste' || 'subcaste' => Icons.groups_outlined,
-        'rfid' => Icons.nfc_outlined,
-        _ => Icons.info_outline,
-      };
+  IconData _fsIcon(String key) => fsIconOf(key);
 
   /// "View settings" — which profile fields the ID-card surfaces render.
   ///
@@ -2695,10 +2714,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(name,
-                            maxLines: 1,
+                            maxLines: 2,
+                            softWrap: true,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 13.5, fontWeight: FontWeight.w800)),
+                                fontSize: 15, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 3),
                         _wrow(cs, Icons.event, adm.isEmpty ? 'ADM —' : adm),
                         _wrow(cs, Icons.school_outlined,
@@ -2781,17 +2801,22 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
   /// `.wrow` (final 391-393): 12px icon + one ellipsised line.
   Widget _wrow(ColorScheme cs, IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 2),
+        padding: const EdgeInsets.only(bottom: 3),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 12, color: cs.primary),
-            const SizedBox(width: 4),
+            Icon(icon, size: 14, color: cs.primary),
+            const SizedBox(width: 5),
             Expanded(
               child: Text(text,
-                  maxLines: 1,
+                  maxLines: 2,
+                  softWrap: true,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 10.5, color: cs.onSurface)),
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: cs.onSurface)),
             ),
           ],
         ),
@@ -2986,17 +3011,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Row(
-            crossAxisAlignment:
-                wrap ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 14, color: cs.onSurfaceVariant),
+              Icon(icon, size: 15, color: cs.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(value.isEmpty ? '—' : value,
-                    maxLines: wrap ? 3 : 1,
-                    overflow: wrap ? TextOverflow.visible : TextOverflow.ellipsis,
+                    maxLines: 3,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 13,
+                        height: 1.25,
                         fontWeight: FontWeight.w500,
                         fontStyle: unset ? FontStyle.italic : FontStyle.normal,
                         color: unset ? prWarn : cs.onSurface)),
@@ -3027,6 +3053,76 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
     // `.status` footer (final 899-904).
     final actions = _detailStatusActions(cs, full, j);
+
+    // View-settings rows (enabled + not hidden) split into:
+    //  · photoColRows — small fields under the photo (adm, dob, class, blood)
+    //  · gridRows     — the rest of the small fields, two per line
+    //  · bigRows      — father, mother, phone, address … (wrap, bigger font)
+    final viewRows = <(String, String, String)>[];
+    for (final (fsKey, label, on) in _viewSettingRows()) {
+      if (!on || _hiddenFields.contains(fsKey)) continue;
+      viewRows.add((fsKey, label, fsValueOf(full, fsKey)));
+    }
+    final photoColRows = <(String, String, String)>[];
+    for (final r in viewRows) {
+      if (kPhotoColFields.contains(r.$1) && photoColRows.length < 4) {
+        photoColRows.add(r);
+      }
+    }
+    final photoColKeys = photoColRows.map((r) => r.$1).toSet();
+    final gridRows = viewRows
+        .where((r) =>
+            kSmallCardFields.contains(r.$1) && !photoColKeys.contains(r.$1))
+        .toList();
+    final bigRows =
+        viewRows.where((r) => !kSmallCardFields.contains(r.$1)).toList();
+
+    Widget miniField(String key, String value) => Padding(
+          padding: const EdgeInsets.only(bottom: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(fsIconOf(key), size: 11, color: cs.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(value.isEmpty ? '—' : value,
+                    softWrap: true,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+              ),
+            ],
+          ),
+        );
+
+    Widget gridField(String key, String label, String value) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(fsIconOf(key), size: 13, color: cs.onSurfaceVariant),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 10.5, color: cs.onSurfaceVariant)),
+                  Text(value.isEmpty ? '—' : value,
+                      softWrap: true,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ],
+              ),
+            ),
+          ],
+        );
 
     return GestureDetector(
       onTap: () => _openDetail(m),
@@ -3140,30 +3236,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                              color: cs.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(999)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.event, size: 11, color: cs.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(adm.isEmpty ? 'ADM —' : adm,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: cs.onSurfaceVariant)),
-                              ),
-                            ],
-                          ),
-                        ),
+                        const SizedBox(height: 6),
+                        for (final r in photoColRows) miniField(r.$1, r.$3),
                         if (j.missing > 0) ...[
                           const SizedBox(height: 5),
                           Container(
@@ -3227,26 +3301,21 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        for (final (fsKey, _, on) in _viewSettingRows())
-                          if (on && !_hiddenFields.contains(fsKey))
-                            fsKey == 'pphone'
-                                ? GestureDetector(
-                                    onTap: phone.isEmpty
-                                        ? null
-                                        : () => _call(phone),
-                                    child: field(Icons.phone_outlined, phone,
-                                        unset: phone.isEmpty),
-                                  )
-                                : field(
-                                    _fsIcon(fsKey),
-                                    _fsValue(full, fsKey).isEmpty
-                                        ? (fsKey == 'dob'
-                                            ? 'D.O.B. not set'
-                                            : '—')
-                                        : _fsValue(full, fsKey),
-                                    unset: _fsValue(full, fsKey).isEmpty,
-                                    wrap: fsKey == 'address',
-                                  ),
+                        for (final r in bigRows)
+                          r.$1 == 'pphone'
+                              ? GestureDetector(
+                                  onTap: phone.isEmpty
+                                      ? null
+                                      : () => _call(phone),
+                                  child: field(Icons.phone_outlined, phone,
+                                      unset: phone.isEmpty),
+                                )
+                              : field(
+                                  _fsIcon(r.$1),
+                                  r.$3.isEmpty ? '—' : r.$3,
+                                  unset: r.$3.isEmpty,
+                                  wrap: r.$1 == 'address',
+                                ),
                       ],
                     ),
                   ),
@@ -3282,6 +3351,27 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 ],
               ),
             ),
+            // Small fields (gender, religion, caste, session, boarding,
+            // transport, house, bus, route, vehicle …) — two per line, full
+            // width so the text wraps instead of being cut.
+            if (gridRows.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: LayoutBuilder(
+                  builder: (ctx, c) {
+                    final w = (c.maxWidth - 10) / 2;
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        for (final r in gridRows)
+                          SizedBox(
+                              width: w, child: gridField(r.$1, r.$2, r.$3)),
+                      ],
+                    );
+                  },
+                ),
+              ),
             // `progressHTML` (780-790)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -3734,6 +3824,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         if (mounted) _load();
       },
       hiddenFields: _hiddenFields,
+      viewFields: _viewSettingRows(),
     );
   }
 
@@ -4283,6 +4374,7 @@ class StudentDetailPopup extends StatefulWidget {
     this.refreshStudent,
     this.shipment,
     this.hiddenFields = const <String>{},
+    this.viewFields = const <(String, String, bool)>[],
   });
 
   final Api api;
@@ -4294,6 +4386,11 @@ class StudentDetailPopup extends StatefulWidget {
   /// `father`, `mother`, `contact`, `address`, `blood`). Same set the tracker
   /// card and the Add/Edit forms honour, so one toggle changes all of them.
   final Set<String> hiddenFields;
+
+  /// Form-Settings field list (key, label, on) — the same list the tracker
+  /// card renders, so the popup shows exactly the fields the campus enabled
+  /// (father WhatsApp, mother mobile, mother WhatsApp, etc.).
+  final List<(String, String, bool)> viewFields;
 
   /// This student's real shipment row from `GET /client/shipments` (the tracker
   /// resolves it, single-student first then the batch covering the student's
@@ -4338,6 +4435,7 @@ class StudentDetailPopup extends StatefulWidget {
     Future<Map<String, dynamic>?> Function(String id)? refreshStudent,
     Map<String, dynamic>? shipment,
     Set<String> hiddenFields = const <String>{},
+    List<(String, String, bool)> viewFields = const <(String, String, bool)>[],
   }) {
     final sheet = StudentDetailPopup(
       api: api,
@@ -4349,6 +4447,7 @@ class StudentDetailPopup extends StatefulWidget {
       refreshStudent: refreshStudent,
       shipment: shipment,
       hiddenFields: hiddenFields,
+      viewFields: viewFields,
     );
     // Prototype `@media(min-width:700px)`:
     //   `.scrim{align-items:center;padding:24px}` + `.sheet{border-radius:20px;
@@ -5101,18 +5200,75 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     // (C31 — nothing is invented for a masked field). Rows the campus turned
     // OFF in "View settings" are dropped here too (same document as the card).
     final hidden = _hidden;
-    final profileRows = <MapEntry<String, String>>[
-      if (!hidden.contains('dob')) MapEntry('Date of Birth', or(_str('dateOfBirth'))),
-      if (!hidden.contains('cls')) MapEntry('Class / Section', cls),
-      if (!hidden.contains('father'))
-        MapEntry('Father',
-            or(_str('father').isNotEmpty ? _str('father') : _str('guardian'))),
-      if (!hidden.contains('mother')) MapEntry('Mother', or(_str('mother'))),
-      if (!hidden.contains('contact'))
-        MapEntry('Contact', or(_str('parentMobile'))),
-      MapEntry('Admission ID', or(_str('admissionNo'))),
-      if (!hidden.contains('address')) MapEntry('Address', or(_str('address'))),
-    ];
+    final profileRows = <(String, String, String)>[];
+    if (widget.viewFields.isNotEmpty) {
+      // Same list as the tracker card (Form Settings doc, enabled fields only).
+      for (final (k, label, on) in widget.viewFields) {
+        if (!on || hidden.contains(k)) continue;
+        profileRows.add((k, label, or(fsValueOf(_s, k))));
+      }
+    } else {
+      profileRows.addAll([
+        if (!hidden.contains('dob'))
+          ('dob', 'Date of Birth', or(_str('dateOfBirth'))),
+        if (!hidden.contains('cls')) ('cls', 'Class / Section', cls),
+        if (!hidden.contains('father'))
+          ('father', 'Father',
+              or(_str('father').isNotEmpty ? _str('father') : _str('guardian'))),
+        if (!hidden.contains('mother')) ('mother', 'Mother', or(_str('mother'))),
+        if (!hidden.contains('contact'))
+          ('pphone', 'Contact', or(_str('parentMobile'))),
+        ('admno', 'Admission ID', or(_str('admissionNo'))),
+        if (!hidden.contains('address')) ('address', 'Address', or(_str('address'))),
+      ]);
+    }
+    final smallRows =
+        profileRows.where((r) => kSmallCardFields.contains(r.$1)).toList();
+    final bigRows =
+        profileRows.where((r) => !kSmallCardFields.contains(r.$1)).toList();
+
+    // Bigger font, wrap instead of ellipsis (owner: text that does not fit on
+    // one line moves to the next line).
+    Widget kvRow((String, String, String) r) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(r.$2,
+                    style: TextStyle(
+                        fontSize: 12.5, color: cs.onSurfaceVariant)),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(r.$3,
+                    textAlign: TextAlign.right,
+                    softWrap: true,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+              ),
+            ],
+          ),
+        );
+
+    Widget gridCell((String, String, String) r) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(r.$2,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 2),
+            Text(r.$3,
+                softWrap: true,
+                style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+          ],
+        );
     final recordRows = <MapEntry<String, String>>[
       MapEntry('Roll No', or(_str('rollNo'))),
       MapEntry('Gender', or(_str('gender'))),
@@ -5127,7 +5283,25 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
       SectionCard(
         flat: false,
         padding: const EdgeInsets.all(16),
-        children: [PrKvTable(rows: profileRows)],
+        children: [
+          if (smallRows.isNotEmpty)
+            LayoutBuilder(
+              builder: (ctx, c) {
+                final w = (c.maxWidth - 12) / 2;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    for (final r in smallRows)
+                      SizedBox(width: w, child: gridCell(r)),
+                  ],
+                );
+              },
+            ),
+          if (smallRows.isNotEmpty && bigRows.isNotEmpty)
+            const SizedBox(height: 8),
+          for (final r in bigRows) kvRow(r),
+        ],
       ),
       const SizedBox(height: 14),
       SectionHead('Student record (C30 · C31)'),

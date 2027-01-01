@@ -67,12 +67,16 @@ class _EdumIdAppState extends State<EdumIdApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _api = Api(
-      baseUrl: const String.fromEnvironment(
-        'API_BASE_URL',
-        defaultValue: 'https://edumid-production.up.railway.app/api/v1',
-      ),
+    const envBase = String.fromEnvironment(
+      'API_BASE_URL',
+      defaultValue: 'https://edumid-production.up.railway.app/api/v1',
     );
+    // `same-origin` → derive from the page's own origin (web build served from
+    // :8184) so one build works on any LAN IP / hotspot without a rebuild.
+    final baseUrl = envBase == 'same-origin'
+        ? '${Uri.base.origin}/api/v1'
+        : envBase;
+    _api = Api(baseUrl: baseUrl);
     // Hard-dead session (the refresh token itself was rejected) → back to login
     // from whatever role surface is on screen. Mid-session 401s are healed
     // inside Api (single-flight refresh + one retry), so this only fires for a
