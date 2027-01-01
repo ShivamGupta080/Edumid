@@ -5594,6 +5594,9 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
     {'key': 'ready', 'icon': 'check', 'label': 'Ready to Print', 'sub': 'Locked & sent for print'},
     {'key': 'printing', 'icon': 'print', 'label': 'In Printing', 'sub': 'Currently in the print pipeline'},
     {'key': 'delivered', 'icon': 'school', 'label': 'Delivered', 'sub': 'ID cards delivered'},
+    {'key': 'notprinted', 'icon': 'file_outline', 'label': 'Not Printed', 'sub': 'Students not yet sent for print'},
+    {'key': 'printdone', 'icon': 'check_circle', 'label': 'Printing Done', 'sub': 'Print batch complete'},
+    {'key': 'received', 'icon': 'check', 'label': 'Received', 'sub': 'ID cards received at school'},
   ];
 
   dynamic _class;
@@ -5671,6 +5674,26 @@ class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
           final d = '${s['dataStatus'] ?? ''}';
           final p = '${s['photoStatus'] ?? ''}';
           return d == 'Verified' && p == 'Available';
+        }).length;
+      case 'notprinted':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          return d == 'Verified' && p != 'Available';
+        }).length;
+      case 'printdone':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          final cs = '${s['cardStage'] ?? ''}';
+          return d == 'Verified' && p == 'Available' && cs == 'printdone';
+        }).length;
+      case 'received':
+        return list.where((s) {
+          final d = '${s['dataStatus'] ?? ''}';
+          final p = '${s['photoStatus'] ?? ''}';
+          final cs = '${s['cardStage'] ?? ''}';
+          return d == 'Verified' && p == 'Available' && (cs == 'received' || cs == 'reprinted';
         }).length;
       default:
         return list.length;
