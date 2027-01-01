@@ -9,12 +9,14 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'dart:convert' show base64Encode, base64Decode;
 
 import '../api.dart';
+import 'web_camera.dart';
 import '../core/theme/hermes_theme.dart' show HermesExt;
 import '../core/widgets/icon_motion.dart';
 import '../core/widgets/hermes_cards.dart';
@@ -3416,6 +3418,13 @@ class _TeacherFaceAttendanceScreenState
 
   Future<void> _capture() async {
     try {
+      // Web (HTTPS / localhost): live browser camera via getUserMedia.
+      if (kIsWeb && await webCameraAvailable()) {
+        final data = await captureWebPhoto(maxWidth: 640, quality: 70);
+        if (data == null || !mounted) return;
+        setState(() => _photo = data);
+        return;
+      }
       final img = await ImagePicker()
           .pickImage(source: ImageSource.camera, maxWidth: 640, imageQuality: 70);
       if (img == null || !mounted) return;
@@ -3670,6 +3679,17 @@ class _TeacherFaceGroupScreenState extends State<TeacherFaceGroupScreen> {
 
   Future<void> _capture() async {
     try {
+      // Web (HTTPS / localhost): live browser camera via getUserMedia.
+      if (kIsWeb && await webCameraAvailable()) {
+        final data = await captureWebPhoto(maxWidth: 1080, quality: 80);
+        if (data == null || !mounted) return;
+        setState(() {
+          _photo = data;
+          _matched = const [];
+          _error = null;
+        });
+        return;
+      }
       final img = await ImagePicker()
           .pickImage(source: ImageSource.camera, maxWidth: 1080, imageQuality: 80);
       if (img == null || !mounted) return;
