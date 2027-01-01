@@ -81,7 +81,7 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
           SectionHead('Data & documents',
               trailing: StatusChip('C2 · F · C64', dot: true)),
           Text('School-wide data overview · live from the backend.',
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           const SizedBox(height: 12),
           if (_loading)
             const PrSkeletonList()
@@ -139,7 +139,7 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
                           fontWeight: FontWeight.w700,
                           color: cs.onSurface)),
                   Text('Main Campus · Noida',
-                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                      style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -167,7 +167,7 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
               style: TextStyle(
                   fontSize: 26, fontWeight: FontWeight.w800, color: cs.onSurface)),
           Text(label,
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         ],
       ),
     );
@@ -219,7 +219,7 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
                   borderRadius: BorderRadius.circular(999)),
                 child: Text('$count',
                     style: TextStyle(
-                        fontSize: M3Type.listSub,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: M3Vibrant.onContainer(cs, tone))),
               ),
@@ -1828,7 +1828,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                                 ? 'Class roster · scoped to ${widget.className ?? 'this class'} (live).'
                                 : 'Student ID-card tracking (T4/T5) · live roster.',
                             style: TextStyle(
-                                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                                fontSize: 12, color: cs.onSurfaceVariant)),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -2041,7 +2041,7 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 value: _classFilter,
                 hint: const Text('All classes'),
                 icon: const Icon(Icons.filter_alt_outlined, size: 18),
-                style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface),
+                style: TextStyle(fontSize: 13, color: cs.onSurface),
                 items: [
                   const DropdownMenuItem<String>(value: null, child: Text('All classes')),
                   for (final (id, name) in _classOptions)
@@ -4897,12 +4897,12 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
               children: [
                 Text(label,
                     style: TextStyle(
-                        fontSize: M3Type.listSub,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
                 Text(sub,
                     style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                        fontSize: 12, color: cs.onSurfaceVariant)),
               ],
             ),
           ),
@@ -4910,7 +4910,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
           // Stage DATE/TIME — prototype `dd-MMM-yyyy hh:mm AM/PM` (IST).
           Text(stamp,
               style: TextStyle(
-                  fontSize: M3Type.small,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: stamp == '\u2014'
                       ? cs.onSurfaceVariant
@@ -5042,17 +5042,17 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
               children: [
                 Text(label,
                     style: TextStyle(
-                        fontSize: M3Type.listSub,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
                 if (extra.isNotEmpty)
                   Text(extra,
                       style: TextStyle(
-                          fontSize: M3Type.small,
+                          fontSize: 12,
                           color: cs.onSurfaceVariant)),
                 Text(_fmtTime(s(e['at'])),
                     style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                        fontSize: 12, color: cs.onSurfaceVariant)),
               ],
             ),
           ),
@@ -5090,16 +5090,16 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
     if (photo.isNotEmpty) {
       circle = ClipOval(
         child: SizedBox(
-          width: 72,
-          height: 72,
+          width: 108,
+          height: 108,
           child: Image.network(photo,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
-                  _initialsAvatar(cs, _name, 72, dot)),
+                  _initialsAvatar(cs, _name, 108, dot)),
         ),
       );
     } else {
-      circle = _initialsAvatar(cs, _name, 72, dot);
+      circle = _initialsAvatar(cs, _name, 108, dot);
     }
     return Stack(
       clipBehavior: Clip.none,
@@ -5269,13 +5269,13 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                     color: cs.onSurface)),
           ],
         );
-    final recordRows = <MapEntry<String, String>>[
-      MapEntry('Roll No', or(_str('rollNo'))),
-      MapEntry('Gender', or(_str('gender'))),
+    final recordRows = <(String, String, String)>[
+      ("rollNo", "Roll No", or(_str('rollNo'))),
+      ("gender", "Gender", or(_str('gender'))),
       if (!hidden.contains('blood'))
-        MapEntry('Blood group', or(_str('bloodGroup'))),
-      MapEntry('Guardian', or(_str('guardian'))),
-      MapEntry('Status', or(_str('status'))),
+        ("blood", "Blood group", or(_str('bloodGroup'))),
+      ("guardian", "Guardian", or(_str('guardian'))),
+      ("status", "Status", or(_str('status'))),
     ];
     final pct = (j.stage / 8 * 100).round();
     return [
@@ -5308,7 +5308,13 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
       SectionCard(
         flat: false,
         padding: const EdgeInsets.all(16),
-        children: [PrKvTable(rows: recordRows)],
+        children: [
+          Column(
+            children: [
+              for (final r in recordRows) kvRow(r),
+            ],
+          ),
+        ],
       ),
       const SizedBox(height: 14),
       SectionHead('Full Status Bar'),
@@ -5327,7 +5333,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
           const SizedBox(height: 8),
           Text('${j.stage} / 8 · $pct%',
               style:
-                  TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           const SizedBox(height: 12),
           for (var i = 0; i < _stages.length; i++)
             _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1),
@@ -5379,7 +5385,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                             'this student record (C28).'
                         : 'No shipment tracking on this student record yet (C28).',
                     style:
-                        TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                        TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                 ),
               ],
@@ -5408,7 +5414,7 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
                 'Dispatched-by / delivered-by / handed-over-by NAMES are not '
                 'projected by that route, so they show \\u2014 (honest, C28).',
                 style: TextStyle(
-                    fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                    fontSize: 12, color: cs.onSurfaceVariant),
               ),
             ),
           ],
@@ -5423,15 +5429,15 @@ class _StudentDetailPopupState extends State<StudentDetailPopup> {
           if (_trackLoading)
             Text('Loading real tracking events…',
                 style:
-                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+                    TextStyle(fontSize: 12, color: cs.onSurfaceVariant))
           else if (_trackFailed)
             Text('Could not load this student\'s tracking events.',
                 style:
-                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+                    TextStyle(fontSize: 12, color: cs.onSurfaceVariant))
           else if (_timeline.isEmpty)
             Text('No tracking events recorded for this student yet.',
                 style:
-                    TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+                    TextStyle(fontSize: 12, color: cs.onSurfaceVariant))
           else
             for (final ev in _timeline) _timelineRow(cs, ev),
         ],
@@ -6258,7 +6264,7 @@ class _CardShareSheetState extends State<CardShareSheet> {
               '\u2014 — stages 5/6 are per-batch, so they may never have a '
               'per-student stamp (C28).',
               style: TextStyle(
-                  fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                  fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ),
         ],
@@ -6378,7 +6384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (changed == true) await _load();
             })),
         Text('C58: Your profile and password are managed from here.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         HeroCard(
           name: (p?['fullName'] as String?) ?? '—',
@@ -6397,7 +6403,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             if (personalRows.isEmpty)
               Text('No personal details returned by the school server yet.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))
             else
               PrKvTable(rows: personalRows),
           ],
@@ -6413,7 +6419,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             if (employmentRows.isEmpty)
               Text('No employment details returned by the school server yet.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))
             else
               PrKvTable(rows: employmentRows),
           ],
@@ -6433,7 +6439,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ]),
             const SizedBox(height: 6),
             Text('Your registered email is shown under Personal details.',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
@@ -6468,7 +6474,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               'Signature upload is not available on mobile yet — the backend exposes no signature '
               'read/write route (backend ask: GET/PUT /school/signatures). Nothing is printed from here.',
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ],
         ),
@@ -6696,7 +6702,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface)),
                 Text(sub,
                     style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
@@ -6705,7 +6711,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: 8),
           if (value == null)
             Text('—',
-                style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant))
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))
           else if (busy)
             const SizedBox(
                 width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
@@ -6812,13 +6818,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Text(
                       'Grant proof.approve / attendance.override to a Vice Principal or Coordinator of your own campus. Every grant and revoke is audited.',
-                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                     ),
                     const SizedBox(height: 10),
                     if (rows.isEmpty)
                       Text(
                         'No delegation granted — the Principal remains the native final approver (C36).',
-                        style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                       )
                     else
                       for (final d in rows)
@@ -6830,7 +6836,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 child: Text(
                                   '${d['delegate_name'] ?? '—'} · ${d['authority'] ?? '—'}'
                                   '${d['is_active'] == true ? '' : ' · revoked'}',
-                                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurface),
+                                  style: TextStyle(fontSize: 12, color: cs.onSurface),
                                 ),
                               ),
                               if (d['is_active'] == true)
@@ -6930,7 +6936,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Text(title,
             style: TextStyle(
-                fontSize: M3Type.listSub, color: cs.primary, fontWeight: FontWeight.w600)),
+                fontSize: 13, color: cs.primary, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         ...children,
       ],
@@ -6948,7 +6954,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface)),
                 Text(sub,
                     style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
@@ -6990,7 +6996,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SectionHead('Settings', trailing: StatusChip('C59', dot: true)),
         Text('Theme persists on this device; notification channels are school settings '
             'stored through GET/PUT /settings/client (PRS §15.1).',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
 
         // ── Preferences (device-local — prototype `state.theme`, PRS §15.1) ──
@@ -7012,7 +7018,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _row(context, 'Biometric unlock',
               'Not available in this build — no biometric package is bundled (device-local)',
               trailing: Text('—',
-                  style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))),
           _row(context, 'Default language',
               'App ships English-only; language sync through the profile is not exposed on mobile',
               trailing: _pill(context, 'English')),
@@ -7032,7 +7038,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Text(p.$2,
                             style: TextStyle(
-                                fontSize: M3Type.listSub, color: cs.onSurface)),
+                                fontSize: 13, color: cs.onSurface)),
                         Text(p.$3,
                             style: TextStyle(
                                 fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
@@ -7145,20 +7151,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           else ...[
             _row(context, 'UPI ID', 'Fee QR is generated from this ID on the student V-card',
                 trailing: Text(_vcardText('upiId'),
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface))),
             _row(context, 'Fee amount (₹)', 'Shown on the V-card payment block',
                 trailing: Text(_vcardText('feeAmount'),
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface))),
             _row(context, 'Payment link', 'Pay Online button on the V-card',
                 trailing: Text(_vcardText('paymentLink'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface))),
             _row(context, 'YouTube channel', 'Linked from the V-card',
                 trailing: Text(_vcardText('youtube'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+                    style: TextStyle(fontSize: 13, color: cs.onSurface))),
           ],
           const SizedBox(height: 6),
           OutlinedButton.icon(
